@@ -4346,6 +4346,72 @@ model PlanVariantTakeRequest {
   seen: PlanSeen;
 }
 
+/** One page of what happened under one plan from a revision on, read from the plan's events. */
+model PlanReport {
+  /** The revision this page starts at. */
+  @minValue(1) since: int64;
+
+  /** When the event before `since` was, or the plan's start where there is none; absent where that event is no longer kept. */
+  @format("date-time") sinceAt?: string;
+
+  /** The last revision this page covers, which markPlanRead takes; one below `since` when nothing is new. */
+  @minValue(0) revision: int64;
+
+  /** The revision the person marked as read last; absent while they never did. */
+  @minValue(1) readTo?: int64;
+
+  /** What happened, in the order of the revisions; an event of no group is left out. */
+  entries: PlanReportEntry[];
+
+  /** The revision to pass as `since` for the following page; absent on the last page. */
+  @minValue(1) next?: int64;
+
+  /** On the last page, the tokens the plan's tasks used, as Plan's `tokensUsed`; absent there wherever the figure is not known whole. */
+  @minValue(0) tokensUsed?: int64;
+
+  /** On the last page, the plan's stories and issues of no story, each with its ends and how far it is off, as getPlan answers them. */
+  stories?: PlanStory[];
+}
+
+/** One event of a plan under the group the person reads it in. */
+model PlanReportEntry {
+  /** DECISION: what was decided. LEFT_FOR_PERSON: what waits for the person. TASK_STOPPED: a task stopped. AT_GATE: work waits at the gate. LANDED: work landed. ISSUE_CREATED: a new issue. FORECAST_MOVED: an end moved. USAGE: usage spent, or a bound reached. PLANNER_AWAY: the planner did not run. */
+  @extension(
+    "x-porelo-words",
+    #[
+      "DECISION",
+      "LEFT_FOR_PERSON",
+      "TASK_STOPPED",
+      "AT_GATE",
+      "LANDED",
+      "ISSUE_CREATED",
+      "FORECAST_MOVED",
+      "USAGE",
+      "PLANNER_AWAY"
+    ]
+  )
+  group: string;
+
+  event: PlanEvent;
+
+  /** For FORECAST_MOVED the event that moved it, for TASK_STOPPED the attention raised for the same run, which says why; absent for any other group, and where that event is no longer kept. */
+  cause?: PlanEvent;
+}
+
+/** Marks a plan's report as read. */
+model PlanReadRequest {
+  ...Record<never>;
+
+  /** The last revision the person read, as the report's `revision` names it. */
+  @minValue(1) revision: int64;
+}
+
+/** How far the person has read a plan's report. */
+model PlanReadMark {
+  /** The revision read last. */
+  @minValue(1) readTo: int64;
+}
+
 /** Who made a change: a kind, and for a task its role and its offer, or the label its call was certified under when no offer names it; never a person's or an account's name. */
 model PlanMaker {
   @extension(
@@ -5924,6 +5990,47 @@ op getPlanEvents(
   | Responses.RevisionGone
   | Responses.RecordUnavailable;
 
+/** Answers what happened under the plan the path names, running or ended, from a revision on: its events in the groups a person reads them in, each with its maker, reason and rule, and on the last page the usage and each story's ends. Without `since` the person's call starts after the revision they marked as read, or at the plan's start while they marked none, and a task's call at the plan's start. Reading never moves the mark. A page holds whole entries, at least one where any is left, its JSON under 60,000 characters. A revision the planner no longer keeps answers RevisionGone (410) with the oldest kept revision in `parameters.oldest`, also without `since` when the revision it would start at is kept no more. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", true)
+@returnsDoc("One page of the plan's report.")
+@route("/projects/{project}/plans/{plan}/report")
+@get
+@summary("Read what happened under one plan")
+op getPlanReport(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+
+  /** The first revision wanted. */
+  @minValue(1) @query(#{ explode: true }) since?: int64,
+):
+  | PlanReport
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoPlan
+  | Responses.RevisionGone
+  | Responses.RecordUnavailable;
+
+/** Marks the report of the plan the path names, running or ended, as read up to a revision. Each plan has one mark, which only moves forward: a lower revision answers the mark as it stands, and one above the plan's own is refused as InvalidInput (400). It is no event, and the plan's revision stays. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", "false what is read is the person's to say")
+@returnsDoc("The mark as it stands.")
+@route("/projects/{project}/plans/{plan}/report/read")
+@put
+@summary("Mark a plan's report as read")
+op markPlanRead(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+  @body body: PlanReadRequest,
+):
+  | PlanReadMark
+  | Responses.PlanReadRefused
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoPlan
+  | Responses.RecordUnavailable;
+
 /** Sets the inputs the person chooses of the plan the path names, while it runs: the order of its issues, sub-agents per lane, the WIP limit, the end, the usage bound in tokens in total and per model, and per story how many issues and minutes the assistant may add; a member left out stays as it is. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). An issue of the order the plan does not hold or that is named twice, or sub-agents above 4 for a lane, are refused as InvalidInput (400). The change is one INPUT_CHANGED event of the person's; the groups are then placed anew, each change of a placement or of a story's forecast ends one PLACED event of the planner's that names the INPUT_CHANGED event's revision in `movedBy`. Nothing is written on the board: the order is the plan's own, and the board's priorities stay. Answers the placements the inputs give, at the plan's revision after them. Answers NoPlan (404) for a plan the project does not hold or one that no longer runs. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", "false a plan's inputs are the person's to set")
@@ -6707,7 +6814,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
+  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
   model NoPlan {
     @statusCode statusCode: 404;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6733,6 +6840,12 @@ namespace Responses {
   }
   /** InvalidName for an invalid project name or plan id; InvalidSettings(detail) for a body that is malformed JSON, lacks `name` or `seen`, or holds another member; InvalidInput(project,detail) for a name that is empty, only blanks, longer than 120 code points, or holds a control character, a line or paragraph separator or an unpaired surrogate. */
   model PlanNameRefused {
+    @statusCode statusCode: 400;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** InvalidName for an invalid project name or plan id; InvalidSettings(detail) for a body that is malformed JSON, lacks `revision` or holds another member; InvalidInput(project,detail) for a revision above the plan's. */
+  model PlanReadRefused {
     @statusCode statusCode: 400;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;

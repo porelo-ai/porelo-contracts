@@ -1,0 +1,2 @@
+title: The planner's contract has a call to read what happened under a plan since a revision, and one to mark it as read.
+type: added

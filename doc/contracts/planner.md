@@ -35,6 +35,8 @@ is answered with
 - **Plans**: `/plans` holds drafts and running plans, `/analyses` the agents that look at stories before the work.
 - **Variants**: `/plans/{plan}/variants` keeps named inputs of a running plan with the ends they gave, and takes one
   over.
+- **Report**: `/plans/{plan}/report` tells what happened under a plan from a revision
+  on, for the person without one since they last marked it as read.
 - **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
 - **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
 

@@ -3258,7 +3258,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3334,7 +3334,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3401,7 +3401,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3476,7 +3476,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3538,7 +3538,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3613,7 +3613,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3696,7 +3696,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3765,7 +3765,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3840,7 +3840,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3922,7 +3922,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3997,7 +3997,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4048,6 +4048,152 @@ paths:
             schema:
               $ref: '#/components/schemas/PlanReleaseRequest'
       x-mcp: false a plan is released by the person
+  /projects/{project}/plans/{plan}/report:
+    get:
+      operationId: getPlanReport
+      summary: Read what happened under one plan
+      description: "Answers what happened under the plan the path names, running or ended, from a revision on: its events in the groups a person reads them in, each with its maker, reason and rule, and on the last page the usage and each story's ends. Without `since` the person's call starts after the revision they marked as read, or at the plan's start while they marked none, and a task's call at the plan's start. Reading never moves the mark. A page holds whole entries, at least one where any is left, its JSON under 60,000 characters. A revision the planner no longer keeps answers RevisionGone (410) with the oldest kept revision in `parameters.oldest`, also without `since` when the revision it would start at is kept no more. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read."
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+        - name: since
+          in: query
+          required: false
+          description: The first revision wanted.
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: One page of the plan's report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReport'
+        '400':
+          description: A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '410':
+          description: RevisionGone(project,oldest) when the revision asked for is no longer kept; `parameters.oldest` names the oldest kept revision, from which a reader goes on.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+      tags:
+        - plan
+      x-mcp: true
+  /projects/{project}/plans/{plan}/report/read:
+    put:
+      operationId: markPlanRead
+      summary: Mark a plan's report as read
+      description: "Marks the report of the plan the path names, running or ended, as read up to a revision. Each plan has one mark, which only moves forward: a lower revision answers the mark as it stands, and one above the plan's own is refused as InvalidInput (400). It is no event, and the plan's revision stays. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read."
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+      responses:
+        '200':
+          description: The mark as it stands.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanReadMark'
+        '400':
+          description: InvalidName for an invalid project name or plan id; InvalidSettings(detail) for a body that is malformed JSON, lacks `revision` or holds another member; InvalidInput(project,detail) for a revision above the plan's.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+      tags:
+        - plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanReadRequest'
+      x-mcp: false what is read is the person's to say
   /projects/{project}/plans/{plan}/variants:
     get:
       operationId: getVariants
@@ -4098,7 +4244,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4160,7 +4306,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -11033,6 +11179,30 @@ components:
           minimum: 0
           description: The work record's generation the answer was read at.
       description: One page of an answer over the plans and runs.
+    PlanReadMark:
+      type: object
+      required:
+        - readTo
+      properties:
+        readTo:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The revision read last.
+      description: How far the person has read a plan's report.
+    PlanReadRequest:
+      type: object
+      required:
+        - revision
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The last revision the person read, as the report's `revision` names it.
+      unevaluatedProperties:
+        not: {}
+      description: Marks a plan's report as read.
     PlanReason:
       type: object
       required:
@@ -11099,6 +11269,78 @@ components:
         not: {}
       description: The plan's new name and the plan's revision the person saw.
       x-porelo-request: true
+    PlanReport:
+      type: object
+      required:
+        - since
+        - revision
+        - entries
+      properties:
+        since:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The revision this page starts at.
+        sinceAt:
+          type: string
+          format: date-time
+          description: When the event before `since` was, or the plan's start where there is none; absent where that event is no longer kept.
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The last revision this page covers, which markPlanRead takes; one below `since` when nothing is new.
+        readTo:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The revision the person marked as read last; absent while they never did.
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanReportEntry'
+          description: What happened, in the order of the revisions; an event of no group is left out.
+        next:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The revision to pass as `since` for the following page; absent on the last page.
+        tokensUsed:
+          type: integer
+          format: int64
+          minimum: 0
+          description: On the last page, the tokens the plan's tasks used, as Plan's `tokensUsed`; absent there wherever the figure is not known whole.
+        stories:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanStory'
+          description: On the last page, the plan's stories and issues of no story, each with its ends and how far it is off, as getPlan answers them.
+      description: One page of what happened under one plan from a revision on, read from the plan's events.
+    PlanReportEntry:
+      type: object
+      required:
+        - group
+        - event
+      properties:
+        group:
+          type: string
+          description: 'DECISION: what was decided. LEFT_FOR_PERSON: what waits for the person. TASK_STOPPED: a task stopped. AT_GATE: work waits at the gate. LANDED: work landed. ISSUE_CREATED: a new issue. FORECAST_MOVED: an end moved. USAGE: usage spent, or a bound reached. PLANNER_AWAY: the planner did not run.'
+          x-porelo-words:
+            - DECISION
+            - LEFT_FOR_PERSON
+            - TASK_STOPPED
+            - AT_GATE
+            - LANDED
+            - ISSUE_CREATED
+            - FORECAST_MOVED
+            - USAGE
+            - PLANNER_AWAY
+        event:
+          $ref: '#/components/schemas/PlanEvent'
+        cause:
+          $ref: '#/components/schemas/PlanEvent'
+          description: For FORECAST_MOVED the event that moved it, for TASK_STOPPED the attention raised for the same run, which says why; absent for any other group, and where that event is no longer kept.
+      description: One event of a plan under the group the person reads it in.
     PlanRepositoryWork:
       type: object
       required:

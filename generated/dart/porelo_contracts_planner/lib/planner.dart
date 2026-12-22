@@ -110,6 +110,8 @@ abstract final class PlannerContract {
     ContractCall('renamePlan', '/projects/{project}/plans/{plan}/name', method: 'PUT'),
     ContractCall('previewPlan', '/projects/{project}/plans/{plan}/preview'),
     ContractCall('releasePlan', '/projects/{project}/plans/{plan}/release'),
+    ContractCall('getPlanReport', '/projects/{project}/plans/{plan}/report', method: 'GET'),
+    ContractCall('markPlanRead', '/projects/{project}/plans/{plan}/report/read', method: 'PUT'),
     ContractCall('getVariants', '/projects/{project}/plans/{plan}/variants', method: 'GET'),
     ContractCall('putVariant', '/projects/{project}/plans/{plan}/variants', method: 'PUT'),
     ContractCall('removeVariant', '/projects/{project}/plans/{plan}/variants', method: 'DELETE'),
@@ -1163,6 +1165,35 @@ final class PlannerClient {
     'POST',
     PlannerCaller.target(['projects', project, 'plans', plan, 'release']),
     PlanReleased.fromJson,
+    body: request.toJson(),
+  );
+
+  /// Answers what happened under the plan the path names, running or ended, from a revision on: its events in the
+  /// groups a person reads them in, each with its maker, reason and rule, and on the last page the usage and each
+  /// story's ends. Without `since` the person's call starts after the revision they marked as read, or at the plan's
+  /// start while they marked none, and a task's call at the plan's start. Reading never moves the mark. A page holds
+  /// whole entries, at least one where any is left, its JSON under 60,000 characters. A revision the planner no longer
+  /// keeps answers RevisionGone (410) with the oldest kept revision in `parameters.oldest`, also without `since` when
+  /// the revision it would start at is kept no more. Answers NoPlan (404) for a draft and for a plan the project does
+  /// not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the
+  /// installation cannot be read InstallationUnreadable (503), before its request is read.
+  Future<PlanReport> getPlanReport(String project, String plan, {int? since}) => _caller.json(
+    'getPlanReport',
+    'GET',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'report'], {'since': since}),
+    PlanReport.fromJson,
+  );
+
+  /// Marks the report of the plan the path names, running or ended, as read up to a revision. Each plan has one mark,
+  /// which only moves forward: a lower revision answers the mark as it stands, and one above the plan's own is refused
+  /// as InvalidInput (400). It is no event, and the plan's revision stays. Answers NoPlan (404) for a draft and for a
+  /// plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person,
+  /// and while the installation cannot be read InstallationUnreadable (503), before its request is read.
+  Future<PlanReadMark> markPlanRead(String project, String plan, PlanReadRequest request) => _caller.json(
+    'markPlanRead',
+    'PUT',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'report', 'read']),
+    PlanReadMark.fromJson,
     body: request.toJson(),
   );
 
@@ -8866,6 +8897,42 @@ final class PlanQueryAnswer {
   String toString() => 'PlanQueryAnswer(revision, view, columns, rows, total, next, generation)';
 }
 
+/// How far the person has read a plan's report.
+final class PlanReadMark {
+  const PlanReadMark({required this.readTo});
+
+  factory PlanReadMark.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanReadMark(readTo: members.required('readTo', Members.whole));
+  }
+
+  /// The revision read last.
+  final int readTo;
+
+  Map<String, Object?> toJson() => {'readTo': readTo};
+
+  @override
+  String toString() => 'PlanReadMark(readTo)';
+}
+
+/// Marks a plan's report as read.
+final class PlanReadRequest {
+  const PlanReadRequest({required this.revision});
+
+  factory PlanReadRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanReadRequest(revision: members.required('revision', Members.whole));
+  }
+
+  /// The last revision the person read, as the report's `revision` names it.
+  final int revision;
+
+  Map<String, Object?> toJson() => {'revision': revision};
+
+  @override
+  String toString() => 'PlanReadRequest(revision)';
+}
+
 /// A reason as a fixed code and its text.
 final class PlanReason {
   const PlanReason({required this.code, required this.text});
@@ -8961,6 +9028,132 @@ final class PlanRenameRequest {
 
   @override
   String toString() => 'PlanRenameRequest(name, seen)';
+}
+
+/// One page of what happened under one plan from a revision on, read from the plan's events.
+final class PlanReport {
+  const PlanReport({
+    required this.since,
+    this.sinceAt,
+    required this.revision,
+    this.readTo,
+    required this.entries,
+    this.next,
+    this.tokensUsed,
+    this.stories,
+  });
+
+  factory PlanReport.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanReport(
+      since: members.required('since', Members.whole),
+      sinceAt: members.optional('sinceAt', Members.text),
+      revision: members.required('revision', Members.whole),
+      readTo: members.optional('readTo', Members.whole),
+      entries: members.required('entries', Members.listOf(PlanReportEntry.fromJson)),
+      next: members.optional('next', Members.whole),
+      tokensUsed: members.optional('tokensUsed', Members.whole),
+      stories: members.optional('stories', Members.listOf(PlanStory.fromJson)),
+    );
+  }
+
+  /// The revision this page starts at.
+  final int since;
+
+  /// When the event before `since` was, or the plan's start where there is none; absent where that event is no longer
+  /// kept.
+  final String? sinceAt;
+
+  /// The last revision this page covers, which markPlanRead takes; one below `since` when nothing is new.
+  final int revision;
+
+  /// The revision the person marked as read last; absent while they never did.
+  final int? readTo;
+
+  /// What happened, in the order of the revisions; an event of no group is left out.
+  final List<PlanReportEntry> entries;
+
+  /// The revision to pass as `since` for the following page; absent on the last page.
+  final int? next;
+
+  /// On the last page, the tokens the plan's tasks used, as Plan's `tokensUsed`; absent there wherever the figure is
+  /// not known whole.
+  final int? tokensUsed;
+
+  /// On the last page, the plan's stories and issues of no story, each with its ends and how far it is off, as getPlan
+  /// answers them.
+  final List<PlanStory>? stories;
+
+  Map<String, Object?> toJson() => {
+    'since': since,
+    'sinceAt': ?sinceAt,
+    'revision': revision,
+    'readTo': ?readTo,
+    'entries': [for (final e1 in entries) e1.toJson()],
+    'next': ?next,
+    'tokensUsed': ?tokensUsed,
+    if (stories case final v1?) 'stories': [for (final e2 in v1) e2.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanReport(since, sinceAt, revision, readTo, entries, next, tokensUsed, stories)';
+}
+
+/// One event of a plan under the group the person reads it in.
+final class PlanReportEntry {
+  const PlanReportEntry({required this.group, required this.event, this.cause});
+
+  factory PlanReportEntry.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanReportEntry(
+      group: members.required('group', Members.text),
+      event: members.required('event', PlanEvent.fromJson),
+      cause: members.optional('cause', PlanEvent.fromJson),
+    );
+  }
+
+  /// DECISION: what was decided. LEFT_FOR_PERSON: what waits for the person. TASK_STOPPED: a task stopped. AT_GATE:
+  /// work waits at the gate. LANDED: work landed. ISSUE_CREATED: a new issue. FORECAST_MOVED: an end moved. USAGE:
+  /// usage spent, or a bound reached. PLANNER_AWAY: the planner did not run.
+  ///
+  /// One of [PlanReportEntryGroup], or a word this code does not know.
+  final String group;
+
+  final PlanEvent event;
+
+  /// For FORECAST_MOVED the event that moved it, for TASK_STOPPED the attention raised for the same run, which says
+  /// why; absent for any other group, and where that event is no longer kept.
+  final PlanEvent? cause;
+
+  Map<String, Object?> toJson() => {'group': group, 'event': event.toJson(), 'cause': ?cause?.toJson()};
+
+  @override
+  String toString() => 'PlanReportEntry(group, event, cause)';
+}
+
+/// The known words; a later version may add one.
+abstract final class PlanReportEntryGroup {
+  static const decision = 'DECISION';
+  static const leftForPerson = 'LEFT_FOR_PERSON';
+  static const taskStopped = 'TASK_STOPPED';
+  static const atGate = 'AT_GATE';
+  static const landed = 'LANDED';
+  static const issueCreated = 'ISSUE_CREATED';
+  static const forecastMoved = 'FORECAST_MOVED';
+  static const usage = 'USAGE';
+  static const plannerAway = 'PLANNER_AWAY';
+
+  static const values = [
+    decision,
+    leftForPerson,
+    taskStopped,
+    atGate,
+    landed,
+    issueCreated,
+    forecastMoved,
+    usage,
+    plannerAway,
+  ];
 }
 
 final class PlanRepositoryWork {
