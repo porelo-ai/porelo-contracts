@@ -28,7 +28,7 @@ is answered with
 
 ```mermaid
 classDiagram
-    direction LR
+    direction TB
 
     class ExecuteRequest {
         board
