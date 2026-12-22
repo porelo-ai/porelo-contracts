@@ -80,12 +80,26 @@ The one source of every interface Porelo defines, written in TypeSpec, and each 
   offers to others. An interface Porelo does not define, such as a forge's or Matrix's API, never comes here.
 - **What a part or an outsider uses is generated from the source, with pinned tools, and checked in**, so no build of
   a Porelo part needs the generators; no repository keeps a hand-written copy of a contract.
-- **A contract names its version**; a change that breaks a caller raises its major version.
+- **By hand is only what the generated code stands on**: Json and the types beside it (`base/`), the HTTP library
+  (`http/`) with its stand-in for tests, and their Dart counterpart
+  `generated/dart/porelo_contracts_wire`. A generated file is never edited; its source, template or tool is.
+- **A contract names its version, MAJOR.MINOR**; a change that breaks a caller or a server raises its major, an addition
+  its minor.
 - **A contract changes only after agreement in the channel with every repository that serves or calls it**, as the
-  shared rule on contracts says.
+  shared rule on contracts says; [doc/contracts.md](doc/contracts.md) names them.
+- **Two licenses**: the seven published Java artifacts and the three packages under `generated/dart/` are Apache-2.0,
+  each with its own LICENSE; everything else is LGPL-3.0-or-later. A new published module names Apache-2.0 in its pom and
+  brings the LICENSE.
 
 ## Work in this repository
 
 - **Issues are in the repository's GitHub Issues**, each named by its reference there
   (`porelo-ai/porelo-contracts#<number>`).
-- **A directory holds nothing until its issue is built**; the repository starts with its rules alone.
+- **[Changing a contract](doc/changing-a-contract.md) holds the steps**, and [spec/README.md](spec/README.md) how one is
+  written. The source, what is generated from it and the version's baseline change in one commit.
+- **A baseline that has been pushed is never changed or replaced**; `node tools/check-versions.mjs --write` makes a new
+  version's.
+- **`node`, `npm` and `dart` run nothing in a job that holds a secret**: they bring packages from outside, so the Build
+  runs them in a job of their own and shares nothing with the one that publishes.
+- **What is not Java and why**: the generation runs before there is any Java to build and stands on TypeSpec's compiler,
+  so `generate.sh` and `tools/` are shell and Node. No consumer runs them.

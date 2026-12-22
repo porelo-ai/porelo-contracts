@@ -1,0 +1,26 @@
+/** The routes of {{{name}}}. */
+public final class {{{name}}}Routes {
+
+    private {{{name}}}Routes() {
+        throw new UnsupportedOperationException("Utility class");
+    }
+
+    /**
+     * Makes the routes.
+     *
+     * @param server What serves the calls.
+     * @param allowed Whom each call answers.
+     * @param guard What stands around every call.
+     * @return The routes, with no cut.
+     */
+    public static OperationRoutes<Operation> of(
+            final {{{name}}}Server server,
+            final java.util.function.Function<Operation, Allowed> allowed,
+            final Guard<Operation> guard) {
+        return OperationRoutes.of(
+                {{{name}}}Contract.CONTRACT, Operation.class, allowed, guard, operation -> switch (operation) {
+{{#calls}}                            case {{{constant}}} -> OperationRoutes.Binding.of({{{request}}}::read,
+                                    (call, answers) -> {{#streams}}server.{{{method}}}(call.as({{{request}}}.class), answers){{/streams}}{{^streams}}answers.last(server.{{{method}}}(call.as({{{request}}}.class))){{/streams}});
+{{/calls}}                        });
+    }
+}

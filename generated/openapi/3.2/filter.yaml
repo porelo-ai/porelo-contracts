@@ -1,0 +1,213 @@
+openapi: 3.2.0
+info:
+  title: Filter
+  version: '1.0'
+  description: |-
+    A message filter: a program on the host that reads messages from a mailbox's directories, refuses what carries
+    data instead of prose, and answers each. Porelo finds it as the one installed adapter whose describe offers the
+    service `filter` and runs it. It is served over no socket, so this contract has no calls: it holds the documents,
+    and doc/filter.md the command lines, the directories, the message around an answer and the exit codes.
+
+    All three functions are mandatory, so that screening never quietly falls back to none. No member is a closed
+    list: a word the reader does not know is passed over. A value of another type than the one written here refuses
+    the document, naming the member.
+
+    An answer about a message carries one of two documents: the Verdict on a message that was judged, or the Refusal
+    of a file that could not be. Only the Refusal has rejectionKind, and by it they are told apart.
+tags: []
+paths: {}
+components:
+  schemas:
+    DescribeAnswer:
+      type: object
+      required:
+        - adapter
+        - services
+      properties:
+        adapter:
+          type: string
+          description: The program's name, which is the name of its directory.
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          description: One service, `filter`, of the contract `Filter`; it takes no credential.
+      description: What `describe` prints, on one line.
+    Finding:
+      type: object
+      properties:
+        ruleId:
+          type: string
+          description: The rule, as "ENVELOPE/RAW_PART_NOT_ALLOWED".
+        stage:
+          type: string
+          description: Where in the check it was found, in upper case, as "ENVELOPE" or "FRAME".
+        severity:
+          type: string
+          description: '"INFO", "SUSPICIOUS" or "BLOCKING".'
+        category:
+          type: string
+        location:
+          type: string
+          description: The place in the message, when there is one.
+        partIndex:
+          type: integer
+          format: int64
+          description: The part's index, -1 for none.
+        start:
+          type: integer
+          format: int64
+          description: Where the match starts in the text, -1 for none.
+        end:
+          type: integer
+          format: int64
+          description: Where the match ends in the text, -1 for none.
+        redactedExcerpt:
+          type: string
+          description: 'What was matched, masked: never in clear text. Given when text was matched.'
+        reason:
+          type: string
+          description: Why, in English.
+        detector:
+          type: string
+        relatedMessageIds:
+          type: array
+          items:
+            type: string
+          description: The messages it was found across, given only when there are any.
+      description: One thing a rule found. A filter always writes every member but location, redactedExcerpt and relatedMessageIds.
+    Refusal:
+      type: object
+      required:
+        - rejectionKind
+      properties:
+        decision:
+          type: string
+          description: '"rejected".'
+        rejectionKind:
+          type: string
+          description: '"unprocessable".'
+        ruleId:
+          type: string
+        reason:
+          type: string
+          description: Why, in English.
+        sourceFileName:
+          type: string
+        sourceSha256:
+          type: string
+          description: The file's SHA-256, in lower-case hexadecimal digits.
+        sourceSizeBytes:
+          type: integer
+          format: int64
+        recoveredMessageId:
+          type: string
+          description: The message's id, only where one could be found in the file.
+        checkedAt:
+          type: string
+          description: When it was read, an instant in UTC.
+        tool:
+          $ref: '#/components/schemas/Tool'
+        detectors:
+          type: array
+          items:
+            type: string
+      description: The refusal of a file that could not be judged, since it is no message.
+    Service:
+      type: object
+      required:
+        - name
+        - contract
+        - version
+        - functions
+        - credentialKinds
+      properties:
+        name:
+          type: string
+          description: 'How Porelo and a credential name it: 1 to 64 letters, digits, dots, underscores and hyphens.'
+        contract:
+          type: string
+          description: The contract's name, of the same characters.
+        version:
+          type: string
+          description: The contract's version, MAJOR.MINOR, as "2.0".
+        functions:
+          type: array
+          items:
+            type: string
+          description: Every function the adapter serves of it, each once.
+        credentialKinds:
+          type: array
+          items:
+            type: string
+          description: Every kind of credential the service takes, each once; empty when it takes none.
+      description: |-
+        One service: name is how Porelo and a credential name it ("review", "build"); contract is the contract's name
+        ("Review", "Build"), under which the service is served; version the contract's version the adapter was built for;
+        functions every function of the contract the adapter serves, mandatory and optional, as the contract spells them;
+        credentialKinds every kind of credential the service takes ("token", "ssh-key", "basic", "header", ...). Porelo
+        lends no credential of another kind to it.
+      x-porelo-common: true
+    Tool:
+      type: object
+      properties:
+        name:
+          type: string
+        version:
+          type: string
+      description: The program that judged.
+    Verdict:
+      type: object
+      properties:
+        decision:
+          type: string
+          description: '"approved" or "rejected".'
+        mode:
+          type: string
+          description: '"blocking" or "reporting".'
+        wouldReject:
+          type: boolean
+          description: Whether blocking would have refused the message; absent means false.
+        decidingRule:
+          type: string
+          description: The rule that decided, when one did.
+        messageId:
+          type: string
+          description: The message's id, when it was accepted and has a usable one.
+        rejectedMessageId:
+          type: string
+          description: The message's id, when it was refused and has a usable one.
+        checkedAt:
+          type: string
+          description: When it was judged, an instant in UTC.
+        tool:
+          $ref: '#/components/schemas/Tool'
+        detectors:
+          type: array
+          items:
+            type: string
+          description: The detectors that ran; may be empty.
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+          description: Everything found; may be empty.
+      description: |-
+        The decision on one message. A filter always writes decision, mode, wouldReject, checkedAt, tool, detectors and
+        findings.
+x-porelo-contract:
+  service: filter
+  contract: Filter
+  functions:
+    - name: mailbox
+      mandatory: true
+      since: 0
+      calls: []
+    - name: inbound
+      mandatory: true
+      since: 0
+      calls: []
+    - name: screen
+      mandatory: true
+      since: 0
+      calls: []

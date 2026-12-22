@@ -1,0 +1,2545 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Agent",
+    "version": "8.0",
+    "description": "The agent service. The contract Adapter's Describe names the adapter and the functions it serves.\ndefinition and build-command are mandatory; every other function is optional.\nAn implementation that failed while answering a call answers Failed."
+  },
+  "tags": [],
+  "paths": {
+    "/Agent/BuildCommand": {
+      "post": {
+        "operationId": "BuildCommand",
+        "description": "build-command assembles a sandboxed command for the requested run.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildCommandAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildCommandRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "build-command"
+      }
+    },
+    "/Agent/ContainerSetup": {
+      "post": {
+        "operationId": "ContainerSetup",
+        "description": "container-setup returns files to place before the agent runs; it writes nothing itself.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContainerSetupAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContainerSetupRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "container-setup"
+      }
+    },
+    "/Agent/Definition": {
+      "post": {
+        "operationId": "Definition",
+        "description": "The definition's data, including resume support and session id locations.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinitionAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "definition"
+      }
+    },
+    "/Agent/Ended": {
+      "post": {
+        "operationId": "Ended",
+        "description": "ended reads one line; an absent ended member means this line is not the end of a run.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EndedAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EndedRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "ended"
+      }
+    },
+    "/Agent/ExtractCredential": {
+      "post": {
+        "operationId": "ExtractCredential",
+        "description": "extract-credential reads a sign-in from the supplied directory; no credential is found when found is false.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractCredentialAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtractCredentialRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "extract-credential"
+      }
+    },
+    "/Agent/Find": {
+      "post": {
+        "operationId": "Find",
+        "description": "find reports what the agent recognizes on this machine, never a credential's value.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "find"
+      }
+    },
+    "/Agent/Format": {
+      "post": {
+        "operationId": "Format",
+        "description": "format-log covers both batch formatting and streaming a file. A null batch line is hidden.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormatAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "format-log"
+      }
+    },
+    "/Agent/FormatLog": {
+      "post": {
+        "operationId": "FormatLog",
+        "description": "Answers as a stream alone. Each event holds one shown line; an empty file answers no line.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormatLogAnswer"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FormatLogRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-stream": "only",
+        "x-porelo-function": "format-log"
+      }
+    },
+    "/Agent/Headless": {
+      "post": {
+        "operationId": "Headless",
+        "description": "headless returns the command-line flags for a non-interactive run.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadlessAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeadlessRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "headless"
+      }
+    },
+    "/Agent/ImageLayer": {
+      "post": {
+        "operationId": "ImageLayer",
+        "description": "image-layer returns the container-build fragments the agent contributes.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageLayerAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageLayerRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "image-layer"
+      }
+    },
+    "/Agent/ReadUsage": {
+      "post": {
+        "operationId": "ReadUsage",
+        "description": "read-usage reads one answer's usage. target: the request's path and query. request: the request body as sent\nupstream, after any rewrite, its content coding undone, as UTF-8 text. stream: whether the answer was an event\nstream. events: the stream's event blocks in order, each with its event: and data: lines as received and\nwithout its closing blank line, or one element holding the whole body of an answer not streamed. usage is\nabsent when the answer is none the adapter reads. status: the answer's HTTP status as the provider sent it (a 429\nstays 429 where Porelo withheld the body). headers: the answer's response headers the definition's usage section\nnames, by lower case name; a declared header the answer did not carry is absent, and no other header is passed.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadUsageAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadUsageRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "read-usage"
+      }
+    },
+    "/Agent/ToolEvents": {
+      "post": {
+        "operationId": "ToolEvents",
+        "description": "tool-events returns each event with the index of its line in the supplied batch.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolEventsAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "A function omitted from the describe is refused before calling the implementation.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolEventsRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "tool-events"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentEnd": {
+        "type": "object",
+        "required": [
+          "finished"
+        ],
+        "properties": {
+          "finished": {
+            "type": "boolean",
+            "description": "Whether the prompt was answered to its end."
+          },
+          "error": {
+            "type": "string",
+            "description": "Empty when finished; otherwise the text as the agent or its provider gave it. Absent means empty.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "source": {
+            "type": "string",
+            "description": "Whose the error is: \"provider\" or \"agent\"; absent means \"agent\".",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The provider's HTTP status, when the provider refused."
+          }
+        },
+        "description": "How an agent's run ended, as the agent reads its own last event."
+      },
+      "ArtifactOwner": {
+        "type": "string",
+        "enum": [
+          "root",
+          "agent"
+        ],
+        "description": "Who installs a file.\n\n- `root`: Installed as root, before the fragments run as root, so one of them can unpack it.\n- `agent`: Installed as the agent's user, before the fragments run as that user."
+      },
+      "AtRest": {
+        "type": "object",
+        "properties": {
+          "shows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What must all be on the screen."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What must none be on it."
+          }
+        },
+        "description": "What an agent's screen shows when it has finished a turn and waits for the next, at its prompt. At least one of the\ntwo\nlists holds something."
+      },
+      "BuildCommandAnswer": {
+        "type": "object",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The answer of BuildCommand."
+      },
+      "BuildCommandRequest": {
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "maxTurns": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "resumeSession": {
+            "type": "string"
+          },
+          "verbose": {
+            "type": "boolean"
+          },
+          "machineReadable": {
+            "type": "boolean"
+          },
+          "subagents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "description": "The request of BuildCommand."
+      },
+      "ContainerFile": {
+        "type": "object",
+        "required": [
+          "path",
+          "content",
+          "ownerOnly"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "ownerOnly": {
+            "type": "boolean"
+          }
+        },
+        "description": "A file to place in the container. path is where; ownerOnly says whether only the task's user may read it."
+      },
+      "ContainerSetupAnswer": {
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContainerFile"
+            }
+          }
+        },
+        "description": "The answer of ContainerSetup."
+      },
+      "ContainerSetupRequest": {
+        "type": "object",
+        "required": [
+          "token",
+          "credentialType",
+          "workspace"
+        ],
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "credentialType": {
+            "type": "string"
+          },
+          "workspace": {
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "subagents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "description": "The request of ContainerSetup."
+      },
+      "Definition": {
+        "type": "object",
+        "required": [
+          "name",
+          "label",
+          "binary",
+          "gitIdentity",
+          "headless"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Short name, and the key an operator types."
+          },
+          "label": {
+            "type": "string",
+            "description": "Human-readable label."
+          },
+          "binary": {
+            "type": "string",
+            "description": "Executable the agent is invoked as inside the container."
+          },
+          "gitIdentity": {
+            "$ref": "#/components/schemas/GitIdentity",
+            "description": "Author its commits are attributed to."
+          },
+          "headless": {
+            "$ref": "#/components/schemas/HeadlessFlags",
+            "description": "How its command line is assembled for a non-interactive run."
+          },
+          "supportsResume": {
+            "type": "boolean",
+            "description": "Whether a previous session can be continued; absent, it cannot."
+          },
+          "resumeFlag": {
+            "type": "string",
+            "description": "Flag that continues a session."
+          },
+          "openingFlag": {
+            "type": "string",
+            "description": "How its attended session takes an opening text: \"\" as its last argument, any other value a flag the text follows.\nAbsent, only an agent whose headless prompt is positional takes one, positionally."
+          },
+          "tokenEnvironment": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Credential type to environment variable, with \"_default\" as the fallback key."
+          },
+          "packaged": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackagedTree"
+            },
+            "description": "Directories shipped in the agent's own package, copied into the image."
+          },
+          "provider": {
+            "$ref": "#/components/schemas/Provider",
+            "description": "Which providers the agent can drive and how it must be pointed at one; absent when it cannot be redirected and\nmust\nbe given its credential directly."
+          },
+          "allowedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Domains the agent needs to resolve and reach."
+          },
+          "refusedDomains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Domains the agent is known to ask for and is deliberately not given: telemetry and crash reporting. Each is\nrefused\neven under an allowed parent."
+          },
+          "configDirectory": {
+            "type": "string",
+            "description": "Where the agent keeps its credentials."
+          },
+          "loginArguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What runs the agent's own login."
+          },
+          "loginDocumentation": {
+            "type": "string",
+            "description": "Where that login is described, so a person can read what it does before it does it."
+          },
+          "loginFlow": {
+            "$ref": "#/components/schemas/LoginFlow",
+            "description": "How its sign-in reaches the person authorizing it."
+          },
+          "subagents": {
+            "$ref": "#/components/schemas/SubagentLimit",
+            "description": "What its adapter can enforce of the subagents a task allows it; absent means \"off\"."
+          },
+          "sandboxedArguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Arguments that turn off the agent's own permission prompts."
+          },
+          "instructionArguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "How the agent takes standing instructions from a file, with \"{file}\" where the file goes; empty when it declares\nno\nway."
+          },
+          "commitTrailerArguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The command that prints the trailer lines its commits carry. It is run as given, with the commit message file's\npath\nappended; the first element is an absolute path inside the task container, and no argument holds a control\ncharacter."
+          },
+          "models": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Model"
+              }
+            },
+            "description": "Its model menu, by provider, used when the provider gives no list for the stored credential. Never empty, and no\nlist\nin it is; a provider's name is a lower-case letter or digit and at most 30 more of them or hyphens."
+          },
+          "effort": {
+            "$ref": "#/components/schemas/Effort",
+            "description": "How it takes a reasoning effort, and which values."
+          },
+          "atRest": {
+            "$ref": "#/components/schemas/AtRest",
+            "description": "What its screen shows at rest at its prompt; absent, it is never woken by typing."
+          },
+          "grants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Grant"
+            },
+            "description": "The OAuth apps it signs in to providers with; empty when it signs in to none."
+          },
+          "readyMarker": {
+            "type": "string",
+            "description": "Text on the screen that means the agent is at work and asks nothing: one line, as the agent prints it. Absent\nwhen it\nhas no stable text for that."
+          },
+          "readyWithinSeconds": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many seconds reaching it may take; absent for the checker's default. Read only beside readyMarker."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/Waiting",
+            "description": "What waiting for a person looks like in its own output; absent when it does not say, and then nobody claims it\ndoes\nnot wait."
+          },
+          "sessionIds": {
+            "$ref": "#/components/schemas/SessionIds",
+            "description": "Where it names the session it runs; absent when it does not, and then a task that comes back starts a fresh\nsession."
+          },
+          "version": {
+            "type": "string",
+            "description": "Version of the agent's program this definition installs; absent when it installs nothing."
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstallArtifact"
+            },
+            "description": "Files the image build fetches, each pinned and verified."
+          },
+          "installAsRoot": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Container build fragments run as root."
+          },
+          "installAsAgent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Container build fragments run as the agent user."
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageDeclaration",
+            "description": "Which requests are observed for usage and the rewrites that ask a stream for it; absent, no request is observed\nand\nevery usage is unknown."
+          }
+        },
+        "description": "Everything about an agent that is data rather than behavior. A member that is absent declares nothing."
+      },
+      "DefinitionAnswer": {
+        "type": "object",
+        "required": [
+          "definition"
+        ],
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/Definition"
+          }
+        },
+        "description": "The answer of Definition."
+      },
+      "DefinitionRequest": {
+        "type": "object",
+        "description": "The request of Definition."
+      },
+      "Dialect": {
+        "type": "object",
+        "required": [
+          "baseUrlEnvironment"
+        ],
+        "properties": {
+          "baseUrlEnvironment": {
+            "type": "string",
+            "description": "Variable naming the endpoint URL, not blank and named for no other dialect."
+          },
+          "addsPath": {
+            "type": "boolean",
+            "description": "Whether the agent adds the dialect's path to its base URL itself."
+          }
+        },
+        "description": "How the agent addresses one further wire format it speaks."
+      },
+      "Effort": {
+        "type": "object",
+        "properties": {
+          "arguments": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "What is added to the agent's command, with \"{effort}\" where the value goes."
+          },
+          "values": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The values it takes, in its own order, each one short lower-case word."
+          }
+        },
+        "description": "How an agent takes a reasoning effort, and which values. Both members are given, or neither."
+      },
+      "EndedAnswer": {
+        "type": "object",
+        "properties": {
+          "ended": {
+            "$ref": "#/components/schemas/AgentEnd",
+            "x-porelo-unreadable": "leave-out"
+          }
+        },
+        "description": "The answer of Ended."
+      },
+      "EndedRequest": {
+        "type": "object",
+        "required": [
+          "line"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          }
+        },
+        "description": "The request of Ended."
+      },
+      "ExtractCredentialAnswer": {
+        "type": "object",
+        "required": [
+          "found"
+        ],
+        "properties": {
+          "found": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          },
+          "secret": {
+            "type": "string"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "description": "The answer of ExtractCredential."
+      },
+      "ExtractCredentialRequest": {
+        "type": "object",
+        "required": [
+          "configDirectory"
+        ],
+        "properties": {
+          "configDirectory": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "description": "The request of ExtractCredential."
+      },
+      "Failed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Failed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+        "x-porelo-kind": "failed",
+        "x-porelo-common": true
+      },
+      "FindAnswer": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "x-porelo-unreadable": "leave-out"
+          }
+        },
+        "description": "The answer of Find."
+      },
+      "FindRequest": {
+        "type": "object",
+        "required": [
+          "configDirectory"
+        ],
+        "properties": {
+          "configDirectory": {
+            "type": "string"
+          }
+        },
+        "description": "The request of Find."
+      },
+      "Finding": {
+        "type": "object",
+        "required": [
+          "what"
+        ],
+        "properties": {
+          "what": {
+            "$ref": "#/components/schemas/FindingWhat",
+            "description": "What was found."
+          },
+          "path": {
+            "type": "string",
+            "description": "Absolute path it was found at, at most 4096 bytes, with no \"..\" and no control character."
+          },
+          "signedIn": {
+            "$ref": "#/components/schemas/SignedIn",
+            "description": "For a sign-in, its state; absent or not readable means the agent cannot say.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "importable": {
+            "type": "boolean",
+            "description": "For a sign-in, whether an import into the vault can take this route.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "provider": {
+            "type": "string",
+            "description": "For a sign-in, a provider of this agent's definition where known.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SignInKind",
+            "description": "For a sign-in, its kind where known.",
+            "x-porelo-unreadable": "leave-out"
+          }
+        },
+        "description": "One thing an agent finds of itself on this machine. Presence only, never a credential's value."
+      },
+      "FindingWhat": {
+        "type": "string",
+        "enum": [
+          "configuration",
+          "sign-in"
+        ],
+        "description": "What a finding says.\n\n- `configuration`: The tool's configuration is there.\n- `sign-in`: One way of being signed in, or its absence."
+      },
+      "FormatAnswer": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        },
+        "description": "The answer of Format."
+      },
+      "FormatLogAnswer": {
+        "type": "object",
+        "properties": {
+          "line": {
+            "type": "string"
+          }
+        },
+        "description": "The answer of FormatLog."
+      },
+      "FormatLogEvents": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FormatLogAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/FormatLogAnswer"
+          }
+        ],
+        "description": "The events of FormatLog."
+      },
+      "FormatLogRequest": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "type": "string"
+          }
+        },
+        "description": "The request of FormatLog."
+      },
+      "FormatRequest": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The request of Format."
+      },
+      "GitIdentity": {
+        "type": "object",
+        "required": [
+          "name",
+          "email"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "description": "The author an agent's commits are attributed to. Neither is blank."
+      },
+      "Grant": {
+        "type": "object",
+        "required": [
+          "provider",
+          "hosts"
+        ],
+        "properties": {
+          "provider": {
+            "type": "string",
+            "description": "The provider the grant is for, by its name."
+          },
+          "hosts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The client id by host of the provider's device authorization URL, \"*\" for any other; at least one."
+          },
+          "owner": {
+            "type": "string",
+            "description": "Whose app it is, as the agent's source says; shown to the person."
+          }
+        },
+        "description": "The OAuth app an agent signs in to a provider with, as the agent itself does without Porelo."
+      },
+      "HeadlessAnswer": {
+        "type": "object",
+        "required": [
+          "promptFlag",
+          "outputFormatFlags"
+        ],
+        "properties": {
+          "promptFlag": {
+            "type": "string"
+          },
+          "modelFlag": {
+            "type": "string"
+          },
+          "maxTurnsFlag": {
+            "type": "string"
+          },
+          "verboseFlag": {
+            "type": "string"
+          },
+          "outputFormatFlags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The answer of Headless."
+      },
+      "HeadlessFlags": {
+        "type": "object",
+        "properties": {
+          "promptFlag": {
+            "type": "string",
+            "description": "Flag introducing the prompt, for example \"-p\"; \"\" or absent when the agent takes the prompt positionally."
+          },
+          "modelFlag": {
+            "type": "string",
+            "description": "Flag selecting a model."
+          },
+          "maxTurnsFlag": {
+            "type": "string",
+            "description": "Flag limiting turns."
+          },
+          "verboseFlag": {
+            "type": "string",
+            "description": "Flag enabling verbose output."
+          },
+          "outputFormatFlags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Flags selecting a machine-readable output format."
+          }
+        },
+        "description": "How an agent's command line is assembled for a non-interactive run, each member the agent's own spelling."
+      },
+      "HeadlessRequest": {
+        "type": "object",
+        "description": "The request of Headless."
+      },
+      "ImageLayerAnswer": {
+        "type": "object",
+        "required": [
+          "asRoot",
+          "asAgent"
+        ],
+        "properties": {
+          "asRoot": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "asAgent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The answer of ImageLayer."
+      },
+      "ImageLayerRequest": {
+        "type": "object",
+        "description": "The request of ImageLayer."
+      },
+      "InstallArtifact": {
+        "type": "object",
+        "required": [
+          "url",
+          "target",
+          "mode"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Where to fetch it, an https address."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Expected digest; absent only when unverified."
+          },
+          "target": {
+            "type": "string",
+            "description": "Absolute path to install it at."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Octal file mode, for example \"0755\"."
+          },
+          "unverified": {
+            "type": "boolean",
+            "description": "Whether this artifact is knowingly unverifiable."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it is unverifiable, one line; required when unverified."
+          },
+          "license": {
+            "type": "string",
+            "description": "The license the publisher declares for this release: an SPDX id or, where it gives none, the name it uses."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/ArtifactOwner",
+            "description": "Who the build step that installs it runs as; absent means \"agent\"."
+          }
+        },
+        "description": "One file an agent's image build fetches from the network."
+      },
+      "InvalidParameter": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "InvalidParameter"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "parameter"
+            ]
+          }
+        },
+        "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "LastMessage": {
+        "type": "object",
+        "required": [
+          "record",
+          "text"
+        ],
+        "properties": {
+          "record": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The fields that mark the record, each a dotted path of at most four segments, and the values they must have, at\nleast\none: a string, a boolean or a number, each matching only its own type. They describe a line of the agent's own\nlog."
+          },
+          "text": {
+            "type": "string",
+            "description": "The field holding the message, a dotted path too, or with part the list of parts."
+          },
+          "part": {
+            "$ref": "#/components/schemas/MessagePart",
+            "description": "Which parts of a list are text; absent when the field holds text."
+          }
+        },
+        "description": "Where the last message is in a run's machine-readable output."
+      },
+      "LoginFlow": {
+        "type": "string",
+        "enum": [
+          "paste-code",
+          "device-code",
+          "loopback"
+        ],
+        "description": "How an agent's sign-in reaches the person authorizing it.\n\n- `paste-code`: The person pastes the returned authorization code into the sign-in.\n- `device-code`: The person authorizes a device code in a browser.\n- `loopback`: The browser redirects to a listener on the same machine."
+      },
+      "MessagePart": {
+        "type": "object",
+        "required": [
+          "record",
+          "text"
+        ],
+        "properties": {
+          "record": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The fields a text part has, as in the record of a last message."
+          },
+          "text": {
+            "type": "string",
+            "description": "The field of a part holding its text."
+          }
+        },
+        "description": "Which parts of a message's list are text."
+      },
+      "MethodNotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "MethodNotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "Model": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What a start's model takes."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the person sees."
+          }
+        },
+        "description": "One model an agent offers."
+      },
+      "NotSupported": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotSupported"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "function": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "function"
+            ]
+          }
+        },
+        "description": "A function omitted from the describe is refused before calling the implementation.",
+        "x-porelo-kind": "not-supported"
+      },
+      "PackagedTree": {
+        "type": "object",
+        "required": [
+          "source",
+          "target"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "Path on the host, installed there by the agent's own package: absolute, or relative to the directory the agent's\nbinary is in, never with \"..\". A directory, or a .tar.gz of one."
+          },
+          "target": {
+            "type": "string",
+            "description": "Absolute path inside the image, of letters, digits, \".\", \"_\", \"-\", \"+\" and \"/\"."
+          }
+        },
+        "description": "A directory an agent ships inside its own package, copied into the image rather than downloaded."
+      },
+      "Provider": {
+        "type": "object",
+        "properties": {
+          "dialect": {
+            "type": "string",
+            "description": "Wire format the agent speaks, or \"native\" when it speaks whatever the provider's own is. Absent, the agent is\nread as\none that cannot be redirected."
+          },
+          "default": {
+            "type": "string",
+            "description": "Provider used when the operator names none; absent when one must be chosen."
+          },
+          "endpoint": {
+            "$ref": "#/components/schemas/ProviderEndpoint",
+            "description": "What the agent is able to address the proxy as; absent means \"socket\"."
+          },
+          "socketEnvironment": {
+            "type": "string",
+            "description": "Variable naming the unix socket."
+          },
+          "baseUrlEnvironment": {
+            "type": "string",
+            "description": "Variable naming the endpoint URL."
+          },
+          "addsPath": {
+            "type": "boolean",
+            "description": "Whether the agent adds the dialect's path to its base URL itself, so that the variable is given the address\nalone.\nTrue needs baseUrlEnvironment."
+          },
+          "dialects": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Dialect"
+            },
+            "description": "Other wire formats the agent speaks, in preference order after dialect, by name."
+          },
+          "knows": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The providers a \"native\" agent recognizes by name; only such an agent lists any. Empty or absent when it does not\nsay, and is paired with every provider."
+          }
+        },
+        "description": "What an agent says about the providers it can drive."
+      },
+      "ProviderEndpoint": {
+        "type": "string",
+        "enum": [
+          "socket",
+          "url"
+        ],
+        "description": "What an agent can be pointed at: a unix socket path in an environment variable, or an http address.\n\nOne of `socket`, `url`."
+      },
+      "ReadUsageAnswer": {
+        "type": "object",
+        "properties": {
+          "usage": {
+            "$ref": "#/components/schemas/Usage"
+          }
+        },
+        "description": "The answer of ReadUsage."
+      },
+      "ReadUsageRequest": {
+        "type": "object",
+        "required": [
+          "target",
+          "request",
+          "stream",
+          "events",
+          "status",
+          "headers"
+        ],
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "request": {
+            "type": "string"
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The request of ReadUsage."
+      },
+      "ScreenRule": {
+        "type": "object",
+        "required": [
+          "contains"
+        ],
+        "properties": {
+          "contains": {
+            "type": "string",
+            "description": "The text, one line, matched without regard to case."
+          },
+          "inLastLines": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many of the last non-empty lines it is looked for in; absent for the whole screen."
+          },
+          "for": {
+            "type": "string",
+            "description": "What the agent is waiting for, as a person reads it."
+          }
+        },
+        "description": "One text looked for on a screen."
+      },
+      "SessionIds": {
+        "type": "object",
+        "properties": {
+          "record": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The record an unattended run names its session in: fields, each a dotted path of at most four segments, and the\nvalues they must have. They describe a line of the agent's own log."
+          },
+          "key": {
+            "type": "string",
+            "description": "The field of that record holding the id, a dotted path too."
+          },
+          "directory": {
+            "type": "string",
+            "description": "Where an attached agent keeps its session files, absolute or relative to its home directory."
+          },
+          "suffix": {
+            "type": "string",
+            "description": "What a session file's name ends in; the rest of the name is the id, and the newest such file names the session."
+          },
+          "fileRecord": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The record a session file names its session in, when it differs from a run's; given only with directory."
+          },
+          "fileKey": {
+            "type": "string",
+            "description": "The field of that record holding the id."
+          }
+        },
+        "description": "Where an agent names the session it is running. A record and its key are given together, directory and suffix too,\nand\nat least one of the two pairs is."
+      },
+      "SignInKind": {
+        "type": "string",
+        "enum": [
+          "SUBSCRIPTION",
+          "API_KEY"
+        ],
+        "description": "The kind of a sign-in.\n\n- `SUBSCRIPTION`: A subscription.\n- `API_KEY`: An API key."
+      },
+      "SignedIn": {
+        "type": "string",
+        "enum": [
+          "SIGNED_IN",
+          "NOT_SIGNED_IN",
+          "CANNOT_SAY"
+        ],
+        "description": "The state of a sign-in.\n\n- `SIGNED_IN`: Signed in.\n- `NOT_SIGNED_IN`: Not signed in, or a file that cannot be used.\n- `CANNOT_SAY`: The agent cannot tell, which is never the same as not signed in."
+      },
+      "StreamRequired": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "StreamRequired"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "The method only works as a stream and was called without asking for one.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "SubagentLimit": {
+        "type": "string",
+        "enum": [
+          "off",
+          "count"
+        ],
+        "description": "What an agent's adapter can enforce of the subagents a task allows its agent.\n\n- `off`: The adapter can switch its agent's subagents off and bound nothing else: only 0 is held.\n- `count`: The adapter bounds how many subagents its agent runs at the same time: any count is held."
+      },
+      "TokenCounts": {
+        "type": "object",
+        "properties": {
+          "input": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens."
+          },
+          "cacheRead": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tokens read from the cache."
+          },
+          "cacheWrite": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Tokens written to the cache."
+          },
+          "output": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Output tokens, its reasoning among them."
+          },
+          "reasoning": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The part of the output that is reasoning."
+          }
+        },
+        "description": "The tokens a sub-agent spent, each from 0 up and left out where the stream says not: never zero for an unknown count."
+      },
+      "ToolEvent": {
+        "type": "object",
+        "required": [
+          "line",
+          "id",
+          "phase"
+        ],
+        "properties": {
+          "line": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The index of the line it came from in the batch asked, from 0 up."
+          },
+          "id": {
+            "type": "string",
+            "description": "The call's id, the same at its start and its end."
+          },
+          "phase": {
+            "$ref": "#/components/schemas/ToolPhase",
+            "description": "Whether the call starts or ends here."
+          },
+          "tool": {
+            "type": "string",
+            "description": "The agent's own name for the tool; absent means \"\".",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ToolKind",
+            "description": "What kind of tool it is; absent or not readable means \"other\".",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "command": {
+            "type": "string",
+            "description": "A shell call's whole command line as the stream gives it, unmasked: Porelo masks it before anything is stored.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "background": {
+            "type": "boolean",
+            "description": "Whether the call runs in the background, its end then the end of its job; absent means it does not.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "jobId": {
+            "type": "string",
+            "description": "The background job's id, joining its start and its end.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "at": {
+            "type": "string",
+            "description": "The stream's own time of this moment, ISO-8601; absent for Porelo to stamp the line's arrival.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "name": {
+            "type": "string",
+            "description": "For a sub-agent's start, the name the sub-agent was given, such as the id of the issue it works on.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "parent": {
+            "type": "string",
+            "description": "The id of the sub-agent call this call ran under; absent for one outside any sub-agent.",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64",
+            "description": "For an end, how long the call took in milliseconds as the stream says, from 0 up."
+          },
+          "usage": {
+            "$ref": "#/components/schemas/TokenCounts",
+            "description": "For a sub-agent's end, the tokens the sub-agent spent as the stream says."
+          }
+        },
+        "description": "One moment of one tool call, as an agent reads it out of a line of its output. A start is joined to its end by id,\nand a\nbackground job's start and end by jobId."
+      },
+      "ToolEventsAnswer": {
+        "type": "object",
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolEvent"
+            },
+            "x-porelo-unreadable": "leave-out"
+          }
+        },
+        "description": "The answer of ToolEvents."
+      },
+      "ToolEventsRequest": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The request of ToolEvents."
+      },
+      "ToolKind": {
+        "type": "string",
+        "enum": [
+          "shell",
+          "edit",
+          "read",
+          "search",
+          "web",
+          "sub-agent",
+          "mcp",
+          "other"
+        ],
+        "description": "What kind of tool a call is of.\n\n- `shell`: Runs a command line.\n- `edit`: Writes or changes a file.\n- `read`: Reads a file.\n- `search`: Searches files or their contents.\n- `web`: Fetches from or searches the web.\n- `sub-agent`: Hands work to a sub-agent.\n- `mcp`: Calls a tool of an MCP server.\n- `other`: Any other, or one the agent cannot tell."
+      },
+      "ToolPhase": {
+        "type": "string",
+        "enum": [
+          "START",
+          "END"
+        ],
+        "description": "Whether a call starts or ends.\n\n- `START`: The call starts, or its background job does.\n- `END`: The call ends, or, for one in the background, its job does."
+      },
+      "Usage": {
+        "type": "object",
+        "required": [
+          "format",
+          "reported",
+          "tools",
+          "reportedCost",
+          "complete",
+          "error"
+        ],
+        "properties": {
+          "format": {
+            "type": "string"
+          },
+          "modelAsked": {
+            "type": "string"
+          },
+          "modelAnswered": {
+            "type": "string"
+          },
+          "input": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cacheRead": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cacheWrite": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "output": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reasoning": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reported": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tools": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "reportedCost": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "finishReason": {
+            "type": "string"
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "boolean"
+          },
+          "limitReached": {
+            "type": "boolean"
+          },
+          "limitResets": {
+            "type": "string"
+          }
+        },
+        "description": "One answer's usage as the agent's provider reported it, read by the adapter from what porelo's proxy saw.\nformat: an opaque label of the answer's format, a name, which porelo writes as is. modelAsked: the model the\nrequest named; modelAnswered: the one the answer named. The counts are left out when the answer does not carry\nthem or the reader cannot trust them. reported: the kinds of count this answer's format carries, each one of\n\"input\", \"cacheRead\", \"cacheWrite\", \"output\", \"reasoning\". tools: each tool name called, with its call count.\nreportedCost: a cost the answer reports, by its name, as decimal text. finishReason: the answer's own.\ncomplete: the format's own end mark was seen. error: the answer holds an error event or object.\nlimitReached: true when the answer says the agent's usage limit for this credential is reached, told by the\nanswer's status, its declared headers and its error object, never by generated text; absent when it says nothing\nof a limit, never false (Porelo clears a limit on a positive answer). limitResets: when the limit resets, ISO-8601\nin UTC ending in Z, only with limitReached; absent when the provider names no time, as for a spent paid balance."
+      },
+      "UsageDeclaration": {
+        "type": "object",
+        "required": [
+          "paths"
+        ],
+        "properties": {
+          "paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Path suffixes, compared with the request target's path, its query left out; each starts with \"/\" or \":\", none\ntwice."
+          },
+          "rewrite": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageRewrite"
+            },
+            "description": "The rewrites; each names one of paths."
+          },
+          "headers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The response headers ReadUsage receives, by name. A name that can carry a credential or a session is refused."
+          }
+        },
+        "description": "Which requests are observed and read whole, and the rewrites that ask a stream for its usage."
+      },
+      "UsageRewrite": {
+        "type": "object",
+        "required": [
+          "pathSuffix",
+          "set"
+        ],
+        "properties": {
+          "pathSuffix": {
+            "type": "string",
+            "description": "The path suffix it applies to; one of the declaration's paths."
+          },
+          "whenStream": {
+            "type": "boolean",
+            "description": "Whether it applies only to a body whose stream is true."
+          },
+          "set": {
+            "type": "object",
+            "additionalProperties": {},
+            "description": "The members to set, by dot-separated path of object keys, with their values, which may be any JSON value but\nnull; a\nmissing object on the path is created. At least one. They are written into a provider's request."
+          }
+        },
+        "description": "Sets JSON members of a POST request's object body before it goes upstream. The request is left as it came when its\nbody\nis no JSON object, is over the bound, or already holds every value set."
+      },
+      "Waiting": {
+        "type": "object",
+        "properties": {
+          "screen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenRule"
+            },
+            "description": "What the attached agent's screen shows while it waits for the person; any one matching means waiting."
+          },
+          "notItsScreen": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ScreenRule"
+            },
+            "description": "What shows that the screen is not the agent's own, a pager or a transcript viewer open over it. Any one matching\nmeans\nthe screen says nothing about the agent."
+          },
+          "lastMessage": {
+            "$ref": "#/components/schemas/LastMessage",
+            "description": "Where a finished unattended run's last message is in its machine-readable output."
+          }
+        },
+        "description": "What waiting for a person looks like in the agent's own output. Literals, never expressions."
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "agent",
+    "contract": "Agent",
+    "functions": [
+      {
+        "name": "definition",
+        "mandatory": true,
+        "since": 0,
+        "calls": [
+          "Definition"
+        ]
+      },
+      {
+        "name": "build-command",
+        "mandatory": true,
+        "since": 0,
+        "calls": [
+          "BuildCommand"
+        ]
+      },
+      {
+        "name": "extract-credential",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "ExtractCredential"
+        ]
+      },
+      {
+        "name": "find",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "Find"
+        ]
+      },
+      {
+        "name": "container-setup",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "ContainerSetup"
+        ]
+      },
+      {
+        "name": "format-log",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "Format",
+          "FormatLog"
+        ]
+      },
+      {
+        "name": "ended",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "Ended"
+        ]
+      },
+      {
+        "name": "tool-events",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "ToolEvents"
+        ]
+      },
+      {
+        "name": "image-layer",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "ImageLayer"
+        ]
+      },
+      {
+        "name": "headless",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "Headless"
+        ]
+      },
+      {
+        "name": "read-usage",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "ReadUsage"
+        ]
+      }
+    ]
+  }
+}

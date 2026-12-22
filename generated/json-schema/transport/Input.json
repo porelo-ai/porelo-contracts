@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Input.json",
+    "type": "object",
+    "properties": {
+        "settings": {
+            "$ref": "RecordUnknown.json",
+            "description": "What this machine says to the transport, for a lifecycle verb; empty when it says nothing."
+        },
+        "secrets": {
+            "$ref": "RecordString.json",
+            "description": "Every secret Porelo kept for the verb, the whole map the transport printed, key for key."
+        }
+    },
+    "description": "What a transport that says `\"secrets\": \"input\"` is handed on its standard input, which is closed after it. A\nmember the verb is given nothing for is left out, and with neither nothing is written."
+}

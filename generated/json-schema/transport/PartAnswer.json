@@ -1,0 +1,12 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "PartAnswer.json",
+    "type": "object",
+    "properties": {
+        "removed": {
+            "type": "string",
+            "description": "The account taken out."
+        }
+    },
+    "description": "What `part` prints: an empty object when nothing remained to be removed."
+}

@@ -1,0 +1,12 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "CloseAnswer.json",
+    "type": "object",
+    "properties": {
+        "closed": {
+            "type": "string",
+            "description": "The room that is closed."
+        }
+    },
+    "description": "What `close` prints."
+}

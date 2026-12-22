@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Where.json",
+    "type": "object",
+    "properties": {
+        "homeserver": {
+            "type": "string"
+        },
+        "loopback": {
+            "type": "boolean",
+            "description": "Whether that server listens on this machine's loopback; absent means it does not."
+        },
+        "port": {
+            "type": "string",
+            "description": "The port, 1 to 65535; given when loopback is true, and the answer is refused without it then."
+        }
+    },
+    "required": [
+        "homeserver"
+    ],
+    "description": "Where a person signs in to read the conversation."
+}

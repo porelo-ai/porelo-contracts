@@ -1,0 +1,137 @@
+package org.fuin.porelo.contracts.daemon.agents;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.fuin.porelo.contracts.base.Reading;
+import org.fuin.porelo.contracts.base.Shape;
+import org.fuin.porelo.contracts.base.Shapes;
+import org.fuin.porelo.contracts.base.WireRecord;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Something an adapter read and can place in no part.
+ *
+ * @param file The member file.
+ * @param line The member line.
+ * @param note The member note.
+ */
+public record EcosystemUnplaced(String file, long line, String note) implements WireRecord {
+
+    /** How it is read. */
+    public static final Shape<EcosystemUnplaced> SHAPE =
+            Shapes.object(
+                    members_ -> {
+                        final String file = members_.required("file", Shapes.TEXT);
+                        final Long line = members_.required("line", Shapes.WHOLE);
+                        final String note = members_.required("note", Shapes.TEXT);
+                        if (!members_.sound() || file == null || line == null || note == null) {
+                            return null;
+                        }
+                        return new EcosystemUnplaced(file, line, note);
+                    });
+
+    /** Refuses a missing member and copies the lists. */
+    public EcosystemUnplaced {
+        Objects.requireNonNull(file, "file");
+        Objects.requireNonNull(note, "note");
+    }
+
+    /**
+     * Reads a document already parsed.
+     *
+     * @param document What Json parsed.
+     * @return The record or every fault.
+     */
+    public static Reading<EcosystemUnplaced> read(final @Nullable Object document) {
+        return Shapes.read(SHAPE, document);
+    }
+
+    @Override
+    public Map<String, @Nullable Object> toDocument() {
+        final Map<String, @Nullable Object> document = new LinkedHashMap<>();
+        document.put("file", this.file);
+        document.put("line", this.line);
+        document.put("note", this.note);
+        return document;
+    }
+
+    /**
+     * Starts a builder with nothing set.
+     *
+     * @return The builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Starts a builder with this record's members.
+     *
+     * @return The builder.
+     */
+    public Builder toBuilder() {
+        return new Builder().file(this.file).line(this.line).note(this.note);
+    }
+
+    /** Names the members, never a value. */
+    @Override
+    public String toString() {
+        return "EcosystemUnplaced[file, line, note]";
+    }
+
+    /** Builds the record. */
+    public static final class Builder {
+        private @Nullable String file;
+        private @Nullable Long line;
+        private @Nullable String note;
+
+        private Builder() {}
+
+        /**
+         * Sets file.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder file(final String value) {
+            this.file = value;
+            return this;
+        }
+
+        /**
+         * Sets line.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder line(final long value) {
+            this.line = value;
+            return this;
+        }
+
+        /**
+         * Sets note.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder note(final String value) {
+            this.note = value;
+            return this;
+        }
+
+        /**
+         * Builds the record.
+         *
+         * @return The record.
+         * @throws NullPointerException If a required member is not set; it names the member.
+         */
+        public EcosystemUnplaced build() {
+            return new EcosystemUnplaced(
+                    Objects.requireNonNull(this.file, "file"),
+                    Objects.requireNonNull(this.line, "line"),
+                    Objects.requireNonNull(this.note, "note"));
+        }
+    }
+}

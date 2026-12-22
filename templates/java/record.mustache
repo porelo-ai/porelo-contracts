@@ -1,0 +1,134 @@
+/**
+{{#doc}} * {{{.}}}
+{{/doc}}{{#any}} *
+{{/any}}{{#members}} * @param {{{name}}} {{{mdoc}}}
+{{/members}} */
+public record {{{class}}}({{#members}}{{{type}}} {{{name}}}{{^-last}}, {{/-last}}{{/members}}) implements WireRecord {
+
+    /** How it is read. */
+    public static final Shape<{{{class}}}> SHAPE =
+            Shapes.object(
+                    members_ -> {
+{{>read}}                    });
+{{#compact}}
+    /** Refuses a missing member and copies the lists. */
+    public {{{class}}} {
+{{#members}}{{#check}}        Objects.requireNonNull({{{name}}}, {{{wire}}});
+{{/check}}{{#copies}}        {{{name}}} = {{{copied}}};
+{{/copies}}{{/members}}    }
+{{/compact}}
+    /**
+     * Reads a document already parsed.
+     *
+     * @param document What Json parsed.
+     * @return The record or every fault.
+     */
+    public static Reading<{{{class}}}> read(final @Nullable Object document) {
+        return Shapes.read(SHAPE, document);
+    }
+{{#draft}}
+    /**
+     * Reads what can be read of a document already parsed.
+     *
+     * @param document What Json parsed.
+     * @return The draft and every fault, the same as {@link #read} gives.
+     */
+    public static DraftReading<Draft> readDraft(final @Nullable Object document) {
+        return Shapes.readDraft(Draft.SHAPE, Draft.EMPTY, document);
+    }
+{{/draft}}
+    @Override
+    public Map<String, @Nullable Object> toDocument() {
+        final Map<String, @Nullable Object> document = new LinkedHashMap<>();
+{{#members}}{{#putPresent}}        if (this.{{{name}}} != null) {
+            document.put({{{wire}}}, {{{put}}});
+        }
+{{/putPresent}}{{^putPresent}}        document.put({{{wire}}}, {{{put}}});
+{{/putPresent}}{{/members}}        return document;
+    }
+
+    /**
+     * Starts a builder with nothing set.
+     *
+     * @return The builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Starts a builder with this record's members.
+     *
+     * @return The builder.
+     */
+    public Builder toBuilder() {
+        return new Builder(){{#members}}.{{{name}}}(this.{{{name}}}){{/members}};
+    }
+
+    /** Names the members, never a value. */
+    @Override
+    public String toString() {
+        return "{{{class}}}[{{#members}}{{{name}}}{{^-last}}, {{/-last}}{{/members}}]";
+    }
+{{#members}}{{#hasWords}}
+    /** The words {@code {{{name}}}} has today; a reader passes over one it does not know. */
+    public static final class {{{wordsClass}}} {
+{{#wordList}}
+        /** {{{word}}}. */
+        public static final String {{{constant}}} = {{{text}}};
+{{/wordList}}
+        private {{{wordsClass}}}() {
+            throw new UnsupportedOperationException("Utility class");
+        }
+    }
+{{/hasWords}}{{/members}}{{#draft}}
+    /**
+     * What could be read; a member is absent when it was missing or unreadable, and the faults say which.
+     *
+{{#members}}     * @param {{{name}}} As {@link {{{class}}}#{{{name}}}}.
+{{/members}}     */
+    public record Draft({{#members}}{{{draftType}}} {{{name}}}{{^-last}}, {{/-last}}{{/members}}) {
+
+        /** How it is read. */
+        public static final Shape<Draft> SHAPE =
+                Shapes.object(members_ -> new Draft({{#members}}members_.{{{how}}}({{{wire}}}, {{{draftShape}}}){{^-last}}, {{/-last}}{{/members}}));
+
+        /** The draft with nothing in it. */
+        public static final Draft EMPTY = new Draft({{#members}}null{{^-last}}, {{/-last}}{{/members}});
+
+        /** Names the members, never a value. */
+        @Override
+        public String toString() {
+            return "{{{class}}}.Draft[{{#members}}{{{name}}}{{^-last}}, {{/-last}}{{/members}}]";
+        }
+    }
+{{/draft}}
+    /** Builds the record. */
+    public static final class Builder {
+{{#members}}
+        private {{{field}}} {{{name}}};
+{{/members}}
+        private Builder() {}
+{{#members}}
+        /**
+         * Sets {{{name}}}.
+         *
+         * @param value The value{{#absent}}, or {@code null} for none{{/absent}}.
+         * @return This builder.
+         */
+        public Builder {{{name}}}(final {{{type}}} value) {
+            this.{{{name}}} = value;
+            return this;
+        }
+{{/members}}
+        /**
+         * Builds the record.
+         *
+         * @return The record.
+         * @throws NullPointerException If a required member is not set; it names the member.
+         */
+        public {{{class}}} build() {
+            return new {{{class}}}({{#members}}{{#must}}Objects.requireNonNull(this.{{{name}}}, {{{wire}}}){{/must}}{{^must}}this.{{{name}}}{{/must}}{{^-last}}, {{/-last}}{{/members}});
+        }
+    }
+}

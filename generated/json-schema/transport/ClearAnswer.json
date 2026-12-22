@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "ClearAnswer.json",
+    "type": "object",
+    "properties": {
+        "removed": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "What it ended."
+        },
+        "kept": {
+            "type": "array",
+            "items": {
+                "$ref": "Kept.json"
+            },
+            "description": "What stays, each with the reason."
+        }
+    },
+    "description": "What `clear` prints."
+}

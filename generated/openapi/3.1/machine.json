@@ -1,0 +1,3304 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Machine",
+    "version": "1.0",
+    "description": "This machine: its checks, its limits, its installation and its folders."
+  },
+  "tags": [],
+  "paths": {
+    "/Machine/AccountSettings": {
+      "post": {
+        "operationId": "AccountSettings",
+        "description": "The person's own decisions about how long something holds, from the account's config.yml as porelod\nread it at its start: whole days, each 1 to 3650, never multiplied by a time factor.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountSettingsAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountSettingsRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": true,
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Checkout": {
+      "post": {
+        "operationId": "Checkout",
+        "description": "A checkout on this machine: the branch it is on, \"\" when it is on none, and the address of its remote origin without\na credential, \"\" when it has none. Asks no remote address. A path that is not absolute answers InvalidParameter.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false a checkout on the person's disk is the person's to read",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Doctor": {
+      "post": {
+        "operationId": "Doctor",
+        "description": "Whether this machine can actually run a task.\n\nEvery dependency below fails far from its cause - without nft a container comes up with no\nruleset, without nsenter a clearance decision cannot reach a running task - so today a person\nlearns about them by starting work and watching it behave strangely. This is the question they\ncannot otherwise ask: is this machine able to do the thing I am about to ask of it.\n\nIt runs external programs to find out, so it takes a moment and is not something to poll. It is\nstill a read: nothing here changes anything.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctorRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the machine's own paths, packages and probes are the person's to read",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Folder": {
+      "post": {
+        "operationId": "Folder",
+        "description": "The folders in one folder of this machine, one level, with the account's own rights. Reads names alone, never what\na file holds, and starts no program. Links to folders are among them.\n\nWithout path it is the account's home. Sorted by name, case ignored, at most 1000 entries in one answer; next is\nthe from of the entries after them, absent when there are none. Each call reads the folder anew. It takes as long\nas the file system does: a client sets its own limit. A path that is not absolute answers InvalidParameter.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the folders of the person's account are the person's to look through",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Installation": {
+      "post": {
+        "operationId": "Installation",
+        "description": "What this machine carries of Porelo: the installation's kind and each feature's state, with every\nholder of an installed feature. Where the installation's entry is installed (porelo-host-collection),\nit alone says how the features stand, asked with the account's own rights; without it they are read\nfrom the installation's records under /etc/porelo-host and, for the filter, the package database. A\nread: it changes nothing. Refused with\nInstallationUnread when host.yml is there and cannot be read, is not root's alone, or names no kind\nthe installation writes: never answered as minimal.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallationAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallationRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the machine's own paths, packages and probes are the person's to read",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Limits": {
+      "post": {
+        "operationId": "Limits",
+        "description": "The four factors this machine's time limits follow, from limits: in the account's config.yml, as\nporelod read it at its start. A client passes line on unchanged as --limits to a Porelo program it\nstarts, and applies the factors to its own limits; what it starts before it can ask uses the factors\nit last read from this machine, or all four at 1.0. Read once per connection.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LimitsAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LimitsRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": true,
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/McpMethods": {
+      "post": {
+        "operationId": "McpMethods",
+        "description": "The methods an MCP client is never offered as tools, whatever their marker says: Porelo's own\nhand-kept list, named one by one and never guessed from a name. Each name is a method's name\nwithout the contract, as a tool is named.\n\nWhich methods a client may offer comes from each method's marker in this description, its x-mcp:\ntrue, or false and a reason. A client offers only methods marked true and\nrefuses every one never names as well, so a fault on one side alone opens nothing; no method never\nnames is marked true.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpMethodsAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpMethodsRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": true,
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Node": {
+      "post": {
+        "operationId": "Node",
+        "description": "Which node answers here.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the machine's identity, made on its first ask, is the person's",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Process": {
+      "post": {
+        "operationId": "Process",
+        "description": "The daemon's own process, as the kernel shows it to that process.\n\nThe daemon holds the vault's reads and is therefore not dumpable: its entries under /proc/<pid>\nbelong to root, and its own user can no longer read where it runs from. This is how a client\nlearns which binary answers on the socket, for instance after an update.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProcessAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProcessRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the machine's own paths, packages and probes are the person's to read",
+        "x-porelo-function": "Machine"
+      }
+    },
+    "/Machine/Tighten": {
+      "post": {
+        "operationId": "Tighten",
+        "description": "What porelo tighten changes, or would: everything Porelo left under the data and state\ndirectories and ~/porelo/reviews that anyone but this account can read, write or enter. What a\ntask reads through a mount, and what a build copies into an image, is open on purpose and never\nlisted. A person decides this; nothing calls it for them.\n\nA dry run changes nothing and lists the same changes the run makes, except one the file system\nrefuses only when asked, which the run then lists in left. Refused with Failed when a directory\ncannot be looked through.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TightenAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FolderRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnknownHostKey"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/InstallationUnread"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TightenRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false a person decides this; nothing calls it for them",
+        "x-porelo-function": "Machine"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccountSettingsAnswer": {
+        "type": "object",
+        "required": [
+          "certificateDays",
+          "cardDays",
+          "renewNoticeDays",
+          "askedAboutDays",
+          "keptDays",
+          "checkouts"
+        ],
+        "properties": {
+          "certificateDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long the person's certification of a task holds (task.certificate_days, 7)."
+          },
+          "cardDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long a card holds from the day it is made (identity.card_days, 30)."
+          },
+          "renewNoticeDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many days before its end a card is said to be due (identity.renew_notice_days, 7)."
+          },
+          "askedAboutDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long a sent message is asked about (messages.asked_about_days, 7)."
+          },
+          "keptDays": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long a task's run records are kept (records.kept_days, 30)."
+          },
+          "checkouts": {
+            "type": "string",
+            "description": "Where a new checkout is made when its start names no folder (checkouts.dir), an absolute path."
+          }
+        },
+        "description": "The answer of AccountSettings."
+      },
+      "AccountSettingsRequest": {
+        "type": "object",
+        "description": "The request of AccountSettings."
+      },
+      "CheckImpossible": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "CheckImpossible"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "$ref": "#/components/schemas/CheckImpossibleReason"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "detail"
+            ]
+          }
+        },
+        "description": "VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an\nanswer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did\nnot answer in time.",
+        "x-porelo-kind": "unavailable",
+        "x-porelo-common": true
+      },
+      "CheckImpossibleReason": {
+        "type": "string",
+        "description": "Why a signature could not be judged.\n\nOne of `listingUnreadable`, `verifierFailed`.",
+        "x-porelo-words": [
+          "listingUnreadable",
+          "verifierFailed"
+        ],
+        "x-porelo-common": true
+      },
+      "CheckoutAnswer": {
+        "type": "object",
+        "required": [
+          "path",
+          "branch",
+          "origin"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          }
+        },
+        "description": "The answer of Checkout."
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          }
+        },
+        "description": "The request of Checkout."
+      },
+      "DoctorAnswer": {
+        "type": "object",
+        "required": [
+          "probes",
+          "ready"
+        ],
+        "properties": {
+          "probes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Probe"
+            }
+          },
+          "ready": {
+            "type": "boolean",
+            "description": "False when anything is MISSING. Not a summary a client should re-derive: this is the same rule\nthe CLI exits non-zero on, so the two cannot come to different conclusions about one machine.\n\nDEGRADED and UNKNOWN leave this true. The machine runs tasks, and the probes say how well."
+          }
+        },
+        "description": "The answer of Doctor."
+      },
+      "DoctorRequest": {
+        "type": "object",
+        "description": "The request of Doctor."
+      },
+      "EcosystemsNotListed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "EcosystemsNotListed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "detail"
+            ]
+          }
+        },
+        "description": "The installed adapters could not be listed: detail names the directory.",
+        "x-porelo-kind": "failed",
+        "x-porelo-common": true
+      },
+      "Failed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Failed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+        "x-porelo-kind": "failed",
+        "x-porelo-common": true
+      },
+      "FeatureHolder": {
+        "type": "object",
+        "required": [
+          "holder",
+          "user",
+          "pid",
+          "start",
+          "since",
+          "why"
+        ],
+        "properties": {
+          "holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pid": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "description": "One holder of a feature's lock. A holder that wrote no record has holder, since and why null and\ncomm set; one that has ended has user, start and comm null too."
+      },
+      "FileNameRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "FileNameRefused"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "reason"
+            ]
+          }
+        },
+        "description": "A file name Porelo does not take; 'reason' says why.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "FirstStartRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "FirstStartRefused"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "detail"
+            ]
+          }
+        },
+        "description": "A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another\nlocal project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),\nNOTHING_ASKED or NOT_WRITTEN; detail says it in words.",
+        "x-porelo-kind": "refused",
+        "x-porelo-common": true
+      },
+      "FolderAnswer": {
+        "type": "object",
+        "required": [
+          "path",
+          "home",
+          "checkout",
+          "entries"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The folder as it was named, without . and .. in it; a link in it stays."
+          },
+          "parent": {
+            "type": "string",
+            "description": "The folder above it, absent for the root."
+          },
+          "home": {
+            "type": "string",
+            "description": "The account's home."
+          },
+          "checkout": {
+            "type": "boolean",
+            "description": "Whether the folder is itself a checkout."
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FolderEntry"
+            }
+          },
+          "next": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "description": "The answer of Folder."
+      },
+      "FolderEntry": {
+        "type": "object",
+        "required": [
+          "name",
+          "path",
+          "checkout",
+          "link",
+          "readable"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "checkout": {
+            "type": "boolean",
+            "description": "Whether it holds a .git, a worktree's file too. False when the account cannot open it."
+          },
+          "link": {
+            "type": "boolean",
+            "description": "Whether it is a link to a folder."
+          },
+          "readable": {
+            "type": "boolean",
+            "description": "Whether the account can open it and list what is in it."
+          }
+        },
+        "description": "One folder in a folder."
+      },
+      "FolderReason": {
+        "type": "string",
+        "description": "Why a folder is not read: it is not there, is no folder, the account cannot open it, or, for Checkout, git takes it\nfor no repository of this account.\n\nOne of `NOT_THERE`, `NO_FOLDER`, `NO_ACCESS`, `NO_CHECKOUT`.",
+        "x-porelo-words": [
+          "NOT_THERE",
+          "NO_FOLDER",
+          "NO_ACCESS",
+          "NO_CHECKOUT"
+        ]
+      },
+      "FolderRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "FolderRefused"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/components/schemas/FolderReason"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ]
+          }
+        },
+        "description": "The folder is not read; 'reason' says why.",
+        "x-porelo-kind": "refused"
+      },
+      "FolderRequest": {
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Whether folders whose name begins with a dot are listed too. Absent: they are not."
+          },
+          "from": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "description": "The request of Folder."
+      },
+      "HostKey": {
+        "type": "object",
+        "required": [
+          "type",
+          "fingerprint"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "description": "The algorithm, as ssh names it."
+          },
+          "fingerprint": {
+            "type": "string",
+            "description": "SHA256:... - the form ssh itself prints, and the form a person is told out of band."
+          }
+        },
+        "description": "One key a host offers, as this machine saw it.",
+        "x-porelo-common": true
+      },
+      "InstallationAnswer": {
+        "type": "object",
+        "required": [
+          "kind",
+          "features"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "minimal (no host.yml), local or host."
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstalledFeature"
+            },
+            "description": "matrix, forge, kvm, vm-pool and filter, always all five and in this order."
+          }
+        },
+        "description": "The answer of Installation."
+      },
+      "InstallationRequest": {
+        "type": "object",
+        "description": "The request of Installation."
+      },
+      "InstallationUnread": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "InstallationUnread"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason"
+            ]
+          }
+        },
+        "description": "The installation's kind cannot be read; nothing is answered.",
+        "x-porelo-kind": "failed"
+      },
+      "InstalledFeature": {
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "before",
+          "missing",
+          "holders"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "description": "installed   all of it is there (before says whether Porelo set it up)\nabsent      not there: never installed, or its removal ended\ninstalling  a run that holds the installation lock is installing it\nremoving    a run that holds the installation lock is taking it out\npartial     part of it is there: a run stopped halfway (stopped says where), or, without stopped,\nPorelo set nothing up there yet or the filter's package is not wholly installed\nunread      it cannot be known: the entry failed, or a record, the holders or the package database\ncould not be read (reason says why); never taken for absent"
+          },
+          "stopped": {
+            "type": "string",
+            "description": "For partial after a run that stopped halfway: installing or removing, what the stopped run was doing."
+          },
+          "reason": {
+            "type": "string",
+            "description": "For unread: why, naming what could not be read."
+          },
+          "before": {
+            "type": "boolean",
+            "description": "Whether every part of it stood on this machine before Porelo, which then takes nothing of it out.\nAlways false where no entry is installed."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "For partial: the parts that are not there, in words to show; empty for every other state."
+          },
+          "holders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeatureHolder"
+            },
+            "description": "Every process that holds the feature's lock, as porelo feature holders --json gives them; empty\nunless installed."
+          }
+        },
+        "description": "One feature of the installation."
+      },
+      "InvalidParameter": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "InvalidParameter"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "parameter"
+            ]
+          }
+        },
+        "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "LeftLoose": {
+        "type": "object",
+        "required": [
+          "path",
+          "reason"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "description": "LINK      it is a link by now, and changing it would follow the link\nREFUSED   another uid owns it, or the file system refused\nGONE      it went away after it was found, which leaves nothing to read"
+          }
+        },
+        "description": "One path tighten did not change."
+      },
+      "LimitsAnswer": {
+        "type": "object",
+        "required": [
+          "line",
+          "services",
+          "machines",
+          "polling",
+          "retries"
+        ],
+        "properties": {
+          "line": {
+            "type": "string",
+            "description": "The limits line, all four in the order services, machines, polling, retries, each with at least\none digit after its dot: services=1.0,machines=1.0,polling=1.0,retries=1.0"
+          },
+          "services": {
+            "type": "number",
+            "format": "double"
+          },
+          "machines": {
+            "type": "number",
+            "format": "double"
+          },
+          "polling": {
+            "type": "number",
+            "format": "double"
+          },
+          "retries": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "description": "The answer of Limits."
+      },
+      "LimitsRequest": {
+        "type": "object",
+        "description": "The request of Limits."
+      },
+      "McpMethodsAnswer": {
+        "type": "object",
+        "required": [
+          "never"
+        ],
+        "properties": {
+          "never": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The answer of McpMethods."
+      },
+      "McpMethodsRequest": {
+        "type": "object",
+        "description": "The request of McpMethods."
+      },
+      "MethodNotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "MethodNotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoConversation": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoConversation"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "project": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "project"
+            ]
+          }
+        },
+        "description": "The project has no conversation: no peer is reached through a transport's own ('<scheme>:').",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoPullRequest": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoPullRequest"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "branch": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "branch"
+            ]
+          }
+        },
+        "description": "A Start or CanStart named ownPullRequest, and no pull request comes from the task's branch.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchDestination": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchDestination"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "description": "The name is not a destination declared on this machine. From Destination, 'name' is the destination asked\nfor. From Start, it is the CREDENTIAL whose destination is not declared - the entry the project or the run\nnamed, which is what the person corrects - and never the destination's name.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchLog": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchLog"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string"
+              },
+              "log": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "task",
+              "log"
+            ]
+          }
+        },
+        "description": "The named log is not a file in that task's state directory.\nA log or a session recording that is not there, is not the one a client's of names, or ends before\nthe position a client holds, as after a new run: the client starts again from Tail or Screen.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchProject": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchProject"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "project": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "project"
+            ]
+          }
+        },
+        "description": "This machine lists no project of that name.\n\nAn error rather than an empty answer, for the same reason NoSuchTask is one: a caller that asked\nabout something that is not there has a wrong argument, and reporting it as \"nothing to do\" lets\nthat wrong argument arrive as a legitimate result.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchPullRequest": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchPullRequest"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url"
+            ]
+          }
+        },
+        "description": "A pull request address the forge does not know; nothing was made.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchTask": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchTask"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "task"
+            ]
+          }
+        },
+        "description": "The name is not a task Porelo created.\n\nAn error rather than an empty-looking answer, deliberately. WorkHeld answers \"readable: false\"\nfor a task nobody could look inside, and a name that was never a task is not that - conflating\nthem would let a client's wrong argument arrive as a legitimate answer, which is the failure\nthe Backups documentation gap produced.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NodeAnswer": {
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Stable across restarts, and unique to this node. Random, and derived from nothing: it says\nonly whether two connections lead to the same place.\n\nA node is an OS user with a daemon, not a machine, so two accounts on one host answer\ndifferently here - which is the case a hostname gets wrong."
+          },
+          "matrixPort": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The port, 1024 to 65535, the person's Matrix client signs in at (http://localhost:<port>), read at each\ncall from what the local installation set for this account's person. Absent when it set none, or set it\nfor another person."
+          },
+          "matrixPortRefused": {
+            "type": "string",
+            "description": "Why a port that was set is not answered, naming its file. Absent otherwise; never beside matrixPort."
+          }
+        },
+        "description": "The answer of Node."
+      },
+      "NodeRequest": {
+        "type": "object",
+        "description": "The request of Node."
+      },
+      "NotAPicture": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotAPicture"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          }
+        },
+        "description": "Show's file is not a picture Porelo keeps; kind is what its bytes were read as (\"svg\" for an SVG\nPorelo refuses to clean, \"html\", \"unknown\", ...). Nothing was kept.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "NotAllowed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotAllowed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "description": "The acting person, or the task on its own socket, may not do this; 'message' says why.",
+        "x-porelo-kind": "refused",
+        "x-porelo-common": true
+      },
+      "NotItsOwn": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotItsOwn"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string"
+              },
+              "parent": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "task",
+              "parent"
+            ]
+          }
+        },
+        "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+        "x-porelo-kind": "refused",
+        "x-porelo-common": true
+      },
+      "NotTheTasksPush": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotTheTasksPush"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "head": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "head"
+            ]
+          }
+        },
+        "description": "A Start or CanStart named a gate push that is not this task's own; 'head' is the push's head.",
+        "x-porelo-kind": "refused",
+        "x-porelo-common": true
+      },
+      "PictureTooLarge": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "PictureTooLarge"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "limit"
+            ]
+          }
+        },
+        "description": "Show's file, or an SVG as cleaned, has more bytes than the project's limits.shown_bytes. Nothing was\nkept.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "PlaceUnreadable": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "PlaceUnreadable"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "$ref": "#/components/schemas/PlaceUnreadableReason"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "reason",
+              "detail"
+            ]
+          }
+        },
+        "description": "A Start or CanStart named a place that could not be read; nothing was made. 'detail' is for a person.",
+        "x-porelo-kind": "unavailable",
+        "x-porelo-common": true
+      },
+      "PlaceUnreadableReason": {
+        "type": "string",
+        "description": "Why a place could not be read.\n\nOne of `NoSuchPush`, `NotInProject`, `MovedSinceReview`, `MissingForgeToken`, `ForgeAdapterMissing`,\n`Unreachable`, `HeadNotFetched`.",
+        "x-porelo-words": [
+          "NoSuchPush",
+          "NotInProject",
+          "MovedSinceReview",
+          "MissingForgeToken",
+          "ForgeAdapterMissing",
+          "Unreachable",
+          "HeadNotFetched"
+        ],
+        "x-porelo-common": true
+      },
+      "Probe": {
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "detail",
+          "action"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What is being reported, as an operator would name it."
+          },
+          "state": {
+            "type": "string",
+            "description": "OK, DEGRADED, MISSING or UNKNOWN. UNKNOWN is its own state rather than the good case: a probe\nthat guesses well is indistinguishable from one that works."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What was found, in one line."
+          },
+          "action": {
+            "type": "string",
+            "description": "The single next action. \"\" only when the state is OK - a probe that fails and names nothing to\ndo about it cannot be constructed on this side, so an interface may render this without\nchecking whether it is there."
+          }
+        },
+        "description": "One thing outside Porelo that a task depends on."
+      },
+      "ProcessAnswer": {
+        "type": "object",
+        "required": [
+          "pid",
+          "executable"
+        ],
+        "properties": {
+          "pid": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its process id; under systemd, the unit's MainPID."
+          },
+          "executable": {
+            "type": "string",
+            "description": "Where /proc/self/exe points. Ends in \" (deleted)\" once the file it started from was replaced."
+          }
+        },
+        "description": "The answer of Process."
+      },
+      "ProcessRequest": {
+        "type": "object",
+        "description": "The request of Process."
+      },
+      "ProjectNotItsOwn": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ProjectNotItsOwn"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "project": {
+                "type": "string"
+              },
+              "own": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "project",
+              "own"
+            ]
+          }
+        },
+        "description": "A Start named another project than the caller's own, or none. 'own' is the caller's.",
+        "x-porelo-kind": "refused",
+        "x-porelo-common": true
+      },
+      "ProjectRequired": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ProjectRequired"
+            ]
+          },
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "description": "A gate method was called without naming a project file.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "StreamRequired": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "StreamRequired"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "The method only works as a stream and was called without asking for one.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "TightenAnswer": {
+        "type": "object",
+        "required": [
+          "found",
+          "changes",
+          "left"
+        ],
+        "properties": {
+          "found": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many paths were found loose."
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TightenedPath"
+            },
+            "description": "Each path tightened, or to be in a dry run, parents first."
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LeftLoose"
+            },
+            "description": "Each path found loose and not changed, or that would not be. Never left out in silence."
+          }
+        },
+        "description": "The answer of Tighten."
+      },
+      "TightenRequest": {
+        "type": "object",
+        "required": [
+          "dryRun"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          }
+        },
+        "description": "The request of Tighten."
+      },
+      "TightenedPath": {
+        "type": "object",
+        "required": [
+          "path",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "description": "One path and its mode before and after, as rw-r--r--."
+      },
+      "UnknownForge": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "UnknownForge"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "host"
+            ]
+          }
+        },
+        "description": "A Start, CanStart or ReviewOpen named a pull request at a host that is no forge instance this machine knows.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "UnknownHostKey": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "UnknownHostKey"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "host": {
+                "type": "string"
+              },
+              "hostKeys": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HostKey"
+                }
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "host",
+              "hostKeys",
+              "detail"
+            ]
+          }
+        },
+        "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+        "x-porelo-kind": "conflict",
+        "x-porelo-common": true
+      },
+      "UpstreamUnreadable": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "UpstreamUnreadable"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "cause": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "fix": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cause",
+              "detail",
+              "fix"
+            ]
+          }
+        },
+        "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+        "x-porelo-kind": "unavailable",
+        "x-porelo-common": true
+      },
+      "VaultLocked": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "VaultLocked"
+            ]
+          },
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "description": "The vault cannot be read. Unlock it before starting again; nothing was made.",
+        "x-porelo-kind": "unavailable",
+        "x-porelo-common": true
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "machine",
+    "contract": "Machine",
+    "functions": [
+      {
+        "name": "Machine",
+        "mandatory": true,
+        "since": 0
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+/**
+{{#doc}} * {{{.}}}
+{{/doc}} */
+public final class {{{class}}} extends ContractException {
+
+    @Serial private static final long serialVersionUID = 1L;
+
+    private static final Shape<{{{class}}}> SHAPE =
+            Shapes.object(
+                    members_ -> {
+{{>read}}                    });
+{{#members}}
+    private final transient {{{type}}} {{{name}}};
+{{/members}}
+    /**
+     * Makes the error, for a handler to throw.
+{{#any}}     *
+{{/any}}{{#members}}     * @param {{{name}}} {{{mdoc}}}
+{{/members}}     */
+    public {{{class}}}({{#members}}final {{{type}}} {{{name}}}{{^-last}}, {{/-last}}{{/members}}) {
+        super({{{wireName}}}, ErrorKind.{{{kind}}}.status(), parameters_({{#members}}{{{name}}}{{^-last}}, {{/-last}}{{/members}}));
+{{#members}}        this.{{{name}}} = {{{name}}};
+{{/members}}    }
+
+    /**
+     * Gives the typed error for one that was answered.
+     *
+     * @param answered What was answered under this name.
+     * @return The typed error, or what was answered when a parameter is missing or unreadable.
+     */
+    public static ContractException typed(final ContractException answered) {
+        final {{{class}}} typed = Shapes.read(SHAPE, answered.parameters()).value();
+        if (typed == null) {
+            return answered;
+        }
+        typed.initCause(answered);
+        return typed;
+    }
+{{#members}}
+    /**
+     * Gives {{{name}}}.
+     *
+     * @return {{{mdoc}}}
+     */
+    public {{{type}}} {{{name}}}() {
+        return {{{name}}};
+    }
+{{/members}}
+    private static Map<String, @Nullable Object> parameters_({{#members}}final {{{type}}} {{{name}}}{{^-last}}, {{/-last}}{{/members}}) {
+        final Map<String, @Nullable Object> document_ = new LinkedHashMap<>();
+{{#members}}{{#putPresent}}        if ({{{name}}} != null) {
+            document_.put({{{wire}}}, {{{putPlain}}});
+        }
+{{/putPresent}}{{^putPresent}}        document_.put({{{wire}}}, {{{putPlain}}});
+{{/putPresent}}{{/members}}        return document_;
+    }
+}

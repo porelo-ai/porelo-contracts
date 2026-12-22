@@ -1,0 +1,53 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Refusal.json",
+    "type": "object",
+    "properties": {
+        "decision": {
+            "type": "string",
+            "description": "\"rejected\"."
+        },
+        "rejectionKind": {
+            "type": "string",
+            "description": "\"unprocessable\"."
+        },
+        "ruleId": {
+            "type": "string"
+        },
+        "reason": {
+            "type": "string",
+            "description": "Why, in English."
+        },
+        "sourceFileName": {
+            "type": "string"
+        },
+        "sourceSha256": {
+            "type": "string",
+            "description": "The file's SHA-256, in lower-case hexadecimal digits."
+        },
+        "sourceSizeBytes": {
+            "type": "string"
+        },
+        "recoveredMessageId": {
+            "type": "string",
+            "description": "The message's id, only where one could be found in the file."
+        },
+        "checkedAt": {
+            "type": "string",
+            "description": "When it was read, an instant in UTC."
+        },
+        "tool": {
+            "$ref": "Tool.json"
+        },
+        "detectors": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "rejectionKind"
+    ],
+    "description": "The refusal of a file that could not be judged, since it is no message."
+}

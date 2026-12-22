@@ -1,0 +1,53 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Verdict.json",
+    "type": "object",
+    "properties": {
+        "decision": {
+            "type": "string",
+            "description": "\"approved\" or \"rejected\"."
+        },
+        "mode": {
+            "type": "string",
+            "description": "\"blocking\" or \"reporting\"."
+        },
+        "wouldReject": {
+            "type": "boolean",
+            "description": "Whether blocking would have refused the message; absent means false."
+        },
+        "decidingRule": {
+            "type": "string",
+            "description": "The rule that decided, when one did."
+        },
+        "messageId": {
+            "type": "string",
+            "description": "The message's id, when it was accepted and has a usable one."
+        },
+        "rejectedMessageId": {
+            "type": "string",
+            "description": "The message's id, when it was refused and has a usable one."
+        },
+        "checkedAt": {
+            "type": "string",
+            "description": "When it was judged, an instant in UTC."
+        },
+        "tool": {
+            "$ref": "Tool.json"
+        },
+        "detectors": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The detectors that ran; may be empty."
+        },
+        "findings": {
+            "type": "array",
+            "items": {
+                "$ref": "Finding.json"
+            },
+            "description": "Everything found; may be empty."
+        }
+    },
+    "description": "The decision on one message. A filter always writes decision, mode, wouldReject, checkedAt, tool, detectors and\nfindings."
+}

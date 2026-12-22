@@ -1,0 +1,21 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "MembersAnswer.json",
+    "type": "object",
+    "properties": {
+        "room": {
+            "type": "string",
+            "description": "The room, at most 1024 characters; absent only while there are no members, as before `setup`."
+        },
+        "members": {
+            "type": "array",
+            "items": {
+                "$ref": "Member.json"
+            }
+        }
+    },
+    "required": [
+        "members"
+    ],
+    "description": "What `members` prints: every member, however many."
+}

@@ -1,0 +1,57 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Finding.json",
+    "type": "object",
+    "properties": {
+        "ruleId": {
+            "type": "string",
+            "description": "The rule, as \"ENVELOPE/RAW_PART_NOT_ALLOWED\"."
+        },
+        "stage": {
+            "type": "string",
+            "description": "Where in the check it was found, in upper case, as \"ENVELOPE\" or \"FRAME\"."
+        },
+        "severity": {
+            "type": "string",
+            "description": "\"INFO\", \"SUSPICIOUS\" or \"BLOCKING\"."
+        },
+        "category": {
+            "type": "string"
+        },
+        "location": {
+            "type": "string",
+            "description": "The place in the message, when there is one."
+        },
+        "partIndex": {
+            "type": "string",
+            "description": "The part's index, -1 for none."
+        },
+        "start": {
+            "type": "string",
+            "description": "Where the match starts in the text, -1 for none."
+        },
+        "end": {
+            "type": "string",
+            "description": "Where the match ends in the text, -1 for none."
+        },
+        "redactedExcerpt": {
+            "type": "string",
+            "description": "What was matched, masked: never in clear text. Given when text was matched."
+        },
+        "reason": {
+            "type": "string",
+            "description": "Why, in English."
+        },
+        "detector": {
+            "type": "string"
+        },
+        "relatedMessageIds": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The messages it was found across, given only when there are any."
+        }
+    },
+    "description": "One thing a rule found. A filter always writes every member but location, redactedExcerpt and relatedMessageIds."
+}

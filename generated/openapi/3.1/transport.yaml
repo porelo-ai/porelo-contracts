@@ -1,0 +1,534 @@
+openapi: 3.1.0
+info:
+  title: Transport
+  version: '1.0'
+  description: |-
+    A transport: a program on the host that carries signed messages between Porelo installations and may keep the
+    conversation they stand in. Porelo finds it as an installed adapter whose describe offers the service `transport`,
+    runs it with a verb and reads the one JSON object it prints. It is served over no socket, so this contract has no
+    calls: it holds the documents, and doc/transport.md the command lines, the standard input and the exit codes.
+
+    No member is a closed list: a word the reader does not know is passed over. A value of another type than the one
+    written here refuses the document, naming the member.
+tags: []
+paths: {}
+components:
+  schemas:
+    ClearAnswer:
+      type: object
+      properties:
+        removed:
+          type: array
+          items:
+            type: string
+          description: What it ended.
+        kept:
+          type: array
+          items:
+            $ref: '#/components/schemas/Kept'
+          description: What stays, each with the reason.
+      description: What `clear` prints.
+    CloseAnswer:
+      type: object
+      properties:
+        closed:
+          type: string
+          description: The room that is closed.
+      description: What `close` prints.
+    Credential:
+      type: object
+      properties:
+        name:
+          type: string
+          description: |-
+            The variable's name, `[A-Z][A-Z0-9_]*`. One that is borrowed begins, after `PORELO_`, with the transport's name
+            and `_`, in any case.
+        as:
+          type: string
+          description: 'How it reaches a verb where the transport does not take its secrets on its standard input: "env".'
+        lent:
+          type: array
+          items:
+            type: string
+          description: The verbs it is borrowed for from the person's vault; "setup" and "enroll" alone are ever lent to.
+      description: A credential the transport is given or borrows. An entry without a name, or without lent, lends nothing.
+    DescribeAnswer:
+      type: object
+      required:
+        - adapter
+        - services
+      properties:
+        adapter:
+          type: string
+          description: The program's name, which is the name of its directory.
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+          description: One service, `transport`, of the contract `Transport`; it names at least one credential kind.
+        waitsOn:
+          type: string
+          description: |-
+            One line of at most 80 characters naming what `setup` waits on, for example "the room's homeserver", shown
+            before the transport is run.
+        poll:
+          type: boolean
+          description: Whether `poll` is worth calling at all; absent, it is not polled.
+        confirms:
+          type: string
+          description: 'How far the transport can confirm a message: "handover", "receipt" or "read".'
+        max_bytes:
+          type: integer
+          format: int64
+          description: The most bytes of a message it carries.
+        shown:
+          type: boolean
+          description: Whether `send` takes `--shown`, the file with the line a person is shown for a message.
+        persons:
+          type: boolean
+          description: Whether `poll` takes `--persons` and hands over what people say in the conversation as well.
+        waits:
+          type: boolean
+          description: Whether `poll` takes `--wait`, so that the server may hold its answer open until something arrives.
+        mention:
+          type: boolean
+          description: Whether `send` takes `--mention`, the account of the task or person the message is for.
+        display:
+          type: boolean
+          description: Whether `enroll` takes `--display`, the nickname a task is shown under.
+        conversations:
+          type: boolean
+          description: |-
+            Whether the transport keeps the conversations of one project apart, each named by `--conversation`. Absent or
+            false, a start that names a conversation is refused before anything is made.
+        secrets:
+          type: string
+          description: |-
+            "input" when the transport takes its secrets on its standard input; only then is it ever lent a person's
+            credential. Otherwise it gets them as environment variables.
+        credentials:
+          type: array
+          items:
+            $ref: '#/components/schemas/Credential'
+          description: The credentials it is given and those it borrows.
+        hosts:
+          type: array
+          items:
+            type: string
+          description: The hosts it claims.
+        attests:
+          type: array
+          items:
+            type: string
+          description: |-
+            The facts it proves about a message from something the host cannot see afterwards, such as "owner"; empty for a
+            transport that only carries bytes. A message handed over without a claimed fact is held; evidence of a fact
+            nobody claims is ignored.
+        lifecycle:
+          type: array
+          items:
+            type: string
+          description: The lifecycle verbs it offers; a verb it does not list is never run.
+        takes:
+          type: array
+          items:
+            type: string
+          description: 'The options it takes beyond those every transport does: "login", "persons".'
+        sockets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Socket'
+          description: The sockets it serves on, at most 16.
+        keeps:
+          $ref: '#/components/schemas/Keeps'
+      description: |-
+        What `describe` prints. poll, confirms and lifecycle agree with the functions the service names: poll requires
+        the function poll, a confirms of "receipt" the function receipt, one of "read" both receipt and read, and every
+        lifecycle verb is a function. A description that says otherwise is refused.
+    EnrollAnswer:
+      type: object
+      properties:
+        secrets:
+          type: object
+          additionalProperties:
+            type: string
+          description: The task's secrets, which its `send`, `read` and `receipt` read.
+        address:
+          type: string
+          description: How the task is named in the conversation; `receipt --by` takes it.
+        leaves:
+          type: boolean
+          description: Whether a stop of the task takes it out of its room, as `retire` does; absent means it does not.
+      description: What `enroll` prints.
+    Input:
+      type: object
+      properties:
+        settings:
+          type: object
+          additionalProperties: {}
+          description: What this machine says to the transport, for a lifecycle verb; empty when it says nothing.
+        secrets:
+          type: object
+          additionalProperties:
+            type: string
+          description: Every secret Porelo kept for the verb, the whole map the transport printed, key for key.
+      description: |-
+        What a transport that says `"secrets": "input"` is handed on its standard input, which is closed after it. A
+        member the verb is given nothing for is left out, and with neither nothing is written.
+    JoinAnswer:
+      type: object
+      required:
+        - where
+        - user
+        - room
+      properties:
+        where:
+          $ref: '#/components/schemas/Where'
+        user:
+          type: string
+          description: The account made for the person, not blank.
+        room:
+          type: string
+          description: The room, not blank.
+        shown:
+          type: string
+          description: What the person is told on the command line, in the transport's own words.
+      description: What `join` prints, answered once and never kept.
+    Keeps:
+      type: object
+      properties:
+        backup:
+          type: array
+          items:
+            type: string
+        restore:
+          type: array
+          items:
+            type: string
+      description: |-
+        How the transport is kept: the arguments that run each command, 1 to 16 of them, with the literal `<dir>` for the
+        directory. Porelo runs neither.
+    Kept:
+      type: object
+      required:
+        - what
+        - why
+      properties:
+        what:
+          type: string
+        why:
+          type: string
+      description: Something `clear` left where it is.
+    Member:
+      type: object
+      required:
+        - id
+        - shown
+        - state
+        - kind
+      properties:
+        id:
+          type: string
+          description: The member's account, at most 1024 characters, each once.
+        shown:
+          type: string
+          description: The name shown, at most 256 characters.
+        state:
+          type: string
+          description: '"join" or "invite".'
+        kind:
+          type: string
+          description: '"task", "person", "helper" or "other".'
+        task:
+          type: string
+          description: 'For a task alone, and always then: the name `enroll` was given, at most 64 characters, each once.'
+        login:
+          type: string
+          description: 'For a task of a transport that takes "login", and always then: the login it belongs to.'
+      description: One member of a conversation. No text of it holds a control character.
+    MembersAnswer:
+      type: object
+      required:
+        - members
+      properties:
+        room:
+          type: string
+          description: The room, at most 1024 characters; absent only while there are no members, as before `setup`.
+        members:
+          type: array
+          items:
+            $ref: '#/components/schemas/Member'
+      description: 'What `members` prints: every member, however many.'
+    PartAnswer:
+      type: object
+      properties:
+        removed:
+          type: string
+          description: The account taken out.
+      description: 'What `part` prints: an empty object when nothing remained to be removed.'
+    PersonsWords:
+      type: object
+      required:
+        - sender
+        - body
+      properties:
+        sender:
+          type: string
+          description: The account that wrote it.
+        account:
+          type: string
+          description: The person's login on this host, only for a sender who is a person's own account on the project's server.
+        to:
+          type: array
+          items:
+            type: string
+          description: The accounts mentioned; empty or absent, every task of the conversation reads it.
+        body:
+          type: string
+          description: The words.
+        helpers:
+          type: boolean
+          description: "True when only the room's helper accounts are named: then no task reads it, and Porelo answers it itself."
+        all:
+          type: boolean
+          description: True when the line is headed for every agent in the room.
+        eventId:
+          type: string
+          description: The event's id; the message Porelo makes of it is named after it, so a line read twice stays one message.
+        replyTo:
+          type: string
+          description: The event it answers.
+        at:
+          type: string
+          description: When it was written, an instant in UTC.
+        direct:
+          type: boolean
+          description: Whether it was said in a direct chat; Porelo reads none, so anything but false refuses the file.
+        via:
+          type: string
+          description: 'By which way it came: "room", or absent. Any other way refuses the file.'
+      description: |-
+        What `poll` writes for a person's words, one file each. A message a task sent arrives as it was sent and is not
+        described here.
+    ReceiptAnswer:
+      type: object
+      properties:
+        state:
+          type: string
+          description: '"read", "delivered" or "unknown".'
+        at:
+          type: string
+          description: When it was read, where the transport knows.
+      description: What `receipt` prints.
+    RetireAnswer:
+      type: object
+      description: 'What `retire` prints: an empty object.'
+    SendAnswer:
+      type: object
+      properties:
+        reference:
+          type: string
+          description: What `receipt` and `read` name the message by.
+      description: What `send` prints.
+    Service:
+      type: object
+      required:
+        - name
+        - contract
+        - version
+        - functions
+        - credentialKinds
+      properties:
+        name:
+          type: string
+          description: 'How Porelo and a credential name it: 1 to 64 letters, digits, dots, underscores and hyphens.'
+        contract:
+          type: string
+          description: The contract's name, of the same characters.
+        version:
+          type: string
+          description: The contract's version, MAJOR.MINOR, as "2.0".
+        functions:
+          type: array
+          items:
+            type: string
+          description: Every function the adapter serves of it, each once.
+        credentialKinds:
+          type: array
+          items:
+            type: string
+          description: Every kind of credential the service takes, each once; empty when it takes none.
+      description: |-
+        One service: name is how Porelo and a credential name it ("review", "build"); contract is the contract's name
+        ("Review", "Build"), under which the service is served; version the contract's version the adapter was built for;
+        functions every function of the contract the adapter serves, mandatory and optional, as the contract spells them;
+        credentialKinds every kind of credential the service takes ("token", "ssh-key", "basic", "header", ...). Porelo
+        lends no credential of another kind to it.
+      x-porelo-common: true
+    SettingsAnswer:
+      type: object
+      properties:
+        refused:
+          type: array
+          items:
+            type: string
+          description: Why the settings are refused, one text for each finding; empty when they are not.
+        warnings:
+          type: array
+          items:
+            type: string
+          description: What a person should know of settings that are taken.
+        instance:
+          type: string
+          description: |-
+            The server the settings point at, equal for equal servers: 1 to 128 characters, no control character. Porelo
+            keeps the account `setup` made for each instance apart.
+        feature:
+          type: string
+          description: |-
+            The installation feature the conversation needs, `[a-z][a-z0-9-]{0,31}`; absent when it needs none that can be
+            taken out alone.
+        lent:
+          type: object
+          additionalProperties:
+            type: string
+          description: |-
+            Each credential the transport borrows, by the name its describe gives, to the instance it is borrowed at:
+            `https://<host>/`, or plain `http` on this machine's loopback.
+        person:
+          type: string
+          description: The instance a person's access token is held at.
+      description: 'What `settings` prints: every finding at once.'
+    SetupAnswer:
+      type: object
+      properties:
+        admitted:
+          type: boolean
+          description: |-
+            Whether this machine is in the conversation. False means a person still has to let its account in, and no task
+            starts until it is true; absent means true.
+        account:
+          type: object
+          additionalProperties:
+            type: string
+          description: The account's secrets, kept for the lifecycle verbs.
+        secrets:
+          type: object
+          additionalProperties:
+            type: string
+          description: The conversation's secrets, which `poll` reads and Porelo's own answers are sent with.
+        conversation:
+          type: string
+          description: What a peer's address stands for, handed to `send` as `--to`.
+        reaches:
+          type: array
+          items:
+            type: string
+          description: |-
+            Every host the project's messages reach, in the transport's own word: a name or an address, its port optional,
+            or the absolute path of a Unix socket.
+        login:
+          type: string
+          description: The person's login this account goes by there.
+        address:
+          type: string
+          description: This machine's account there, as the server names it.
+        room:
+          type: string
+          description: The conversation as a person names it.
+        refused:
+          type: string
+          description: Why this machine is not admitted, as a person reads it, where the cause lasts.
+      description: What `setup` prints.
+    Socket:
+      type: object
+      required:
+        - role
+        - path
+      properties:
+        role:
+          type: string
+          description: A lower-case word of at most 32 letters, digits and hyphens, each role once.
+        path:
+          type: string
+          description: The socket's absolute path, in normal form.
+      description: A socket the transport serves on.
+    Where:
+      type: object
+      required:
+        - homeserver
+      properties:
+        homeserver:
+          type: string
+        loopback:
+          type: boolean
+          description: Whether that server listens on this machine's loopback; absent means it does not.
+        port:
+          type: integer
+          format: int64
+          description: The port, 1 to 65535; given when loopback is true, and the answer is refused without it then.
+      description: Where a person signs in to read the conversation.
+x-porelo-contract:
+  service: transport
+  contract: Transport
+  functions:
+    - name: send
+      mandatory: true
+      since: 0
+      calls: []
+    - name: poll
+      mandatory: false
+      since: 0
+      calls: []
+    - name: receipt
+      mandatory: false
+      since: 0
+      calls: []
+    - name: read
+      mandatory: false
+      since: 0
+      calls: []
+    - name: setup
+      mandatory: false
+      since: 0
+      calls: []
+    - name: enroll
+      mandatory: false
+      since: 0
+      calls: []
+    - name: retire
+      mandatory: false
+      since: 0
+      calls: []
+    - name: close
+      mandatory: false
+      since: 0
+      calls: []
+    - name: join
+      mandatory: false
+      since: 0
+      calls: []
+    - name: part
+      mandatory: false
+      since: 0
+      calls: []
+    - name: members
+      mandatory: false
+      since: 0
+      calls: []
+    - name: clear
+      mandatory: false
+      since: 0
+      calls: []
+    - name: settings
+      mandatory: false
+      since: 0
+      calls: []
+    - name: admit
+      mandatory: false
+      since: 0
+      calls: []
+    - name: dismiss
+      mandatory: false
+      since: 0
+      calls: []

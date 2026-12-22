@@ -1,0 +1,115 @@
+import 'dart:convert';
+
+import 'package:porelo_contracts_daemon/agents.dart' as agents;
+import 'package:porelo_contracts_daemon/clearance.dart' as clearance;
+import 'package:porelo_contracts_daemon/egress.dart' as egress;
+import 'package:porelo_contracts_daemon/events.dart' as events;
+import 'package:porelo_contracts_daemon/gate.dart' as gate;
+import 'package:porelo_contracts_daemon/machine.dart' as machine;
+import 'package:porelo_contracts_daemon/messaging.dart' as messaging;
+import 'package:porelo_contracts_daemon/projects.dart' as projects;
+import 'package:porelo_contracts_daemon/task_care.dart' as task_care;
+import 'package:porelo_contracts_daemon/task_certificates.dart' as task_certificates;
+import 'package:porelo_contracts_daemon/task_control.dart' as task_control;
+import 'package:porelo_contracts_daemon/task_files.dart' as task_files;
+import 'package:porelo_contracts_daemon/task_history.dart' as task_history;
+import 'package:porelo_contracts_daemon/task_reports.dart' as task_reports;
+import 'package:porelo_contracts_daemon/vault.dart' as vault;
+import 'package:test/test.dart';
+
+const contracts = {
+  agents.AgentsContract.name: (agents.AgentsContract.calls, agents.AgentsContract.errors),
+  clearance.ClearanceContract.name: (clearance.ClearanceContract.calls, clearance.ClearanceContract.errors),
+  egress.EgressContract.name: (egress.EgressContract.calls, egress.EgressContract.errors),
+  events.EventsContract.name: (events.EventsContract.calls, events.EventsContract.errors),
+  gate.GateContract.name: (gate.GateContract.calls, gate.GateContract.errors),
+  machine.MachineContract.name: (machine.MachineContract.calls, machine.MachineContract.errors),
+  messaging.MessagingContract.name: (messaging.MessagingContract.calls, messaging.MessagingContract.errors),
+  projects.ProjectsContract.name: (projects.ProjectsContract.calls, projects.ProjectsContract.errors),
+  task_care.TaskCareContract.name: (task_care.TaskCareContract.calls, task_care.TaskCareContract.errors),
+  task_certificates.TaskCertificatesContract.name: (
+    task_certificates.TaskCertificatesContract.calls,
+    task_certificates.TaskCertificatesContract.errors,
+  ),
+  task_control.TaskControlContract.name: (
+    task_control.TaskControlContract.calls,
+    task_control.TaskControlContract.errors,
+  ),
+  task_files.TaskFilesContract.name: (task_files.TaskFilesContract.calls, task_files.TaskFilesContract.errors),
+  task_history.TaskHistoryContract.name: (
+    task_history.TaskHistoryContract.calls,
+    task_history.TaskHistoryContract.errors,
+  ),
+  task_reports.TaskReportsContract.name: (
+    task_reports.TaskReportsContract.calls,
+    task_reports.TaskReportsContract.errors,
+  ),
+  vault.VaultContract.name: (vault.VaultContract.calls, vault.VaultContract.errors),
+};
+
+void main() {
+  test('every call stands under its contract\'s name, and no name is met twice in the daemon', () {
+    final names = <String>{};
+    for (final MapEntry(key: contract, value: (calls, _)) in contracts.entries) {
+      for (final call in calls) {
+        expect((call.method, call.target), ('POST', '/$contract/${call.name}'));
+        // Another process serves Clearance, so its names are its own.
+        if (contract != 'Clearance') expect(names.add(call.name), isTrue, reason: call.name);
+      }
+    }
+  });
+
+  test('an error several contracts name has one status', () {
+    final statuses = <String, int>{};
+    for (final (_, errors) in contracts.values) {
+      for (final error in errors) {
+        expect(statuses.putIfAbsent(error.name, () => error.status), error.status, reason: error.name);
+      }
+    }
+  });
+
+  test('the event log is asked for and read', () async {
+    const event = {
+      'at': '2026-10-28T03:00:00Z',
+      'kind': 'k',
+      'project': 'p',
+      'task': 't',
+      'detail': 'd',
+      'hash': 'h',
+      'previous': '',
+    };
+    final transport = _Transport(
+      'application/json',
+      jsonEncode({
+        'events': [event],
+      }),
+    );
+    final answer = await events.EventsClient(transport).events(const events.EventsRequest(since: 's'));
+    expect(answer.events.single.toJson(), event);
+    expect((transport.sent!.target, utf8.decode(transport.sent!.body!)), ('/Events/Events', '{"since":"s"}'));
+  });
+
+  test('a stream of a task\'s calls is asked for as one, and its error is the contract\'s', () async {
+    const body = 'event: error\ndata: {"error":"NoSuchTask","parameters":{}}\n\n';
+    final transport = _Transport('text/event-stream', body);
+    final watched = task_control.TaskControlClient(transport)
+        .watchStream(task_control.WatchRequest.fromJson(const <String, Object?>{}));
+    await expectLater(
+      watched,
+      emitsError(isA<events.ContractError>().having((error) => error.name, 'name', 'NoSuchTask')),
+    );
+    expect(transport.sent!.streaming, isTrue);
+  });
+}
+
+final class _Transport implements events.Transport {
+  _Transport(this.type, this.body);
+  final String type, body;
+  events.WireRequest? sent;
+
+  @override
+  Future<events.WireResponse> send(events.WireRequest request) async {
+    sent = request;
+    return events.WireResponse(200, {'content-type': type}, Stream.value(utf8.encode(body)));
+  }
+}

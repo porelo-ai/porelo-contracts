@@ -1,0 +1,803 @@
+openapi: 3.1.0
+info:
+  title: Ecosystem
+  version: '5.0'
+  description: |-
+    What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that
+    asks,
+    and the settings files that tool needs in a task. An adapter opens a connection in Resolve alone and nowhere else,
+    never runs the project's code, and holds no credential.
+    Every field is required and of its declared type, an int being whole: an answer with one missing or of another type
+    is
+    refused, never read as empty or false.
+
+    The build-tool service is described by the contract Adapter's Describe.
+    detect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional.
+tags: []
+paths:
+  /Ecosystem/Configure:
+    post:
+      operationId: Configure
+      description: |-
+        The files the tool's settings need so that it reaches these repositories. Given no directory, since nothing reads a
+        task's workspace from the host, it answers whenever a repository is declared, and it writes nothing itself.
+        extension is what the project keeps for this adapter alone, unread by Porelo and absent when it keeps nothing: plain
+        JSON values, at most 16384 bytes as compact JSON and 8 levels deep. It never widens what a task reaches.
+        A number may arrive as a decimal (3 as 3.0); a setting that needs exact digits is text.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigureAnswer'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotRecognized'
+                  - $ref: '#/components/schemas/OfferGone'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Unreadable'
+        '501':
+          description: A function the adapter's describe does not name, or its implementation does not support.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfigureRequest'
+      x-porelo-function: configure
+  /Ecosystem/Detect:
+    post:
+      operationId: Detect
+      description: |-
+        What the adapter recognizes of its tool in a directory, and in the files of the home the person's own settings are
+        in.
+        It reads them and writes nothing.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DetectAnswer'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotRecognized'
+                  - $ref: '#/components/schemas/OfferGone'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Unreadable'
+        '501':
+          description: A function the adapter's describe does not name, or its implementation does not support.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DetectRequest'
+      x-porelo-function: detect
+  /Ecosystem/OfferedCredentials:
+    post:
+      operationId: OfferedCredentials
+      description: |-
+        The credentials the tool's own settings hold for repositories and mirrors, asked when a project file is made. It
+        reads
+        the files of the directory and the home, writes nothing, opens no connection and answers no secret. An adapter that
+        does not serve offered-credentials answers NotSupported("offered-credentials") without calling its implementation.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferedCredentialsAnswer'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotRecognized'
+                  - $ref: '#/components/schemas/OfferGone'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Unreadable'
+        '501':
+          description: A function the adapter's describe does not name, or its implementation does not support.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferedCredentialsRequest'
+      x-porelo-function: offered-credentials
+  /Ecosystem/OfferedSecret:
+    post:
+      operationId: OfferedSecret
+      description: |-
+        The plain secret of one server id, asked only after the person confirmed an offer of that id, once for the id however
+        many offers share it, and answered by it for every one: a basic credential's password alone, a header credential's
+        value. Porelo writes it to the vault at once, once for each record; it is never shown, logged or put on a command
+        line. An id that is gone from the settings, that is typed, or that has no plain secret is answered OfferGone. An
+        adapter that does not serve offered-secret answers NotSupported("offered-secret").
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferedSecretAnswer'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotRecognized'
+                  - $ref: '#/components/schemas/OfferGone'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Unreadable'
+        '501':
+          description: A function the adapter's describe does not name, or its implementation does not support.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferedSecretRequest'
+      x-porelo-function: offered-secret
+  /Ecosystem/Resolve:
+    post:
+      operationId: Resolve
+      description: |-
+        Looks up, once, what Detect read: called only when a project file is made, never for a start with a file. findings
+        are
+        this adapter's own Detect findings for the directory and home, and no other adapter's. The answer replaces them
+        whole.
+        Two kinds of key are placed by their prefix alone: run.<name>, Containerfile lines for the image, RUN, ARG and ENV
+        only
+        and a COPY from an image pinned by its digest, joined in the order of the names; and env.<NAME>, a variable's value
+        for the image. A name Porelo sets in every task,
+        PATH among them, is refused. This is the one method that may open a connection: the adapter is started for it with
+        HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the person has them set, and nothing else. It
+        keeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a value it cannot look up in
+        time is unknown. A proxy setting never goes into an answer. An adapter that does not serve resolve answers
+        NotSupported("resolve") without calling its implementation.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResolveAnswer'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotRecognized'
+                  - $ref: '#/components/schemas/OfferGone'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Unreadable'
+        '501':
+          description: A function the adapter's describe does not name, or its implementation does not support.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveRequest'
+      x-porelo-function: resolve
+components:
+  schemas:
+    AddressOrigin:
+      type: string
+      enum:
+        - YOURS
+        - MACHINE
+        - CHECKOUT
+      description: |-
+        Whose files name an address.
+
+        One of `YOURS`, `MACHINE`, `CHECKOUT`.
+    ConfigureAnswer:
+      type: object
+      required:
+        - files
+      properties:
+        files:
+          type: array
+          items:
+            $ref: '#/components/schemas/File'
+      description: The answer of Configure.
+    ConfigureRequest:
+      type: object
+      required:
+        - repositories
+      properties:
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Repository'
+        extension:
+          type: object
+          additionalProperties: {}
+      description: The request of Configure.
+    DetectAnswer:
+      type: object
+      required:
+        - findings
+        - unplaced
+      properties:
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+        unplaced:
+          type: array
+          items:
+            $ref: '#/components/schemas/Unplaced'
+      description: The answer of Detect.
+    DetectRequest:
+      type: object
+      required:
+        - directory
+        - home
+      properties:
+        directory:
+          type: string
+        home:
+          type: string
+      description: The request of Detect.
+    Failed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Failed
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: Anything else that went wrong. The message is for a person, not for a client to match on.
+      x-porelo-kind: failed
+      x-porelo-common: true
+    File:
+      type: object
+      required:
+        - path
+        - content
+        - ownerOnly
+      properties:
+        path:
+          type: string
+        content:
+          type: string
+        ownerOnly:
+          type: boolean
+      description: |-
+        A settings file for the task. path is relative to the task user's home: names joined by single slashes, none blank,
+        "." or "..", with no quote, backslash or control character. ownerOnly says whether only that user may read it.
+    Finding:
+      type: object
+      required:
+        - part
+        - key
+        - value
+        - file
+        - line
+        - origin
+        - unknown
+        - note
+      properties:
+        part:
+          $ref: '#/components/schemas/FindingPart'
+        key:
+          type: string
+        value:
+          type: string
+        file:
+          type: string
+        line:
+          type: integer
+          format: int64
+        origin:
+          $ref: '#/components/schemas/Origin'
+        unknown:
+          type: boolean
+        note:
+          type: string
+      description: |-
+        One value an adapter recognized. part says what it belongs to; file and line where it is set, line 0 when the file
+        has
+        no line for it. origin says who wrote it: YOURS the person, file relative to the home; CHECKOUT the checkout, file
+        relative to the directory; MACHINE neither, such as a parent in a local repository or the tool's built-in default,
+        file
+        relative to the home, absolute when it lies outside the home, or "" with line 0 when the value comes from no file.
+        Only
+        MACHINE may have no file or an absolute one, and no file holds "..". unknown says
+        the key is set where it cannot be read without running something; value is then "", and refused otherwise. A
+        credential is named by its id only: never its value.
+    FindingPart:
+      type: string
+      enum:
+        - TOOLS
+        - RULES
+      description: |-
+        What a value belongs to.
+
+        One of `TOOLS`, `RULES`.
+    InvalidParameter:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - InvalidParameter
+        parameters:
+          type: object
+          properties:
+            parameter:
+              type: string
+          required:
+            - parameter
+      description: |-
+        A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+        sent.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    MethodNotFound:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - MethodNotFound
+        parameters:
+          type: object
+          properties:
+            method:
+              type: string
+          required:
+            - method
+      description: |-
+        A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+        TaskControl/List.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NotOffered:
+      type: object
+      required:
+        - id
+        - reason
+        - file
+        - line
+        - origin
+      properties:
+        id:
+          type: string
+        reason:
+          type: string
+        file:
+          type: string
+        line:
+          type: integer
+          format: int64
+        origin:
+          $ref: '#/components/schemas/SettingsOrigin'
+      description: |-
+        A credential the settings hold that is not offered, and why, so the person sees what was left out: reason is in the
+        adapter's words and never what the settings hold. file, line and origin are as for Offer.
+    NotRecognized:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotRecognized
+        parameters:
+          type: object
+      description: The directory holds nothing of this adapter's tool.
+      x-porelo-kind: unknown
+    NotSupported:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotSupported
+        parameters:
+          type: object
+          properties:
+            function:
+              type: string
+          required:
+            - function
+      description: A function the adapter's describe does not name, or its implementation does not support.
+      x-porelo-kind: not-supported
+    Offer:
+      type: object
+      required:
+        - id
+        - address
+        - addressFrom
+        - kind
+        - login
+        - header
+        - file
+        - line
+        - origin
+        - typed
+      properties:
+        id:
+          type: string
+        address:
+          type: string
+        addressFrom:
+          $ref: '#/components/schemas/AddressOrigin'
+        kind:
+          $ref: '#/components/schemas/OfferKind'
+        login:
+          type: string
+        header:
+          type: string
+        file:
+          type: string
+        line:
+          type: integer
+          format: int64
+        origin:
+          $ref: '#/components/schemas/SettingsOrigin'
+        typed:
+          type: boolean
+      description: |-
+        A credential the tool's own settings hold for a repository or a mirror, offered to Porelo to store as a record at
+        that
+        address and path. id is the tool's own name for it, such as a Maven server id, from which Porelo makes its credential
+        id; several offers may share an id at different addresses, one server serving several repositories with its one
+        secret. address is the repository's or mirror's address with the path below its manager: https, or http on this
+        machine's loopback. addressFrom says whose files name that address itself: YOURS the person's, MACHINE the
+        machine's, or
+        CHECKOUT the checkout's, such as a pom repository whose id matches a server in the person's settings; Porelo offers
+        nothing at an address only the checkout names, since a checkout may name any. kind is basic, with its login in login
+        and header "", or header, with the name of the header in
+        header and login "". file is the settings file that holds it, relative to the home, and line its line, 0 without one;
+        origin is YOURS, the person's own settings, or MACHINE, the machine's, whose file may be "" with line 0 or absolute.
+        typed says the person types the secret: the tool keeps it encrypted with a password only the person knows, or takes
+        it
+        from the environment, so OfferedSecret has none to give. Never the secret.
+    OfferGone:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - OfferGone
+        parameters:
+          type: object
+          properties:
+            id:
+              type: string
+          required:
+            - id
+      description: |-
+        The offer's secret cannot be given: its id is no longer in the settings, or the person types it, or the settings hold
+        no plain secret for it.
+      x-porelo-kind: unknown
+    OfferKind:
+      type: string
+      enum:
+        - basic
+        - header
+      description: |-
+        How a credential is given to the server.
+
+        One of `basic`, `header`.
+    OfferedCredentialsAnswer:
+      type: object
+      required:
+        - offers
+        - notOffered
+      properties:
+        offers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Offer'
+        notOffered:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotOffered'
+      description: The answer of OfferedCredentials.
+    OfferedCredentialsRequest:
+      type: object
+      required:
+        - directory
+        - home
+      properties:
+        directory:
+          type: string
+        home:
+          type: string
+      description: The request of OfferedCredentials.
+    OfferedSecretAnswer:
+      type: object
+      required:
+        - value
+      properties:
+        value:
+          type: string
+      description: The answer of OfferedSecret.
+    OfferedSecretRequest:
+      type: object
+      required:
+        - directory
+        - home
+        - id
+      properties:
+        directory:
+          type: string
+        home:
+          type: string
+        id:
+          type: string
+      description: The request of OfferedSecret.
+    Origin:
+      type: string
+      enum:
+        - YOURS
+        - CHECKOUT
+        - MACHINE
+      description: |-
+        Who wrote a value.
+
+        One of `YOURS`, `CHECKOUT`, `MACHINE`.
+    Repository:
+      type: object
+      required:
+        - name
+        - url
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+      description: "A repository a task's tool reaches: its name and its URL inside the task."
+    ResolveAnswer:
+      type: object
+      required:
+        - findings
+      properties:
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+      description: The answer of Resolve.
+    ResolveRequest:
+      type: object
+      required:
+        - directory
+        - home
+        - findings
+      properties:
+        directory:
+          type: string
+        home:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Finding'
+      description: The request of Resolve.
+    SettingsOrigin:
+      type: string
+      enum:
+        - YOURS
+        - MACHINE
+      description: |-
+        Whose settings hold a credential.
+
+        One of `YOURS`, `MACHINE`.
+    Unplaced:
+      type: object
+      required:
+        - file
+        - line
+        - note
+      properties:
+        file:
+          type: string
+        line:
+          type: integer
+          format: int64
+        note:
+          type: string
+      description: |-
+        Something an adapter read and can place in no part: where it is, and what it is. A file that keeps the adapter from
+        trusting what it read of the checkout is reported here, naming that file, with a note. Never a credential's value.
+    Unreadable:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Unreadable
+        parameters:
+          type: object
+          properties:
+            detail:
+              type: string
+          required:
+            - detail
+      description: 'A file it needs cannot be read: detail says which and why, never what the file holds.'
+      x-porelo-kind: failed
+x-porelo-contract:
+  service: build-tool
+  contract: Ecosystem
+  functions:
+    - name: detect
+      mandatory: true
+      since: 0
+      calls:
+        - Detect
+    - name: configure
+      mandatory: true
+      since: 0
+      calls:
+        - Configure
+    - name: resolve
+      mandatory: false
+      since: 0
+      calls:
+        - Resolve
+    - name: offered-credentials
+      mandatory: false
+      since: 0
+      calls:
+        - OfferedCredentials
+    - name: offered-secret
+      mandatory: false
+      since: 0
+      calls:
+        - OfferedSecret

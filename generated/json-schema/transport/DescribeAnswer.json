@@ -1,0 +1,112 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "DescribeAnswer.json",
+    "type": "object",
+    "properties": {
+        "adapter": {
+            "type": "string",
+            "description": "The program's name, which is the name of its directory."
+        },
+        "services": {
+            "type": "array",
+            "items": {
+                "$ref": "Service.json"
+            },
+            "description": "One service, `transport`, of the contract `Transport`; it names at least one credential kind."
+        },
+        "waitsOn": {
+            "type": "string",
+            "description": "One line of at most 80 characters naming what `setup` waits on, for example \"the room's homeserver\", shown\nbefore the transport is run."
+        },
+        "poll": {
+            "type": "boolean",
+            "description": "Whether `poll` is worth calling at all; absent, it is not polled."
+        },
+        "confirms": {
+            "type": "string",
+            "description": "How far the transport can confirm a message: \"handover\", \"receipt\" or \"read\"."
+        },
+        "max_bytes": {
+            "type": "string",
+            "description": "The most bytes of a message it carries."
+        },
+        "shown": {
+            "type": "boolean",
+            "description": "Whether `send` takes `--shown`, the file with the line a person is shown for a message."
+        },
+        "persons": {
+            "type": "boolean",
+            "description": "Whether `poll` takes `--persons` and hands over what people say in the conversation as well."
+        },
+        "waits": {
+            "type": "boolean",
+            "description": "Whether `poll` takes `--wait`, so that the server may hold its answer open until something arrives."
+        },
+        "mention": {
+            "type": "boolean",
+            "description": "Whether `send` takes `--mention`, the account of the task or person the message is for."
+        },
+        "display": {
+            "type": "boolean",
+            "description": "Whether `enroll` takes `--display`, the nickname a task is shown under."
+        },
+        "conversations": {
+            "type": "boolean",
+            "description": "Whether the transport keeps the conversations of one project apart, each named by `--conversation`. Absent or\nfalse, a start that names a conversation is refused before anything is made."
+        },
+        "secrets": {
+            "type": "string",
+            "description": "\"input\" when the transport takes its secrets on its standard input; only then is it ever lent a person's\ncredential. Otherwise it gets them as environment variables."
+        },
+        "credentials": {
+            "type": "array",
+            "items": {
+                "$ref": "Credential.json"
+            },
+            "description": "The credentials it is given and those it borrows."
+        },
+        "hosts": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The hosts it claims."
+        },
+        "attests": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The facts it proves about a message from something the host cannot see afterwards, such as \"owner\"; empty for a\ntransport that only carries bytes. A message handed over without a claimed fact is held; evidence of a fact\nnobody claims is ignored."
+        },
+        "lifecycle": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The lifecycle verbs it offers; a verb it does not list is never run."
+        },
+        "takes": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The options it takes beyond those every transport does: \"login\", \"persons\"."
+        },
+        "sockets": {
+            "type": "array",
+            "items": {
+                "$ref": "Socket.json"
+            },
+            "description": "The sockets it serves on, at most 16."
+        },
+        "keeps": {
+            "$ref": "Keeps.json"
+        }
+    },
+    "required": [
+        "adapter",
+        "services"
+    ],
+    "description": "What `describe` prints. poll, confirms and lifecycle agree with the functions the service names: poll requires\nthe function poll, a confirms of \"receipt\" the function receipt, one of \"read\" both receipt and read, and every\nlifecycle verb is a function. A description that says otherwise is refused."
+}

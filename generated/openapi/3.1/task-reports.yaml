@@ -1,0 +1,1390 @@
+openapi: 3.1.0
+info:
+  title: TaskReports
+  version: '1.0'
+  description: What a task reports and shows to whoever started it.
+tags: []
+paths:
+  /TaskReports/Done:
+    post:
+      operationId: Done
+      description: |-
+        The task's own declaration of how its work ended, carried only by a task socket whose project's
+        mcp.methods includes Done. task must be that socket's task, never even a child or another project.
+        A call over the person's socket, or naming anybody else, is NotItsOwn. outcome defaults to DONE.
+        why is the one free text accepted: at most 1024 UTF-8 bytes, one line, no control characters,
+        refused rather than trimmed or cut. BLOCKED requires a non-blank why; DONE without why stores "".
+        It reaches only the task's reader, never another agent's prompt. Task sockets without Logs or Tail
+        receive no ended in List or Watch. The daemon stores outcome, why and its time in its private
+        durable task record, outside the mailbox mount. A declared DONE gives stopped or IDLE work
+        activity DONE and state "done"; BLOCKED leaves activity as observed. Work that resumes output is WORKING
+        again without losing the declaration; ENDED is unchanged. A later start clears the declaration.
+        This replaces no completion message to the room, and neither stops nor removes the container.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DoneAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoSuchDraft'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownHostKey'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DoneRequest'
+      x-mcp: true
+      x-porelo-function: TaskReports
+  /TaskReports/Report:
+    post:
+      operationId: Report
+      description: |-
+        The task reports back to whoever started it: plain text and a one-line kind, kept with the task's
+        records and numbered in the task's own sequence. On the task socket only, when the project's
+        limits.reports is above 0 and its mcp.methods includes Report; past the bound, NotAllowed names it.
+        task must be that socket's task, else NotItsOwn. Porelo passes kind through unread and never checks it.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoSuchDraft'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownHostKey'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      x-mcp: true
+      x-porelo-function: TaskReports
+  /TaskReports/Reports:
+    post:
+      operationId: Reports
+      description: |-
+        The reports after `after` (all when absent), oldest first, at most 1 MiB; `more` when some were
+        left out. Kept as long as the task's records (records.kept_days), a removed task's included. Porelo
+        keeps nothing about who read what: a reader keeps the last seq it took. last is the task's last
+        sequence number.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportsAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoSuchDraft'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownHostKey'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportsRequest'
+      x-mcp: "false what any task reported back, for whoever started it: never another agent's prompt"
+      x-porelo-function: TaskReports
+  /TaskReports/Shown:
+    post:
+      operationId: Shown
+      description: |-
+        The task's kept drafts, oldest first, then, asked for a stream, one answer per change: a new draft,
+        or one it was sent pushed out, again with dropped: true; each change is sent once. A draft kept and
+        pushed out again between two looks, about twice a second, may never be sent. Without a stream it
+        answers once with every kept draft. The drafts of a removed task are kept too: neither removing
+        the task nor records.kept_days removes them, only limits.shown pushes them out. Never over a task
+        socket.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShownAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoSuchDraft'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownHostKey'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShownRequest'
+      x-mcp: false a task's pictures are for its person, never another agent's prompt
+      x-porelo-stream: asked
+      x-porelo-function: TaskReports
+  /TaskReports/ShownContent:
+    post:
+      operationId: ShownContent
+      description: |-
+        The kept bytes of one draft from offset (0 when absent), standard base64, at most 262,144 bytes
+        decoded per answer; more when bytes follow. NoSuchDraft for a number not kept. Never over a task
+        socket.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShownContentAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoSuchDraft'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnknownHostKey'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShownContentRequest'
+      x-mcp: false a task's pictures are for its person, never another agent's prompt
+      x-porelo-function: TaskReports
+components:
+  schemas:
+    CheckImpossible:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - CheckImpossible
+        parameters:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/CheckImpossibleReason'
+            detail:
+              type: string
+          required:
+            - reason
+            - detail
+      description: |-
+        VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an
+        answer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did
+        not answer in time.
+      x-porelo-kind: unavailable
+      x-porelo-common: true
+    CheckImpossibleReason:
+      type: string
+      description: |-
+        Why a signature could not be judged.
+
+        One of `listingUnreadable`, `verifierFailed`.
+      x-porelo-words:
+        - listingUnreadable
+        - verifierFailed
+      x-porelo-common: true
+    DoneAnswer:
+      type: object
+      description: The answer of Done.
+    DoneOutcome:
+      type: string
+      enum:
+        - DONE
+        - BLOCKED
+      description: |-
+        How a task says its work ended.
+
+        One of `DONE`, `BLOCKED`.
+    DoneRequest:
+      type: object
+      required:
+        - task
+      properties:
+        task:
+          type: string
+        outcome:
+          $ref: '#/components/schemas/DoneOutcome'
+        why:
+          type: string
+      description: The request of Done.
+    EcosystemsNotListed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - EcosystemsNotListed
+        parameters:
+          type: object
+          properties:
+            detail:
+              type: string
+          required:
+            - detail
+      description: 'The installed adapters could not be listed: detail names the directory.'
+      x-porelo-kind: failed
+      x-porelo-common: true
+    Failed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Failed
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: Anything else that went wrong. The message is for a person, not for a client to match on.
+      x-porelo-kind: failed
+      x-porelo-common: true
+    FileNameRefused:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - FileNameRefused
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+            reason:
+              type: string
+          required:
+            - name
+            - reason
+      description: A file name Porelo does not take; 'reason' says why.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    FirstStartRefused:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - FirstStartRefused
+        parameters:
+          type: object
+          properties:
+            reason:
+              type: string
+            detail:
+              type: string
+          required:
+            - reason
+            - detail
+      description: |-
+        A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another
+        local project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),
+        NOTHING_ASKED or NOT_WRITTEN; detail says it in words.
+      x-porelo-kind: refused
+      x-porelo-common: true
+    HostKey:
+      type: object
+      required:
+        - type
+        - fingerprint
+      properties:
+        type:
+          type: string
+          description: The algorithm, as ssh names it.
+        fingerprint:
+          type: string
+          description: SHA256:... - the form ssh itself prints, and the form a person is told out of band.
+      description: One key a host offers, as this machine saw it.
+      x-porelo-common: true
+    InvalidParameter:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - InvalidParameter
+        parameters:
+          type: object
+          properties:
+            parameter:
+              type: string
+          required:
+            - parameter
+      description: |-
+        A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+        sent.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    MethodNotFound:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - MethodNotFound
+        parameters:
+          type: object
+          properties:
+            method:
+              type: string
+          required:
+            - method
+      description: |-
+        A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+        TaskControl/List.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoConversation:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoConversation
+        parameters:
+          type: object
+          properties:
+            project:
+              type: string
+          required:
+            - project
+      description: "The project has no conversation: no peer is reached through a transport's own ('<scheme>:')."
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoPullRequest:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoPullRequest
+        parameters:
+          type: object
+          properties:
+            branch:
+              type: string
+          required:
+            - branch
+      description: A Start or CanStart named ownPullRequest, and no pull request comes from the task's branch.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchDestination:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchDestination
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+          required:
+            - name
+      description: |-
+        The name is not a destination declared on this machine. From Destination, 'name' is the destination asked
+        for. From Start, it is the CREDENTIAL whose destination is not declared - the entry the project or the run
+        named, which is what the person corrects - and never the destination's name.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchDraft:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchDraft
+        parameters:
+          type: object
+          properties:
+            task:
+              type: string
+            number:
+              type: integer
+              format: int64
+          required:
+            - task
+            - number
+      description: "The task keeps no draft of that number: never shown, pushed out, or gone with the task's records."
+      x-porelo-kind: unknown
+    NoSuchLog:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchLog
+        parameters:
+          type: object
+          properties:
+            task:
+              type: string
+            log:
+              type: string
+          required:
+            - task
+            - log
+      description: |-
+        The named log is not a file in that task's state directory.
+        A log or a session recording that is not there, is not the one a client's of names, or ends before
+        the position a client holds, as after a new run: the client starts again from Tail or Screen.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchProject:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchProject
+        parameters:
+          type: object
+          properties:
+            project:
+              type: string
+          required:
+            - project
+      description: |-
+        This machine lists no project of that name.
+
+        An error rather than an empty answer, for the same reason NoSuchTask is one: a caller that asked
+        about something that is not there has a wrong argument, and reporting it as "nothing to do" lets
+        that wrong argument arrive as a legitimate result.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchPullRequest:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchPullRequest
+        parameters:
+          type: object
+          properties:
+            url:
+              type: string
+          required:
+            - url
+      description: A pull request address the forge does not know; nothing was made.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchTask:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchTask
+        parameters:
+          type: object
+          properties:
+            task:
+              type: string
+          required:
+            - task
+      description: |-
+        The name is not a task Porelo created.
+
+        An error rather than an empty-looking answer, deliberately. WorkHeld answers "readable: false"
+        for a task nobody could look inside, and a name that was never a task is not that - conflating
+        them would let a client's wrong argument arrive as a legitimate answer, which is the failure
+        the Backups documentation gap produced.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NotAPicture:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotAPicture
+        parameters:
+          type: object
+          properties:
+            kind:
+              type: string
+          required:
+            - kind
+      description: |-
+        Show's file is not a picture Porelo keeps; kind is what its bytes were read as ("svg" for an SVG
+        Porelo refuses to clean, "html", "unknown", ...). Nothing was kept.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    NotAllowed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotAllowed
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: The acting person, or the task on its own socket, may not do this; 'message' says why.
+      x-porelo-kind: refused
+      x-porelo-common: true
+    NotItsOwn:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotItsOwn
+        parameters:
+          type: object
+          properties:
+            task:
+              type: string
+            parent:
+              type: string
+          required:
+            - task
+            - parent
+      description: |-
+        A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+        start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+        for one a person started or none.
+      x-porelo-kind: refused
+      x-porelo-common: true
+    NotTheTasksPush:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotTheTasksPush
+        parameters:
+          type: object
+          properties:
+            head:
+              type: string
+          required:
+            - head
+      description: A Start or CanStart named a gate push that is not this task's own; 'head' is the push's head.
+      x-porelo-kind: refused
+      x-porelo-common: true
+    PictureTooLarge:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - PictureTooLarge
+        parameters:
+          type: object
+          properties:
+            limit:
+              type: integer
+              format: int64
+          required:
+            - limit
+      description: |-
+        Show's file, or an SVG as cleaned, has more bytes than the project's limits.shown_bytes. Nothing was
+        kept.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    PlaceUnreadable:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - PlaceUnreadable
+        parameters:
+          type: object
+          properties:
+            reason:
+              $ref: '#/components/schemas/PlaceUnreadableReason'
+            detail:
+              type: string
+          required:
+            - reason
+            - detail
+      description: A Start or CanStart named a place that could not be read; nothing was made. 'detail' is for a person.
+      x-porelo-kind: unavailable
+      x-porelo-common: true
+    PlaceUnreadableReason:
+      type: string
+      description: |-
+        Why a place could not be read.
+
+        One of `NoSuchPush`, `NotInProject`, `MovedSinceReview`, `MissingForgeToken`, `ForgeAdapterMissing`,
+        `Unreachable`, `HeadNotFetched`.
+      x-porelo-words:
+        - NoSuchPush
+        - NotInProject
+        - MovedSinceReview
+        - MissingForgeToken
+        - ForgeAdapterMissing
+        - Unreachable
+        - HeadNotFetched
+      x-porelo-common: true
+    ProjectNotItsOwn:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - ProjectNotItsOwn
+        parameters:
+          type: object
+          properties:
+            project:
+              type: string
+            own:
+              type: string
+          required:
+            - project
+            - own
+      description: A Start named another project than the caller's own, or none. 'own' is the caller's.
+      x-porelo-kind: refused
+      x-porelo-common: true
+    ProjectRequired:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - ProjectRequired
+        parameters:
+          type: object
+      description: A gate method was called without naming a project file.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    ReportAnswer:
+      type: object
+      required:
+        - seq
+      properties:
+        seq:
+          type: integer
+          format: int64
+      description: The answer of Report.
+    ReportRequest:
+      type: object
+      required:
+        - task
+        - kind
+        - text
+      properties:
+        task:
+          type: string
+        kind:
+          type: string
+        text:
+          type: string
+      description: The request of Report.
+    ReportsAnswer:
+      type: object
+      required:
+        - reports
+        - last
+        - more
+      properties:
+        reports:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskReport'
+        last:
+          type: integer
+          format: int64
+        more:
+          type: boolean
+      description: The answer of Reports.
+    ReportsRequest:
+      type: object
+      required:
+        - task
+      properties:
+        task:
+          type: string
+        after:
+          type: integer
+          format: int64
+      description: The request of Reports.
+    ShownAnswer:
+      type: object
+      required:
+        - drafts
+      properties:
+        drafts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShownDraft'
+      description: The answer of Shown.
+    ShownContentAnswer:
+      type: object
+      required:
+        - data
+        - more
+      properties:
+        data:
+          type: string
+        more:
+          type: boolean
+      description: The answer of ShownContent.
+    ShownContentRequest:
+      type: object
+      required:
+        - task
+        - number
+      properties:
+        task:
+          type: string
+        number:
+          type: integer
+          format: int64
+        offset:
+          type: integer
+          format: int64
+      description: The request of ShownContent.
+    ShownDraft:
+      type: object
+      required:
+        - number
+        - at
+        - kind
+        - size
+        - sha256
+        - name
+      properties:
+        number:
+          type: integer
+          format: int64
+          description: The task's own sequence, 1, 2, ...; never reused, also after the task is removed.
+        at:
+          type: string
+          description: When the host kept it, ISO-8601 UTC.
+        kind:
+          type: string
+          description: png, jpeg, webp, gif or svg, as Porelo read it from the bytes, never from the file's name.
+        size:
+          type: integer
+          format: int64
+          description: The kept bytes; for an svg, the cleaned ones.
+        sha256:
+          type: string
+          description: Lower-case hex SHA-256 of the kept bytes; for an svg, of the cleaned ones.
+        width:
+          type: integer
+          format: int64
+          description: |-
+            In pixels, read from the picture's header; for an svg from its root's width and height, else its
+            viewBox, and absent when it states none.
+        height:
+          type: integer
+          format: int64
+        name:
+          type: string
+          description: |-
+            The file name the agent gave, cleaned to display text (at most 128 characters, no control or
+            bidirectional characters, no path). Shown only as text: never a path, link or name to open.
+        dropped:
+          type: boolean
+          description: |-
+            true when this draft was pushed out past limits.shown: Porelo no longer keeps it, and ShownContent
+            answers NoSuchDraft for it. Absent otherwise.
+      description: "A picture a task showed its person, as Porelo kept it: Porelo's own copy, named by Porelo's number."
+    ShownEvents:
+      anyOf:
+        - $ref: '#/components/schemas/ShownAnswer'
+        - $ref: '#/components/schemas/ShownAnswer'
+      description: The events of Shown.
+    ShownRequest:
+      type: object
+      required:
+        - task
+      properties:
+        task:
+          type: string
+      description: The request of Shown.
+    StreamRequired:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - StreamRequired
+        parameters:
+          type: object
+          properties:
+            method:
+              type: string
+          required:
+            - method
+      description: The method only works as a stream and was called without asking for one.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    TaskReport:
+      type: object
+      required:
+        - seq
+        - kind
+        - text
+        - at
+      properties:
+        seq:
+          type: integer
+          format: int64
+          description: The task's own sequence, 1, 2, ...; never reused, also after the task is removed.
+        kind:
+          type: string
+          description: One line the caller's brief asks for; Porelo passes it through unread and never checks it.
+        text:
+          type: string
+          description: At most 65,536 characters; it may hold line breaks.
+        at:
+          type: string
+          description: When the host kept it, ISO-8601 UTC.
+      description: 'Something a task reported back to whoever started it: plain text, numbered per task.'
+    UnknownForge:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - UnknownForge
+        parameters:
+          type: object
+          properties:
+            host:
+              type: string
+          required:
+            - host
+      description: A Start, CanStart or ReviewOpen named a pull request at a host that is no forge instance this machine knows.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    UnknownHostKey:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - UnknownHostKey
+        parameters:
+          type: object
+          properties:
+            host:
+              type: string
+            hostKeys:
+              type: array
+              items:
+                $ref: '#/components/schemas/HostKey'
+            detail:
+              type: string
+          required:
+            - host
+            - hostKeys
+            - detail
+      description: |-
+        Start refuses a repository reached over ssh at a host this machine never met, before anything is
+        made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+      x-porelo-kind: conflict
+      x-porelo-common: true
+    UpstreamUnreadable:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - UpstreamUnreadable
+        parameters:
+          type: object
+          properties:
+            cause:
+              type: string
+            detail:
+              type: string
+            fix:
+              type: string
+          required:
+            - cause
+            - detail
+            - fix
+      description: |-
+        Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+        before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+        NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+        trusted; 'fix' is the command that helps, or "".
+      x-porelo-kind: unavailable
+      x-porelo-common: true
+    VaultLocked:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - VaultLocked
+        parameters:
+          type: object
+      description: The vault cannot be read. Unlock it before starting again; nothing was made.
+      x-porelo-kind: unavailable
+      x-porelo-common: true
+x-porelo-contract:
+  service: task-reports
+  contract: TaskReports
+  functions:
+    - name: TaskReports
+      mandatory: true
+      since: 0

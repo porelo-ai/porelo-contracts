@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "JoinAnswer.json",
+    "type": "object",
+    "properties": {
+        "where": {
+            "$ref": "Where.json"
+        },
+        "user": {
+            "type": "string",
+            "description": "The account made for the person, not blank."
+        },
+        "room": {
+            "type": "string",
+            "description": "The room, not blank."
+        },
+        "shown": {
+            "type": "string",
+            "description": "What the person is told on the command line, in the transport's own words."
+        }
+    },
+    "required": [
+        "where",
+        "user",
+        "room"
+    ],
+    "description": "What `join` prints, answered once and never kept."
+}

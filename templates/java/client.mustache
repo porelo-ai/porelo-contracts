@@ -1,0 +1,42 @@
+/**
+ * Calls {{{name}}}.
+ *
+ * @param http The connection; other contracts' clients may stand on it too.
+ */
+public record {{{name}}}Client(HttpClient http) {
+{{#calls}}{{#asked}}
+    /**
+{{#cdoc}}     * {{{.}}}
+{{/cdoc}}     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public {{{answer}}} {{{method}}}(final {{{request}}} request, final Limits limits) throws CallFailedException {
+        try {
+            return http.call(Operation.{{{constant}}}, request, {{{answer}}}::read, limits).value();
+        } catch (final ContractException ex) {
+            throw {{{name}}}Errors.typed(ex);
+        }
+    }
+{{/asked}}{{#streams}}
+    /**
+{{#cdoc}}     * {{{.}}}
+{{/cdoc}}     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @param more Takes each answer that others follow and answers whether to read on.
+     * @return The last answer, or {@code null} when {@code more} ended the stream.
+     * @throws CallFailedException If the stream ended without last or error, or at a limit.
+     */
+    public @Nullable {{{answer}}} {{{method}}}(final {{{request}}} request, final Limits limits,
+            final Predicate<HttpClient.Answered<{{{answer}}}>> more) throws CallFailedException {
+        try {
+            final HttpClient.Answered<{{{answer}}}> last = http.stream(Operation.{{{constant}}}, request, {{{answer}}}::read, limits, more);
+            return last == null ? null : last.value();
+        } catch (final ContractException ex) {
+            throw {{{name}}}Errors.typed(ex);
+        }
+    }
+{{/streams}}{{/calls}}}

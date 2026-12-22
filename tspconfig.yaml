@@ -1,0 +1,7 @@
+emit:
+    - "@typespec/openapi3"
+options:
+    "@typespec/openapi3":
+        openapi-versions: ["3.1.0", "3.2.0"]
+        file-type: ["yaml", "json"]
+        omit-unreachable-types: false

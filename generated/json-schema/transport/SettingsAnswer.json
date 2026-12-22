@@ -1,0 +1,38 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SettingsAnswer.json",
+    "type": "object",
+    "properties": {
+        "refused": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Why the settings are refused, one text for each finding; empty when they are not."
+        },
+        "warnings": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "What a person should know of settings that are taken."
+        },
+        "instance": {
+            "type": "string",
+            "description": "The server the settings point at, equal for equal servers: 1 to 128 characters, no control character. Porelo\nkeeps the account `setup` made for each instance apart."
+        },
+        "feature": {
+            "type": "string",
+            "description": "The installation feature the conversation needs, `[a-z][a-z0-9-]{0,31}`; absent when it needs none that can be\ntaken out alone."
+        },
+        "lent": {
+            "$ref": "RecordString.json",
+            "description": "Each credential the transport borrows, by the name its describe gives, to the instance it is borrowed at:\n`https://<host>/`, or plain `http` on this machine's loopback."
+        },
+        "person": {
+            "type": "string",
+            "description": "The instance a person's access token is held at."
+        }
+    },
+    "description": "What `settings` prints: every finding at once."
+}

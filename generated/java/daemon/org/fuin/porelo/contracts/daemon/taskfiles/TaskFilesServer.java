@@ -1,0 +1,56 @@
+package org.fuin.porelo.contracts.daemon.taskfiles;
+
+import java.io.IOException;
+import org.fuin.porelo.contracts.http.Call;
+
+/** What serves TaskFiles. */
+public interface TaskFilesServer {
+    /**
+     * Hands a file to a running task. It appears in the container as /porelo/files/&lt;name&gt;,
+     * owned by root and readable by the agent, which cannot change or remove it, and it appears
+     * whole or not at all: nothing reaches the task until the last part has arrived and the
+     * content's sha256 is what the caller said.
+     *
+     * <p>In parts, because a reply is one message: a whole request, the JSON around 'part'
+     * included, may be at most 8 MiB (8 388 608 bytes), so a part's base64 stays below about 8 000
+     * 000 characters. Any part from 1 byte up is accepted; parts of at most 2 MiB decoded are
+     * recommended, and a client on a slow link sends smaller ones. Every part repeats name, bytes
+     * and sha256, and 'offset' is where it starts. A client on another machine carries bytes over
+     * this, never a path, so the same call works from anywhere the socket reaches.
+     *
+     * <p>A part whose offset is not what the daemon holds for that name, bytes and sha256 is
+     * refused as PartOutOfOrder, which says where to go on: a client resumes there after a lost
+     * connection. A hand-in nobody continues for 10 minutes is dropped, and the record says nothing
+     * of it - it never reached the task. A second hand-in of the same name with other bytes or
+     * sha256 while one is in flight is refused as HandInInProgress.
+     *
+     * <p>A name already in /porelo/files is replaced, and the record says so. The task must be
+     * running. Nothing comes back out of a task through this or any other method here.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    HandInAnswer handIn(Call<HandInRequest> call) throws IOException;
+
+    /**
+     * Every hand-in, replacement and removal under a task's name, oldest first: of every run that
+     * carried the name, told apart by 'run' - and also after the task is gone, since the record is
+     * kept in the state directory. It names the files and never holds their content. It records
+     * what these methods did; a file copied into a container by other means is not in it.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    HandInsAnswer handIns(Call<HandInsRequest> call) throws IOException;
+
+    /**
+     * Takes a handed-in file out of /porelo/files again. The task must be running.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    TakeBackAnswer takeBack(Call<TakeBackRequest> call) throws IOException;
+}

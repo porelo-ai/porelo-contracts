@@ -1,0 +1,13 @@
+/** What serves {{{name}}}. */
+public interface {{{name}}}Server {
+{{#calls}}
+    /**
+{{#cdoc}}     * {{{.}}}
+{{/cdoc}}     *
+     * @param call The call.
+{{#streams}}     * @param answers Where its answers go.
+{{/streams}}{{^streams}}     * @return The answer.
+{{/streams}}     * @throws IOException If it cannot be answered.
+     */
+    {{#streams}}void{{/streams}}{{^streams}}{{{answer}}}{{/streams}} {{{method}}}(Call<{{{request}}}> call{{#streams}}, Answers<? super {{{answer}}}> answers{{/streams}}) throws IOException;
+{{/calls}}}

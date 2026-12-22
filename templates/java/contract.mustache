@@ -1,0 +1,12 @@
+/** The contract {{{name}}} {{{major}}}.{{{minor}}}. */
+public final class {{{name}}}Contract {
+
+    /** Name, version and functions. */
+    public static final Contract CONTRACT =
+            new Contract({{{service}}}, {{{wire}}}, {{{major}}}, {{{minor}}}, List.of({{#functions}}
+                            new Function({{{fname}}}, {{{mandatory}}}, {{{since}}}, List.of({{#calls}}{{{.}}}{{^-last}}, {{/-last}}{{/calls}})){{^-last}},{{/-last}}{{/functions}}));
+
+    private {{{name}}}Contract() {
+        throw new UnsupportedOperationException("Utility class");
+    }
+}

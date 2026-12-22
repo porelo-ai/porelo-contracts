@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Kept.json",
+    "type": "object",
+    "properties": {
+        "what": {
+            "type": "string"
+        },
+        "why": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "what",
+        "why"
+    ],
+    "description": "Something `clear` left where it is."
+}

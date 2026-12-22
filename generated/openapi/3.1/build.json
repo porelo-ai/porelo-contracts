@@ -1,0 +1,638 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Build",
+    "version": "4.0",
+    "description": "The build service: where a branch points, and what a commit's build did. An adapter names this\nservice, its version and the functions it serves in the contract Adapter's Describe; this contract has no\nDescribe of its own. Functions: read-status (Head, and Build with logs \"none\"; mandatory) and read-log (Build\nwith logs \"failure\" or \"all\"; optional). A call needing a function the adapter does not serve answers NotSupported.\nThe token comes with each call over the owner-only socket; an adapter keeps no secret of its own."
+  },
+  "tags": [],
+  "paths": {
+    "/Build/Build": {
+      "post": {
+        "operationId": "Build",
+        "description": "What the build of one commit did. runs names each run of the commit at every answer, also while queued or\nrunning; absent from a reader from before, which Porelo hears as none. jobs is every job the forge reports for the\ncommit, in its order, once the\nverdict is \"failure\" or final - empty while queued or running, and for \"unknown\" - at most 50. logs says which of\nthem carry their log: \"none\" downloads no log, \"failure\" each failed job's, \"all\" every job's once the verdict\nis final; absent, \"failure\".",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The forge refused the credential: expired, revoked, wrong, or without the scope it needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialRefused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchRepository"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidParameter"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "The adapter does not serve the function the call needs; function names it as Describe spells it. Answered\nbefore any request to the forge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Unreachable"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "read-status"
+      }
+    },
+    "/Build/Head": {
+      "post": {
+        "operationId": "Head",
+        "description": "The commit a branch points at; \"\" when the forge has no such branch.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeadAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The forge refused the credential: expired, revoked, wrong, or without the scope it needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialRefused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchRepository"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidParameter"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "The adapter does not serve the function the call needs; function names it as Describe spells it. Answered\nbefore any request to the forge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Unreachable"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HeadRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "read-status"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BuildAnswer": {
+        "type": "object",
+        "required": [
+          "verdict",
+          "jobs",
+          "detail"
+        ],
+        "properties": {
+          "verdict": {
+            "type": "string"
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Job"
+            }
+          },
+          "detail": {
+            "type": "string"
+          },
+          "runs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Run"
+            }
+          }
+        },
+        "description": "The answer of Build."
+      },
+      "BuildRequest": {
+        "type": "object",
+        "required": [
+          "upstream",
+          "api",
+          "token",
+          "commit"
+        ],
+        "properties": {
+          "upstream": {
+            "type": "string"
+          },
+          "api": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "logs": {
+            "type": "string"
+          }
+        },
+        "description": "The request of Build."
+      },
+      "CredentialRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "CredentialRefused"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "retryAfter": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "detail",
+              "retryAfter"
+            ]
+          }
+        },
+        "description": "The forge refused the credential: expired, revoked, wrong, or without the scope it needs.",
+        "x-porelo-kind": "refused"
+      },
+      "Failed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Failed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+        "x-porelo-kind": "failed",
+        "x-porelo-common": true
+      },
+      "HeadAnswer": {
+        "type": "object",
+        "required": [
+          "commit"
+        ],
+        "properties": {
+          "commit": {
+            "type": "string"
+          }
+        },
+        "description": "The answer of Head."
+      },
+      "HeadRequest": {
+        "type": "object",
+        "required": [
+          "upstream",
+          "api",
+          "token",
+          "branch"
+        ],
+        "properties": {
+          "upstream": {
+            "type": "string"
+          },
+          "api": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          }
+        },
+        "description": "The request of Head."
+      },
+      "InvalidParameter": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "InvalidParameter"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "parameter"
+            ]
+          }
+        },
+        "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "name",
+          "result"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "log": {
+            "type": "string"
+          },
+          "run": {
+            "type": "string"
+          },
+          "failedTests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "description": "One job of a build: the smallest unit the forge reports its own result and its own log for - on GitHub and\nGitLab a job, on Bitbucket a step, on Jenkins a stage with a log of its own or else the whole build. Its name as\nthe forge spells it, \"<workflow or pipeline> / <job>\"; what became of it in lower case, or its state while it is\nnot finished; and the last 64 KiB of its log in base64, absent when none is handed over - less when more than 32\nlogs share the 2 MiB a build carries in all, each keeping an equal share of its end. A log is always the\njob's plain text: a reader whose forge sends an archive or splits a job into step files unpacks it and joins the\nsteps in their order, one header line each, before it takes the end. run is the id of the run the job belongs to,\none of the build's Run.id; a job of a workflow built twice is listed under each run, and a run naming no run of the\nbuild is dropped. failedTests, for a failed job, the tests that failed as the runner names them\n(\"<class>.<method>\"), at most 50, absent when the log names none, never guessed; url the forge's page of the job, an\nhttps address of at most 2048 characters, so a status can point to the whole log. Each of the three is absent from a\nreader from before; Porelo keeps a test name to one line of at most 200 characters, and an url only in that form."
+      },
+      "MethodNotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "MethodNotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NoSuchRepository": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NoSuchRepository"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "retryAfter": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "detail",
+              "retryAfter"
+            ]
+          }
+        },
+        "description": "The forge knows no such repository, or the credential may not see it.",
+        "x-porelo-kind": "unknown"
+      },
+      "NotSupported": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotSupported"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "function": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "function"
+            ]
+          }
+        },
+        "description": "The adapter does not serve the function the call needs; function names it as Describe spells it. Answered\nbefore any request to the forge.",
+        "x-porelo-kind": "not-supported"
+      },
+      "RateLimited": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "RateLimited"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "retryAfter": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "detail",
+              "retryAfter"
+            ]
+          }
+        },
+        "description": "The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.",
+        "x-porelo-kind": "unavailable"
+      },
+      "Run": {
+        "type": "object",
+        "required": [
+          "name",
+          "result"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "event": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "description": "One run of a workflow or pipeline for the commit: its name as the forge spells it, and what became of it in lower\ncase, or its state while it is not finished (\"queued\" | \"waiting\" | \"in_progress\" | ...). One line of printable\ntext each, at most 200 characters; Porelo makes it so. A rerun replaces its run; at most 50, in the forge's order.\nevent is what started it, lower case as the forge spells it (\"push\" | \"pull_request\" | \"schedule\" | ...), and id the\nforge's id of the run as text, each one line of at most 64 characters; together they tell a workflow's push run from\nits pull request run. Both absent from a reader from before."
+      },
+      "Unreachable": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Unreachable"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "detail": {
+                "type": "string"
+              },
+              "retryAfter": {
+                "type": "integer",
+                "format": "int64"
+              }
+            },
+            "required": [
+              "detail",
+              "retryAfter"
+            ]
+          }
+        },
+        "description": "The forge did not answer, or answered something that is not an answer.",
+        "x-porelo-kind": "unavailable"
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "build",
+    "contract": "Build",
+    "functions": [
+      {
+        "name": "read-status",
+        "mandatory": true,
+        "since": 0,
+        "calls": [
+          "Head",
+          "Build"
+        ]
+      },
+      {
+        "name": "read-log",
+        "mandatory": false,
+        "since": 0,
+        "calls": [
+          "Build"
+        ]
+      }
+    ]
+  }
+}

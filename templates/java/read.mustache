@@ -1,0 +1,6 @@
+{{#members}}                        final {{{local}}} {{{name}}} = members_.{{{how}}}({{{wire}}}, {{{shape}}});
+{{/members}}                        if (!members_.sound(){{#members}}{{#must}}
+                                || {{{name}}} == null{{/must}}{{/members}}) {
+                            return null;
+                        }
+                        return new {{{class}}}({{#members}}{{{name}}}{{^-last}}, {{/-last}}{{/members}});

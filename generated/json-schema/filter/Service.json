@@ -1,0 +1,41 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Service.json",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "How Porelo and a credential name it: 1 to 64 letters, digits, dots, underscores and hyphens."
+        },
+        "contract": {
+            "type": "string",
+            "description": "The contract's name, of the same characters."
+        },
+        "version": {
+            "type": "string",
+            "description": "The contract's version, MAJOR.MINOR, as \"2.0\"."
+        },
+        "functions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Every function the adapter serves of it, each once."
+        },
+        "credentialKinds": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Every kind of credential the service takes, each once; empty when it takes none."
+        }
+    },
+    "required": [
+        "name",
+        "contract",
+        "version",
+        "functions",
+        "credentialKinds"
+    ],
+    "description": "One service: name is how Porelo and a credential name it (\"review\", \"build\"); contract is the contract's name\n(\"Review\", \"Build\"), under which the service is served; version the contract's version the adapter was built for;\nfunctions every function of the contract the adapter serves, mandatory and optional, as the contract spells them;\ncredentialKinds every kind of credential the service takes (\"token\", \"ssh-key\", \"basic\", \"header\", ...). Porelo\nlends no credential of another kind to it."
+}

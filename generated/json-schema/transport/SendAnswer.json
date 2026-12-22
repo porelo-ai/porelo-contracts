@@ -1,0 +1,12 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SendAnswer.json",
+    "type": "object",
+    "properties": {
+        "reference": {
+            "type": "string",
+            "description": "What `receipt` and `read` name the message by."
+        }
+    },
+    "description": "What `send` prints."
+}

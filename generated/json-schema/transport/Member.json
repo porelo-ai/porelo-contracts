@@ -1,0 +1,38 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Member.json",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "The member's account, at most 1024 characters, each once."
+        },
+        "shown": {
+            "type": "string",
+            "description": "The name shown, at most 256 characters."
+        },
+        "state": {
+            "type": "string",
+            "description": "\"join\" or \"invite\"."
+        },
+        "kind": {
+            "type": "string",
+            "description": "\"task\", \"person\", \"helper\" or \"other\"."
+        },
+        "task": {
+            "type": "string",
+            "description": "For a task alone, and always then: the name `enroll` was given, at most 64 characters, each once."
+        },
+        "login": {
+            "type": "string",
+            "description": "For a task of a transport that takes \"login\", and always then: the login it belongs to."
+        }
+    },
+    "required": [
+        "id",
+        "shown",
+        "state",
+        "kind"
+    ],
+    "description": "One member of a conversation. No text of it holds a control character."
+}

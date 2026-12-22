@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "EnrollAnswer.json",
+    "type": "object",
+    "properties": {
+        "secrets": {
+            "$ref": "RecordString.json",
+            "description": "The task's secrets, which its `send`, `read` and `receipt` read."
+        },
+        "address": {
+            "type": "string",
+            "description": "How the task is named in the conversation; `receipt --by` takes it."
+        },
+        "leaves": {
+            "type": "boolean",
+            "description": "Whether a stop of the task takes it out of its room, as `retire` does; absent means it does not."
+        }
+    },
+    "description": "What `enroll` prints."
+}

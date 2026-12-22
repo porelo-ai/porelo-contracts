@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Socket.json",
+    "type": "object",
+    "properties": {
+        "role": {
+            "type": "string",
+            "description": "A lower-case word of at most 32 letters, digits and hyphens, each role once."
+        },
+        "path": {
+            "type": "string",
+            "description": "The socket's absolute path, in normal form."
+        }
+    },
+    "required": [
+        "role",
+        "path"
+    ],
+    "description": "A socket the transport serves on."
+}

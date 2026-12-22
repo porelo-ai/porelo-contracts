@@ -1,0 +1,649 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sample",
+    "version": "1.2.0",
+    "description": "Every form a member can take."
+  },
+  "tags": [],
+  "paths": {
+    "/Sample/Follow": {
+      "post": {
+        "operationId": "Follow",
+        "description": "Follows the lines, once or as they come.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowAnswer"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The sample refuses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-stream": "asked",
+        "x-porelo-function": "core"
+      }
+    },
+    "/Sample/Nothing": {
+      "post": {
+        "operationId": "Nothing",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded."
+          },
+          "403": {
+            "description": "The sample refuses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NothingRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "core"
+      }
+    },
+    "/Sample/Read": {
+      "post": {
+        "operationId": "Read",
+        "description": "Reads every form.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The sample refuses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-function": "core"
+      }
+    },
+    "/Sample/Watch": {
+      "post": {
+        "operationId": "Watch",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The sample refuses.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-stream": "only",
+        "x-porelo-function": "core"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Color": {
+        "type": "string",
+        "enum": [
+          "red",
+          "dark-blue",
+          "default"
+        ],
+        "description": "A closed list in a request."
+      },
+      "Every": {
+        "type": "object",
+        "required": [
+          "text",
+          "flag",
+          "whole",
+          "fraction",
+          "color",
+          "one",
+          "list",
+          "models",
+          "deep",
+          "withNulls",
+          "numbers",
+          "free",
+          "any",
+          "nullable",
+          "nullableModel",
+          "nullableList"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "description": "Text."
+          },
+          "flag": {
+            "type": "boolean"
+          },
+          "whole": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "fraction": {
+            "type": "number",
+            "format": "double"
+          },
+          "color": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "one": {
+            "$ref": "#/components/schemas/Shared"
+          },
+          "list": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fault"
+            }
+          },
+          "deep": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/Fault"
+              }
+            }
+          },
+          "withNulls": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "numbers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "free": {
+            "type": "object",
+            "additionalProperties": {}
+          },
+          "any": {},
+          "nullable": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nullableModel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fault"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nullableList": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Fault"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optionalText": {
+            "type": "string"
+          },
+          "optionalFlag": {
+            "type": "boolean"
+          },
+          "optionalWhole": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "optionalFraction": {
+            "type": "number",
+            "format": "double"
+          },
+          "optionalColor": {
+            "$ref": "#/components/schemas/Color"
+          },
+          "optionalModel": {
+            "$ref": "#/components/schemas/Fault"
+          },
+          "optionalList": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "optionalMap": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "givenText": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "givenModel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fault"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "givenList": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "givenWhole": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "format": "int64"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "faint": {
+            "type": "integer",
+            "format": "int64",
+            "x-porelo-unreadable": "leave-out"
+          },
+          "faults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Fault"
+            },
+            "x-porelo-unreadable": "leave-out"
+          },
+          "default": {
+            "type": "string"
+          },
+          "new": {
+            "type": "boolean"
+          },
+          "for": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hashCode": {
+            "type": "string"
+          },
+          "with-hyphen": {
+            "type": "string"
+          },
+          "self": {
+            "$ref": "#/components/schemas/Every"
+          }
+        },
+        "description": "Every form of member.\nIts second line has a `code` and a [bracket]."
+      },
+      "Fault": {
+        "type": "object",
+        "required": [
+          "place",
+          "level"
+        ],
+        "properties": {
+          "place": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string",
+            "description": "How bad.",
+            "x-porelo-words": [
+              "low",
+              "very-high",
+              "new"
+            ]
+          }
+        },
+        "description": "A fault."
+      },
+      "FollowAnswer": {
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "FollowEvents": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/FollowAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/FollowAnswer"
+          }
+        ]
+      },
+      "FollowRequest": {
+        "type": "object",
+        "properties": {
+          "since": {
+            "type": "string"
+          }
+        }
+      },
+      "NotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "description": "Nothing has this name.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "NothingRequest": {
+        "type": "object"
+      },
+      "ReadAnswer": {
+        "type": "object",
+        "required": [
+          "every"
+        ],
+        "properties": {
+          "every": {
+            "$ref": "#/components/schemas/Every"
+          }
+        }
+      },
+      "ReadRequest": {
+        "type": "object",
+        "required": [
+          "every"
+        ],
+        "properties": {
+          "every": {
+            "$ref": "#/components/schemas/Every"
+          }
+        }
+      },
+      "Refused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Refused"
+            ]
+          },
+          "parameters": {
+            "type": "object"
+          }
+        },
+        "description": "The sample refuses.",
+        "x-porelo-kind": "refused"
+      },
+      "Shared": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "nested": {
+            "$ref": "#/components/schemas/SharedNested",
+            "description": "What it holds, which is itself shared."
+          }
+        },
+        "description": "A model two contracts share.",
+        "x-porelo-common": true
+      },
+      "SharedNested": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-porelo-common": true
+      },
+      "WatchAnswer": {
+        "type": "object",
+        "required": [
+          "line"
+        ],
+        "properties": {
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "WatchEvents": {
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/WatchAnswer"
+          },
+          {
+            "$ref": "#/components/schemas/WatchAnswer"
+          }
+        ]
+      },
+      "WatchRequest": {
+        "type": "object"
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "sample",
+    "contract": "Sample",
+    "functions": [
+      {
+        "name": "core",
+        "mandatory": true,
+        "since": 0
+      }
+    ]
+  }
+}

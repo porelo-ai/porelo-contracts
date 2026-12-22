@@ -1,0 +1,11 @@
+name: porelo_contracts_daemon
+description: The Porelo daemon's contracts for Dart, generated from their one source.
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  porelo_contracts_wire:
+    path: ../porelo_contracts_wire
+dev_dependencies:
+  test: 1.33.0

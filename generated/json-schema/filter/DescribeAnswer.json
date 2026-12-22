@@ -1,0 +1,23 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "DescribeAnswer.json",
+    "type": "object",
+    "properties": {
+        "adapter": {
+            "type": "string",
+            "description": "The program's name, which is the name of its directory."
+        },
+        "services": {
+            "type": "array",
+            "items": {
+                "$ref": "Service.json"
+            },
+            "description": "One service, `filter`, of the contract `Filter`; it takes no credential."
+        }
+    },
+    "required": [
+        "adapter",
+        "services"
+    ],
+    "description": "What `describe` prints, on one line."
+}

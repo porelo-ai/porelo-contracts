@@ -1,0 +1,10 @@
+name: porelo_contracts_sample
+description: The generator's sample contracts in Dart, for its tests alone.
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  porelo_contracts_wire:
+    path: ../../../generated/dart/porelo_contracts_wire
+dev_dependencies:
+  test: 1.33.0

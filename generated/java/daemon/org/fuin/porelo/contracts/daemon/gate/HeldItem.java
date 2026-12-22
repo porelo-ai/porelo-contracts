@@ -1,0 +1,501 @@
+package org.fuin.porelo.contracts.daemon.gate;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Objects;
+import org.fuin.porelo.contracts.base.Reading;
+import org.fuin.porelo.contracts.base.Shape;
+import org.fuin.porelo.contracts.base.Shapes;
+import org.fuin.porelo.contracts.base.WireRecord;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * One review item held for the owner account's decision. Outgoing items come from a task's run and
+ * go to its place once released; incoming items come from the place and reach the run once passed.
+ * Only undecided items are listed.
+ *
+ * @param id The hold's id, which DecideItem names.
+ * @param task The task whose run it belongs to.
+ * @param place The place's name: a pull request's https address, or a gate push's
+ *     "&lt;repository&gt;/&lt;name&gt;".
+ * @param direction Which way a held item goes. One of `outgoing`, `incoming`.
+ * @param destination Where it goes: for an outgoing item the place, for an incoming one the task's
+ *     run.
+ * @param operation What it does there: comment (opens a thread at a file's lines), reply (answers a
+ *     thread) or resolve (marks a thread resolved; only a task's run sends one).
+ * @param path A comment's file, repository-relative; absent for a reply.
+ * @param side A comment's side: old (the base's file) or new (the reviewed commit's); absent for a
+ *     reply.
+ * @param startLine A comment's first and last line, inclusive, counted from 1; absent for a reply.
+ * @param endLine The member endLine.
+ * @param thread The thread a reply answers or a resolve marks, by its id at the place; absent for a
+ *     comment.
+ * @param suggestion A comment's proposed replacement of its lines, exact and unescaped; absent when
+ *     it has none.
+ * @param commit The commit the run pinned, in full; the item is written against it.
+ * @param text The item's exact text, unescaped: what is released is exactly this; absent for a
+ *     resolve, which says nothing.
+ * @param digest SHA-256 of the item's content (operation, path, side, lines, thread, text,
+ *     suggestion; for a resolve the place, the pinned commit and the thread) in lowercase hex, as
+ *     Porelo computes it; DecideItem names the digest it was shown, and a client never computes it.
+ * @param from The name of the forge account that wrote an incoming item, such as "octocat", which a
+ *     client shows as "forge account octocat"; absent for an outgoing one.
+ * @param mark Absent: the item came through a message its task signed with its certified key.
+ *     unsigned: no certified key of the task signed it, as for a reviewer task off a host. Only an
+ *     outgoing item carries it.
+ * @param at When it was held, UTC, RFC 3339, whole seconds.
+ * @param run The run's number at its place for its task, from 1.
+ */
+public record HeldItem(
+        String id,
+        String task,
+        String place,
+        String direction,
+        String destination,
+        String operation,
+        @Nullable String path,
+        @Nullable String side,
+        @Nullable Long startLine,
+        @Nullable Long endLine,
+        @Nullable String thread,
+        @Nullable String suggestion,
+        String commit,
+        @Nullable String text,
+        String digest,
+        @Nullable String from,
+        @Nullable String mark,
+        String at,
+        long run)
+        implements WireRecord {
+
+    /** How it is read. */
+    public static final Shape<HeldItem> SHAPE =
+            Shapes.object(
+                    members_ -> {
+                        final String id = members_.required("id", Shapes.TEXT);
+                        final String task = members_.required("task", Shapes.TEXT);
+                        final String place = members_.required("place", Shapes.TEXT);
+                        final String direction = members_.required("direction", Shapes.TEXT);
+                        final String destination = members_.required("destination", Shapes.TEXT);
+                        final String operation = members_.required("operation", Shapes.TEXT);
+                        final String path = members_.optional("path", Shapes.TEXT);
+                        final String side = members_.optional("side", Shapes.TEXT);
+                        final Long startLine = members_.optional("startLine", Shapes.WHOLE);
+                        final Long endLine = members_.optional("endLine", Shapes.WHOLE);
+                        final String thread = members_.optional("thread", Shapes.TEXT);
+                        final String suggestion = members_.optional("suggestion", Shapes.TEXT);
+                        final String commit = members_.required("commit", Shapes.TEXT);
+                        final String text = members_.optional("text", Shapes.TEXT);
+                        final String digest = members_.required("digest", Shapes.TEXT);
+                        final String from = members_.optional("from", Shapes.TEXT);
+                        final String mark = members_.optional("mark", Shapes.TEXT);
+                        final String at = members_.required("at", Shapes.TEXT);
+                        final Long run = members_.required("run", Shapes.WHOLE);
+                        if (!members_.sound()
+                                || id == null
+                                || task == null
+                                || place == null
+                                || direction == null
+                                || destination == null
+                                || operation == null
+                                || commit == null
+                                || digest == null
+                                || at == null
+                                || run == null) {
+                            return null;
+                        }
+                        return new HeldItem(
+                                id,
+                                task,
+                                place,
+                                direction,
+                                destination,
+                                operation,
+                                path,
+                                side,
+                                startLine,
+                                endLine,
+                                thread,
+                                suggestion,
+                                commit,
+                                text,
+                                digest,
+                                from,
+                                mark,
+                                at,
+                                run);
+                    });
+
+    /** Refuses a missing member and copies the lists. */
+    public HeldItem {
+        Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(task, "task");
+        Objects.requireNonNull(place, "place");
+        Objects.requireNonNull(direction, "direction");
+        Objects.requireNonNull(destination, "destination");
+        Objects.requireNonNull(operation, "operation");
+        Objects.requireNonNull(commit, "commit");
+        Objects.requireNonNull(digest, "digest");
+        Objects.requireNonNull(at, "at");
+    }
+
+    /**
+     * Reads a document already parsed.
+     *
+     * @param document What Json parsed.
+     * @return The record or every fault.
+     */
+    public static Reading<HeldItem> read(final @Nullable Object document) {
+        return Shapes.read(SHAPE, document);
+    }
+
+    @Override
+    public Map<String, @Nullable Object> toDocument() {
+        final Map<String, @Nullable Object> document = new LinkedHashMap<>();
+        document.put("id", this.id);
+        document.put("task", this.task);
+        document.put("place", this.place);
+        document.put("direction", this.direction);
+        document.put("destination", this.destination);
+        document.put("operation", this.operation);
+        if (this.path != null) {
+            document.put("path", this.path);
+        }
+        if (this.side != null) {
+            document.put("side", this.side);
+        }
+        if (this.startLine != null) {
+            document.put("startLine", this.startLine);
+        }
+        if (this.endLine != null) {
+            document.put("endLine", this.endLine);
+        }
+        if (this.thread != null) {
+            document.put("thread", this.thread);
+        }
+        if (this.suggestion != null) {
+            document.put("suggestion", this.suggestion);
+        }
+        document.put("commit", this.commit);
+        if (this.text != null) {
+            document.put("text", this.text);
+        }
+        document.put("digest", this.digest);
+        if (this.from != null) {
+            document.put("from", this.from);
+        }
+        if (this.mark != null) {
+            document.put("mark", this.mark);
+        }
+        document.put("at", this.at);
+        document.put("run", this.run);
+        return document;
+    }
+
+    /**
+     * Starts a builder with nothing set.
+     *
+     * @return The builder.
+     */
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    /**
+     * Starts a builder with this record's members.
+     *
+     * @return The builder.
+     */
+    public Builder toBuilder() {
+        return new Builder()
+                .id(this.id)
+                .task(this.task)
+                .place(this.place)
+                .direction(this.direction)
+                .destination(this.destination)
+                .operation(this.operation)
+                .path(this.path)
+                .side(this.side)
+                .startLine(this.startLine)
+                .endLine(this.endLine)
+                .thread(this.thread)
+                .suggestion(this.suggestion)
+                .commit(this.commit)
+                .text(this.text)
+                .digest(this.digest)
+                .from(this.from)
+                .mark(this.mark)
+                .at(this.at)
+                .run(this.run);
+    }
+
+    /** Names the members, never a value. */
+    @Override
+    public String toString() {
+        return "HeldItem[id, task, place, direction, destination, operation, path, side, startLine,"
+                   + " endLine, thread, suggestion, commit, text, digest, from, mark, at, run]";
+    }
+
+    /** Builds the record. */
+    public static final class Builder {
+        private @Nullable String id;
+        private @Nullable String task;
+        private @Nullable String place;
+        private @Nullable String direction;
+        private @Nullable String destination;
+        private @Nullable String operation;
+        private @Nullable String path;
+        private @Nullable String side;
+        private @Nullable Long startLine;
+        private @Nullable Long endLine;
+        private @Nullable String thread;
+        private @Nullable String suggestion;
+        private @Nullable String commit;
+        private @Nullable String text;
+        private @Nullable String digest;
+        private @Nullable String from;
+        private @Nullable String mark;
+        private @Nullable String at;
+        private @Nullable Long run;
+
+        private Builder() {}
+
+        /**
+         * Sets id.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder id(final String value) {
+            this.id = value;
+            return this;
+        }
+
+        /**
+         * Sets task.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder task(final String value) {
+            this.task = value;
+            return this;
+        }
+
+        /**
+         * Sets place.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder place(final String value) {
+            this.place = value;
+            return this;
+        }
+
+        /**
+         * Sets direction.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder direction(final String value) {
+            this.direction = value;
+            return this;
+        }
+
+        /**
+         * Sets destination.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder destination(final String value) {
+            this.destination = value;
+            return this;
+        }
+
+        /**
+         * Sets operation.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder operation(final String value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
+         * Sets path.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder path(final @Nullable String value) {
+            this.path = value;
+            return this;
+        }
+
+        /**
+         * Sets side.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder side(final @Nullable String value) {
+            this.side = value;
+            return this;
+        }
+
+        /**
+         * Sets startLine.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder startLine(final @Nullable Long value) {
+            this.startLine = value;
+            return this;
+        }
+
+        /**
+         * Sets endLine.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder endLine(final @Nullable Long value) {
+            this.endLine = value;
+            return this;
+        }
+
+        /**
+         * Sets thread.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder thread(final @Nullable String value) {
+            this.thread = value;
+            return this;
+        }
+
+        /**
+         * Sets suggestion.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder suggestion(final @Nullable String value) {
+            this.suggestion = value;
+            return this;
+        }
+
+        /**
+         * Sets commit.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder commit(final String value) {
+            this.commit = value;
+            return this;
+        }
+
+        /**
+         * Sets text.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder text(final @Nullable String value) {
+            this.text = value;
+            return this;
+        }
+
+        /**
+         * Sets digest.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder digest(final String value) {
+            this.digest = value;
+            return this;
+        }
+
+        /**
+         * Sets from.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder from(final @Nullable String value) {
+            this.from = value;
+            return this;
+        }
+
+        /**
+         * Sets mark.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder mark(final @Nullable String value) {
+            this.mark = value;
+            return this;
+        }
+
+        /**
+         * Sets at.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder at(final String value) {
+            this.at = value;
+            return this;
+        }
+
+        /**
+         * Sets run.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder run(final long value) {
+            this.run = value;
+            return this;
+        }
+
+        /**
+         * Builds the record.
+         *
+         * @return The record.
+         * @throws NullPointerException If a required member is not set; it names the member.
+         */
+        public HeldItem build() {
+            return new HeldItem(
+                    Objects.requireNonNull(this.id, "id"),
+                    Objects.requireNonNull(this.task, "task"),
+                    Objects.requireNonNull(this.place, "place"),
+                    Objects.requireNonNull(this.direction, "direction"),
+                    Objects.requireNonNull(this.destination, "destination"),
+                    Objects.requireNonNull(this.operation, "operation"),
+                    this.path,
+                    this.side,
+                    this.startLine,
+                    this.endLine,
+                    this.thread,
+                    this.suggestion,
+                    Objects.requireNonNull(this.commit, "commit"),
+                    this.text,
+                    Objects.requireNonNull(this.digest, "digest"),
+                    this.from,
+                    this.mark,
+                    Objects.requireNonNull(this.at, "at"),
+                    Objects.requireNonNull(this.run, "run"));
+        }
+    }
+}

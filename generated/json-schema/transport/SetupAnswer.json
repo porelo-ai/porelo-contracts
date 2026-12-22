@@ -1,0 +1,47 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SetupAnswer.json",
+    "type": "object",
+    "properties": {
+        "admitted": {
+            "type": "boolean",
+            "description": "Whether this machine is in the conversation. False means a person still has to let its account in, and no task\nstarts until it is true; absent means true."
+        },
+        "account": {
+            "$ref": "RecordString.json",
+            "description": "The account's secrets, kept for the lifecycle verbs."
+        },
+        "secrets": {
+            "$ref": "RecordString.json",
+            "description": "The conversation's secrets, which `poll` reads and Porelo's own answers are sent with."
+        },
+        "conversation": {
+            "type": "string",
+            "description": "What a peer's address stands for, handed to `send` as `--to`."
+        },
+        "reaches": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "Every host the project's messages reach, in the transport's own word: a name or an address, its port optional,\nor the absolute path of a Unix socket."
+        },
+        "login": {
+            "type": "string",
+            "description": "The person's login this account goes by there."
+        },
+        "address": {
+            "type": "string",
+            "description": "This machine's account there, as the server names it."
+        },
+        "room": {
+            "type": "string",
+            "description": "The conversation as a person names it."
+        },
+        "refused": {
+            "type": "string",
+            "description": "Why this machine is not admitted, as a person reads it, where the cause lasts."
+        }
+    },
+    "description": "What `setup` prints."
+}

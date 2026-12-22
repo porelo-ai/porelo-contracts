@@ -1,0 +1,131 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Second",
+    "version": "2.0.0"
+  },
+  "tags": [],
+  "paths": {
+    "/Second/Get": {
+      "post": {
+        "operationId": "Get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing has this name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotFound"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GetRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "GetAnswer": {
+        "type": "object",
+        "required": [
+          "shared"
+        ],
+        "properties": {
+          "shared": {
+            "$ref": "#/components/schemas/Shared"
+          }
+        }
+      },
+      "GetRequest": {
+        "type": "object"
+      },
+      "NotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "NotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        "description": "Nothing has this name.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "Shared": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Its name."
+          },
+          "nested": {
+            "$ref": "#/components/schemas/SharedNested",
+            "description": "What it holds, which is itself shared."
+          }
+        },
+        "description": "A model two contracts share.",
+        "x-porelo-common": true
+      },
+      "SharedNested": {
+        "type": "object",
+        "required": [
+          "count"
+        ],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "x-porelo-common": true
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "sample",
+    "contract": "Second",
+    "functions": []
+  }
+}

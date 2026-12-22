@@ -1,0 +1,4 @@
+{{#models}}{{#model}}{{#vendorExtensions.x-java}}package {{{package}}};
+
+//IMPORTS
+{{#enum}}{{>enum}}{{/enum}}{{#words}}{{>words}}{{/words}}{{#error}}{{>error}}{{/error}}{{#record}}{{>record}}{{/record}}{{#contract}}{{>contract}}{{/contract}}{{#operations}}{{>operations}}{{/operations}}{{#server}}{{>server}}{{/server}}{{#routes}}{{>routes}}{{/routes}}{{#client}}{{>client}}{{/client}}{{#errors}}{{>errors}}{{/errors}}{{/vendorExtensions.x-java}}{{/model}}{{/models}}

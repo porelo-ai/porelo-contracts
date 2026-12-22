@@ -1,0 +1,41 @@
+package org.fuin.porelo.contracts.daemon.taskcontrol;
+
+import java.util.List;
+import org.fuin.porelo.contracts.base.Contract;
+import org.fuin.porelo.contracts.base.Function;
+
+/** The contract TaskControl 1.0. */
+public final class TaskControlContract {
+
+    /** Name, version and functions. */
+    public static final Contract CONTRACT =
+            new Contract(
+                    "task-control",
+                    "TaskControl",
+                    1,
+                    0,
+                    List.of(
+                            new Function(
+                                    "TaskControl",
+                                    true,
+                                    0,
+                                    List.of(
+                                            "Agents",
+                                            "CanStart",
+                                            "Describe",
+                                            "Info",
+                                            "List",
+                                            "Projects",
+                                            "Remove",
+                                            "Result",
+                                            "Screen",
+                                            "Show",
+                                            "Start",
+                                            "Stop",
+                                            "Tail",
+                                            "Watch"))));
+
+    private TaskControlContract() {
+        throw new UnsupportedOperationException("Utility class");
+    }
+}

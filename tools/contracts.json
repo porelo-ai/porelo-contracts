@@ -1,0 +1,53 @@
+{
+    "daemon": {
+        "package": "org.fuin.porelo.contracts.daemon",
+        "contracts": [
+            "task-control",
+            "task-files",
+            "task-reports",
+            "task-history",
+            "task-certificates",
+            "task-care",
+            "projects",
+            "egress",
+            "vault",
+            "gate",
+            "agents",
+            "messaging",
+            "machine",
+            "events",
+            "clearance"
+        ],
+        "apart": [
+            "clearance"
+        ]
+    },
+    "adapter": {
+        "package": "org.fuin.porelo.contracts.adapter",
+        "contracts": [
+            "adapter",
+            "agent",
+            "build",
+            "review",
+            "directory",
+            "admin",
+            "ecosystem",
+            "issues"
+        ]
+    },
+    "messaging": {
+        "package": "org.fuin.porelo.contracts.messaging",
+        "contracts": [
+            "transport",
+            "filter"
+        ]
+    },
+    "planner": {
+        "package": "org.fuin.porelo.contracts.planner",
+        "contracts": [
+            "planner"
+        ],
+        "flat": true,
+        "recordsOnly": true
+    }
+}

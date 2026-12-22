@@ -12,3 +12,5 @@
 target
 *.log
 *.iml
+node_modules
+out

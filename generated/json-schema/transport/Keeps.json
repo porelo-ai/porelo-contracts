@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Keeps.json",
+    "type": "object",
+    "properties": {
+        "backup": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "restore": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "description": "How the transport is kept: the arguments that run each command, 1 to 16 of them, with the literal `<dir>` for the\ndirectory. Porelo runs neither."
+}

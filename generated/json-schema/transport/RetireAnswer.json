@@ -1,0 +1,7 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "RetireAnswer.json",
+    "type": "object",
+    "properties": {},
+    "description": "What `retire` prints: an empty object."
+}

@@ -1,0 +1,69 @@
+// What the Dart generator refuses, so that a contract's form it does not know never reaches a client half read.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = fileURLToPath(new URL(".", import.meta.url));
+
+/** Runs the generator on the sample contract changed by `change`. */
+function run(change) {
+    const folder = mkdtempSync(join(tmpdir(), "generate-dart-"));
+    try {
+        const document = JSON.parse(readFileSync(join(here, "openapi", "sample.json"), "utf8"));
+        change(document, document.components.schemas);
+        writeFileSync(join(folder, "sample.json"), JSON.stringify(document));
+        const { status, stderr } = spawnSync(
+            process.execPath,
+            [join(here, "..", "generate-dart.mjs"), join(folder, "lib"), join(folder, "sample.json")],
+            { encoding: "utf8" },
+        );
+        return { status, stderr, written: existsSync(join(folder, "lib")) };
+    } finally {
+        rmSync(folder, { recursive: true });
+    }
+}
+
+test("the sample itself is generated", () => assert.equal(run(() => {}).status, 0));
+
+const refused = {
+    "a choice between a text and a number": [
+        (_, schemas) => (schemas.Fault.properties.place = { anyOf: [{ type: "string" }, { type: "integer" }] }),
+        /Fault\.place/,
+    ],
+    "a member of an unknown form": [
+        (_, schemas) => (schemas.Fault.properties.place = { prefixItems: [] }),
+        /Fault\.place/,
+    ],
+    "two members of one name in Dart": [
+        (_, schemas) => (schemas.Every.properties.withHyphen = { type: "string" }),
+        /Every\..*withHyphen/,
+    ],
+    "a call off its contract's path": [
+        (document) => {
+            document.paths["/Other/Read"] = document.paths["/Sample/Read"];
+            delete document.paths["/Sample/Read"];
+        },
+        /Sample\.Read/,
+    ],
+    "an error without its one name": [
+        (_, schemas) => schemas.Refused.properties.error.enum.push("Other"),
+        /Refused/,
+    ],
+    "a model that takes a name the code uses": [
+        (_, schemas) => (schemas.Given = { type: "object", properties: { a: { type: "string" } } }),
+        /Given/,
+    ],
+};
+
+for (const [name, [change, place]] of Object.entries(refused)) {
+    test(`${name} is refused by its place, and nothing is written`, () => {
+        const { status, stderr, written } = run(change);
+        assert.equal(status, 1);
+        assert.match(stderr, place);
+        assert.equal(written, false);
+    });
+}

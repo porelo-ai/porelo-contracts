@@ -1,0 +1,2 @@
+title: Add every interface Porelo defines, written once in TypeSpec, with OpenAPI, JSON Schema, Java and Dart generated from it, a version for each contract, and Json and the HTTP library they stand on.
+type: added

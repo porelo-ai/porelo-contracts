@@ -1,0 +1,915 @@
+package org.fuin.porelo.contracts.http;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.net.StandardProtocolFamily;
+import java.net.UnixDomainSocketAddress;
+import java.nio.ByteBuffer;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.SocketChannel;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
+import org.fuin.porelo.contracts.base.Json;
+import org.fuin.porelo.contracts.base.JsonException;
+import org.fuin.porelo.contracts.base.Reading;
+import org.fuin.porelo.contracts.base.StrictJson;
+import org.fuin.porelo.contracts.base.WireRecord;
+import org.fuin.porelo.contracts.http.CallFailedException.Why;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Calls contracts over one kept connection to a Unix socket; any number of generated clients stand
+ * on it. Calls of several threads run one after another, and the wait for one's turn counts against
+ * the call's limits. A connection found closed before a call is opened anew; after a broken call, a
+ * limit, an unreadable answer or a consumer that threw, it is never used again.
+ *
+ * <p>What a consumer throws leaves {@link #stream} and {@link #plainStream} unchanged. An answer is
+ * held to the framing a server holds a request to, and every bound holds while the bytes arrive: of
+ * the status line, the headers, a chunk's line, the trailer, and of an event that never ends. A
+ * thread interrupted during a call has its connection closed and the call end as {@link
+ * CallFailedException.Why#CLOSED}. A client called again from its own stream's consumer refuses
+ * with {@link IllegalStateException}, since that call would wait for its own end.
+ */
+public final class HttpClient implements AutoCloseable {
+
+    private static final String EVENTS = "text/event-stream";
+
+    private static final Pattern STATUS_LINE =
+            Pattern.compile("HTTP/1\\.1 ([1-9][0-9]{2})(?: .*)?");
+
+    /** The most answers of status 1xx passed over before the one that counts. */
+    private static final int MOST_INTERIM = 8;
+
+    /** Reads an answer whose head came. */
+    @FunctionalInterface
+    private interface Answer<T> {
+        T read(ClientConnection from, Head head, Body body) throws IOException;
+    }
+
+    /** What is known of a call under way. */
+    private static final class Attempt {
+
+        private final Deadline deadline;
+
+        private long written;
+
+        private @Nullable Integer status;
+
+        /** Whether the answer ended where the connection can serve another call. */
+        private boolean whole;
+
+        /** What the caller's own code threw, which goes on unchanged. */
+        private @Nullable Throwable thrown;
+
+        Attempt(final Limits limits) {
+            this.deadline = new Deadline(limits);
+        }
+
+        CallFailedException failed(
+                final Why why, final String message, final @Nullable Throwable cause) {
+            return new CallFailedException(why, written > 0, status, message, cause);
+        }
+
+        boolean succeeded() {
+            return status != null && status >= 200 && status <= 299;
+        }
+
+        /** The status that came; asked only once a head was read. */
+        int answered() {
+            return status == null ? 0 : status;
+        }
+    }
+
+    private final Settings settings;
+
+    private final Object turn = new Object();
+
+    /** Who has the turn. Guarded by turn. */
+    private @Nullable Thread holder;
+
+    /** Whether the client is closed for good. Written under turn. */
+    private volatile boolean closed;
+
+    /** The kept connection, opened and dropped by who has the turn. Guarded by turn. */
+    private @Nullable ClientConnection connection;
+
+    /** What a connect under way waits for. Guarded by turn. */
+    private @Nullable CompletableFuture<Boolean> connecting;
+
+    /** The channel being opened and checked. Guarded by turn. */
+    private @Nullable SocketChannel opening;
+
+    private HttpClient(final Settings settings) {
+        this.settings = settings;
+    }
+
+    /**
+     * How a client is made.
+     *
+     * @param socket The server's socket.
+     * @param connectWithin How long each connect may take.
+     * @param verify Checks a connection before anything is written, and throws to refuse it; {@code
+     *     null} for none, as where the platform names no peer.
+     */
+    public record Settings(
+            Path socket, Duration connectWithin, @Nullable Consumer<SocketChannel> verify) {}
+
+    /**
+     * Makes a client that connects at its first call.
+     *
+     * @param settings How.
+     * @return The client.
+     */
+    public static HttpClient of(final Settings settings) {
+        return new HttpClient(settings);
+    }
+
+    /**
+     * Connects now, so that a caller can say that nothing answers before its first call.
+     *
+     * @return This client.
+     * @throws CallFailedException If nothing answers in time or the check refuses it.
+     */
+    public HttpClient connect() throws CallFailedException {
+        final Attempt attempt = new Attempt(Limits.none());
+        take(attempt);
+        try {
+            if (kept(attempt) == null) {
+                open(attempt);
+            }
+        } finally {
+            release();
+        }
+        return this;
+    }
+
+    /**
+     * Makes a call answered once.
+     *
+     * @param <A> The answer.
+     * @param operation Which call.
+     * @param request Its request.
+     * @param reader Reads its answer.
+     * @param limits How long and how much.
+     * @return The answer and what its document held beside it.
+     * @throws CallFailedException If no whole answer came.
+     * @throws ContractException If the server answered an error.
+     */
+    public <A extends WireRecord> Answered<A> call(
+            final ContractOperation operation,
+            final WireRecord request,
+            final RecordReader<A> reader,
+            final Limits limits)
+            throws CallFailedException {
+        final Attempt attempt = new Attempt(limits);
+        return exchange(
+                attempt,
+                asked(operation, request, "application/json"),
+                false,
+                (from, head, body) -> {
+                    if (head.names("Content-Type", EVENTS)) {
+                        throw attempt.failed(
+                                Why.UNREADABLE, "A stream came where one answer was asked", null);
+                    }
+                    return once(attempt, reader, head, body, limits);
+                });
+    }
+
+    /**
+     * Makes a call answered as a stream; what arrived before a failure was handed on already.
+     *
+     * @param <A> The answer.
+     * @param operation Which call.
+     * @param request Its request.
+     * @param reader Reads each answer.
+     * @param limits How long and how much.
+     * @param more Takes each answer that others follow, on this thread, and answers whether to read
+     *     on; at {@code false} the connection is closed at once, without waiting for a next answer.
+     * @return The last answer, or {@code null} when {@code more} ended the stream.
+     * @throws CallFailedException If the stream ended without last or error, or at a limit.
+     * @throws ContractException If the server answered an error, before or after the first answer.
+     */
+    public <A extends WireRecord> @Nullable Answered<A> stream(
+            final ContractOperation operation,
+            final WireRecord request,
+            final RecordReader<A> reader,
+            final Limits limits,
+            final Predicate<Answered<A>> more)
+            throws CallFailedException {
+        final Attempt attempt = new Attempt(limits);
+        return this.<Optional<Answered<A>>>exchange(
+                        attempt,
+                        asked(operation, request, EVENTS),
+                        false,
+                        (from, head, body) -> {
+                            if (!attempt.succeeded() || !head.names("Content-Type", EVENTS)) {
+                                return Optional.of(once(attempt, reader, head, body, limits));
+                            }
+                            final EventReader events =
+                                    new EventReader(from, body, limits.largestAnswer());
+                            long answers = 0;
+                            while (true) {
+                                final EventReader.Event event = following(attempt, events);
+                                if (event.name().equals("error")) {
+                                    final ContractException error = error(attempt, event.data());
+                                    ends(attempt, from, head, body, events);
+                                    throw error;
+                                }
+                                final boolean last = event.name().equals("last");
+                                if (!last && !event.name().equals("more")) {
+                                    throw attempt.failed(
+                                            Why.UNREADABLE,
+                                            "An event is none a contract has",
+                                            null);
+                                }
+                                counted(attempt, ++answers, limits);
+                                final Answered<A> answer = answered(attempt, reader, event.data());
+                                if (last) {
+                                    ends(attempt, from, head, body, events);
+                                    return Optional.of(answer);
+                                }
+                                if (!goesOn(attempt, more, answer)) {
+                                    return Optional.empty();
+                                }
+                                attempt.deadline.nextAnswer();
+                            }
+                        })
+                .orElse(null);
+    }
+
+    /**
+     * Sends a request exactly as given, with one {@code Host: localhost} and the body's length
+     * added and nothing else, and follows no redirect. A request without a body gets no length.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer, whatever its status.
+     * @throws CallFailedException If no whole answer came.
+     * @throws IllegalArgumentException If the request is no HTTP, or names its own host or length.
+     */
+    public PlainAnswer plain(final PlainRequest request, final Limits limits)
+            throws CallFailedException {
+        final Attempt attempt = new Attempt(limits);
+        return exchange(
+                attempt,
+                given(request),
+                request.method().equals("HEAD"),
+                (from, head, body) -> plainAnswer(attempt, head, body, limits));
+    }
+
+    /**
+     * Sends a request exactly as given and hands on each event as it comes.
+     *
+     * @param request The request; it asks for the stream by its own Accept header.
+     * @param limits How long and how much.
+     * @param events Takes each event, {@code last} and {@code error} included, on this thread, and
+     *     answers whether to read on; at {@code false} the connection is closed at once.
+     * @return The answer when the server began no stream, or {@code null} once a stream ended with
+     *     last or error, or {@code events} ended it.
+     * @throws CallFailedException If the stream ended otherwise.
+     * @throws IllegalArgumentException If the request is no HTTP, or names its own host or length.
+     */
+    public @Nullable PlainAnswer plainStream(
+            final PlainRequest request, final Limits limits, final Predicate<PlainEvent> events)
+            throws CallFailedException {
+        final Attempt attempt = new Attempt(limits);
+        return this.<Optional<PlainAnswer>>exchange(
+                        attempt,
+                        given(request),
+                        request.method().equals("HEAD"),
+                        (from, head, body) -> {
+                            if (!head.names("Content-Type", EVENTS)) {
+                                return Optional.of(plainAnswer(attempt, head, body, limits));
+                            }
+                            final EventReader reader =
+                                    new EventReader(from, body, limits.largestAnswer());
+                            long answers = 0;
+                            while (true) {
+                                final EventReader.Event event = following(attempt, reader);
+                                final boolean error = event.name().equals("error");
+                                if (!error) {
+                                    counted(attempt, ++answers, limits);
+                                }
+                                final PlainEvent came =
+                                        new PlainEvent(event.name(), text(attempt, event.data()));
+                                if (!goesOn(attempt, events, came)) {
+                                    return Optional.empty();
+                                }
+                                if (error || event.name().equals("last")) {
+                                    ends(attempt, from, head, body, reader);
+                                    return Optional.empty();
+                                }
+                                attempt.deadline.nextAnswer();
+                            }
+                        })
+                .orElse(null);
+    }
+
+    /**
+     * Closes the client for good, from any thread: a connect, call or stream under way ends as
+     * {@link CallFailedException.Why#CLOSED}, and no later call opens a connection.
+     */
+    @Override
+    public void close() {
+        final ClientConnection open;
+        final SocketChannel half;
+        final CompletableFuture<Boolean> waiting;
+        synchronized (turn) {
+            closed = true;
+            open = connection;
+            half = opening;
+            waiting = connecting;
+            turn.notifyAll();
+        }
+        if (waiting != null) {
+            waiting.completeExceptionally(new IOException("The client was closed"));
+        }
+        if (half != null) {
+            quietly(half);
+        }
+        if (open != null) {
+            open.close();
+        }
+    }
+
+    /** Writes a call of a contract as a request. */
+    private static byte[] asked(
+            final ContractOperation operation, final WireRecord request, final String accept) {
+        final ByteBuffer json = Json.writeUtf8(request.toDocument(), (byte) 0);
+        final int length = json.limit() - 1;
+        final String head =
+                "POST "
+                        + operation.path()
+                        + " HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nAccept: "
+                        + accept
+                        + "\r\nContent-Length: "
+                        + length
+                        + "\r\n\r\n";
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream(head.length() + length);
+        bytes.writeBytes(head.getBytes(StandardCharsets.ISO_8859_1));
+        bytes.write(json.array(), 0, length);
+        return bytes.toByteArray();
+    }
+
+    /** Writes a request as it was given; what is wrong with it is said without its values. */
+    private static byte[] given(final PlainRequest request) {
+        if (!Head.token(request.method()) || !Head.target(request.target())) {
+            throw new IllegalArgumentException("The method or the target is no HTTP");
+        }
+        final StringBuilder head = new StringBuilder();
+        head.append(request.method()).append(' ').append(request.target());
+        head.append(" HTTP/1.1\r\nHost: localhost\r\n");
+        for (final Header header : request.headers()) {
+            final String name = header.name();
+            if (!Head.token(name) || !Head.printable(header.value())) {
+                throw new IllegalArgumentException("A header is no HTTP");
+            }
+            if (name.equalsIgnoreCase("Host")
+                    || name.equalsIgnoreCase("Content-Length")
+                    || name.equalsIgnoreCase("Transfer-Encoding")) {
+                throw new IllegalArgumentException("The client itself writes the header " + name);
+            }
+            head.append(name).append(": ").append(header.value()).append("\r\n");
+        }
+        final byte[] body = request.body();
+        if (body != null) {
+            head.append("Content-Length: ").append(body.length).append("\r\n");
+        }
+        head.append("\r\n");
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        bytes.writeBytes(head.toString().getBytes(StandardCharsets.ISO_8859_1));
+        if (body != null) {
+            bytes.writeBytes(body);
+        }
+        return bytes.toByteArray();
+    }
+
+    /** Waits for the turn, within the call's limits. */
+    private void take(final Attempt attempt) throws CallFailedException {
+        synchronized (turn) {
+            if (holder == Thread.currentThread()) {
+                throw new IllegalStateException("The client is called from its own stream");
+            }
+            try {
+                while (holder != null && !closed) {
+                    TimeUnit.NANOSECONDS.timedWait(turn, attempt.deadline.left());
+                }
+            } catch (final Deadline.Passed ex) {
+                throw attempt.failed(ex.why(), "Another call of this client took too long", ex);
+            } catch (final InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                throw attempt.failed(Why.CLOSED, "Interrupted while waiting for the turn", ex);
+            }
+            if (closed) {
+                throw attempt.failed(Why.CLOSED, "The client is closed", null);
+            }
+            holder = Thread.currentThread();
+        }
+    }
+
+    private void release() {
+        synchronized (turn) {
+            holder = null;
+            turn.notifyAll();
+        }
+    }
+
+    /** Gives the kept connection if a call can still be written to it, and drops it if not. */
+    private @Nullable ClientConnection kept(final Attempt attempt) throws CallFailedException {
+        final ClientConnection kept;
+        synchronized (turn) {
+            kept = connection;
+        }
+        if (kept == null || kept.usable()) {
+            return kept;
+        }
+        if (closed) {
+            throw attempt.failed(Why.CLOSED, "The client was closed", null);
+        }
+        drop(kept);
+        return null;
+    }
+
+    private void drop(final ClientConnection dropped) {
+        synchronized (turn) {
+            if (connection == dropped) {
+                connection = null;
+            }
+        }
+        dropped.close();
+    }
+
+    /** Opens a connection, has it checked, and keeps it. */
+    private ClientConnection open(final Attempt attempt) throws CallFailedException {
+        final SocketChannel channel;
+        try {
+            channel = SocketChannel.open(StandardProtocolFamily.UNIX);
+        } catch (final IOException | UnsupportedOperationException ex) {
+            throw attempt.failed(Why.NOT_CONNECTED, "No Unix socket can be opened here", ex);
+        }
+        boolean kept = false;
+        try {
+            connect(attempt, channel);
+            verify(attempt, channel);
+            final ClientConnection opened = new ClientConnection(channel);
+            synchronized (turn) {
+                if (!closed) {
+                    connection = opened;
+                    kept = true;
+                    return opened;
+                }
+            }
+            opened.close();
+            throw attempt.failed(Why.CLOSED, "The client was closed", null);
+        } catch (final CallFailedException ex) {
+            throw ex;
+        } catch (final IOException ex) {
+            throw attempt.failed(
+                    closed ? Why.CLOSED : Why.NOT_CONNECTED,
+                    "Nothing answers at " + settings.socket(),
+                    ex);
+        } finally {
+            synchronized (turn) {
+                opening = null;
+                connecting = null;
+            }
+            if (!kept) {
+                quietly(channel);
+            }
+        }
+    }
+
+    private void verify(final Attempt attempt, final SocketChannel channel)
+            throws CallFailedException {
+        final Consumer<SocketChannel> verify = settings.verify();
+        if (verify == null) {
+            return;
+        }
+        try {
+            verify.accept(channel);
+        } catch (final RuntimeException ex) {
+            throw closed
+                    ? attempt.failed(Why.CLOSED, "The client was closed", ex)
+                    : attempt.failed(
+                            Why.WRONG_OWNER,
+                            "The check refused the socket " + settings.socket(),
+                            ex);
+        }
+    }
+
+    /**
+     * Connects a channel within its limit: a blocking connect has none of its own, so it runs on a
+     * platform thread of its own, and closing the channel ends it.
+     */
+    private void connect(final Attempt attempt, final SocketChannel channel) throws IOException {
+        final CompletableFuture<Boolean> connected = new CompletableFuture<>();
+        synchronized (turn) {
+            if (closed) {
+                throw attempt.failed(Why.CLOSED, "The client is closed", null);
+            }
+            opening = channel;
+            connecting = connected;
+        }
+        final long own = Deadline.nanos(settings.connectWithin());
+        try {
+            final long left = attempt.deadline.left();
+            ServingThreads.start(
+                    "porelo-http-connect",
+                    () -> {
+                        try {
+                            connected.complete(
+                                    channel.connect(UnixDomainSocketAddress.of(settings.socket())));
+                        } catch (final IOException | RuntimeException | Error ex) {
+                            connected.completeExceptionally(ex);
+                        }
+                    });
+            if (own > left) {
+                // The call's limit ends first; asked again after it, the clock says which one.
+                connected.get(left, TimeUnit.NANOSECONDS);
+            } else {
+                connected.get(own, TimeUnit.NANOSECONDS);
+            }
+        } catch (final Deadline.Passed ex) {
+            throw attempt.failed(ex.why(), "No connection within the call's limit", ex);
+        } catch (final TimeoutException ex) {
+            try {
+                attempt.deadline.left();
+            } catch (final Deadline.Passed passed) {
+                throw attempt.failed(passed.why(), "No connection within the call's limit", passed);
+            }
+            throw attempt.failed(
+                    Why.NOT_CONNECTED, "No connection to " + settings.socket() + " in time", ex);
+        } catch (final InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw attempt.failed(Why.CLOSED, "Interrupted while connecting", ex);
+        } catch (final ExecutionException ex) {
+            if (ex.getCause() instanceof final Error error) {
+                throw error;
+            }
+            throw new IOException("The connect failed", ex.getCause());
+        }
+    }
+
+    private static void quietly(final SocketChannel channel) {
+        try {
+            channel.close();
+        } catch (final IOException ex) {
+            // Nothing is left to do with it.
+        }
+    }
+
+    /**
+     * Writes a request in its turn, reads its answer and keeps the connection only when the answer
+     * ended whole. The request is written once.
+     */
+    private <T> T exchange(
+            final Attempt attempt,
+            final byte[] request,
+            final boolean bodyless,
+            final Answer<T> answer)
+            throws CallFailedException {
+        take(attempt);
+        ClientConnection used = null;
+        try {
+            used = kept(attempt);
+            IOException cut = null;
+            if (used != null) {
+                cut = write(attempt, used, request);
+                if (cut != null && attempt.written == 0 && !closed) {
+                    // The server closed it between the look and the first byte: nothing was sent.
+                    drop(used);
+                    used = null;
+                }
+            }
+            if (used == null) {
+                used = open(attempt);
+                cut = write(attempt, used, request);
+            }
+            try {
+                // Also after a write that was cut off: a server that refuses a request it did not
+                // read to its end has said why.
+                final Head head = head(attempt, used);
+                final int status = attempt.answered();
+                final boolean none = bodyless || status == 204 || status == 304;
+                return answer.read(used, head, head.body(used, true, none));
+            } catch (final IOException ex) {
+                if (cut != null && ex != attempt.thrown) {
+                    ex.addSuppressed(cut);
+                }
+                throw ex;
+            }
+        } catch (final CallFailedException ex) {
+            throw ex;
+        } catch (final IOException ex) {
+            if (ex == attempt.thrown) {
+                throw HttpClient.<RuntimeException>unchanged(ex);
+            }
+            throw failure(attempt, ex);
+        } finally {
+            if (used != null && !attempt.whole) {
+                drop(used);
+            }
+            release();
+        }
+    }
+
+    /** Writes the request, and gives what cut the writing off, if anything did. */
+    private static @Nullable IOException write(
+            final Attempt attempt, final ClientConnection to, final byte[] request)
+            throws IOException {
+        to.within(attempt.deadline);
+        try {
+            to.write(request, part -> attempt.written += part);
+            return null;
+        } catch (final Deadline.Passed | InterruptedIOException | ClosedByInterruptException ex) {
+            throw ex;
+        } catch (final IOException ex) {
+            return ex;
+        }
+    }
+
+    /** Lets an exception through that the caller's own code threw without declaring it. */
+    @SuppressWarnings("unchecked")
+    private static <E extends Throwable> E unchanged(final Throwable thrown) throws E {
+        throw (E) thrown;
+    }
+
+    private CallFailedException failure(final Attempt attempt, final IOException ex) {
+        if (closed) {
+            return attempt.failed(Why.CLOSED, "The client was closed", ex);
+        }
+        if (ex instanceof final Deadline.Passed passed) {
+            return attempt.failed(passed.why(), String.valueOf(ex.getMessage()), ex);
+        }
+        if (ex instanceof InterruptedIOException || ex instanceof ClosedByInterruptException) {
+            return attempt.failed(Why.CLOSED, "Interrupted during the call", ex);
+        }
+        if (ex instanceof final WireFault fault) {
+            final Why why =
+                    switch (fault.kind()) {
+                        case ENDED -> Why.BROKEN_OFF;
+                        case MALFORMED -> Why.UNREADABLE;
+                        case HEAD_TOO_LARGE, BODY_TOO_LARGE -> Why.TOO_LARGE;
+                    };
+            return attempt.failed(why, String.valueOf(ex.getMessage()), ex);
+        }
+        return attempt.failed(Why.BROKEN_OFF, "The connection broke off", ex);
+    }
+
+    /** Reads the head of the answer that counts, those of status 1xx before it passed over. */
+    private static Head head(final Attempt attempt, final ClientConnection from)
+            throws IOException {
+        for (int i = 0; i <= MOST_INTERIM; i++) {
+            attempt.status = null;
+            final Head head = Head.read(from, line -> attempt.status = status(line));
+            if (head == null) {
+                throw new WireFault(WireFault.Kind.ENDED);
+            }
+            if (attempt.status == null) {
+                throw new WireFault(WireFault.Kind.MALFORMED);
+            }
+            if (attempt.answered() >= 200) {
+                return head;
+            }
+        }
+        throw new WireFault(WireFault.Kind.MALFORMED);
+    }
+
+    /** Reads a status line, or gives {@code null} for a line that is none. */
+    private static @Nullable Integer status(final String line) {
+        final var parts = STATUS_LINE.matcher(line);
+        return parts.matches() ? Integer.valueOf(parts.group(1)) : null;
+    }
+
+    /** Reads an answer given once, or the error in its place. */
+    private static <A extends WireRecord> Answered<A> once(
+            final Attempt attempt,
+            final RecordReader<A> reader,
+            final Head head,
+            final Body body,
+            final Limits limits)
+            throws IOException {
+        final byte[] document = body.whole(limits.largestAnswer());
+        if (!attempt.succeeded()) {
+            final ContractException error = error(attempt, document);
+            attempt.whole = keeps(head, body);
+            throw error;
+        }
+        final Answered<A> answer = answered(attempt, reader, document);
+        attempt.whole = keeps(head, body);
+        return answer;
+    }
+
+    private static PlainAnswer plainAnswer(
+            final Attempt attempt, final Head head, final Body body, final Limits limits)
+            throws IOException {
+        final byte[] bytes = body.whole(limits.largestAnswer());
+        attempt.whole = keeps(head, body);
+        return new PlainAnswer(attempt.answered(), head.headers(), bytes);
+    }
+
+    private static boolean keeps(final Head head, final Body body) {
+        return body.leavesTheConnection() && !head.closes();
+    }
+
+    /** Keeps the connection of a stream that ended; what follows its last event is seen later. */
+    private static void ends(
+            final Attempt attempt,
+            final ClientConnection from,
+            final Head head,
+            final Body body,
+            final EventReader events) {
+        from.endsWith(events);
+        attempt.whole = keeps(head, body);
+    }
+
+    /** Waits for an event; a stream that ends without its last one is broken off. */
+    private static EventReader.Event following(final Attempt attempt, final EventReader events)
+            throws IOException {
+        // Also when the next event is there already: a stream never quiet has an end too.
+        attempt.deadline.left();
+        final EventReader.Event event = events.next();
+        if (event == null) {
+            throw attempt.failed(Why.BROKEN_OFF, "The stream ended without its last answer", null);
+        }
+        return event;
+    }
+
+    private static void counted(final Attempt attempt, final long answers, final Limits limits)
+            throws CallFailedException {
+        final Long most = limits.mostAnswers();
+        if (most != null && answers > most) {
+            throw attempt.failed(
+                    Why.TOO_MANY_ANSWERS, "The stream has more than " + most + " answers", null);
+        }
+    }
+
+    /** Asks the caller's own code; what it throws goes on as it is. */
+    private static <T> boolean goesOn(
+            final Attempt attempt, final Predicate<T> consumer, final T given) {
+        try {
+            return consumer.test(given);
+        } catch (final Throwable ex) {
+            attempt.thrown = ex;
+            throw ex;
+        }
+    }
+
+    private static @Nullable Object parsed(final Attempt attempt, final byte[] document)
+            throws CallFailedException {
+        try {
+            return StrictJson.parse(document);
+        } catch (final JsonException ex) {
+            // Without its cause: a parser's words may hold a part of what was sent.
+            throw attempt.failed(Why.UNREADABLE, "The answer is no JSON", null);
+        }
+    }
+
+    private static <A extends WireRecord> Answered<A> answered(
+            final Attempt attempt, final RecordReader<A> reader, final byte[] document)
+            throws CallFailedException {
+        final Object parsed = parsed(attempt, document);
+        final Reading<A> reading = reader.read(parsed);
+        final A value = reading.value();
+        if (value == null || !(parsed instanceof final Map<?, ?> members)) {
+            throw attempt.failed(
+                    Why.UNREADABLE,
+                    "The answer is not what the contract says: " + reading.faults(),
+                    null);
+        }
+        final Set<String> sent = new LinkedHashSet<>();
+        for (final Object name : members.keySet()) {
+            sent.add(String.valueOf(name));
+        }
+        return new Answered<>(value, reading.unknown(), sent);
+    }
+
+    /** Reads an error's document. */
+    @SuppressWarnings("unchecked")
+    private static ContractException error(final Attempt attempt, final byte[] document)
+            throws CallFailedException {
+        if (parsed(attempt, document) instanceof final Map<?, ?> members
+                && members.get("error") instanceof final String name) {
+            final Object parameters = members.get("parameters");
+            if (parameters == null) {
+                return new ContractException(name, attempt.answered(), Map.of());
+            }
+            if (parameters instanceof Map<?, ?>) {
+                return new ContractException(
+                        name, attempt.answered(), (Map<String, @Nullable Object>) parameters);
+            }
+        }
+        throw attempt.failed(Why.UNREADABLE, "The error is not what a contract says", null);
+    }
+
+    private static String text(final Attempt attempt, final byte[] data)
+            throws CallFailedException {
+        try {
+            return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(data)).toString();
+        } catch (final CharacterCodingException ex) {
+            throw attempt.failed(Why.UNREADABLE, "An event is no UTF-8", ex);
+        }
+    }
+
+    /**
+     * An answer and what its document held beside it.
+     *
+     * @param <A> The answer.
+     * @param value The answer.
+     * @param unknown For each member the contract does not have, the place of the object it is in.
+     * @param sent The names of the answer's own members as they came.
+     */
+    public record Answered<A extends WireRecord>(A value, List<String> unknown, Set<String> sent) {
+
+        /** Copies the names. */
+        public Answered {
+            unknown = List.copyOf(unknown);
+            sent = Set.copyOf(sent);
+        }
+
+        /** Names the answer's kind alone: its values and names are the sender's. */
+        @Override
+        public String toString() {
+            return "Answered[" + value.getClass().getSimpleName() + "]";
+        }
+    }
+
+    /**
+     * One header.
+     *
+     * @param name Its name.
+     * @param value Its value.
+     */
+    public record Header(String name, String value) {
+
+        /** Names no value: it may hold a secret. */
+        @Override
+        public String toString() {
+            return "Header[" + name + "]";
+        }
+    }
+
+    /**
+     * A request sent as given.
+     *
+     * @param method The HTTP method.
+     * @param target The target, with its query.
+     * @param headers The headers, without Host and Content-Length.
+     * @param body The body, or {@code null} for none.
+     */
+    public record PlainRequest(
+            String method, String target, List<Header> headers, byte @Nullable [] body) {
+
+        /** Names no header's value and no body: either may hold a secret. */
+        @Override
+        public String toString() {
+            return "PlainRequest[" + method + "]";
+        }
+    }
+
+    /**
+     * An answer as it came.
+     *
+     * @param status The status.
+     * @param headers The headers.
+     * @param body The body.
+     */
+    public record PlainAnswer(int status, List<Header> headers, byte[] body) {
+
+        /** Names no header's value and no body: either may hold a secret. */
+        @Override
+        public String toString() {
+            return "PlainAnswer[" + status + "]";
+        }
+    }
+
+    /**
+     * An event as it came.
+     *
+     * @param name {@code more}, {@code last}, {@code error}, or the server's own name.
+     * @param data Its data.
+     */
+    public record PlainEvent(String name, String data) {
+
+        /** Names no data. */
+        @Override
+        public String toString() {
+            return "PlainEvent[" + name + "]";
+        }
+    }
+}

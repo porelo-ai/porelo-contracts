@@ -1,0 +1,59 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "PersonsWords.json",
+    "type": "object",
+    "properties": {
+        "sender": {
+            "type": "string",
+            "description": "The account that wrote it."
+        },
+        "account": {
+            "type": "string",
+            "description": "The person's login on this host, only for a sender who is a person's own account on the project's server."
+        },
+        "to": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "description": "The accounts mentioned; empty or absent, every task of the conversation reads it."
+        },
+        "body": {
+            "type": "string",
+            "description": "The words."
+        },
+        "helpers": {
+            "type": "boolean",
+            "description": "True when only the room's helper accounts are named: then no task reads it, and Porelo answers it itself."
+        },
+        "all": {
+            "type": "boolean",
+            "description": "True when the line is headed for every agent in the room."
+        },
+        "eventId": {
+            "type": "string",
+            "description": "The event's id; the message Porelo makes of it is named after it, so a line read twice stays one message."
+        },
+        "replyTo": {
+            "type": "string",
+            "description": "The event it answers."
+        },
+        "at": {
+            "type": "string",
+            "description": "When it was written, an instant in UTC."
+        },
+        "direct": {
+            "type": "boolean",
+            "description": "Whether it was said in a direct chat; Porelo reads none, so anything but false refuses the file."
+        },
+        "via": {
+            "type": "string",
+            "description": "By which way it came: \"room\", or absent. Any other way refuses the file."
+        }
+    },
+    "required": [
+        "sender",
+        "body"
+    ],
+    "description": "What `poll` writes for a person's words, one file each. A message a task sent arrives as it was sent and is not\ndescribed here."
+}

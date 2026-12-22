@@ -1,0 +1,612 @@
+openapi: 3.2.0
+info:
+  title: Admin
+  version: '2.0'
+  description: |-
+    The administration service: the writes Porelo makes at a forge instance beyond a review, with the
+    forge token (the person's or the project's): a repository's deploy keys and a repository created.
+    As in the contract Review: the token comes with each call over the owner-only socket, lent for that call alone;
+    api is the instance's address as the credential names it, never ""; a call whose api the adapter cannot place
+    answers Failed before any request. Every write is sent once; a write sent with no answer saying whether it was
+    made is WriteOutcomeUnknown, and Porelo reads before it sends again. No secret value, key or token appears in an
+    answer or an error. An adapter names this service, its version and the functions it serves in
+    the contract Adapter's Describe; this contract has no Describe of its own. Functions, each optional:
+    deploy-keys (DeployKeys, AddDeployKey, RemoveDeployKey), repository-create (CreateRepository). A call needing a
+    function the adapter does not serve answers NotSupported, before any request to the forge.
+    Where the adapter itself failed, it answers Failed, whose message says why, never the token.
+tags: []
+paths:
+  /Admin/AddDeployKey:
+    post:
+      operationId: AddDeployKey
+      description: Adds a deploy key; one with the same key already there is answered as it is, added false.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AddDeployKeyAnswer'
+        '403':
+          description: 'The forge refused the token: expired, revoked, wrong, or without the scope it needs.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoSuchOrganization'
+                  - $ref: '#/components/schemas/NoSuchRepository'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/WriteOutcomeUnknown'
+        '501':
+          description: |-
+            The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was
+            asked of the forge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeployKeyRequest'
+      x-porelo-function: deploy-keys
+  /Admin/CreateRepository:
+    post:
+      operationId: CreateRepository
+      description: |-
+        Creates a repository in an organization, or answers the one already there (created false): url its https address.
+        It is created empty, with no initial commit, and private as asked; its default branch is main where the forge takes
+        one at creation (Forgejo), and on GitHub the first pushed branch becomes the default.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreateRepositoryAnswer'
+        '403':
+          description: 'The forge refused the token: expired, revoked, wrong, or without the scope it needs.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoSuchOrganization'
+                  - $ref: '#/components/schemas/NoSuchRepository'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/WriteOutcomeUnknown'
+        '501':
+          description: |-
+            The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was
+            asked of the forge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRepositoryRequest'
+      x-porelo-function: repository-create
+  /Admin/DeployKeys:
+    post:
+      operationId: DeployKeys
+      description: A repository's deploy keys; every page is read, and a list the forge repeats or does not end is Failed.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeployKeysAnswer'
+        '403':
+          description: 'The forge refused the token: expired, revoked, wrong, or without the scope it needs.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoSuchOrganization'
+                  - $ref: '#/components/schemas/NoSuchRepository'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/WriteOutcomeUnknown'
+        '501':
+          description: |-
+            The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was
+            asked of the forge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeployKeysRequest'
+      x-porelo-function: deploy-keys
+  /Admin/RemoveDeployKey:
+    post:
+      operationId: RemoveDeployKey
+      description: Removes a deploy key by id; one already gone is done.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemoveDeployKeyAnswer'
+        '403':
+          description: 'The forge refused the token: expired, revoked, wrong, or without the scope it needs.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoSuchOrganization'
+                  - $ref: '#/components/schemas/NoSuchRepository'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvalidParameter'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/WriteOutcomeUnknown'
+        '501':
+          description: |-
+            The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was
+            asked of the forge.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveDeployKeyRequest'
+      x-porelo-function: deploy-keys
+components:
+  schemas:
+    AddDeployKeyAnswer:
+      type: object
+      required:
+        - id
+        - added
+      properties:
+        id:
+          type: string
+        added:
+          type: boolean
+      description: The answer of AddDeployKey.
+    AddDeployKeyRequest:
+      type: object
+      required:
+        - api
+        - token
+        - repository
+        - title
+        - key
+        - readOnly
+      properties:
+        api:
+          type: string
+        token:
+          type: string
+        repository:
+          type: string
+        title:
+          type: string
+        key:
+          type: string
+        readOnly:
+          type: boolean
+      description: The request of AddDeployKey.
+    CreateRepositoryAnswer:
+      type: object
+      required:
+        - url
+        - created
+      properties:
+        url:
+          type: string
+        created:
+          type: boolean
+      description: The answer of CreateRepository.
+    CreateRepositoryRequest:
+      type: object
+      required:
+        - api
+        - token
+        - organization
+        - name
+        - private
+      properties:
+        api:
+          type: string
+        token:
+          type: string
+        organization:
+          type: string
+        name:
+          type: string
+        private:
+          type: boolean
+      description: The request of CreateRepository.
+    CredentialRefused:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - CredentialRefused
+        parameters:
+          type: object
+      description: 'The forge refused the token: expired, revoked, wrong, or without the scope it needs.'
+      x-porelo-kind: refused
+    DeployKey:
+      type: object
+      required:
+        - id
+        - title
+        - key
+        - readOnly
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        key:
+          type: string
+        readOnly:
+          type: boolean
+      description: One deploy key of a repository.
+    DeployKeysAnswer:
+      type: object
+      required:
+        - keys
+      properties:
+        keys:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeployKey'
+      description: The answer of DeployKeys.
+    DeployKeysRequest:
+      type: object
+      required:
+        - api
+        - token
+        - repository
+      properties:
+        api:
+          type: string
+        token:
+          type: string
+        repository:
+          type: string
+      description: The request of DeployKeys.
+    Failed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Failed
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: Anything else that went wrong. The message is for a person, not for a client to match on.
+      x-porelo-kind: failed
+      x-porelo-common: true
+    InvalidParameter:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - InvalidParameter
+        parameters:
+          type: object
+          properties:
+            parameter:
+              type: string
+          required:
+            - parameter
+      description: |-
+        A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+        sent.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    MethodNotFound:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - MethodNotFound
+        parameters:
+          type: object
+          properties:
+            method:
+              type: string
+          required:
+            - method
+      description: |-
+        A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+        TaskControl/List.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NoSuchOrganization:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchOrganization
+        parameters:
+          type: object
+      description: The forge knows no organization of that name, or the token may not see it.
+      x-porelo-kind: unknown
+    NoSuchRepository:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NoSuchRepository
+        parameters:
+          type: object
+      description: The forge knows no repository at that address, or the token may not see it.
+      x-porelo-kind: unknown
+    NotSupported:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotSupported
+        parameters:
+          type: object
+          properties:
+            function:
+              type: string
+          required:
+            - function
+      description: |-
+        The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was
+        asked of the forge.
+      x-porelo-kind: not-supported
+    RateLimited:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - RateLimited
+        parameters:
+          type: object
+          properties:
+            retryAfter:
+              type: integer
+              format: int64
+          required:
+            - retryAfter
+      description: The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.
+      x-porelo-kind: unavailable
+    RemoveDeployKeyAnswer:
+      type: object
+      description: The answer of RemoveDeployKey.
+    RemoveDeployKeyRequest:
+      type: object
+      required:
+        - api
+        - token
+        - repository
+        - id
+      properties:
+        api:
+          type: string
+        token:
+          type: string
+        repository:
+          type: string
+        id:
+          type: string
+      description: The request of RemoveDeployKey.
+    Unreachable:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Unreachable
+        parameters:
+          type: object
+      description: The forge did not answer, or answered something that is not an answer.
+      x-porelo-kind: unavailable
+    WriteOutcomeUnknown:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - WriteOutcomeUnknown
+        parameters:
+          type: object
+      description: A write was sent and no answer says whether it was made. Porelo reads before it sends it again.
+      x-porelo-kind: failed
+x-porelo-contract:
+  service: admin
+  contract: Admin
+  functions:
+    - name: deploy-keys
+      mandatory: false
+      since: 0
+      calls:
+        - DeployKeys
+        - AddDeployKey
+        - RemoveDeployKey
+    - name: repository-create
+      mandatory: false
+      since: 0
+      calls:
+        - CreateRepository

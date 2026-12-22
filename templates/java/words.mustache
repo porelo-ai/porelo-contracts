@@ -1,0 +1,14 @@
+/**
+{{#doc}} * {{{.}}}
+{{/doc}} *
+ * <p>The words known today; a reader passes over one it does not know.
+ */
+public final class {{{class}}} {
+{{#wordList}}
+    /** {{{word}}}. */
+    public static final String {{{constant}}} = {{{text}}};
+{{/wordList}}
+    private {{{class}}}() {
+        throw new UnsupportedOperationException("Utility class");
+    }
+}

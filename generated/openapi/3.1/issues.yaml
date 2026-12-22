@@ -1,0 +1,1959 @@
+openapi: 3.1.0
+info:
+  title: Issues
+  version: '2.0'
+  description: |-
+    The issues service: the commands-and-views interface. A caller reads views, each answered whole,
+    and executes batches of commands, each checked on its expectations before its first write and answered with what
+    became of every command. The token comes with each call over the owner-only socket, lent for that call alone; the
+    adapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,
+    as IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),
+    unlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute); read is mandatory.
+    The adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one
+    rate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,
+    Schema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading
+    from the tracker only an issue the cache does not hold or one an unclear write left. A change token holds a cache
+    time; the caller keeps it beside its board and passes it back, never judging it. A change token from before the
+    last hard refresh, or one the adapter never gave, is answered whole from the cache, never with an error.
+
+    Every call but Schema and Labels may be asked for as a stream and then answers in several events; each also answers
+    once without one. continues says that another event follows, and token is set in the last event only (continues
+    false).
+    The errors are those of the reads: Execute answers them inside its results.
+tags: []
+paths:
+  /Issues/ChangedSince:
+    post:
+      operationId: ChangedSince
+      description: |-
+        The poll, one call: runs the soft refresh (one quick check of the tracker, reads of only what moved), then answers
+        from the cache the issues whose cache time is after the token's time, the issues that left after it, and a new
+        token. whole is true when the token is from before the last hard refresh or one the adapter never gave; then
+        changed is the whole board. failed names the scopes whose read the tracker refused, read again by the next soft
+        refresh; a failure of the quick check itself is an error, and the caller keeps its token.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangedSinceAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangedSinceRequest'
+      x-porelo-stream: asked
+      x-porelo-function: read
+  /Issues/Comments:
+    post:
+      operationId: Comments
+      description: The comments of one issue.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommentsAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentsRequest'
+      x-porelo-stream: asked
+      x-porelo-function: comments
+  /Issues/Execute:
+    post:
+      operationId: Execute
+      description: |-
+        Never fails for what the tracker answers: every batch has its result.
+        Checks the tracker once before a batch and checks the batch's expectations against the cache just brought up to
+        date; a stale expectation is answered conflict, with nothing sent. Nothing is read back after a write.
+        Asked for a stream, the results come in events under the bound of one event, in the batches' order; a result too
+        large
+        for one event comes without its issues, which the caller reads by name.
+        withinMillis is how long the whole call may take, counted from its arrival, its wait for another call of the board
+        included. Once it is over nothing more is sent: a batch still waiting is notWritten, a command not sent is notSent,
+        one sent without a clear answer is unknown.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExecuteAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExecuteRequest'
+      x-porelo-stream: asked
+      x-porelo-function: execute
+  /Issues/Issues:
+    post:
+      operationId: Issues
+      description: |-
+        The issues named and, as related asks, those that stand to them; missing names the references the tracker does not
+        know.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuesAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssuesRequest'
+      x-porelo-stream: asked
+      x-porelo-function: read
+  /Issues/Labels:
+    post:
+      operationId: Labels
+      description: The labels of one scope, answered once.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabelsAnswer'
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LabelsRequest'
+      x-porelo-function: labels
+  /Issues/Reload:
+    post:
+      operationId: Reload
+      description: |-
+        The hard refresh, for a person's reload alone: throws the cache away, reads every repository's issues, the project's
+        items with their values, the project fields and the organization's issue field definitions anew into it, and
+        answers the board as WholeBoard does, with a token that is the cache time of that read.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReloadAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReloadRequest'
+      x-porelo-stream: asked
+      x-porelo-function: read
+  /Issues/Schema:
+    post:
+      operationId: Schema
+      description: What the board holds, answered once.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchemaAnswer'
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchemaRequest'
+      x-porelo-function: read
+  /Issues/Unlisted:
+    post:
+      operationId: Unlisted
+      description: "Every open issue of the board's scopes that is no item: the whole picture only, never a change."
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnlistedAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnlistedRequest'
+      x-porelo-stream: asked
+      x-porelo-function: unlisted
+  /Issues/WholeBoard:
+    post:
+      operationId: WholeBoard
+      description: |-
+        WholeBoard and ChangedSince cover the board's items, the open issues of the board's scopes that are no items,
+        and the issues off the board that an item waits on; Issue.onBoard tells them apart.
+        WholeBoard answers the board from the cache alone, asking the tracker nothing, with a token that is the cache
+        time of the answer; a cache that holds nothing, or one whose data structures changed version, is read anew first.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WholeBoardAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WholeBoardRequest'
+      x-porelo-stream: asked
+      x-porelo-function: read
+components:
+  schemas:
+    Access:
+      type: object
+      required:
+        - token
+      properties:
+        api:
+          type: string
+        token:
+          type: string
+      description: The instance and the token a call is made with, lent for that call alone; api is the instance's address.
+    Asked:
+      type: object
+      required:
+        - asked
+        - issue
+      properties:
+        asked:
+          type: string
+        issue:
+          $ref: '#/components/schemas/Issue'
+      description: An issue answered by the reference it was asked by, which stays the key even for a scope renamed since.
+    Author:
+      type: object
+      required:
+        - name
+        - standing
+      properties:
+        name:
+          type: string
+        standing:
+          $ref: '#/components/schemas/Standing'
+      description: Who wrote it.
+    Batch:
+      type: object
+      required:
+        - id
+        - expectations
+        - commands
+      properties:
+        id:
+          type: string
+        expectations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Expectation'
+        commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/Command'
+      description: Commands carried out in their order, once every expectation holds.
+    BatchResult:
+      type: object
+      required:
+        - batch
+        - kind
+      properties:
+        batch:
+          type: string
+        kind:
+          $ref: '#/components/schemas/BatchResultKind'
+        commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommandResult'
+          description: written
+        created:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'written: local id -> issue reference'
+        comments:
+          type: object
+          additionalProperties:
+            type: string
+          description: 'written: command id -> comment reference'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+          description: written and conflict
+        changed:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Part'
+          description: 'conflict: issue reference -> parts that changed'
+        command:
+          type: string
+          description: notWritten
+        why:
+          $ref: '#/components/schemas/Failure'
+          description: notWritten
+      description: What became of one batch.
+    BatchResultKind:
+      type: string
+      enum:
+        - written
+        - conflict
+        - notWritten
+      description: |-
+        What became of a batch.
+
+        One of `written`, `conflict`, `notWritten`.
+    Capability:
+      type: string
+      enum:
+        - issueTypes
+        - severalAssignees
+        - closeReasons
+        - parents
+        - childOrder
+        - blockers
+        - rank
+        - unlisted
+        - labelList
+        - labelEdit
+      description: |-
+        What the tracker can do.
+
+        One of `issueTypes`, `severalAssignees`, `closeReasons`, `parents`, `childOrder`, `blockers`, `rank`,
+        `unlisted`, `labelList`, `labelEdit`.
+    ChangedSinceAnswer:
+      type: object
+      required:
+        - changed
+        - gone
+        - whole
+        - failed
+        - read
+        - continues
+      properties:
+        changed:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        gone:
+          type: array
+          items:
+            type: string
+        whole:
+          type: boolean
+        failed:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Failure'
+        read:
+          type: integer
+          format: int64
+        continues:
+          type: boolean
+        token:
+          type: string
+      description: The answer of ChangedSince.
+    ChangedSinceEvents:
+      anyOf:
+        - $ref: '#/components/schemas/ChangedSinceAnswer'
+        - $ref: '#/components/schemas/ChangedSinceAnswer'
+      description: The events of ChangedSince.
+    ChangedSinceRequest:
+      type: object
+      required:
+        - access
+        - board
+        - since
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        since:
+          type: string
+      description: The request of ChangedSince.
+    CloseReason:
+      type: string
+      enum:
+        - completed
+        - notPlanned
+      description: |-
+        Why an issue is closed.
+
+        One of `completed`, `notPlanned`.
+    Command:
+      type: object
+      required:
+        - id
+        - kind
+      properties:
+        id:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CommandKind'
+        issue:
+          $ref: '#/components/schemas/IssueId'
+          description: every case on an issue; createIssue's local id as issue.local
+        scope:
+          type: string
+          description: createIssue, createLabel, updateLabel, deleteLabel
+        text:
+          type: string
+          description: createIssue's title, setTitle, setBody, addComment
+        body:
+          type: string
+          description: createIssue's body
+        type:
+          type: string
+          description: createIssue, setType
+        reason:
+          $ref: '#/components/schemas/CloseReason'
+          description: close
+        members:
+          $ref: '#/components/schemas/Members'
+          description: setAssignees, setLabels
+        issues:
+          $ref: '#/components/schemas/MembersOfIssues'
+          description: setChildren, setBlockers
+        parent:
+          $ref: '#/components/schemas/IssueId'
+          description: setParent; absent clears it
+        column:
+          type: string
+          description: moveTo
+        position:
+          $ref: '#/components/schemas/Position'
+          description: rank
+        field:
+          type: string
+          description: setField
+        value:
+          $ref: '#/components/schemas/FieldValue'
+          description: setField; absent value clears it
+        label:
+          $ref: '#/components/schemas/Label'
+          description: label cases
+        name:
+          type: string
+          description: label cases
+        edit:
+          $ref: '#/components/schemas/LabelEdit'
+          description: label cases
+      description: One change. Which kinds a member belongs to is said at the member; for every other kind it is left out.
+    CommandKind:
+      type: string
+      enum:
+        - createIssue
+        - setTitle
+        - setBody
+        - setType
+        - close
+        - reopen
+        - setAssignees
+        - setLabels
+        - setParent
+        - setChildren
+        - setBlockers
+        - putOnBoard
+        - moveTo
+        - rank
+        - setField
+        - addComment
+        - createLabel
+        - updateLabel
+        - deleteLabel
+      description: |-
+        What a command does.
+
+        One of `createIssue`, `setTitle`, `setBody`, `setType`, `close`, `reopen`, `setAssignees`, `setLabels`,
+        `setParent`, `setChildren`, `setBlockers`, `putOnBoard`, `moveTo`, `rank`, `setField`, `addComment`,
+        `createLabel`, `updateLabel`, `deleteLabel`.
+    CommandResult:
+      type: object
+      required:
+        - command
+        - kind
+      properties:
+        command:
+          type: string
+        kind:
+          $ref: '#/components/schemas/CommandResultKind'
+        why:
+          $ref: '#/components/schemas/Failure'
+          description: partly, failed, unknown
+        lookedUp:
+          type: boolean
+          description: 'unknown: the tracker was asked to the end; never sent again then'
+        matches:
+          type: array
+          items:
+            type: string
+          description: 'unknown: the references found, when several match'
+      description: What became of one command.
+    CommandResultKind:
+      type: string
+      enum:
+        - done
+        - unchanged
+        - partly
+        - failed
+        - unknown
+        - notSent
+      description: |-
+        What became of a command.
+
+        One of `done`, `unchanged`, `partly`, `failed`, `unknown`, `notSent`.
+    Comment:
+      type: object
+      required:
+        - ref
+        - written
+        - text
+      properties:
+        ref:
+          type: string
+        url:
+          type: string
+        author:
+          $ref: '#/components/schemas/Author'
+        written:
+          type: string
+        text:
+          type: string
+      description: One comment on an issue.
+    CommentsAnswer:
+      type: object
+      required:
+        - comments
+        - continues
+      properties:
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/Comment'
+        continues:
+          type: boolean
+      description: The answer of Comments.
+    CommentsEvents:
+      anyOf:
+        - $ref: '#/components/schemas/CommentsAnswer'
+        - $ref: '#/components/schemas/CommentsAnswer'
+      description: The events of Comments.
+    CommentsRequest:
+      type: object
+      required:
+        - access
+        - board
+        - issue
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        issue:
+          type: string
+      description: The request of Comments.
+    CredentialRefused:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - CredentialRefused
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: The tracker refused the token.
+      x-porelo-kind: refused
+    ExecuteAnswer:
+      type: object
+      required:
+        - results
+        - continues
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchResult'
+        continues:
+          type: boolean
+      description: The answer of Execute.
+    ExecuteEvents:
+      anyOf:
+        - $ref: '#/components/schemas/ExecuteAnswer'
+        - $ref: '#/components/schemas/ExecuteAnswer'
+      description: The events of Execute.
+    ExecuteRequest:
+      type: object
+      required:
+        - access
+        - board
+        - batches
+        - withinMillis
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Batch'
+        withinMillis:
+          type: integer
+          format: int64
+      description: The request of Execute.
+    Expectation:
+      type: object
+      required:
+        - issue
+        - seen
+        - parts
+      properties:
+        issue:
+          type: string
+        seen:
+          type: string
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Part'
+      description: The version of an issue the caller saw and the parts it relies on.
+    Failed:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Failed
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: Anything else that went wrong. The message is for a person, not for a client to match on.
+      x-porelo-kind: failed
+      x-porelo-common: true
+    Failure:
+      type: object
+      required:
+        - kind
+        - message
+      properties:
+        kind:
+          $ref: '#/components/schemas/FailureKind'
+        message:
+          type: string
+        retryAfter:
+          type: integer
+          format: int64
+        what:
+          type: string
+        capability:
+          type: string
+        part:
+          $ref: '#/components/schemas/Part'
+      description: Why something failed; which of the optional members are given depends on the kind.
+    FailureKind:
+      type: string
+      enum:
+        - rateLimited
+        - credentialRefused
+        - notFound
+        - notSupported
+        - invalid
+        - refused
+        - unreachable
+        - notLoaded
+        - internal
+      description: |-
+        Why something failed.
+
+        One of `rateLimited`, `credentialRefused`, `notFound`, `notSupported`, `invalid`, `refused`, `unreachable`,
+        `notLoaded`, `internal`.
+    Field:
+      type: object
+      required:
+        - name
+        - kind
+        - options
+      properties:
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/FieldKind'
+        options:
+          type: array
+          items:
+            type: string
+      description: One field of the board; options are a select's.
+    FieldKind:
+      type: string
+      enum:
+        - text
+        - number
+        - select
+        - date
+        - iteration
+      description: |-
+        The kind of a field.
+
+        One of `text`, `number`, `select`, `date`, `iteration`.
+    FieldValue:
+      type: object
+      required:
+        - kind
+        - value
+      properties:
+        kind:
+          $ref: '#/components/schemas/FieldValueKind'
+        value:
+          type: string
+      description: "A field's value: number as its decimal text, date as yyyy-mm-dd, option and iteration by name or title."
+    FieldValueKind:
+      type: string
+      enum:
+        - text
+        - number
+        - option
+        - date
+        - iteration
+      description: |-
+        The kind of a field's value.
+
+        One of `text`, `number`, `option`, `date`, `iteration`.
+    Internal:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Internal
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: The adapter itself failed.
+      x-porelo-kind: failed
+    Invalid:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Invalid
+        parameters:
+          type: object
+          properties:
+            part:
+              $ref: '#/components/schemas/Part'
+            message:
+              type: string
+          required:
+            - message
+      description: The tracker cannot take what the call asks; part names where.
+      x-porelo-kind: invalid
+    InvalidParameter:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - InvalidParameter
+        parameters:
+          type: object
+          properties:
+            parameter:
+              type: string
+          required:
+            - parameter
+      description: |-
+        A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+        sent.
+      x-porelo-kind: invalid
+      x-porelo-common: true
+    Issue:
+      type: object
+      required:
+        - ref
+        - url
+        - scope
+        - version
+        - updated
+        - title
+        - body
+        - open
+        - assignees
+        - labels
+        - children
+        - blockedBy
+        - onBoard
+        - archived
+        - movesTo
+        - fields
+        - fieldsSet
+      properties:
+        ref:
+          type: string
+        number:
+          type: integer
+          format: int64
+        url:
+          type: string
+        scope:
+          type: string
+        version:
+          type: string
+        updated:
+          type: string
+        created:
+          type: string
+        author:
+          $ref: '#/components/schemas/Author'
+        title:
+          type: string
+        body:
+          type: string
+        type:
+          type: string
+        open:
+          type: boolean
+        closed:
+          type: string
+        closeReason:
+          $ref: '#/components/schemas/CloseReason'
+        assignees:
+          type: array
+          items:
+            type: string
+        labels:
+          type: array
+          items:
+            type: string
+        parent:
+          type: string
+        children:
+          type: array
+          items:
+            type: string
+        blockedBy:
+          type: array
+          items:
+            type: string
+        onBoard:
+          type: boolean
+        archived:
+          type: boolean
+        column:
+          type: string
+        movesTo:
+          type: array
+          items:
+            type: string
+        fields:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/FieldValue'
+        fieldsSet:
+          type: object
+          additionalProperties:
+            type: string
+      description: One issue as the tracker shows it. fields holds each board field's value by the field's name.
+    IssueId:
+      type: object
+      properties:
+        ref:
+          type: string
+        local:
+          type: string
+      description: An issue by its reference, or by the local id a batch gave one it creates; exactly one is set.
+    IssuesAnswer:
+      type: object
+      required:
+        - issues
+        - missing
+        - read
+        - continues
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Asked'
+        missing:
+          type: array
+          items:
+            type: string
+        read:
+          type: integer
+          format: int64
+        continues:
+          type: boolean
+      description: The answer of Issues.
+    IssuesEvents:
+      anyOf:
+        - $ref: '#/components/schemas/IssuesAnswer'
+        - $ref: '#/components/schemas/IssuesAnswer'
+      description: The events of Issues.
+    IssuesRequest:
+      type: object
+      required:
+        - access
+        - board
+        - refs
+        - related
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        refs:
+          type: array
+          items:
+            type: string
+        related:
+          type: array
+          items:
+            $ref: '#/components/schemas/Related'
+      description: The request of Issues.
+    Label:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        description:
+          type: string
+      description: One label of a scope.
+    LabelEdit:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        description:
+          type: string
+      description: What of a label changes; a member left out keeps what stands.
+    LabelsAnswer:
+      type: object
+      required:
+        - labels
+      properties:
+        labels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Label'
+      description: The answer of Labels.
+    LabelsRequest:
+      type: object
+      required:
+        - access
+        - board
+        - scope
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        scope:
+          type: string
+      description: The request of Labels.
+    Members:
+      type: object
+      properties:
+        exactly:
+          type: array
+          items:
+            type: string
+        added:
+          type: array
+          items:
+            type: string
+        removed:
+          type: array
+          items:
+            type: string
+      description: 'A list of names to hold: exactly, or added and removed.'
+    MembersOfIssues:
+      type: object
+      properties:
+        exactly:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueId'
+        added:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueId'
+        removed:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueId'
+      description: 'A list of issues to hold: exactly, or added and removed.'
+    MethodNotFound:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - MethodNotFound
+        parameters:
+          type: object
+          properties:
+            method:
+              type: string
+          required:
+            - method
+      description: |-
+        A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+        TaskControl/List.
+      x-porelo-kind: unknown
+      x-porelo-common: true
+    NotFound:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotFound
+        parameters:
+          type: object
+          properties:
+            what:
+              type: string
+            message:
+              type: string
+          required:
+            - what
+            - message
+      description: The tracker does not know what the call names; what says which.
+      x-porelo-kind: unknown
+    NotLoaded:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotLoaded
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: The board is not loaded.
+      x-porelo-kind: unavailable
+    NotSupported:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - NotSupported
+        parameters:
+          type: object
+          properties:
+            function:
+              type: string
+            capability:
+              type: string
+            message:
+              type: string
+      description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+      x-porelo-kind: not-supported
+    Part:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          $ref: '#/components/schemas/PartKind'
+        field:
+          type: string
+      description: One part of an issue; field names the field for the kind boardField alone.
+    PartKind:
+      type: string
+      enum:
+        - title
+        - body
+        - type
+        - open
+        - assignees
+        - labels
+        - parent
+        - children
+        - blockedBy
+        - onBoard
+        - column
+        - rank
+        - boardField
+      description: |-
+        A part of an issue.
+
+        One of `title`, `body`, `type`, `open`, `assignees`, `labels`, `parent`, `children`, `blockedBy`, `onBoard`,
+        `column`, `rank`, `boardField`.
+    Position:
+      type: object
+      required:
+        - kind
+      properties:
+        kind:
+          $ref: '#/components/schemas/PositionKind'
+        issue:
+          $ref: '#/components/schemas/IssueId'
+      description: A place in the board's order; issue is given for before and after.
+    PositionKind:
+      type: string
+      enum:
+        - first
+        - last
+        - before
+        - after
+      description: |-
+        Where an issue is put; before and after name the other issue.
+
+        One of `first`, `last`, `before`, `after`.
+    RateLimited:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - RateLimited
+        parameters:
+          type: object
+          properties:
+            retryAfter:
+              type: integer
+              format: int64
+            message:
+              type: string
+          required:
+            - retryAfter
+            - message
+      description: The tracker limits how often it is asked; retryAfter is in seconds.
+      x-porelo-kind: unavailable
+    Refused:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Refused
+        parameters:
+          type: object
+          properties:
+            part:
+              $ref: '#/components/schemas/Part'
+            message:
+              type: string
+          required:
+            - message
+      description: The tracker refused what the call asks; part names where.
+      x-porelo-kind: refused
+    Related:
+      type: string
+      enum:
+        - parent
+        - children
+        - siblings
+        - blockers
+      description: |-
+        Which issues beside the ones named are answered too.
+
+        One of `parent`, `children`, `siblings`, `blockers`.
+    ReloadAnswer:
+      type: object
+      required:
+        - issues
+        - read
+        - continues
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        read:
+          type: integer
+          format: int64
+        continues:
+          type: boolean
+        token:
+          type: string
+      description: The answer of Reload.
+    ReloadEvents:
+      anyOf:
+        - $ref: '#/components/schemas/ReloadAnswer'
+        - $ref: '#/components/schemas/ReloadAnswer'
+      description: The events of Reload.
+    ReloadRequest:
+      type: object
+      required:
+        - access
+        - board
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+      description: The request of Reload.
+    Schema:
+      type: object
+      required:
+        - columns
+        - fields
+        - types
+        - scopes
+        - capabilities
+        - limits
+      properties:
+        columns:
+          type: array
+          items:
+            type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/Field'
+        types:
+          type: array
+          items:
+            type: string
+        scopes:
+          type: array
+          items:
+            type: string
+        capabilities:
+          type: array
+          items:
+            $ref: '#/components/schemas/Capability'
+        limits:
+          $ref: '#/components/schemas/TextLimits'
+      description: |-
+        What the board holds: its columns, fields, issue types and scopes, what the tracker can do and how long a text may
+        be.
+    SchemaAnswer:
+      type: object
+      required:
+        - schema
+      properties:
+        schema:
+          $ref: '#/components/schemas/Schema'
+      description: The answer of Schema.
+    SchemaRequest:
+      type: object
+      required:
+        - access
+        - board
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+      description: The request of Schema.
+    Standing:
+      type: string
+      enum:
+        - owner
+        - member
+        - collaborator
+        - contributor
+        - none
+      description: |-
+        How an author stands to the repository.
+
+        One of `owner`, `member`, `collaborator`, `contributor`, `none`.
+    TextLimits:
+      type: object
+      required:
+        - title
+        - body
+        - comment
+      properties:
+        title:
+          type: integer
+          format: int64
+        body:
+          type: integer
+          format: int64
+        comment:
+          type: integer
+          format: int64
+      description: The most characters each text may have.
+    UnlistedAnswer:
+      type: object
+      required:
+        - issues
+        - failed
+        - read
+        - continues
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        failed:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/Failure'
+        read:
+          type: integer
+          format: int64
+        continues:
+          type: boolean
+      description: The answer of Unlisted.
+    UnlistedEvents:
+      anyOf:
+        - $ref: '#/components/schemas/UnlistedAnswer'
+        - $ref: '#/components/schemas/UnlistedAnswer'
+      description: The events of Unlisted.
+    UnlistedRequest:
+      type: object
+      required:
+        - access
+        - board
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+      description: The request of Unlisted.
+    Unreachable:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - Unreachable
+        parameters:
+          type: object
+          properties:
+            message:
+              type: string
+          required:
+            - message
+      description: The tracker did not answer.
+      x-porelo-kind: unavailable
+    WholeBoardAnswer:
+      type: object
+      required:
+        - issues
+        - read
+        - continues
+      properties:
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/Issue'
+        read:
+          type: integer
+          format: int64
+        continues:
+          type: boolean
+        token:
+          type: string
+      description: The answer of WholeBoard.
+    WholeBoardEvents:
+      anyOf:
+        - $ref: '#/components/schemas/WholeBoardAnswer'
+        - $ref: '#/components/schemas/WholeBoardAnswer'
+      description: The events of WholeBoard.
+    WholeBoardRequest:
+      type: object
+      required:
+        - access
+        - board
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+      description: The request of WholeBoard.
+x-porelo-contract:
+  service: issues
+  contract: Issues
+  functions:
+    - name: read
+      mandatory: true
+      since: 0
+      calls:
+        - Schema
+        - WholeBoard
+        - Reload
+        - Issues
+        - ChangedSince
+    - name: unlisted
+      mandatory: false
+      since: 0
+      calls:
+        - Unlisted
+    - name: comments
+      mandatory: false
+      since: 0
+      calls:
+        - Comments
+    - name: labels
+      mandatory: false
+      since: 0
+      calls:
+        - Labels
+    - name: execute
+      mandatory: false
+      since: 0
+      calls:
+        - Execute
