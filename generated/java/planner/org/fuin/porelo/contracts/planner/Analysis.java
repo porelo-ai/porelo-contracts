@@ -23,14 +23,17 @@ import org.jspecify.annotations.Nullable;
  * @param state MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped
  *     them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories
  *     ended it, its agents stopped; an ended analysis takes no more answers.
- * @param stoppedBy Which bound stopped the agents, while the state is STOPPED; absent else.
+ * @param stoppedBy Which bound stopped the agents, while the state is STOPPED; absent else. USAGE
+ *     is a usage read as at or over its bound, or one that could not be read at three polls in a
+ *     row; fewer do not stop it for USAGE.
  * @param end When the analysis's time bound stops its agents; absent before its start.
  * @param hours The time bound in hours the analysis runs under: the work rules' hours at its start
  *     and at Analyze again, the hours entered at Extend; absent before its start.
  * @param bound The usage bound in tokens, the work rules' tokens per issue times its issues; 0
  *     before its start.
  * @param usage The tokens its agents' tasks used, cache reads included, summed from Porelo's task
- *     records at the last poll.
+ *     records at the last poll that could read every agent's usage; a poll that cannot leaves it as
+ *     it was.
  * @param release The values the person's key stock for the analysis, `planner/analysis/&lt;id&gt;`,
  *     is released with: the planner fills every one, so the person only confirms them.
  * @param agents The member agents.

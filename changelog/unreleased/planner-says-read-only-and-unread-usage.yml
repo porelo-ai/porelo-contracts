@@ -1,0 +1,2 @@
+title: The planner's contract says that a task over every repository carries `allRepositories` without `readOnly`, and that an analysis goes on until its usage could not be read three times in a row.
+type: changed

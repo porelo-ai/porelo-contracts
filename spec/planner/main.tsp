@@ -1930,7 +1930,7 @@ model IdeaDiscussionRequest {
   @minLength(1) @maxLength(128) `model`?: string;
 }
 
-/** One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` (with `allRepositories` where every repository is read) is read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it. */
+/** One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it. */
 model PlanningStartTask {
   ...Record<never>;
   @format("uuid") offer: string;
@@ -1975,10 +1975,10 @@ model PlanningStartTask {
   /** Start's `screenGiven`, always named and never left to Porelo's default: whether the message filter screens each file of `given` before the task is made. The planner always sets it, with files or without, so a file the filter withholds stops the start. */
   screenGiven: boolean;
 
-  /** Start's `readOnly`, present only as true, for a task that only reads. */
+  /** Start's `readOnly`, present only as true, for a task that only reads one repository; never beside `allRepositories`, which Start refuses. */
   readOnly?: boolean;
 
-  /** Start's `allRepositories`, present only as true, for a task that reads every repository of the project. */
+  /** Start's `allRepositories`, present only as true and without `readOnly`, for a task that reads every repository of the project. */
   allRepositories?: boolean;
 
   /** Start's `noGate`, present only as true, for a task without a workspace. */
@@ -2922,7 +2922,7 @@ model Analysis {
   )
   state: string;
 
-  /** Which bound stopped the agents, while the state is STOPPED; absent else. */
+  /** Which bound stopped the agents, while the state is STOPPED; absent else. USAGE is a usage read as at or over its bound, or one that could not be read at three polls in a row; fewer do not stop it for USAGE. */
   @extension("x-porelo-words", #["TIME", "USAGE"]) stoppedBy?: string;
 
   /** When the analysis's time bound stops its agents; absent before its start. */
@@ -2934,7 +2934,7 @@ model Analysis {
   /** The usage bound in tokens, the work rules' tokens per issue times its issues; 0 before its start. */
   @minValue(0) bound: int64;
 
-  /** The tokens its agents' tasks used, cache reads included, summed from Porelo's task records at the last poll. */
+  /** The tokens its agents' tasks used, cache reads included, summed from Porelo's task records at the last poll that could read every agent's usage; a poll that cannot leaves it as it was. */
   @minValue(0) usage: int64;
 
   release: AnalysisRelease;
@@ -6285,7 +6285,7 @@ op makeAnalysis(...Parameters.Project, @body body: AnalysisRequest):
   | Responses.AnalysisConflict
   | Responses.RecordUnavailable;
 
-/** Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in tokens, its usage counted from its agents' task records at the last poll, and which bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the revision of its newest one, the faults of a refused newer result and what the planner found at its result file; each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent and task and the person's answer; each question to the person and each question between agents with both agents' tasks; the changes the person's accepted proposals made, each with its revision; and what still holds the acceptance. An agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403). */
+/** Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in tokens, its usage counted from its agents' task records at the last poll that could read every agent's, and which bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the revision of its newest one, the faults of a refused newer result and what the planner found at its result file; each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent and task and the person's answer; each question to the person and each question between agents with both agents' tasks; the changes the person's accepted proposals made, each with its revision; and what still holds the acceptance. An agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403). */
 @tag("plan")
 @extension("x-mcp", true)
 @returnsDoc("The analysis.")
@@ -6300,7 +6300,7 @@ op getAnalysis(...Parameters.Project, ...Parameters.Analysis):
   | Responses.NoAnalysis
   | Responses.RecordUnavailable;
 
-/** Starts each agent of the analysis the path names as a Porelo task in the person's account, in the analysis's chat, its attended session started at once, detached, with its prompt as its first turn and no run limit, each drawing a key of the analysis's own stock `planner/analysis/<id>`; a lane reads its one repository, a whole-set reviewer or a lane of more than one repository all repositories, read only. The analysis then runs until its end time, the work rules' key `analysis.hours` from now (1 hour where they name none in 1 to 168), or until its agents' usage reaches its bound, `analysis.tokensPerIssue` times the issues of its stories (40,000,000 where they name none above 0); either stops every agent's task. While the stock holds fewer keys left than the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403). */
+/** Starts each agent of the analysis the path names as a Porelo task in the person's account, in the analysis's chat, its attended session started at once, detached, with its prompt as its first turn and no run limit, each drawing a key of the analysis's own stock `planner/analysis/<id>`; a lane reads its one repository, a whole-set reviewer or a lane of more than one repository all repositories, read only. The analysis then runs until its end time, the work rules' key `analysis.hours` from now (1 hour where they name none in 1 to 168), or until its agents' usage reaches its bound, `analysis.tokensPerIssue` times the issues of its stories (40,000,000 where they name none above 0), or cannot be read at three polls in a row; each of these stops every agent's task. While the stock holds fewer keys left than the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403). */
 @tag("plan")
 @extension(
   "x-mcp",

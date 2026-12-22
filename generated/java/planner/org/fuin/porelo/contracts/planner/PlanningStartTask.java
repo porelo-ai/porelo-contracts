@@ -15,11 +15,12 @@ import org.jspecify.annotations.Nullable;
  * `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it
  * as given: the window derives none of them and adds none. The order has no other member for
  * Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never
- * hands on. No member names the kind of the workspace: `readOnly` (with `allRepositories` where
- * every repository is read) is read only, `noGate` is no workspace, a `place` at another task's
- * push or pull request is that task's work, and anything else is the task's own work. repository
- * and role are present for work and absent for a discussion; result is present only for a task
- * whose role hands back a result, and given only for it.
+ * hands on. No member names the kind of the workspace: `readOnly` is one repository read only,
+ * `allRepositories`, which stands without `readOnly`, is every repository of the project read only,
+ * `noGate` is no workspace, a `place` at another task's push or pull request is that task's work,
+ * and anything else is the task's own work. repository and role are present for work and absent for
+ * a discussion; result is present only for a task whose role hands back a result, and given only
+ * for it.
  *
  * @param offer The member offer.
  * @param repository The name of a project or a repository.
@@ -57,9 +58,10 @@ import org.jspecify.annotations.Nullable;
  * @param screenGiven Start's `screenGiven`, always named and never left to Porelo's default:
  *     whether the message filter screens each file of `given` before the task is made. The planner
  *     always sets it, with files or without, so a file the filter withholds stops the start.
- * @param readOnly Start's `readOnly`, present only as true, for a task that only reads.
- * @param allRepositories Start's `allRepositories`, present only as true, for a task that reads
- *     every repository of the project.
+ * @param readOnly Start's `readOnly`, present only as true, for a task that only reads one
+ *     repository; never beside `allRepositories`, which Start refuses.
+ * @param allRepositories Start's `allRepositories`, present only as true and without `readOnly`,
+ *     for a task that reads every repository of the project.
  * @param noGate Start's `noGate`, present only as true, for a task without a workspace.
  * @param rights Start's `rights`, always named and never left to Porelo's default: the actions and
  *     judgments of the task's role in one list. An empty list is a task holding no right.
