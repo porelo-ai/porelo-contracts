@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.planner;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -33,7 +34,12 @@ import org.jspecify.annotations.Nullable;
  *     repository, so the person releases it in Porelo; the run's or the plan's stock
  *     `releaseRepositories` says what the release has to name. conversationUnreachable: the plan's
  *     chat cannot be reached now, which passes by itself; the project's `planHeld` says why in
- *     Porelo's words.
+ *     Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the
+ *     work needs, `functions` names each; nothing was taken, and the planner goes on by itself once
+ *     they are offered.
+ * @param functions Present exactly with functionNotOffered: each function the work needs and this
+ *     machine's Porelo does not offer, once, by the name Porelo's contract gives it, such as Gate;
+ *     at least one. A reader shows a name it does not know.
  * @param refusal What a Start was refused with, kept as given; the planner judges no name of
  *     Porelo's. The planner's own refusal of an offer it does not start is named
  *     NotStartedByPlanner, with the right or the reason in `detail`.
@@ -45,6 +51,7 @@ public record StartedTask(
         @Nullable String container,
         @Nullable String machine,
         @Nullable String waitsOn,
+        @Nullable List<String> functions,
         @Nullable TaskRefusal refusal)
         implements WireRecord {
 
@@ -58,12 +65,14 @@ public record StartedTask(
                         final String container = members_.optional("container", Shapes.TEXT);
                         final String machine = members_.optional("machine", Shapes.TEXT);
                         final String waitsOn = members_.optional("waitsOn", Shapes.TEXT);
+                        final List<String> functions =
+                                members_.optional("functions", Shapes.list(Shapes.TEXT));
                         final TaskRefusal refusal = members_.optional("refusal", TaskRefusal.SHAPE);
                         if (!members_.sound() || offer == null || key == null || state == null) {
                             return null;
                         }
                         return new StartedTask(
-                                offer, key, state, container, machine, waitsOn, refusal);
+                                offer, key, state, container, machine, waitsOn, functions, refusal);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -71,6 +80,7 @@ public record StartedTask(
         Objects.requireNonNull(offer, "offer");
         Objects.requireNonNull(key, "key");
         Objects.requireNonNull(state, "state");
+        functions = functions == null ? null : List.copyOf(functions);
     }
 
     /**
@@ -97,6 +107,9 @@ public record StartedTask(
         }
         if (this.waitsOn != null) {
             document.put("waitsOn", this.waitsOn);
+        }
+        if (this.functions != null) {
+            document.put("functions", this.functions);
         }
         if (this.refusal != null) {
             document.put("refusal", this.refusal.toDocument());
@@ -126,13 +139,14 @@ public record StartedTask(
                 .container(this.container)
                 .machine(this.machine)
                 .waitsOn(this.waitsOn)
+                .functions(this.functions)
                 .refusal(this.refusal);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "StartedTask[offer, key, state, container, machine, waitsOn, refusal]";
+        return "StartedTask[offer, key, state, container, machine, waitsOn, functions, refusal]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -171,6 +185,9 @@ public record StartedTask(
         /** conversationUnreachable. */
         public static final String CONVERSATION_UNREACHABLE = "conversationUnreachable";
 
+        /** functionNotOffered. */
+        public static final String FUNCTION_NOT_OFFERED = "functionNotOffered";
+
         private WaitsOnWords() {
             throw new UnsupportedOperationException("Utility class");
         }
@@ -184,6 +201,7 @@ public record StartedTask(
         private @Nullable String container;
         private @Nullable String machine;
         private @Nullable String waitsOn;
+        private @Nullable List<String> functions;
         private @Nullable TaskRefusal refusal;
 
         private Builder() {}
@@ -255,6 +273,17 @@ public record StartedTask(
         }
 
         /**
+         * Sets functions.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder functions(final @Nullable List<String> value) {
+            this.functions = value;
+            return this;
+        }
+
+        /**
          * Sets refusal.
          *
          * @param value The value, or {@code null} for none.
@@ -279,6 +308,7 @@ public record StartedTask(
                     this.container,
                     this.machine,
                     this.waitsOn,
+                    this.functions,
                     this.refusal);
         }
     }

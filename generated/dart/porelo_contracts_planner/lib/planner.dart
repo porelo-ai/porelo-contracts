@@ -1,4 +1,4 @@
-/// The contract Planner 1.0.
+/// The contract Planner 1.1.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -53,7 +53,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -7652,6 +7652,8 @@ final class PlanHeldReason {
   /// (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live.
   /// RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached
   /// now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself.
+  /// FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it
+  /// passes by itself once they are offered.
   ///
   /// One of [PlanHeldReasonCode], or a word this code does not know.
   final String code;
@@ -7680,8 +7682,17 @@ abstract final class PlanHeldReasonCode {
   static const noDeputy = 'NO_DEPUTY';
   static const recordsUnread = 'RECORDS_UNREAD';
   static const conversationUnreachable = 'CONVERSATION_UNREACHABLE';
+  static const functionNotOffered = 'FUNCTION_NOT_OFFERED';
 
-  static const values = [startsHeld, vaultLocked, usageReached, noDeputy, recordsUnread, conversationUnreachable];
+  static const values = [
+    startsHeld,
+    vaultLocked,
+    usageReached,
+    noDeputy,
+    recordsUnread,
+    conversationUnreachable,
+    functionNotOffered,
+  ];
 }
 
 /// Inputs of a running plan to weigh; a member left out stands as it is.
@@ -8436,6 +8447,7 @@ final class PlanProblemParameters {
     this.rounds,
     this.checks,
     this.analysis,
+    this.functions,
   });
 
   factory PlanProblemParameters.fromJson(Object? document, [String place = '']) {
@@ -8492,6 +8504,7 @@ final class PlanProblemParameters {
       rounds: members.optional('rounds', Members.whole),
       checks: members.optional('checks', Members.listOf(PlanDraftCheck.fromJson)),
       analysis: members.optional('analysis', Members.text),
+      functions: members.optional('functions', Members.listOf(Members.text)),
     );
   }
 
@@ -8644,6 +8657,10 @@ final class PlanProblemParameters {
   /// For DraftAnalysisNotAccepted, the draft's analysis, absent while none is made.
   final String? analysis;
 
+  /// For FunctionsNotOffered, each function the work needs and this machine's Porelo does not offer, once, by the name
+  /// Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
+  final List<String>? functions;
+
   Map<String, Object?> toJson() => {
     'project': ?project,
     'story': ?story,
@@ -8696,11 +8713,12 @@ final class PlanProblemParameters {
     'rounds': ?rounds,
     if (checks case final v1?) 'checks': [for (final e2 in v1) e2.toJson()],
     'analysis': ?analysis,
+    'functions': ?functions,
   };
 
   @override
   String toString() =>
-      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis)';
+      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions)';
 }
 
 /// The known words; a later version may add one.
@@ -11458,6 +11476,7 @@ final class StartedTask {
     this.container,
     this.machine,
     this.waitsOn,
+    this.functions,
     this.refusal,
   });
 
@@ -11470,6 +11489,7 @@ final class StartedTask {
       container: members.optional('container', Members.text),
       machine: members.optional('machine', Members.text),
       waitsOn: members.optional('waitsOn', Members.text),
+      functions: members.optional('functions', Members.listOf(Members.text)),
       refusal: members.optional('refusal', TaskRefusal.fromJson),
     );
   }
@@ -11501,10 +11521,15 @@ final class StartedTask {
   /// but the release of none names the task's repository, or the whole project for a task that reads every repository,
   /// so the person releases it in Porelo; the run's or the plan's stock `releaseRepositories` says what the release has
   /// to name. conversationUnreachable: the plan's chat cannot be reached now, which passes by itself; the project's
-  /// `planHeld` says why in Porelo's words.
+  /// `planHeld` says why in Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the
+  /// work needs, `functions` names each; nothing was taken, and the planner goes on by itself once they are offered.
   ///
   /// One of [StartedTaskWaitsOn], or a word this code does not know.
   final String? waitsOn;
+
+  /// Present exactly with functionNotOffered: each function the work needs and this machine's Porelo does not offer,
+  /// once, by the name Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
+  final List<String>? functions;
 
   final TaskRefusal? refusal;
 
@@ -11515,11 +11540,12 @@ final class StartedTask {
     'container': ?container,
     'machine': ?machine,
     'waitsOn': ?waitsOn,
+    'functions': ?functions,
     'refusal': ?refusal?.toJson(),
   };
 
   @override
-  String toString() => 'StartedTask(offer, key, state, container, machine, waitsOn, refusal)';
+  String toString() => 'StartedTask(offer, key, state, container, machine, waitsOn, functions, refusal)';
 }
 
 /// The known words; a later version may add one.
@@ -11539,8 +11565,16 @@ abstract final class StartedTaskWaitsOn {
   static const noCertifiedKey = 'noCertifiedKey';
   static const notReleased = 'notReleased';
   static const conversationUnreachable = 'conversationUnreachable';
+  static const functionNotOffered = 'functionNotOffered';
 
-  static const values = [vaultLocked, startsHeld, noCertifiedKey, notReleased, conversationUnreachable];
+  static const values = [
+    vaultLocked,
+    startsHeld,
+    noCertifiedKey,
+    notReleased,
+    conversationUnreachable,
+    functionNotOffered,
+  ];
 }
 
 /// One hold of the account's unattended starts, as Porelo lists it.

@@ -21,6 +21,8 @@ import org.jspecify.annotations.Nullable;
  *     limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records
  *     are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's
  *     words, which keeps that plan's tasks that start in its chat and passes by itself.
+ *     FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs,
+ *     `text` names each; it passes by itself once they are offered.
  * @param text The reason in words.
  * @param holds For STARTS_HELD, each hold of the account's starts but Porelo's restart; empty
  *     otherwise.
@@ -111,6 +113,9 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
 
         /** CONVERSATION_UNREACHABLE. */
         public static final String CONVERSATION_UNREACHABLE = "CONVERSATION_UNREACHABLE";
+
+        /** FUNCTION_NOT_OFFERED. */
+        public static final String FUNCTION_NOT_OFFERED = "FUNCTION_NOT_OFFERED";
 
         private CodeWords() {
             throw new UnsupportedOperationException("Utility class");

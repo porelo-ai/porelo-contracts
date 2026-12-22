@@ -81,6 +81,9 @@ import org.jspecify.annotations.Nullable;
  * @param checks For DraftNotReady, each open check of the draft, as getDraft names it; for
  *     DraftAnalysisNotAccepted, the one check ANALYSIS_NOT_ACCEPTED.
  * @param analysis For DraftAnalysisNotAccepted, the draft's analysis, absent while none is made.
+ * @param functions For FunctionsNotOffered, each function the work needs and this machine's Porelo
+ *     does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A
+ *     reader shows a name it does not know.
  */
 public record PlanProblemParameters(
         @Nullable String project,
@@ -133,7 +136,8 @@ public record PlanProblemParameters(
         @Nullable String event,
         @Nullable Long rounds,
         @Nullable List<PlanDraftCheck> checks,
-        @Nullable String analysis)
+        @Nullable String analysis,
+        @Nullable List<String> functions)
         implements WireRecord {
 
     /** How it is read. */
@@ -202,6 +206,8 @@ public record PlanProblemParameters(
                         final List<PlanDraftCheck> checks =
                                 members_.optional("checks", Shapes.list(PlanDraftCheck.SHAPE));
                         final String analysis = members_.optional("analysis", Shapes.TEXT);
+                        final List<String> functions =
+                                members_.optional("functions", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()) {
                             return null;
                         }
@@ -256,7 +262,8 @@ public record PlanProblemParameters(
                                 event,
                                 rounds,
                                 checks,
-                                analysis);
+                                analysis,
+                                functions);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -271,6 +278,7 @@ public record PlanProblemParameters(
         columns = columns == null ? null : List.copyOf(columns);
         tasks = tasks == null ? null : List.copyOf(tasks);
         checks = checks == null ? null : List.copyOf(checks);
+        functions = functions == null ? null : List.copyOf(functions);
     }
 
     /**
@@ -439,6 +447,9 @@ public record PlanProblemParameters(
         if (this.analysis != null) {
             document.put("analysis", this.analysis);
         }
+        if (this.functions != null) {
+            document.put("functions", this.functions);
+        }
         return document;
     }
 
@@ -508,7 +519,8 @@ public record PlanProblemParameters(
                 .event(this.event)
                 .rounds(this.rounds)
                 .checks(this.checks)
-                .analysis(this.analysis);
+                .analysis(this.analysis)
+                .functions(this.functions);
     }
 
     /** Names the members, never a value. */
@@ -519,7 +531,7 @@ public record PlanProblemParameters(
                    + " field, from, to, read, total, since, retryAfter, nothingSaved, until,"
                    + " reason, issues, pushed, failed, detail, faults, part, fault, found, key,"
                    + " position, expected, view, views, column, columns, characters, most, oldest,"
-                   + " tasks, task, offer, event, rounds, checks, analysis]";
+                   + " tasks, task, offer, event, rounds, checks, analysis, functions]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -625,6 +637,7 @@ public record PlanProblemParameters(
         private @Nullable Long rounds;
         private @Nullable List<PlanDraftCheck> checks;
         private @Nullable String analysis;
+        private @Nullable List<String> functions;
 
         private Builder() {}
 
@@ -1190,6 +1203,17 @@ public record PlanProblemParameters(
         }
 
         /**
+         * Sets functions.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder functions(final @Nullable List<String> value) {
+            this.functions = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1247,7 +1271,8 @@ public record PlanProblemParameters(
                     this.event,
                     this.rounds,
                     this.checks,
-                    this.analysis);
+                    this.analysis,
+                    this.functions);
         }
     }
 }
