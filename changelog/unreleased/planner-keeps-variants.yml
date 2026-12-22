@@ -1,0 +1,2 @@
+title: The planner's contract has calls to read, keep, remove and take over the named variants of a running plan.
+type: added

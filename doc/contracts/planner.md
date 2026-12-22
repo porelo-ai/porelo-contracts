@@ -33,6 +33,8 @@ is answered with
 - **Changes**: `/moves` moves items to another state, `/changes` applies many changes at once, and an issue or a story
   has a path for each part a person edits.
 - **Plans**: `/plans` holds drafts and running plans, `/analyses` the agents that look at stories before the work.
+- **Variants**: `/plans/{plan}/variants` keeps named inputs of a running plan with the ends they gave, and takes one
+  over.
 - **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
 - **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
 

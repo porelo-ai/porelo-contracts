@@ -3274,7 +3274,7 @@ model PlanProblemParameters {
   /** How many characters a QueryTooLong text has. */
   characters?: int64;
 
-  /** How many characters a text may have. */
+  /** How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have. */
   most?: int64;
 
   /** The oldest revision of the plan's events kept, for RevisionGone. */
@@ -4183,7 +4183,7 @@ model PlanInputsRequest {
   seen: PlanSeen;
 }
 
-/** Inputs of a running plan to weigh; a member left out stands as it is. */
+/** Inputs of a running plan. In a request a member left out stands as it is; in a variant as answered it is one the plan had none of. */
 @extension("x-porelo-request", true)
 model PlanInputs {
   ...Record<never>;
@@ -4264,6 +4264,86 @@ model PlanPreview {
 model PlanPlacements {
   @minValue(1) revision: int64;
   placements: PlanPlacement[];
+}
+
+/** One page of a plan's variants, ordered by name. It holds whole variants, its JSON under 60,000 characters unless its one variant alone is longer. */
+model PlanVariants {
+  variants: PlanVariant[];
+
+  /** The name to pass as `after` for the following page; absent on the last page. */
+  next?: string;
+}
+
+/** A named variant of one plan: inputs the person kept, and what they gave when they were kept. It is no plan: nothing of it runs, is placed or reaches the board. */
+model PlanVariant {
+  @minLength(1) @maxLength(120) name: string;
+
+  /** When it was kept. */
+  @format("date-time") at: string;
+
+  /** The plan's revision it was computed at. */
+  @minValue(1) revision: int64;
+
+  /** Every input the variant stands for; one is absent only where the plan had none. */
+  inputs: PlanInputs;
+
+  /** The estimates it was computed with, one for each issue. */
+  estimates: PlanVariantEstimate[];
+
+  /** The ends it gave, in the plan's order. */
+  ends: PlanVariantEnd[];
+
+  /** The calibration it was computed under. */
+  calibration: PlanCalibration;
+}
+
+/** What a variant was computed with for one issue, in minutes. */
+model PlanVariantEstimate {
+  issue: IssueId;
+
+  /** The issue's estimate; absent where it had none. */
+  @minValue(0) estimate?: int64;
+
+  /** What was left of it; absent where nothing said so. */
+  @minValue(0) remaining?: int64;
+
+  /** Where the figures came from. TRACKER: the issue's estimate on the tracker. */
+  @extension("x-porelo-words", #["TRACKER"]) source: string;
+}
+
+/** The ends a variant gave one story, or one issue of no story; exactly one of `story` and `issue` is present, as in PlanStory. */
+model PlanVariantEnd {
+  story?: StoryId;
+  issue?: IssueId;
+
+  /** The end its estimates gave. */
+  @format("date-time") endByEstimates: string;
+
+  /** The end with every issue at its 80th percentile; absent where that was not measured. */
+  @format("date-time") endWithEveryIssueAtP80?: string;
+}
+
+/** Keeps inputs of a plan as a variant. */
+model PlanVariantRequest {
+  ...Record<never>;
+
+  /** The variant's name, by the rules of PlanRenameRequest's `name`. */
+  @minLength(1) @maxLength(120) name: string;
+
+  /** The inputs to keep; left out, or a member of it left out, the plan's present one. */
+  inputs?: PlanInputs;
+
+  seen: PlanSeen;
+}
+
+/** Makes a variant's inputs the plan's. */
+model PlanVariantTakeRequest {
+  ...Record<never>;
+
+  /** The name of the variant to take. */
+  @minLength(1) @maxLength(120) name: string;
+
+  seen: PlanSeen;
 }
 
 /** Who made a change: a kind, and for a task its role and its offer, or the label its call was certified under when no offer names it; never a person's or an account's name. */
@@ -5908,6 +5988,89 @@ op renamePlan(
   | Responses.PlanConflict
   | Responses.RecordUnavailable;
 
+/** Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended has none, since they are dropped with it, and answers an empty list. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", true)
+@returnsDoc("One page of the plan's variants.")
+@route("/projects/{project}/plans/{plan}/variants")
+@get
+@summary("Read a plan's variants")
+op getVariants(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+
+  /** The name the page starts after, as `next` of the page before gave it. */
+  @minLength(1) @maxLength(120) @query(#{ explode: true }) after?: string,
+):
+  | PlanVariants
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoPlan
+  | Responses.RecordUnavailable;
+
+/** Keeps inputs of the plan the path names, while it runs, as a variant under the name given, computed as previewPlan computes them. A plan keeps at most 10 variants, each of at most 64 KiB. The same name and inputs at an unchanged plan answer the variant as kept; another content under a kept name replaces it. It is no event, and the plan's revision stays. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Inputs are refused as setPlanInputs refuses them, and a name as renamePlan does, as InvalidInput (400). An eleventh name is refused as VariantLimit (409), a variant over 64 KiB as VariantTooLarge (400), each with the limit in `parameters.most`. Answers NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", "false a plan's variants are the person's to keep")
+@returnsDoc("The variant as kept.")
+@route("/projects/{project}/plans/{plan}/variants")
+@put
+@summary("Keep a variant of a running plan")
+op putVariant(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+  @body body: PlanVariantRequest,
+):
+  | PlanVariant
+  | Responses.PlanVariantRefused
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoPlan
+  | Responses.PlanVariantConflict
+  | Responses.RecordUnavailable;
+
+/** Removes the variant `name` names from the plan the path names, while it runs. It is no event, and the plan's revision stays. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", "false a plan's variants are the person's to remove")
+@route("/projects/{project}/plans/{plan}/variants")
+@delete
+@summary("Remove a variant of a running plan")
+op removeVariant(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+
+  /** The variant's name. */
+  @minLength(1) @maxLength(120) @query(#{ explode: true }) name: string,
+):
+  | {
+      @statusCode _: 204;
+    }
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoVariant
+  | Responses.RecordUnavailable;
+
+/** Makes the inputs of the variant `name` names those of the plan the path names, while it runs, as setPlanInputs would set them: one INPUT_CHANGED event of the person's, its change naming the variant in `variant`, and the groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name keeps its place after the named ones. The variant stays. A name against the rules is refused as InvalidInput (400). `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Answers the placements the inputs give, at the plan's revision after them. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", "false a plan's inputs are the person's to set")
+@returnsDoc("The placements the variant's inputs give.")
+@route("/projects/{project}/plans/{plan}/variants/take")
+@post
+@summary("Take a variant's inputs over into its plan")
+op takeVariant(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+  @body body: PlanVariantTakeRequest,
+):
+  | PlanPlacements
+  | Responses.PlanNameRefused
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoVariant
+  | Responses.PlanConflict
+  | Responses.RecordUnavailable;
+
 /** Deletes the draft the path names, at the revision `seen` names; another revision is refused as PlanChanged (409). The draft ends as one PLAN_ENDED event of the person's with the reason DRAFT_DELETED before it ever ran; its log is kept, and no plan path answers it after: getProjectPlans and listPlans leave it out, and every other path answers NoPlan (404). Nothing is written on the board. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a draft already deleted. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan (404). */
 @tag("plan")
 @extension("x-mcp", "false a plan is drafted by the person")
@@ -6544,7 +6707,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
+  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
   model NoPlan {
     @statusCode statusCode: 404;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6571,6 +6734,24 @@ namespace Responses {
   /** InvalidName for an invalid project name or plan id; InvalidSettings(detail) for a body that is malformed JSON, lacks `name` or `seen`, or holds another member; InvalidInput(project,detail) for a name that is empty, only blanks, longer than 120 code points, or holds a control character, a line or paragraph separator or an unpaired surrogate. */
   model PlanNameRefused {
     @statusCode statusCode: 400;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response PlanInputRefused says for the inputs, and as PlanNameRefused says for `name` and `seen`; or VariantTooLarge(project,most) for a variant over 64 KiB, `most` the bytes one may have. */
+  model PlanVariantRefused {
+    @statusCode statusCode: 400;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response NoPlan says, or NoVariant(project) when the plan holds no variant of the name. */
+  model NoVariant {
+    @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** PlanChanged(project) when the plan's revision is not the one `seen` names; read the plan again and decide anew. VariantLimit(project,most) when the plan already keeps as many variants as it may, `most`, and the name is none of theirs; remove one first. */
+  model PlanVariantConflict {
+    @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }

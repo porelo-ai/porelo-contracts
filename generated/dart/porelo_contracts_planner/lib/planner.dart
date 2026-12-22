@@ -110,6 +110,10 @@ abstract final class PlannerContract {
     ContractCall('renamePlan', '/projects/{project}/plans/{plan}/name', method: 'PUT'),
     ContractCall('previewPlan', '/projects/{project}/plans/{plan}/preview'),
     ContractCall('releasePlan', '/projects/{project}/plans/{plan}/release'),
+    ContractCall('getVariants', '/projects/{project}/plans/{plan}/variants', method: 'GET'),
+    ContractCall('putVariant', '/projects/{project}/plans/{plan}/variants', method: 'PUT'),
+    ContractCall('removeVariant', '/projects/{project}/plans/{plan}/variants', method: 'DELETE'),
+    ContractCall('takeVariant', '/projects/{project}/plans/{plan}/variants/take'),
     ContractCall('queryTracker', '/projects/{project}/query'),
     ContractCall('queryPlans', '/projects/{project}/query/plans'),
     ContractCall('refreshProject', '/projects/{project}/refresh'),
@@ -1159,6 +1163,63 @@ final class PlannerClient {
     'POST',
     PlannerCaller.target(['projects', project, 'plans', plan, 'release']),
     PlanReleased.fromJson,
+    body: request.toJson(),
+  );
+
+  /// Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the
+  /// estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it
+  /// runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended
+  /// has none, since they are dropped with it, and answers an empty list. Answers NoPlan (404) for a draft and for a
+  /// plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person,
+  /// and while the installation cannot be read InstallationUnreadable (503), before its request is read.
+  Future<PlanVariants> getVariants(String project, String plan, {String? after}) => _caller.json(
+    'getVariants',
+    'GET',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'variants'], {'after': after}),
+    PlanVariants.fromJson,
+  );
+
+  /// Keeps inputs of the plan the path names, while it runs, as a variant under the name given, computed as previewPlan
+  /// computes them. A plan keeps at most 10 variants, each of at most 64 KiB. The same name and inputs at an unchanged
+  /// plan answer the variant as kept; another content under a kept name replaces it. It is no event, and the plan's
+  /// revision stays. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409).
+  /// Inputs are refused as setPlanInputs refuses them, and a name as renamePlan does, as InvalidInput (400). An
+  /// eleventh name is refused as VariantLimit (409), a variant over 64 KiB as VariantTooLarge (400), each with the
+  /// limit in `parameters.most`. Answers NoPlan (404) for a plan that does not run or that the project does not hold.
+  /// Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation
+  /// cannot be read InstallationUnreadable (503), before its request is read.
+  Future<PlanVariant> putVariant(String project, String plan, PlanVariantRequest request) => _caller.json(
+    'putVariant',
+    'PUT',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'variants']),
+    PlanVariant.fromJson,
+    body: request.toJson(),
+  );
+
+  /// Removes the variant `name` names from the plan the path names, while it runs. It is no event, and the plan's
+  /// revision stays. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does
+  /// not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to
+  /// the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.
+  Future<void> removeVariant(String project, String plan, {required String name}) => _caller.nothing(
+    'removeVariant',
+    'DELETE',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'variants'], {'name': name}),
+  );
+
+  /// Makes the inputs of the variant `name` names those of the plan the path names, while it runs, as setPlanInputs
+  /// would set them: one INPUT_CHANGED event of the person's, its change naming the variant in `variant`, and the
+  /// groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name
+  /// keeps its place after the named ones. The variant stays. A name against the rules is refused as InvalidInput
+  /// (400). `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Answers
+  /// the placements the inputs give, at the plan's revision after them. Answers NoVariant (404) for a name the plan
+  /// does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix
+  /// homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read.
+  Future<PlanPlacements> takeVariant(String project, String plan, PlanVariantTakeRequest request) => _caller.json(
+    'takeVariant',
+    'POST',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'variants', 'take']),
+    PlanPlacements.fromJson,
     body: request.toJson(),
   );
 
@@ -7695,7 +7756,8 @@ abstract final class PlanHeldReasonCode {
   ];
 }
 
-/// Inputs of a running plan to weigh; a member left out stands as it is.
+/// Inputs of a running plan. In a request a member left out stands as it is; in a variant as answered it is one the
+/// plan had none of.
 final class PlanInputs {
   const PlanInputs({this.issueOrder, this.subAgents, this.wip, this.end, this.usage, this.storyBounds});
 
@@ -8633,7 +8695,8 @@ final class PlanProblemParameters {
   /// How many characters a QueryTooLong text has.
   final int? characters;
 
-  /// How many characters a text may have.
+  /// How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how
+  /// many bytes one may have.
   final int? most;
 
   /// The oldest revision of the plan's events kept, for RevisionGone.
@@ -9375,6 +9438,219 @@ final class PlanTokens {
 
   @override
   String toString() => 'PlanTokens(tokens, perModel)';
+}
+
+/// A named variant of one plan: inputs the person kept, and what they gave when they were kept. It is no plan: nothing
+/// of it runs, is placed or reaches the board.
+final class PlanVariant {
+  const PlanVariant({
+    required this.name,
+    required this.at,
+    required this.revision,
+    required this.inputs,
+    required this.estimates,
+    required this.ends,
+    required this.calibration,
+  });
+
+  factory PlanVariant.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariant(
+      name: members.required('name', Members.text),
+      at: members.required('at', Members.text),
+      revision: members.required('revision', Members.whole),
+      inputs: members.required('inputs', PlanInputs.fromJson),
+      estimates: members.required('estimates', Members.listOf(PlanVariantEstimate.fromJson)),
+      ends: members.required('ends', Members.listOf(PlanVariantEnd.fromJson)),
+      calibration: members.required('calibration', PlanCalibration.fromJson),
+    );
+  }
+
+  final String name;
+
+  /// When it was kept.
+  final String at;
+
+  /// The plan's revision it was computed at.
+  final int revision;
+
+  /// Every input the variant stands for; one is absent only where the plan had none.
+  final PlanInputs inputs;
+
+  /// The estimates it was computed with, one for each issue.
+  final List<PlanVariantEstimate> estimates;
+
+  /// The ends it gave, in the plan's order.
+  final List<PlanVariantEnd> ends;
+
+  /// The calibration it was computed under.
+  final PlanCalibration calibration;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'at': at,
+    'revision': revision,
+    'inputs': inputs.toJson(),
+    'estimates': [for (final e1 in estimates) e1.toJson()],
+    'ends': [for (final e1 in ends) e1.toJson()],
+    'calibration': calibration.toJson(),
+  };
+
+  @override
+  String toString() => 'PlanVariant(name, at, revision, inputs, estimates, ends, calibration)';
+}
+
+/// The ends a variant gave one story, or one issue of no story; exactly one of `story` and `issue` is present, as in
+/// PlanStory.
+final class PlanVariantEnd {
+  const PlanVariantEnd({this.story, this.issue, required this.endByEstimates, this.endWithEveryIssueAtP80});
+
+  factory PlanVariantEnd.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariantEnd(
+      story: members.optional('story', Members.text),
+      issue: members.optional('issue', Members.text),
+      endByEstimates: members.required('endByEstimates', Members.text),
+      endWithEveryIssueAtP80: members.optional('endWithEveryIssueAtP80', Members.text),
+    );
+  }
+
+  final String? story;
+
+  final String? issue;
+
+  /// The end its estimates gave.
+  final String endByEstimates;
+
+  /// The end with every issue at its 80th percentile; absent where that was not measured.
+  final String? endWithEveryIssueAtP80;
+
+  Map<String, Object?> toJson() => {
+    'story': ?story,
+    'issue': ?issue,
+    'endByEstimates': endByEstimates,
+    'endWithEveryIssueAtP80': ?endWithEveryIssueAtP80,
+  };
+
+  @override
+  String toString() => 'PlanVariantEnd(story, issue, endByEstimates, endWithEveryIssueAtP80)';
+}
+
+/// What a variant was computed with for one issue, in minutes.
+final class PlanVariantEstimate {
+  const PlanVariantEstimate({required this.issue, this.estimate, this.remaining, required this.source});
+
+  factory PlanVariantEstimate.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariantEstimate(
+      issue: members.required('issue', Members.text),
+      estimate: members.optional('estimate', Members.whole),
+      remaining: members.optional('remaining', Members.whole),
+      source: members.required('source', Members.text),
+    );
+  }
+
+  final String issue;
+
+  /// The issue's estimate; absent where it had none.
+  final int? estimate;
+
+  /// What was left of it; absent where nothing said so.
+  final int? remaining;
+
+  /// Where the figures came from. TRACKER: the issue's estimate on the tracker.
+  ///
+  /// One of [PlanVariantEstimateSource], or a word this code does not know.
+  final String source;
+
+  Map<String, Object?> toJson() => {'issue': issue, 'estimate': ?estimate, 'remaining': ?remaining, 'source': source};
+
+  @override
+  String toString() => 'PlanVariantEstimate(issue, estimate, remaining, source)';
+}
+
+/// The known words; a later version may add one.
+abstract final class PlanVariantEstimateSource {
+  static const tracker = 'TRACKER';
+
+  static const values = [tracker];
+}
+
+/// Keeps inputs of a plan as a variant.
+final class PlanVariantRequest {
+  const PlanVariantRequest({required this.name, this.inputs, required this.seen});
+
+  factory PlanVariantRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariantRequest(
+      name: members.required('name', Members.text),
+      inputs: members.optional('inputs', PlanInputs.fromJson),
+      seen: members.required('seen', PlanSeen.fromJson),
+    );
+  }
+
+  /// The variant's name, by the rules of PlanRenameRequest's `name`.
+  final String name;
+
+  /// The inputs to keep; left out, or a member of it left out, the plan's present one.
+  final PlanInputs? inputs;
+
+  final PlanSeen seen;
+
+  Map<String, Object?> toJson() => {'name': name, 'inputs': ?inputs?.toJson(), 'seen': seen.toJson()};
+
+  @override
+  String toString() => 'PlanVariantRequest(name, inputs, seen)';
+}
+
+/// Makes a variant's inputs the plan's.
+final class PlanVariantTakeRequest {
+  const PlanVariantTakeRequest({required this.name, required this.seen});
+
+  factory PlanVariantTakeRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariantTakeRequest(
+      name: members.required('name', Members.text),
+      seen: members.required('seen', PlanSeen.fromJson),
+    );
+  }
+
+  /// The name of the variant to take.
+  final String name;
+
+  final PlanSeen seen;
+
+  Map<String, Object?> toJson() => {'name': name, 'seen': seen.toJson()};
+
+  @override
+  String toString() => 'PlanVariantTakeRequest(name, seen)';
+}
+
+/// One page of a plan's variants, ordered by name. It holds whole variants, its JSON under 60,000 characters unless its
+/// one variant alone is longer.
+final class PlanVariants {
+  const PlanVariants({required this.variants, this.next});
+
+  factory PlanVariants.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanVariants(
+      variants: members.required('variants', Members.listOf(PlanVariant.fromJson)),
+      next: members.optional('next', Members.text),
+    );
+  }
+
+  final List<PlanVariant> variants;
+
+  /// The name to pass as `after` for the following page; absent on the last page.
+  final String? next;
+
+  Map<String, Object?> toJson() => {
+    'variants': [for (final e1 in variants) e1.toJson()],
+    'next': ?next,
+  };
+
+  @override
+  String toString() => 'PlanVariants(variants, next)';
 }
 
 final class PlanWork {

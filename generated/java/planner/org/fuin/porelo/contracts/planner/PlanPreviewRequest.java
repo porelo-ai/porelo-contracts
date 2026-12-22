@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The inputs to weigh, a further story, and the plan's revision the caller saw.
  *
- * @param inputs Inputs of a running plan to weigh; a member left out stands as it is.
+ * @param inputs Inputs of a running plan. In a request a member left out stands as it is; in a
+ *     variant as answered it is one the plan had none of.
  * @param story A story of the board weighed as joined to the plan; absent for none.
  * @param seen The plan's revision the person saw.
  */

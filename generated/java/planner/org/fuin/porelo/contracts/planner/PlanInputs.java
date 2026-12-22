@@ -11,7 +11,8 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Inputs of a running plan to weigh; a member left out stands as it is.
+ * Inputs of a running plan. In a request a member left out stands as it is; in a variant as
+ * answered it is one the plan had none of.
  *
  * @param issueOrder The plan's issues in the order the person set, each named once.
  * @param subAgents The sub-agents per lane, by the lane's repository, at most 4 each.

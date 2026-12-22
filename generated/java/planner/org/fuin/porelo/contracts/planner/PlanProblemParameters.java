@@ -71,7 +71,8 @@ import org.jspecify.annotations.Nullable;
  * @param column The column an UnknownColumn or WrongType refusal names, at most 200 characters.
  * @param columns The member columns.
  * @param characters How many characters a QueryTooLong text has.
- * @param most How many characters a text may have.
+ * @param most How many characters a text may have; for VariantLimit how many variants a plan may
+ *     keep, for VariantTooLarge how many bytes one may have.
  * @param oldest The oldest revision of the plan's events kept, for RevisionGone.
  * @param tasks The member tasks.
  * @param task The member task.

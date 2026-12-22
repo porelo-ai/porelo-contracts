@@ -5303,7 +5303,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5426,7 +5426,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5533,7 +5533,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5654,7 +5654,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5755,7 +5755,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5878,7 +5878,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6012,7 +6012,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6125,7 +6125,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6248,7 +6248,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6381,7 +6381,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6504,7 +6504,7 @@
             }
           },
           "404": {
-            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan and renamePlan also for one that no longer runs, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6588,6 +6588,469 @@
           }
         },
         "x-mcp": "false a plan is released by the person"
+      }
+    },
+    "/projects/{project}/plans/{plan}/variants": {
+      "get": {
+        "operationId": "getVariants",
+        "summary": "Read a plan's variants",
+        "description": "Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended has none, since they are dropped with it, and answers an empty list. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Parameters.Project"
+          },
+          {
+            "$ref": "#/components/parameters/Parameters.Plan"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "The name the page starts after, as `next` of the page before gave it.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of the plan's variants.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanVariants"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": false,
+                "description": "Names the form of signature the planner expects, the task form.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "porelo-service-planner-task-request-1"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves.",
+            "headers": {
+              "Retry-After": {
+                "required": false,
+                "description": "The seconds to wait before asking again, sent with VaultLocked.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plan"
+        ],
+        "x-mcp": true
+      },
+      "put": {
+        "operationId": "putVariant",
+        "summary": "Keep a variant of a running plan",
+        "description": "Keeps inputs of the plan the path names, while it runs, as a variant under the name given, computed as previewPlan computes them. A plan keeps at most 10 variants, each of at most 64 KiB. The same name and inputs at an unchanged plan answer the variant as kept; another content under a kept name replaces it. It is no event, and the plan's revision stays. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Inputs are refused as setPlanInputs refuses them, and a name as renamePlan does, as InvalidInput (400). An eleventh name is refused as VariantLimit (409), a variant over 64 KiB as VariantTooLarge (400), each with the limit in `parameters.most`. Answers NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Parameters.Project"
+          },
+          {
+            "$ref": "#/components/parameters/Parameters.Plan"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The variant as kept.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanVariant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "As the response PlanInputRefused says for the inputs, and as PlanNameRefused says for `name` and `seen`; or VariantTooLarge(project,most) for a variant over 64 KiB, `most` the bytes one may have.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": false,
+                "description": "Names the form of signature the planner expects, the task form.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "porelo-service-planner-task-request-1"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PlanChanged(project) when the plan's revision is not the one `seen` names; read the plan again and decide anew. VariantLimit(project,most) when the plan already keeps as many variants as it may, `most`, and the name is none of theirs; remove one first.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves.",
+            "headers": {
+              "Retry-After": {
+                "required": false,
+                "description": "The seconds to wait before asking again, sent with VaultLocked.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plan"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanVariantRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false a plan's variants are the person's to keep"
+      },
+      "delete": {
+        "operationId": "removeVariant",
+        "summary": "Remove a variant of a running plan",
+        "description": "Removes the variant `name` names from the plan the path names, while it runs. It is no event, and the plan's revision stays. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Parameters.Project"
+          },
+          {
+            "$ref": "#/components/parameters/Parameters.Plan"
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": true,
+            "description": "The variant's name.",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "There is no content to send for this request, but the headers may be useful. "
+          },
+          "400": {
+            "description": "A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": false,
+                "description": "Names the form of signature the planner expects, the task form.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "porelo-service-planner-task-request-1"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "As the response NoPlan says, or NoVariant(project) when the plan holds no variant of the name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves.",
+            "headers": {
+              "Retry-After": {
+                "required": false,
+                "description": "The seconds to wait before asking again, sent with VaultLocked.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plan"
+        ],
+        "x-mcp": "false a plan's variants are the person's to remove"
+      }
+    },
+    "/projects/{project}/plans/{plan}/variants/take": {
+      "post": {
+        "operationId": "takeVariant",
+        "summary": "Take a variant's inputs over into its plan",
+        "description": "Makes the inputs of the variant `name` names those of the plan the path names, while it runs, as setPlanInputs would set them: one INPUT_CHANGED event of the person's, its change naming the variant in `variant`, and the groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name keeps its place after the named ones. The variant stays. A name against the rules is refused as InvalidInput (400). `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Answers the placements the inputs give, at the plan's revision after them. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Parameters.Project"
+          },
+          {
+            "$ref": "#/components/parameters/Parameters.Plan"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The placements the variant's inputs give.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanPlacements"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "InvalidName for an invalid project name or plan id; InvalidSettings(detail) for a body that is malformed JSON, lacks `name` or `seen`, or holds another member; InvalidInput(project,detail) for a name that is empty, only blanks, longer than 120 code points, or holds a control character, a line or paragraph separator or an unpaired surrogate.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.",
+            "headers": {
+              "WWW-Authenticate": {
+                "required": false,
+                "description": "Names the form of signature the planner expects, the task form.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "porelo-service-planner-task-request-1"
+                  ]
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "As the response NoPlan says, or NoVariant(project) when the plan holds no variant of the name.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PlanChanged(project) when the plan's revision is not the one `seen` names; read the plan again and decide anew.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves.",
+            "headers": {
+              "Retry-After": {
+                "required": false,
+                "description": "The seconds to wait before asking again, sent with VaultLocked.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrackerProblem"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "plan"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanVariantTakeRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false a plan's inputs are the person's to set"
       }
     },
     "/projects/{project}/query": {
@@ -15661,7 +16124,7 @@
         "unevaluatedProperties": {
           "not": {}
         },
-        "description": "Inputs of a running plan to weigh; a member left out stands as it is.",
+        "description": "Inputs of a running plan. In a request a member left out stands as it is; in a variant as answered it is one the plan had none of.",
         "x-porelo-request": true
       },
       "PlanInputsRequest": {
@@ -16384,7 +16847,7 @@
           "most": {
             "type": "integer",
             "format": "int64",
-            "description": "How many characters a text may have."
+            "description": "How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have."
           },
           "oldest": {
             "type": "integer",
@@ -16972,6 +17435,183 @@
         },
         "description": "A usage bound in tokens, cache reads included, in total and optionally per model.",
         "x-porelo-request": true
+      },
+      "PlanVariant": {
+        "type": "object",
+        "required": [
+          "name",
+          "at",
+          "revision",
+          "inputs",
+          "estimates",
+          "ends",
+          "calibration"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was kept."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "The plan's revision it was computed at."
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/PlanInputs",
+            "description": "Every input the variant stands for; one is absent only where the plan had none."
+          },
+          "estimates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanVariantEstimate"
+            },
+            "description": "The estimates it was computed with, one for each issue."
+          },
+          "ends": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanVariantEnd"
+            },
+            "description": "The ends it gave, in the plan's order."
+          },
+          "calibration": {
+            "$ref": "#/components/schemas/PlanCalibration",
+            "description": "The calibration it was computed under."
+          }
+        },
+        "description": "A named variant of one plan: inputs the person kept, and what they gave when they were kept. It is no plan: nothing of it runs, is placed or reaches the board."
+      },
+      "PlanVariantEnd": {
+        "type": "object",
+        "required": [
+          "endByEstimates"
+        ],
+        "properties": {
+          "story": {
+            "$ref": "#/components/schemas/StoryId"
+          },
+          "issue": {
+            "$ref": "#/components/schemas/IssueId"
+          },
+          "endByEstimates": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The end its estimates gave."
+          },
+          "endWithEveryIssueAtP80": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The end with every issue at its 80th percentile; absent where that was not measured."
+          }
+        },
+        "description": "The ends a variant gave one story, or one issue of no story; exactly one of `story` and `issue` is present, as in PlanStory."
+      },
+      "PlanVariantEstimate": {
+        "type": "object",
+        "required": [
+          "issue",
+          "source"
+        ],
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/IssueId"
+          },
+          "estimate": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "The issue's estimate; absent where it had none."
+          },
+          "remaining": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "What was left of it; absent where nothing said so."
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the figures came from. TRACKER: the issue's estimate on the tracker.",
+            "x-porelo-words": [
+              "TRACKER"
+            ]
+          }
+        },
+        "description": "What a variant was computed with for one issue, in minutes."
+      },
+      "PlanVariantRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "seen"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The variant's name, by the rules of PlanRenameRequest's `name`."
+          },
+          "inputs": {
+            "$ref": "#/components/schemas/PlanInputs",
+            "description": "The inputs to keep; left out, or a member of it left out, the plan's present one."
+          },
+          "seen": {
+            "$ref": "#/components/schemas/PlanSeen"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        },
+        "description": "Keeps inputs of a plan as a variant."
+      },
+      "PlanVariantTakeRequest": {
+        "type": "object",
+        "required": [
+          "name",
+          "seen"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The name of the variant to take."
+          },
+          "seen": {
+            "$ref": "#/components/schemas/PlanSeen"
+          }
+        },
+        "unevaluatedProperties": {
+          "not": {}
+        },
+        "description": "Makes a variant's inputs the plan's."
+      },
+      "PlanVariants": {
+        "type": "object",
+        "required": [
+          "variants"
+        ],
+        "properties": {
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanVariant"
+            }
+          },
+          "next": {
+            "type": "string",
+            "description": "The name to pass as `after` for the following page; absent on the last page."
+          }
+        },
+        "description": "One page of a plan's variants, ordered by name. It holds whole variants, its JSON under 60,000 characters unless its one variant alone is longer."
       },
       "PlanWork": {
         "type": "object",
