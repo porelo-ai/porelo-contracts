@@ -1,0 +1,45 @@
+site_name: Porelo Contracts
+docs_dir: doc
+strict: true
+nav:
+    - Overview: index.md
+    - Using the contracts: using.md
+    - The contracts:
+          - Every contract: contracts.md
+          - What the daemon serves:
+                - TaskControl: contracts/task-control.md
+                - TaskFiles: contracts/task-files.md
+                - TaskReports: contracts/task-reports.md
+                - TaskHistory: contracts/task-history.md
+                - TaskCertificates: contracts/task-certificates.md
+                - TaskCare: contracts/task-care.md
+                - Projects: contracts/projects.md
+                - Egress: contracts/egress.md
+                - Vault: contracts/vault.md
+                - Gate: contracts/gate.md
+                - Agents: contracts/agents.md
+                - Messaging: contracts/messaging.md
+                - Machine: contracts/machine.md
+                - Events: contracts/events.md
+                - Clearance: contracts/clearance.md
+          - The daemon and its adapters:
+                - Adapter: contracts/adapter.md
+                - Agent: contracts/agent.md
+                - Build: contracts/build.md
+                - Review: contracts/review.md
+                - Directory: contracts/directory.md
+                - Admin: contracts/admin.md
+                - Ecosystem: contracts/ecosystem.md
+                - Issues: contracts/issues.md
+          - Programs Porelo runs:
+                - Transport: transport.md
+                - Filter: filter.md
+          - The planner:
+                - Planner: contracts/planner.md
+    - Changing a contract: changing-a-contract.md
+    - Decisions: decisions.md
+validation:
+    links:
+        anchors: warn
+        unrecognized_links: warn
+        absolute_links: warn

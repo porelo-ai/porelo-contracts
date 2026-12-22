@@ -1,30 +1,41 @@
-# Transport: the command line
+# Transport
 
-The contract `Transport` is a program's, not a socket's: Porelo runs the transport with a verb and reads what it
-prints. This page holds the command lines, the standard input, the files and the exit codes. The documents
-themselves, each member with its type, are written in `spec/transport/main.tsp`, and every answer below names the
-model that describes it.
+A transport carries signed messages between Porelo installations. It is a program, not a server: Porelo runs it with a
+verb, such as `send` or `poll`, and reads what it prints.
+
+**Served by** porelo-message-matrix. **Run by** `porelod`.
+
+For example, fetching what arrived into a directory, which prints nothing and exits 0:
+
+```
+$ adapter --limits services=1.0 poll --into incoming
+```
+
+Every document and member:
+[the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/transport/main.tsp), generated as
+[JSON Schema](https://github.com/porelo-ai/porelo-contracts/tree/main/generated/json-schema/transport). Every answer
+below names the model that describes it.
 
 ## Where Porelo finds it
 
 A transport is one directory, `adapters/<name>/adapter`, under `$XDG_DATA_HOME/porelo` for one account or
-`/usr/libexec/porelo` for a package. Its describe offers a service named `transport`, of the contract `Transport`,
-and the directory's name equals the describe's `adapter`. Porelo runs only `adapter` and reads nothing else in the
+`/usr/libexec/porelo` for a package. Its describe offers a service named `transport`, of the contract `Transport`, and
+the directory's name equals the describe's `adapter`. Porelo runs only `adapter` and reads nothing else in the
 directory.
 
 ## What holds for every verb
 
 - **The time limits come before the verb**: `adapter --limits <line> <verb> ...`, with
-  `services=<f>,machines=<f>,polling=<f>,retries=<f>` as the line. Each value is a decimal from 0.1 to 100 with at
-  most two digits after the dot; the names come in any order, each at most once, and one left out is 1.0. A line that
-  cannot be read exits 64 with `--limits: <what is wrong>` before anything is done.
-- **The environment is chosen**: the search path, the account, its home, shell and temporary directory, its locale,
-  time zone, XDG directories and user bus, and nothing else of the caller's. Where the account sets none of `LANG`,
-  `LC_ALL` and `LC_CTYPE`, `LANG` is `C.UTF-8`.
+  `services=<f>,machines=<f>,polling=<f>,retries=<f>` as the line. Each value is a decimal from 0.1 to 100 with at most
+  two digits after the dot; the names come in any order, each at most once, and one left out is 1.0. A line that cannot
+  be read exits 64 with `--limits: <what is wrong>` before anything is done.
+- **The environment is chosen**: the search path, the account, its home, shell and temporary directory, its locale, time
+  zone, XDG directories and user bus, and nothing else of the caller's. Where the account sets none of `LANG`, `LC_ALL`
+  and `LC_CTYPE`, `LANG` is `C.UTF-8`.
 - **Standard output is one JSON object**, or nothing where the verb prints nothing.
-- **Standard error reaches a person**, line by line as it comes, without control characters and without the secrets
-  that were handed over. A secret made while the verb runs, or one written in two pieces, must never be written there.
-  The last line that is not empty, cut to 300 characters, is shown as the cause when `setup` or `enroll` fails.
+- **Standard error reaches a person**, line by line as it comes, without control characters and without the secrets that
+  were handed over. A secret made while the verb runs, or one written in two pieces, must never be written there. The
+  last line that is not empty, cut to 300 characters, is shown as the cause when `setup` or `enroll` fails.
 - **An option the describe does not announce is never passed**, a function it does not name is never called, and a
   lifecycle verb it does not list is never run.
 - **A transport never changes a message's bytes**, never decides whether a message may be sent, never reads another
@@ -33,16 +44,16 @@ directory.
 
 ### Standard input
 
-A transport whose describe says `"secrets": "input"` is handed the model `Input` as one JSON object, and standard
-input is closed after it. `settings` is there for a lifecycle verb and `settings`, `{}` when there are none; `secrets`
-wherever Porelo kept some, for `poll`, `send`, `read` and `receipt` too, as the whole map the transport printed, key
-for key. Once its input holds `secrets`, the transport reads no secret from its environment.
+A transport whose describe says `"secrets": "input"` is handed the model `Input` as one JSON object, and standard input
+is closed after it. `settings` is there for a lifecycle verb and `settings`, `{}` when there are none; `secrets`
+wherever Porelo kept some, for `poll`, `send`, `read` and `receipt` too, as the whole map the transport printed, key for
+key. Once its input holds `secrets`, the transport reads no secret from its environment.
 
 A transport that does not say so gets the bare settings on standard input and its secrets as environment variables.
 Nothing else is ever written to standard input.
 
-A setting named `*_file` is a path, never a value; one that carries its value inline has another name. No secret is
-ever an argument.
+A setting named `*_file` is a path, never a value; one that carries its value inline has another name. No secret is ever
+an argument.
 
 ### Exit codes
 
@@ -74,18 +85,18 @@ Functions `admit` and `dismiss` may be announced and have no command line yet.
 | `read <reference>` | Marks a message read, with the reading task's secrets; repeating it exits 0 | nothing |
 | `receipt <reference> --by <address>` | Says how far a message came with one recipient; exits 0 for every state | `ReceiptAnswer` |
 
-- **`--shown <file>`**, for a transport that announces `shown`: a file beside the message, written by the host from
-  the checked message, holding the line a person is shown for it.
+- **`--shown <file>`**, for a transport that announces `shown`: a file beside the message, written by the host from the
+  checked message, holding the line a person is shown for it.
 - **`--mention <account>`**, for one that announces `mention`: the account of the task or person the message is for.
 - **`--persons`**, for one that announces `persons` or lists it under `takes`: hand over what people say in the
   conversation as well. It has no value.
-- **`--wait <seconds>`**, a whole number from 1, for one that announces `waits`: the server may hold its answer open that
-  long until something arrives. Porelo passes 30 times its services factor, rounded up.
+- **`--wait <seconds>`**, a whole number from 1, for one that announces `waits`: the server may hold its answer open
+  that long until something arrives. Porelo passes 30 times its services factor, rounded up.
 
 `poll` writes into the directory:
 
-- a message as `<name>.json`, exactly the bytes that were sent, with its signature as `<name>.json.sig`; one that
-  came without a signature gets none and is held;
+- a message as `<name>.json`, exactly the bytes that were sent, with its signature as `<name>.json.sig`; one that came
+  without a signature gets none and is held;
 - the account that sent it, as the server names it, as `<name>.json.sender`, where the transport knows it;
 - with `--persons`, a person's words as `<time>--<transport>-person-<id>.json`, which holds `PersonsWords` and has no
   signature.
@@ -122,6 +133,6 @@ An event the polling account sent itself is never handed over.
 - **`members` changes nothing.** It is only run for a transport that takes its secrets on its standard input. Exit 75
   means the server cannot be reached, 78 that settings or secrets are missing.
 - **Every map of secrets is complete** for the verbs that use it, and is never shown, logged or put into a task.
-- **A credential the transport borrows** comes among the `secrets` of `setup` and `enroll`, under the name its
-  describe gives. It is not kept: a value printed back under `secrets` or `account` is dropped.
+- **A credential the transport borrows** comes among the `secrets` of `setup` and `enroll`, under the name its describe
+  gives. It is not kept: a value printed back under `secrets` or `account` is dropped.
 - **Every verb but `setup` is fenced** to the hosts `reaches` named.

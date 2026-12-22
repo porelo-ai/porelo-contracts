@@ -1,0 +1,77 @@
+# Planner
+
+The planning board of a project: its stories and issues, what is planned next, and the work agents do on it.
+
+**Served by** porelo-planner. **Called by** the planner's screen in the window, porelo-mcp.
+
+For example, `PUT /projects/shop/issues/web%2312/fields` with
+
+```json
+{
+  "priority": "High",
+  "seen": {
+    "web#12": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
+```
+
+is answered with
+
+```json
+{
+  "revision": "r-108",
+  "versions": {
+    "web#12": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  }
+}
+```
+
+## What it does
+
+- **The board**: `/projects/{project}/outline` answers it in short, `/events` follows it, and `/search` and `/query`
+  look for something in it.
+- **Changes**: `/moves` moves items to another state, `/changes` applies many changes at once, and an issue or a story
+  has a path for each part a person edits.
+- **Plans**: `/plans` holds drafts and running plans, `/analyses` the agents that look at stories before the work.
+- **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
+- **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
+
+## What becomes of a save
+
+A change that is queued is written later, and may be held back. `/saves/{save}` says where it stands:
+
+```mermaid
+stateDiagram-v2
+    [*] --> QUEUED : a change is taken
+    QUEUED --> SAVING : its turn
+    SAVING --> SAVED : written whole
+    SAVING --> HELD : refused, or it may stand in part
+    HELD --> QUEUED : a person sends it again
+    HELD --> SAVED : the planner finds it written
+    HELD --> [*] : dropped
+    SAVED --> [*]
+```
+
+While it is `HELD`, `ending` says what to do:
+
+- **`REFUSED`**: nothing of what was refused was written. An agent reads the board, corrects the change and sends it
+  with a new `requestKey`; a person decides about their own.
+- **`UNKNOWN`**: it may have been written, and the planner looks. Do not send it again.
+- **`HELD`**: a person has to decide. Do not send it again.
+- **None**: a part of it stands or may stand. Read the board first.
+
+## What to know
+
+- **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
+  the answer is `ItemChanged`; read again and ask the person.
+- **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
+- **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
+  empty body.
+- **A person's programs and tasks use two sockets.** On that of the tasks each call carries the task's signature, and
+  only the calls marked for agents are served.
+- **An event stream has no last event.** Open it again when it ends or breaks.
+
+Every call, member and error:
+[the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/planner/main.tsp), generated as
+[OpenAPI 3.2](https://github.com/porelo-ai/porelo-contracts/blob/main/generated/openapi/3.2/planner.yaml) and
+[3.1](https://github.com/porelo-ai/porelo-contracts/blob/main/generated/openapi/3.1/planner.yaml).

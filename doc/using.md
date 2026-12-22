@@ -71,14 +71,15 @@ A Java artifact carries the 3.1 files of its contracts too, as `porelo-contracts
 
 ## You want to know whether a newer version breaks you
 
-Each contract has a version of its own, MAJOR.MINOR.
+Each contract has a version of its own, MAJOR.MINOR. Until the first release a contract may still change in place; from
+then on:
 
 - **The same major** goes on working, since a minor only adds. Pass over a member, or a word of an open list, that you
   do not know.
 - **A new major** changed something you may stand on; compare the contract's file with the one you used.
 
-`Info` of `TaskControl` answers the version of each contract a daemon serves, and an adapter's `Describe` that of each of
-its services.
+`Info` of `TaskControl` answers the version of each contract a daemon serves, and an adapter's `Describe` that of each
+of its services.
 
 ## The licenses
 

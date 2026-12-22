@@ -1,0 +1,42 @@
+# TaskControl
+
+The tasks of this machine: which there are, starting one, following it and ending it. Every daemon serves it, and `Info`
+names the other contracts it serves.
+
+**Served by** `porelod`. **Called by** [the daemon's clients](../contracts.md#what-the-daemon-serves).
+
+For example, `POST /TaskControl/Stop` with
+
+```json
+{"task": "fix-login"}
+```
+
+is answered with
+
+```json
+{"outcome": "STOPPED", "helpers": 3, "surviving": [], "detail": ""}
+```
+
+## What it does
+
+- **`List`** answers every task, running or stopped; **`Watch`** does the same and goes on, with the whole list again at
+  each change.
+- **`CanStart`** says whether a start would work and what is missing; **`Start`** makes a task, or brings back one that
+  is stopped, and shows each step as a stream.
+- **`Tail`** follows one of a task's logs, **`Screen`** shows its terminal, and **`Result`** gives the file it hands
+  back.
+- **`Stop`** ends a task and keeps its work; **`Remove`** takes it away with its workspace.
+- **`Info`** and **`Describe`** say what this daemon is, what it offers and how it protects a task.
+
+## What to know
+
+- **`Remove` asks before it destroys.** While a task runs, holds work that never reached the gate, or cannot say what it
+  holds, the outcome says so and nothing is removed. Show that as a question to the person.
+- **Ask for `Start` as a stream**: building an image takes minutes.
+- **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
+- **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
+
+Every call, member and error:
+[the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/task-control/main.tsp), generated as
+[OpenAPI 3.2](https://github.com/porelo-ai/porelo-contracts/blob/main/generated/openapi/3.2/task-control.yaml) and
+[3.1](https://github.com/porelo-ai/porelo-contracts/blob/main/generated/openapi/3.1/task-control.yaml).

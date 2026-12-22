@@ -152,8 +152,8 @@ jobs:
               id: pinned-jdk
               uses: ./.github/actions/pinned-jdk
 
-            # validate runs check-actions, check-shared, check-citations, check-readmes and check-fetches, and refuses a
-            # third party's jar in a module.
+            # validate runs check-actions, check-shared, check-citations, check-readmes, check-doc-site and
+            # check-fetches, and refuses a third party's jar in a module.
             - name: Build, unit tests and the shared checks
               if: env.PUBLISH_ONLY != 'true'
               run: ./mvnw -B -U -s settings.xml verify

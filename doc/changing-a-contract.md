@@ -1,13 +1,14 @@
 # Changing a contract
 
-A contract is changed in its source, and everything else follows from it. Who serves and who calls it agrees first;
-[the contracts](contracts.md) name them.
+A contract is changed in its source, which is written in [TypeSpec](https://typespec.io), and everything else follows
+from it. Who serves and who calls it agrees first; [the contracts](contracts.md) name them.
 
 ## The steps
 
 1. Change `spec/<contract>/main.tsp`. How a call, an error, a stream or a member is written is in
-   [spec/README.md](../spec/README.md).
-2. Raise the version in its `@info`, as [below](#which-number-rises), and in [contracts.md](contracts.md).
+   [spec/README.md](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/README.md).
+2. Raise the version in its `@info`, as [below](#which-number-rises), and in [contracts.md](contracts.md). A change to
+   what a caller has to know goes into the contract's page.
 3. Generate: `bash generate.sh <generators>`, then `bash tools/generate-dart.sh generated/openapi/3.1 generated/dart`.
 4. Make the new version's baseline: `node tools/check-versions.mjs --write`.
 5. Run the checks below, and commit the source, what was generated and the baseline together.
@@ -87,5 +88,5 @@ The Build runs these before Maven, in a job that holds no secret:
 
 Everything a contract says is generated. By hand is only what that stands on: Json and the types of `base/`, the HTTP
 library, its stand-in, and `generated/dart/porelo_contracts_wire`. In the other two Dart packages `lib/` is generated;
-`pubspec.yaml`, `pubspec.lock`, `README.md`, `LICENSE`, `analysis_options.yaml` and `test/` are by hand, and the check of
-the generated files leaves them out.
+`pubspec.yaml`, `pubspec.lock`, `README.md`, `LICENSE`, `analysis_options.yaml` and `test/` are by hand, and the check
+of the generated files leaves them out.
