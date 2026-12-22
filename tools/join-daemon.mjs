@@ -41,6 +41,13 @@ for (const part of parts) {
         joined.components.schemas[name] = schema;
     }
 }
+const functions = new Set(joined["x-porelo-contracts"].flatMap((contract) => contract.functions.map(({ name }) => name)));
+for (const [name, schema] of Object.entries(joined.components.schemas)) {
+    for (const [member, { "x-porelo-function": wanted }] of Object.entries(schema.properties ?? {})) {
+        if (wanted === undefined || functions.has(wanted)) continue;
+        problems.push(`${name}.${member} names the function ${wanted}, which no part has`);
+    }
+}
 if (problems.length) {
     console.error(problems.join("\n"));
     process.exit(1);

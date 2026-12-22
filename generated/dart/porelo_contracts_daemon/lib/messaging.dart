@@ -536,6 +536,8 @@ abstract final class NotDeliverable {
   static const noAddressee = 'NO_ADDRESSEE';
   static const peerNotAllowed = 'PEER_NOT_ALLOWED';
   static const signatureMissing = 'SIGNATURE_MISSING';
+
+  static const values = [notInConversation, refusedBefore, unchecked, noAddressee, peerNotAllowed, signatureMissing];
 }
 
 /// The answer of Peers.

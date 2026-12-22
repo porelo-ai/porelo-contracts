@@ -53,6 +53,17 @@ const refused = {
         (_, schemas) => schemas.Refused.properties.error.enum.push("Other"),
         /Refused/,
     ],
+    "a word named as the list of the words is": [
+        (_, schemas) => schemas.Fault.properties.level["x-porelo-words"].push("values"),
+        /FaultLevel/,
+    ],
+    "a member functions beside one that names its function": [
+        (_, schemas) => {
+            schemas.Fault.properties.place["x-porelo-function"] = "core";
+            schemas.Fault.properties.functions = { type: "string" };
+        },
+        /Fault: a member functions/,
+    ],
     "a model that takes a name the code uses": [
         (_, schemas) => (schemas.Given = { type: "object", properties: { a: { type: "string" } } }),
         /Given/,

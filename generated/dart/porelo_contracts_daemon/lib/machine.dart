@@ -461,6 +461,8 @@ abstract final class FolderReason {
   static const noFolder = 'NO_FOLDER';
   static const noAccess = 'NO_ACCESS';
   static const noCheckout = 'NO_CHECKOUT';
+
+  static const values = [notThere, noFolder, noAccess, noCheckout];
 }
 
 /// The request of Folder.

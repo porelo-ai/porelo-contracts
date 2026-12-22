@@ -954,6 +954,8 @@ abstract final class DeleteOutcome {
   static const tasksRunning = 'TASKS_RUNNING';
   static const noSuchProject = 'NO_SUCH_PROJECT';
   static const failed = 'FAILED';
+
+  static const values = [deleted, previewed, holdsWork, tasksRunning, noSuchProject, failed];
 }
 
 /// The answer of DeployKey.
@@ -2340,6 +2342,8 @@ abstract final class PullSubtreesState {
   static const pulled = 'pulled';
   static const unchanged = 'unchanged';
   static const failed = 'failed';
+
+  static const values = [pulling, pulled, unchanged, failed];
 }
 
 /// One thing a project deletion removes.

@@ -45,11 +45,14 @@ reaches it.
 | `null` newly allowed | minor | major |
 | `null` no longer allowed | major | minor |
 | A word added to a closed list | minor | major |
+| A text given an open list of words | minor | minor |
 | A word added to an open list | minor | minor |
 | A word removed from a list | major | minor |
 | A bound made wider, such as a greater `maxLength` | minor | major |
 | A bound made tighter | major | minor |
 | A new call, type, error or optional function | minor | minor |
+| A function named at a member that had none | minor | minor |
+| The function named at a member changed or taken away | major | major |
 | A new mandatory function | major | major |
 | Descriptions, summaries, tags, examples and `x-mcp` | neither | neither |
 | Anything else | major | major |

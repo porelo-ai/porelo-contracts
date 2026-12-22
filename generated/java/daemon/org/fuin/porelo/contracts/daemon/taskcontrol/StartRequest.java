@@ -15,6 +15,12 @@ import org.jspecify.annotations.Nullable;
 /**
  * The request of Start.
  *
+ * <p>A member marked x-porelo-function belongs to that function, one without the mark to
+ * TaskControl. A daemon that does not offer the function, as Describe tells, refuses the member as
+ * InvalidParameter naming it, before anything is read or made; with several, the first in this
+ * order. Left out, null or false it asks for nothing; any other value does, an empty list too. A
+ * task's own socket judges by the functions of the person's, not by the calls it is cut to.
+ *
  * @param task Task name within the project. Omitted, the repository's name, or the next free one
  *     (my-first-2), never an existing task's.
  * @param short_ Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore
@@ -96,7 +102,8 @@ import org.jspecify.annotations.Nullable;
  *     NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its branch
  *     and takes no new one. Not offered through a task's MCP start.
  * @param noGate Runs with no workspace and no git gate: the agent gets an empty directory and can
- *     commit nowhere.
+ *     commit nowhere. On a daemon that does not offer Gate, a start without it is refused as
+ *     InvalidParameter naming noGate, unless it is readOnly or allRepositories, which have no gate.
  * @param allRepositories Gives the task every repository of the project to read, the project's own
  *     among them, instead of one to work on: each at its main as this machine takes it, under
  *     /workspace/&lt;repository&gt;/, read only and without .git, and never what tasks pushed for
@@ -265,8 +272,8 @@ import org.jspecify.annotations.Nullable;
  *     landed: its clone fetches each one's landed refs as
  *     refs/remotes/origin/landed/&lt;task&gt;/&lt;branch&gt;, read only. Work still waiting at the
  *     gate is shown only to a task whose place is exactly that push, never through this list.
- *     Absent and empty both mean none. A name that is not a plain task name is refused with
- *     InvalidParameter.
+ *     Absent and empty both read none, though an empty list still asks for Gate. A name that is not
+ *     a plain task name is refused with InvalidParameter.
  * @param projectServices Whether the task gets the project's services: its credentials, package
  *     repositories, host services and egress, as one switch. Absent is true for own work, read only
  *     and no workspace. At another task's work it is always off, and true there is refused as

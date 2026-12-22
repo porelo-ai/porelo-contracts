@@ -33,6 +33,10 @@ is answered with
 - **`Remove` asks before it destroys.** While a task runs, holds work that never reached the gate, or cannot say what it
   holds, the outcome says so and nothing is removed. Show that as a question to the person.
 - **Ask for `Start` as a stream**: building an image takes minutes.
+- **Send `Start` and `CanStart` only what the daemon offers.** Each input names its function by the mark
+  `x-porelo-function`, one without it belongs to `TaskControl`. An input whose function is not in `Describe`'s answer is
+  refused as `InvalidParameter` with its name, before anything is made; left out, `null` or `false` it asks for nothing,
+  while an empty list does.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

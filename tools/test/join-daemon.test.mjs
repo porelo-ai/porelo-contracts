@@ -34,6 +34,22 @@ test("a schema met twice with other contents is refused, as one part would be re
     assert.match(stderr, /schema Fault of second differs/);
 });
 
+test("an input that names a function no part has is refused, as no caller could tell whether it is offered", () => {
+    const { status, stderr } = joined((second) =>
+        (Object.values(second.components.schemas).find((schema) => schema.properties).properties.wanted =
+            { type: "string", "x-porelo-function": "Nowhere" }));
+    assert.equal(status, 1);
+    assert.match(stderr, /\.wanted names the function Nowhere, which no part has/);
+});
+
+test("an input of Start and of CanStart names the same function in both", () => {
+    const { components } = JSON.parse(readFileSync(join(root, "generated/openapi/daemon.json"), "utf8"));
+    const [start, canStart] = ["StartRequest", "CanStartRequest"].map((name) => components.schemas[name].properties);
+    const marks = (members) => Object.entries(members).map(([name, member]) => [name, member["x-porelo-function"]]);
+    assert.equal(marks(start).filter(([, name]) => name).length, 23);
+    assert.deepEqual(marks(canStart), marks(canStart).map(([name]) => [name, start[name]["x-porelo-function"]]));
+});
+
 test("the task's document lacks exactly the members marked as not offered to a task", () => {
     const folder = mkdtempSync(join(tmpdir(), "join-daemon-"));
     try {

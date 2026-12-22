@@ -388,6 +388,18 @@ abstract final class SignatureRefusedReason {
   static const projectNotListed = 'projectNotListed';
   static const noPersonListed = 'noPersonListed';
   static const notVerified = 'notVerified';
+
+  static const values = [
+    notARequest,
+    notASignature,
+    notCertified,
+    wrongPrincipal,
+    notValidNow,
+    certifierNotListed,
+    projectNotListed,
+    noPersonListed,
+    notVerified,
+  ];
 }
 
 /// A key of a stock: the task name Porelo chose for it (ahead-<8 hex>), its principal task:<project>:<name>, its public

@@ -292,6 +292,8 @@ abstract final class EgressOutcome {
   static const refusedByClass = 'REFUSED_BY_CLASS';
   static const unreadable = 'UNREADABLE';
   static const notWritten = 'NOT_WRITTEN';
+
+  static const values = [changed, previewed, noChange, noSuchSet, refusedByClass, unreadable, notWritten];
 }
 
 /// The request of Egress.
@@ -760,6 +762,8 @@ abstract final class ReachKind {
   static const control = 'CONTROL';
   static const accidentCatcher = 'ACCIDENT_CATCHER';
   static const notBounded = 'NOT_BOUNDED';
+
+  static const values = [control, accidentCatcher, notBounded];
 }
 
 /// The known words; a later version may add one.
@@ -768,6 +772,8 @@ abstract final class ReachPart {
   static const hold = 'HOLD';
   static const spend = 'SPEND';
   static const produce = 'PRODUCE';
+
+  static const values = [reach, hold, spend, produce];
 }
 
 /// The request of Reach.
@@ -848,6 +854,8 @@ final class ReachRow {
 abstract final class Scope {
   static const run = 'RUN';
   static const runAndProject = 'RUN_AND_PROJECT';
+
+  static const values = [run, runAndProject];
 }
 
 /// The answer of SetClearance.
@@ -1080,6 +1088,18 @@ abstract final class WidenOutcome {
   static const refusedName = 'REFUSED_NAME';
   static const noProjectFile = 'NO_PROJECT_FILE';
   static const failed = 'FAILED';
+
+  static const values = [
+    widened,
+    narrowed,
+    previewed,
+    noChange,
+    notRunning,
+    refusedByClass,
+    refusedName,
+    noProjectFile,
+    failed,
+  ];
 }
 
 /// The answer of WidenTask.

@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.0.
+/// The contract TaskControl 1.1.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -110,7 +110,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -413,6 +413,8 @@ abstract final class Activity {
   static const atRest = 'AT_REST';
   static const ended = 'ENDED';
   static const unknown = 'UNKNOWN';
+
+  static const values = [done, dead, waiting, working, idle, atRest, ended, unknown];
 }
 
 /// An agent binary installed on this machine.
@@ -806,6 +808,9 @@ final class CanStartAnswer {
 }
 
 /// The request of CanStart.
+///
+/// Its members belong to the functions they belong to in StartRequest, and are refused alike; with several, the first
+/// in the order here.
 final class CanStartRequest {
   const CanStartRequest({
     this.project,
@@ -866,6 +871,26 @@ final class CanStartRequest {
     );
   }
 
+  /// The function each member belongs to, by its name on the wire; one not here belongs to the contract's own.
+  static const functions = {
+    'allRepositories': 'Projects',
+    'readOnly': 'Projects',
+    'given': 'TaskFiles',
+    'credentialType': 'Vault',
+    'credentials': 'Vault',
+    'parameters': 'Projects',
+    'branch': 'Gate',
+    'from': 'Gate',
+    'fromLanded': 'Gate',
+    'goesOnIn': 'Gate',
+    'upstream': 'Gate',
+    'readLanded': 'Gate',
+    'projectServices': 'Projects',
+    'place': 'Gate',
+    'sources': 'Projects',
+    'checkout': 'Projects',
+  };
+
   /// Project NAME, as Start takes it. Omitted, no project is checked - which is how an interface asks about the machine
   /// before a project has been chosen. A name this machine does not have is an ANSWER here (NO_PROJECT_FILE, naming
   /// what it does have), not an error.
@@ -877,7 +902,8 @@ final class CanStartRequest {
   /// agent.
   final String? repository;
 
-  /// Whether the run would have no workspace and no git gate, as Start takes it.
+  /// Whether the run would have no workspace and no git gate, as Start takes it. On a daemon without Gate, a question
+  /// without it is refused as Start is.
   final bool? noGate;
 
   /// Whether the run would read every repository of the project, as Start takes it. Answered from the options alone:
@@ -1054,6 +1080,8 @@ abstract final class CheckoutReason {
   static const notWritable = 'NOT_WRITABLE';
   static const nameTaken = 'NAME_TAKEN';
   static const nameRefused = 'NAME_REFUSED';
+
+  static const values = [folderMissing, notWritable, nameTaken, nameRefused];
 }
 
 /// A task can work on several repositories at once, each a directory of its checkout added with git subtree and
@@ -1147,6 +1175,7 @@ final class DescribeAnswer {
 
   final List<String> functions;
 
+  /// One of [Protection], or a word this code does not know.
   final List<String> protections;
 
   Map<String, Object?> toJson() => {'functions': functions, 'protections': protections};
@@ -1405,6 +1434,8 @@ abstract final class Mode {
   static const shell = 'SHELL';
   static const agent = 'AGENT';
   static const unattended = 'UNATTENDED';
+
+  static const values = [shell, agent, unattended];
 }
 
 /// Where a new checkout is made.
@@ -1439,6 +1470,18 @@ abstract final class Outcome {
   static const rescueFailed = 'RESCUE_FAILED';
   static const removed = 'REMOVED';
   static const stillRunning = 'STILL_RUNNING';
+
+  static const values = [
+    notATask,
+    nothingToStop,
+    stopped,
+    holdsWork,
+    nothingKnows,
+    rescueNeedsItRunning,
+    rescueFailed,
+    removed,
+    stillRunning,
+  ];
 }
 
 /// The answer of Projects.
@@ -1473,6 +1516,35 @@ final class ProjectsRequest {
 
   @override
   String toString() => 'ProjectsRequest()';
+}
+
+/// The known words; a later version may add one.
+abstract final class Protection {
+  static const keepsWorkOverStop = 'keeps_work_over_stop';
+  static const noNewPrivileges = 'no_new_privileges';
+  static const capabilitiesDropped = 'capabilities_dropped';
+  static const privateNetwork = 'private_network';
+  static const reapingInit = 'reaping_init';
+  static const memoryLimit = 'memory_limit';
+  static const processorLimit = 'processor_limit';
+  static const processLimit = 'process_limit';
+  static const egressEnforced = 'egress_enforced';
+  static const credentialsOutside = 'credentials_outside';
+  static const gate = 'gate';
+
+  static const values = [
+    keepsWorkOverStop,
+    noNewPrivileges,
+    capabilitiesDropped,
+    privateNetwork,
+    reapingInit,
+    memoryLimit,
+    processorLimit,
+    processLimit,
+    egressEnforced,
+    credentialsOutside,
+    gate,
+  ];
 }
 
 /// The answer of Remove.
@@ -1703,6 +1775,8 @@ abstract final class ScreenState {
   static const notWaiting = 'NOT_WAITING';
   static const undeclared = 'UNDECLARED';
   static const unseen = 'UNSEEN';
+
+  static const values = [waiting, notWaiting, undeclared, unseen];
 }
 
 /// One setting a repository's porelo.yml asks for that this machine has not allowed.
@@ -1885,6 +1959,23 @@ abstract final class SourceOutcome {
   static const unknownHostKey = 'UNKNOWN_HOST_KEY';
   static const unreadable = 'UNREADABLE';
   static const credentialMissing = 'CREDENTIAL_MISSING';
+
+  static const values = [
+    ready,
+    submodule,
+    notSquashed,
+    addressUnknown,
+    addressUnconfirmed,
+    pushRefused,
+    branchTaken,
+    unknownBranch,
+    directoryTaken,
+    notAllowed,
+    notOnBase,
+    unknownHostKey,
+    unreadable,
+    credentialMissing,
+  ];
 }
 
 /// The known words; a later version may add one.
@@ -1897,6 +1988,8 @@ abstract final class StartAction {
   static const predatesRestart = 'PREDATES_RESTART';
   static const notReady = 'NOT_READY';
   static const rerun = 'RERUN';
+
+  static const values = [create, resume, running, needsVault, supersededName, predatesRestart, notReady, rerun];
 }
 
 /// The answer of Start.
@@ -2203,9 +2296,55 @@ abstract final class StartOutcome {
   static const hostUnread = 'HOST_UNREAD';
   static const sourcesRefused = 'SOURCES_REFUSED';
   static const checkoutRefused = 'CHECKOUT_REFUSED';
+
+  static const values = [
+    ready,
+    noProjectFile,
+    badTaskName,
+    parameterRefused,
+    branchRefused,
+    noRepositoryChosen,
+    unknownRepository,
+    unknownHostKey,
+    upstreamKeyRefused,
+    upstreamNotFound,
+    upstreamUnreachable,
+    upstreamUnreadable,
+    noAgent,
+    unknownAgent,
+    severalAgents,
+    noProviderChosen,
+    unknownProvider,
+    wrongDialect,
+    unknownToAgent,
+    vaultLocked,
+    credentialMissing,
+    credentialUnusable,
+    unknownDestination,
+    authorizationNeeded,
+    hostServicesNeedAGate,
+    allRepositoriesRefused,
+    readOnlyRefused,
+    landedRefused,
+    pullRequestRefused,
+    givenRefused,
+    effortRefused,
+    subagentsRefused,
+    modelRefused,
+    settingsNotAllowed,
+    settingsUnsigned,
+    hostUnread,
+    sourcesRefused,
+    checkoutRefused,
+  ];
 }
 
 /// The request of Start.
+///
+/// A member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does
+/// not offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read
+/// or made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,
+/// an empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to.
 final class StartRequest {
   const StartRequest({
     this.task,
@@ -2312,6 +2451,33 @@ final class StartRequest {
     );
   }
 
+  /// The function each member belongs to, by its name on the wire; one not here belongs to the contract's own.
+  static const functions = {
+    'credentialType': 'Vault',
+    'waitForSignIn': 'Agents',
+    'tokenHours': 'Gate',
+    'upstream': 'Gate',
+    'credentials': 'Vault',
+    'parameters': 'Projects',
+    'branch': 'Gate',
+    'from': 'Gate',
+    'fromLanded': 'Gate',
+    'goesOnIn': 'Gate',
+    'allRepositories': 'Projects',
+    'readOnly': 'Projects',
+    'given': 'TaskFiles',
+    'screenGiven': 'Messaging',
+    'clearance': 'Egress',
+    'certifiedAhead': 'TaskCertificates',
+    'conversation': 'Messaging',
+    'certify': 'TaskCertificates',
+    'readLanded': 'Gate',
+    'projectServices': 'Projects',
+    'place': 'Gate',
+    'sources': 'Projects',
+    'checkout': 'Projects',
+  };
+
   /// Task name within the project. Omitted, the repository's name, or the next free one (my-first-2), never an existing
   /// task's.
   final String? task;
@@ -2417,7 +2583,9 @@ final class StartRequest {
   /// and takes no new one. Not offered through a task's MCP start.
   final String? goesOnIn;
 
-  /// Runs with no workspace and no git gate: the agent gets an empty directory and can commit nowhere.
+  /// Runs with no workspace and no git gate: the agent gets an empty directory and can commit nowhere. On a daemon that
+  /// does not offer Gate, a start without it is refused as InvalidParameter naming noGate, unless it is readOnly or
+  /// allRepositories, which have no gate.
   final bool? noGate;
 
   /// Gives the task every repository of the project to read, the project's own among them, instead of one to work on:
@@ -2609,8 +2777,8 @@ final class StartRequest {
 
   /// Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches each one's
   /// landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting at the gate is shown only
-  /// to a task whose place is exactly that push, never through this list. Absent and empty both mean none. A name that
-  /// is not a plain task name is refused with InvalidParameter.
+  /// to a task whose place is exactly that push, never through this list. Absent and empty both read none, though an
+  /// empty list still asks for Gate. A name that is not a plain task name is refused with InvalidParameter.
   final List<String>? readLanded;
 
   /// Whether the task gets the project's services: its credentials, package repositories, host services and egress, as

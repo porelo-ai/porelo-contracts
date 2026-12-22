@@ -15,6 +15,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * The request of CanStart.
  *
+ * <p>Its members belong to the functions they belong to in StartRequest, and are refused alike;
+ * with several, the first in the order here.
+ *
  * @param project Project NAME, as Start takes it. Omitted, no project is checked - which is how an
  *     interface asks about the machine before a project has been chosen. A name this machine does
  *     not have is an ANSWER here (NO_PROJECT_FILE, naming what it does have), not an error.
@@ -22,7 +25,8 @@ import org.jspecify.annotations.Nullable;
  *     takes it. Omitted with a project given, the answer is NO_REPOSITORY_CHOSEN - because that is
  *     what Start would do. Pass noGate when the run would have no gate: such a run needs none, and
  *     one named is still refused as Start refuses it, before anything about its agent.
- * @param noGate Whether the run would have no workspace and no git gate, as Start takes it.
+ * @param noGate Whether the run would have no workspace and no git gate, as Start takes it. On a
+ *     daemon without Gate, a question without it is refused as Start is.
  * @param allRepositories Whether the run would read every repository of the project, as Start takes
  *     it. Answered from the options alone: beside repository, noGate or branch it is
  *     ALL_REPOSITORIES_REFUSED; otherwise no repository needs naming, and the rest is answered as

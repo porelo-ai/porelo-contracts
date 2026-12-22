@@ -1087,6 +1087,8 @@ abstract final class UsageState {
   static const available = 'available';
   static const absent = 'absent';
   static const unreadable = 'unreadable';
+
+  static const values = [available, absent, unreadable];
 }
 
 /// output includes reasoning in every format; reasoning is the part of it a format names, and absent for a format that

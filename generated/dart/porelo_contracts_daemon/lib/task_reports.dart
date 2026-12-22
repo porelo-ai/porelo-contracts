@@ -123,6 +123,8 @@ final class DoneAnswer {
 abstract final class DoneOutcome {
   static const done = 'DONE';
   static const blocked = 'BLOCKED';
+
+  static const values = [done, blocked];
 }
 
 /// The request of Done.

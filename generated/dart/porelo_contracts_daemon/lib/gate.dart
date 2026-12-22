@@ -447,6 +447,8 @@ final class AdapterInstance {
 abstract final class AdapterInstanceComments {
   static const extended = 'EXTENDED';
   static const trusted = 'TRUSTED';
+
+  static const values = [extended, trusted];
 }
 
 /// One service an adapter describes: it serves the contract of that name at that major version.
@@ -1014,6 +1016,8 @@ abstract final class CommitSignatureRefusedReason {
   static const notASignature = 'notASignature';
   static const badSignature = 'badSignature';
   static const signerNotAllowed = 'signerNotAllowed';
+
+  static const values = [unsigned, notASignature, badSignature, signerNotAllowed];
 }
 
 /// The answer of CredentialTryPush.
@@ -1105,6 +1109,8 @@ abstract final class DecideItemDecision {
   static const refuse = 'refuse';
   static const pass = 'pass';
   static const dismiss = 'dismiss';
+
+  static const values = [release, refuse, pass, dismiss];
 }
 
 /// The request of DecideItem.
@@ -1327,11 +1333,15 @@ final class HeldItem {
 abstract final class HeldItemDirection {
   static const outgoing = 'outgoing';
   static const incoming = 'incoming';
+
+  static const values = [outgoing, incoming];
 }
 
 /// The known words; a later version may add one.
 abstract final class HeldItemMark {
   static const unsigned = 'unsigned';
+
+  static const values = [unsigned];
 }
 
 /// The known words; a later version may add one.
@@ -1339,12 +1349,16 @@ abstract final class HeldItemOperation {
   static const comment = 'comment';
   static const reply = 'reply';
   static const resolve = 'resolve';
+
+  static const values = [comment, reply, resolve];
 }
 
 /// The known words; a later version may add one.
 abstract final class HeldItemSide {
   static const old = 'old';
   static const new_ = 'new';
+
+  static const values = [old, new_];
 }
 
 /// The answer of HeldItems.
@@ -2656,6 +2670,8 @@ abstract final class ReviewOpenDecision {
   static const approved = 'APPROVED';
   static const merged = 'MERGED';
   static const closed = 'CLOSED';
+
+  static const values = [open, returned, rejected, landed, approved, merged, closed];
 }
 
 /// The request of ReviewOpen.

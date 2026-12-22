@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TaskControl
-  version: '1.0'
+  version: '1.1'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -2632,7 +2632,7 @@ components:
             still refused as Start refuses it, before anything about its agent.
         noGate:
           type: boolean
-          description: Whether the run would have no workspace and no git gate, as Start takes it.
+          description: Whether the run would have no workspace and no git gate, as Start takes it. On a daemon without Gate, a question without it is refused as Start is.
         allRepositories:
           type: boolean
           description: |-
@@ -2641,12 +2641,14 @@ components:
             repository needs naming, and the rest is answered as for a run without a gate. Whether each
             repository can be read is not asked here, since that reaches every upstream: Start names each one
             it cannot read, and refuses when it can read none.
+          x-porelo-function: Projects
         readOnly:
           type: boolean
           description: |-
             Whether the run would read its one repository, as Start takes it. Beside allRepositories, noGate
             or branch, from or upstream it is READ_ONLY_REFUSED; otherwise the repository is named as for any
             start (else NO_REPOSITORY_CHOSEN), and the rest is answered as for a run on it without a gate.
+          x-porelo-function: Projects
         given:
           type: object
           additionalProperties:
@@ -2654,6 +2656,7 @@ components:
           description: |-
             The files Start would be given, as it takes them; checked by the same rule, GIVEN_REFUSED
             otherwise. Their text is not kept.
+          x-porelo-function: TaskFiles
         effort:
           type: string
           description: The effort Start would be given, as it takes it; one the agent does not list is EFFORT_REFUSED.
@@ -2679,6 +2682,7 @@ components:
         credentialType:
           type: string
           description: Overrides the stored credential kind for this question, as Start takes it.
+          x-porelo-function: Vault
         credentials:
           type: object
           additionalProperties:
@@ -2686,6 +2690,7 @@ components:
           description: |-
             The credentials the run would add, as Start takes them. Each the project or the run names must be for a
             destination declared here, or the answer is UNKNOWN_DESTINATION.
+          x-porelo-function: Vault
         parameters:
           type: object
           additionalProperties:
@@ -2693,27 +2698,33 @@ components:
           description: |-
             The values Start would be handed, as it takes them. One the project's declaration does not allow is
             PARAMETER_REFUSED.
+          x-porelo-function: Projects
         branch:
           type: string
           description: |-
             The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's
             branch scheme makes. One its pattern refuses is BRANCH_REFUSED.
+          x-porelo-function: Gate
         from:
           type: string
           description: The explicit starting branch, as Start takes it; only checked, nothing started.
+          x-porelo-function: Gate
         fromLanded:
           $ref: '#/components/schemas/LandedBase'
           description: |-
             The landed work the run would start on, as Start takes it; only checked, nothing started. One Start would refuse
             is LANDED_REFUSED.
+          x-porelo-function: Gate
         goesOnIn:
           type: string
           description: |-
             The open pull request the run would go on in, as Start takes it; read at its forge, nothing started. One Start would
             refuse is PULL_REQUEST_REFUSED; a forge that cannot be read is the same error as at Start.
+          x-porelo-function: Gate
         upstream:
           type: string
           description: The upstream override, as Start takes it; only checked, nothing started.
+          x-porelo-function: Gate
         rights:
           type: array
           items:
@@ -2724,20 +2735,29 @@ components:
           items:
             type: string
           description: The tasks whose landed work the run would read, as Start takes them.
+          x-porelo-function: Gate
         projectServices:
           type: boolean
           description: Whether the run would get the project's services, as Start takes it; refused by the same errors.
+          x-porelo-function: Projects
         place:
           $ref: '#/components/schemas/Place'
           description: Where the run would work, as Start takes it; refused by the same errors.
+          x-porelo-function: Gate
         sources:
           type: array
           items:
             $ref: '#/components/schemas/ChosenSource'
           description: The sources and the new checkout, as Start takes them; only checked, nothing made.
+          x-porelo-function: Projects
         checkout:
           $ref: '#/components/schemas/NewCheckout'
-      description: The request of CanStart.
+          x-porelo-function: Projects
+      description: |-
+        The request of CanStart.
+
+        Its members belong to the functions they belong to in StartRequest, and are refused alike; with several, the first
+        in the order here.
     CertificateAsk:
       type: object
       required:
@@ -3003,7 +3023,7 @@ components:
         protections:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Protection'
       description: The answer of Describe.
     DescribeRequest:
       type: object
@@ -4304,6 +4324,21 @@ components:
           type: object
       description: 'A Start carried no prompt: a task starts another only to run one, unattended.'
       x-porelo-kind: invalid
+    Protection:
+      type: string
+      description: One protection a daemon keeps for a task, as Describe explains each.
+      x-porelo-words:
+        - keeps_work_over_stop
+        - no_new_privileges
+        - capabilities_dropped
+        - private_network
+        - reaping_init
+        - memory_limit
+        - processor_limit
+        - process_limit
+        - egress_enforced
+        - credentials_outside
+        - gate
     RemoveAnswer:
       type: object
       required:
@@ -5410,6 +5445,7 @@ components:
         credentialType:
           type: string
           description: Overrides the stored credential kind for this run.
+          x-porelo-function: Vault
         waitForSignIn:
           type: boolean
           description: |-
@@ -5419,6 +5455,7 @@ components:
             or one that stored nothing, leaves SignInNeeded; a locked vault answers VaultLocked.
             Missing other credentials (forge, builds, other grants) never cause this wait.
             Omitted or false refuses immediately. Not offered through a task's MCP start.
+          x-porelo-function: Agents
           x-porelo-task: false a task waits for no sign-in of the person's
         stopOnExit:
           type: boolean
@@ -5439,9 +5476,11 @@ components:
           type: integer
           format: int64
           description: 'Lifetime of the gate token. Default: 8.'
+          x-porelo-function: Gate
         upstream:
           type: string
           description: "Upstream to gate against. Default: the project's own."
+          x-porelo-function: Gate
         repository:
           type: string
           description: |-
@@ -5463,6 +5502,7 @@ components:
             Credentials this task holds beyond the agent's own and the project's: a vault entry's name to the
             destination or provider it is for. They add to the project's and cannot point one of its elsewhere.
             Each reaches the task as PORELO_TOKEN_<ENTRY> and PORELO_URL_<ENTRY>, a token worthless anywhere else.
+          x-porelo-function: Vault
         parameters:
           type: object
           additionalProperties:
@@ -5476,6 +5516,7 @@ components:
             A parameter declared with list: true takes 1 to 16 values; any other exactly one. The task sees a list
             parameter as one variable whose values are joined by a newline, in their order, and its guide names one
             line per value.
+          x-porelo-function: Projects
         branch:
           type: string
           description: |-
@@ -5483,11 +5524,13 @@ components:
             guarded task's approval goes by default in a project with a branch block. Omitted, project.yml's
             branch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers
             BRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.
+          x-porelo-function: Gate
         from:
           type: string
           description: |-
             Starting branch; a remote caller supplies its local checkout branch explicitly.
             Otherwise base_branch in project.yml, then the repository default. A resume keeps its base.
+          x-porelo-function: Gate
         fromLanded:
           $ref: '#/components/schemas/LandedBase'
           description: |-
@@ -5498,6 +5541,7 @@ components:
             readLanded, so its later work can be fetched. The gate keeps the base for the task's life, whatever becomes of the
             task named, and its review shows its own commits against it. A resume keeps its base and takes no new one. Not
             offered through a task's MCP start.
+          x-porelo-function: Gate
         goesOnIn:
           type: string
           description: |-
@@ -5513,11 +5557,13 @@ components:
             another task's work. An address that is none is InvalidParameter; a forge that is not known or
             cannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its
             branch and takes no new one. Not offered through a task's MCP start.
+          x-porelo-function: Gate
         noGate:
           type: boolean
           description: |-
             Runs with no workspace and no git gate: the agent gets an empty directory and can commit
-            nowhere.
+            nowhere. On a daemon that does not offer Gate, a start without it is refused as InvalidParameter naming noGate,
+            unless it is readOnly or allRepositories, which have no gate.
         allRepositories:
           type: boolean
           description: |-
@@ -5533,6 +5579,7 @@ components:
             is brought back only as the kind it was made: allRepositories for a task on one repository, or
             repository or noGate for one that reads them all, is refused with exitCode 64. A prompt run
             ends it the same way, whatever its exit.
+          x-porelo-function: Projects
           x-porelo-task: false a task is not offered every repository of the project
         readOnly:
           type: boolean
@@ -5548,6 +5595,7 @@ components:
             takes no <options>"). An existing task is brought back only as the kind it was made: readOnly
             for a task made otherwise, or allRepositories or noGate for one made readOnly, is refused with
             exitCode 64. Not offered through a task's MCP start.
+          x-porelo-function: Projects
           x-porelo-task: false a task is not offered a start that only reads
         result:
           type: string
@@ -5574,6 +5622,7 @@ components:
             /workspace/. Porelo itself never reads what they hold; screenGiven says whether the message filter does.
             A task brought back keeps the files it was made with, and a start that brings it back with given is
             refused with exitCode 64; a new task of the name has only its own. Not offered through a task's MCP start.
+          x-porelo-function: TaskFiles
           x-porelo-task: false a task hands no files to another one
         screenGiven:
           type: boolean
@@ -5584,12 +5633,14 @@ components:
             carries givenRefused, the file's name, and its line names the file alone, never what it holds. Screened in
             dryRun too. false hands every file over unread. Without given it changes nothing and is accepted. Not
             offered through a task's MCP start.
+          x-porelo-function: Messaging
         dryRun:
           type: boolean
           description: Does everything up to starting the container, then stops and reports. Nothing is created.
         clearance:
           type: string
           description: 'What to do with a blocked connection: prompt, allow, deny or off. Default: "prompt".'
+          x-porelo-function: Egress
         rm:
           type: boolean
           description: |-
@@ -5717,12 +5768,14 @@ components:
             claimed before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before its container
             gives its key back; after that the key is spent. A task's endpoint cannot give it
             (ParameterNotAllowed). Default: none, and the start certifies as before.
+          x-porelo-function: TaskCertificates
         conversation:
           type: string
           description: |-
             The conversation of its project the task is put into, [a-z][a-z0-9-]{0,47}: any other name is refused with
             exitCode 64 before anything is made. Kept with the task: one brought back keeps it, and naming another is
             refused with exitCode 64. Absent, the task is in none. Not offered through a task's MCP start.
+          x-porelo-function: Messaging
           x-porelo-task: false who takes part in a conversation is the person's choice
         certify:
           type: boolean
@@ -5731,6 +5784,7 @@ components:
             may carry certify, answered by Certify on another connection. An interface sends it for a machine
             that is not its own, as a host starts no task uncertified and holds no person's agent.
             A start in default on a machine that is no host asks nothing, as nothing there needs a certificate.
+          x-porelo-function: TaskCertificates
         steps:
           type: boolean
           description: 'Streams each step as its own reply, carrying step and no line. Default false: the stream is lines only, as before.'
@@ -5755,8 +5809,9 @@ components:
             Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches
             each one's landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting
             at the gate is shown only to a task whose place is exactly that push, never through this list.
-            Absent and empty both mean none. A name that is not a plain task name is refused with
+            Absent and empty both read none, though an empty list still asks for Gate. A name that is not a plain task name is refused with
             InvalidParameter.
+          x-porelo-function: Gate
         projectServices:
           type: boolean
           description: |-
@@ -5764,6 +5819,7 @@ components:
             and egress, as one switch. Absent is true for own work, read only and no workspace. At another
             task's work it is always off, and true there is refused as StartRuleBroken with the rule
             foreignWorkLeadsOut.
+          x-porelo-function: Projects
         place:
           $ref: '#/components/schemas/Place'
           description: |-
@@ -5773,6 +5829,7 @@ components:
             place that cannot be read as PlaceUnreadable. A further
             run at the same place is a further Start of the same task: there is no round or sequence.
             A task that is running answers as it does without a place.
+          x-porelo-function: Gate
         sources:
           type: array
           items:
@@ -5783,13 +5840,21 @@ components:
             remote and no address of a source is left in it. Refused with exitCode 64 beside repository, upstream,
             allRepositories, readOnly, noGate or from, and for a task that exists: continuing a task never changes its
             sources. Not offered through a task's MCP start.
+          x-porelo-function: Projects
         checkout:
           $ref: '#/components/schemas/NewCheckout'
           description: |-
             Where the new checkout is made; required with sources and refused with exitCode 64 without. A start that fails
             before its task is made removes the checkout and leaves the folder as it was. Not offered through a task's MCP
             start.
-      description: The request of Start.
+          x-porelo-function: Projects
+      description: |-
+        The request of Start.
+
+        A member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does
+        not offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read
+        or made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,
+        an empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to.
     StartRuleBroken:
       type: object
       required:

@@ -339,7 +339,8 @@
             ]
           },
           "optionalText": {
-            "type": "string"
+            "type": "string",
+            "x-porelo-function": "core"
           },
           "optionalFlag": {
             "type": "boolean"
@@ -442,7 +443,8 @@
             "type": "string"
           },
           "with-hyphen": {
-            "type": "string"
+            "type": "string",
+            "x-porelo-function": "core"
           },
           "self": {
             "$ref": "#/components/schemas/Every"

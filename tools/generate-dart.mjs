@@ -265,8 +265,10 @@ class Contract {
                   : type.nullable
                     ? "given"
                     : "optional";
-            return { wire, name, type, form, leaveOut, description: property.description };
+            const wanted = property["x-porelo-function"];
+            return { wire, name, type, form, leaveOut, description: property.description, ...(wanted && { wanted }) };
         });
+        if (names.has("functions") && members.some((each) => each.wanted)) fail(place, "a member functions beside marked ones");
         library.models.delete(dart);
         const content = { description: schema.description, members };
         if (held !== undefined && held.reading === undefined && !same(strip(held), content)) {
@@ -461,6 +463,11 @@ function modelText(name, { description, members }, implemented) {
         const text = [each.description, told].filter((part) => part).join("\n\n");
         return `${doc(text, "  ")}  final ${memberType(each)} ${each.name};\n`;
     });
+    const marked = members.filter((each) => each.wanted).map((each) => `${quoted(each.wire)}: ${quoted(each.wanted)},\n`);
+    const functions = marked.length > 0
+        ? `  /// The function each member belongs to, by its name on the wire; one not here belongs to the contract's own.\n` +
+          `  static const functions = {\n${marked.join("")}};\n\n`
+        : "";
     const over = implemented.length > 0 ? "@override\n" : "";
     return `${doc(description)}final class ${name}${base} {
   const ${name}(${parameters.length > 0 ? `{${parameters.join(", ")},}` : ""});
@@ -470,7 +477,7 @@ function modelText(name, { description, members }, implemented) {
     return ${members.length > 0 ? "" : "const "}${name}(${reads.join("\n")});
   }
 
-${fields.join("\n")}
+${functions}${fields.join("\n")}
   ${over}Map<String, Object?> toJson() => {${members.map(memberWritten).join("\n")}};
 
   @override
@@ -480,14 +487,16 @@ ${fields.join("\n")}
 }
 
 function wordsText(name, list) {
-    const names = new Map();
+    // The list itself takes this name.
+    const names = new Map([["values", "values"]]);
     for (const each of list) {
         const dart = word(each, name);
         if (names.has(dart)) fail(name, `the words ${names.get(dart)} and ${each} have one name in Dart`);
         names.set(dart, each);
     }
+    names.delete("values");
     const lines = [...names].map(([dart, each]) => `  static const ${dart} = ${quoted(each)};\n`);
-    return `/// The known words; a later version may add one.\nabstract final class ${name} {\n${lines.join("")}}\n`;
+    return `/// The known words; a later version may add one.\nabstract final class ${name} {\n${lines.join("")}\n  static const values = [${[...names.keys()].join(", ")}];\n}\n`;
 }
 
 function libraryText(library) {

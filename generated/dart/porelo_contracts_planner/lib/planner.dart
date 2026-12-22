@@ -1951,12 +1951,16 @@ abstract final class AnalysisAgentFound {
   static const missing = 'missing';
   static const tooLarge = 'too-large';
   static const unreadable = 'unreadable';
+
+  static const values = [missing, tooLarge, unreadable];
 }
 
 /// The known words; a later version may add one.
 abstract final class AnalysisAgentKind {
   static const lane = 'LANE';
   static const reviewer = 'REVIEWER';
+
+  static const values = [lane, reviewer];
 }
 
 /// The known words; a later version may add one.
@@ -1967,6 +1971,8 @@ abstract final class AnalysisAgentLive {
   static const resultGiven = 'RESULT_GIVEN';
   static const revising = 'REVISING';
   static const ended = 'ENDED';
+
+  static const values = [waiting, running, asking, resultGiven, revising, ended];
 }
 
 /// The known words; a later version may add one.
@@ -1974,6 +1980,8 @@ abstract final class AnalysisAnswerKind {
   static const accept = 'ACCEPT';
   static const reject = 'REJECT';
   static const discuss = 'DISCUSS';
+
+  static const values = [accept, reject, discuss];
 }
 
 /// The person's answer to one point.
@@ -2320,6 +2328,8 @@ abstract final class AnalysisPointFindingKind {
   static const overlap = 'OVERLAP';
   static const scope = 'SCOPE';
   static const time = 'TIME';
+
+  static const values = [contract, overlap, scope, time];
 }
 
 /// The known words; a later version may add one.
@@ -2327,6 +2337,8 @@ abstract final class AnalysisPointKind {
   static const issue = 'ISSUE';
   static const finding = 'FINDING';
   static const proposal = 'PROPOSAL';
+
+  static const values = [issue, finding, proposal];
 }
 
 /// The known words; a later version may add one.
@@ -2336,6 +2348,8 @@ abstract final class AnalysisPointProposalKind {
   static const estimate = 'ESTIMATE';
   static const blockerAdded = 'BLOCKER_ADDED';
   static const blockerRemoved = 'BLOCKER_REMOVED';
+
+  static const values = [newIssue, size, estimate, blockerAdded, blockerRemoved];
 }
 
 /// The known words; a later version may add one.
@@ -2345,6 +2359,8 @@ abstract final class AnalysisPointSize {
   static const m = 'M';
   static const l = 'L';
   static const xl = 'XL';
+
+  static const values = [xs, s, m, l, xl];
 }
 
 /// The known words; a later version may add one.
@@ -2353,6 +2369,8 @@ abstract final class AnalysisPointStanding {
   static const inDiscussion = 'IN_DISCUSSION';
   static const accepted = 'ACCEPTED';
   static const rejected = 'REJECTED';
+
+  static const values = [open, inDiscussion, accepted, rejected];
 }
 
 /// A refusal of an analysis.
@@ -2456,6 +2474,20 @@ abstract final class AnalysisProblemParametersCode {
   static const notAcceptable = 'NOT_ACCEPTABLE';
   static const accepted = 'ACCEPTED';
   static const ended = 'ENDED';
+
+  static const values = [
+    unknownPoint,
+    answered,
+    unknownChoice,
+    started,
+    notStarted,
+    stopped,
+    notStopped,
+    bounds,
+    notAcceptable,
+    accepted,
+    ended,
+  ];
 }
 
 /// One question of an agent to the person.
@@ -2562,6 +2594,8 @@ abstract final class AnalysisQuestionStanding {
   static const open = 'OPEN';
   static const inDiscussion = 'IN_DISCUSSION';
   static const answered = 'ANSWERED';
+
+  static const values = [open, inDiscussion, answered];
 }
 
 /// The person's answers to one block of questions.
@@ -2693,12 +2727,16 @@ abstract final class AnalysisState {
   static const stopped = 'STOPPED';
   static const accepted = 'ACCEPTED';
   static const ended = 'ENDED';
+
+  static const values = [made, running, stopped, accepted, ended];
 }
 
 /// The known words; a later version may add one.
 abstract final class AnalysisStoppedBy {
   static const time = 'TIME';
   static const usage = 'USAGE';
+
+  static const values = [time, usage];
 }
 
 /// An agent's Porelo task, absent before its start: its machine, its project on Porelo and its name, which together
@@ -3138,6 +3176,14 @@ abstract final class BreachRule {
   static const issueFinishedOverOpenBlocker = 'IssueFinishedOverOpenBlocker';
   static const issueClosedOverOpenSubIssue = 'IssueClosedOverOpenSubIssue';
   static const storyFinishedOverOpenIssue = 'StoryFinishedOverOpenIssue';
+
+  static const values = [
+    issueInNoStory,
+    storyPriorityBelowIssue,
+    issueFinishedOverOpenBlocker,
+    issueClosedOverOpenSubIssue,
+    storyFinishedOverOpenIssue,
+  ];
 }
 
 /// The breaches of the stories' rules at a revision.
@@ -3529,6 +3575,8 @@ final class Finding {
 abstract final class FindingSeverity {
   static const blocking = 'BLOCKING';
   static const note = 'NOTE';
+
+  static const values = [blocking, note];
 }
 
 /// A story currently closed as completed, with the time of that close.
@@ -3655,6 +3703,8 @@ final class Health {
 /// The known words; a later version may add one.
 abstract final class HealthStatus {
   static const up = 'UP';
+
+  static const values = [up];
 }
 
 /// The forge's own answer to a call that was refused, word for word: its message and further words joined by a
@@ -3862,6 +3912,20 @@ abstract final class HeldCommandKind {
   static const createIdea = 'CREATE_IDEA';
   static const createStory = 'CREATE_STORY';
   static const addUnlisted = 'ADD_UNLISTED';
+
+  static const values = [
+    write,
+    setFields,
+    setText,
+    setBlockers,
+    setStoryIssues,
+    correctLabels,
+    comment,
+    createIssue,
+    createIdea,
+    createStory,
+    addUnlisted,
+  ];
 }
 
 /// The known words; a later version may add one.
@@ -3885,6 +3949,28 @@ abstract final class HeldCommandReason {
   static const partlySaved = 'PartlySaved';
   static const labelsNotKept = 'LabelsNotKept';
   static const notOffered = 'NotOffered';
+
+  static const values = [
+    none,
+    noSuchStory,
+    noSuchIssue,
+    workflowMissing,
+    credentialRefused,
+    noForgeAccess,
+    vaultLocked,
+    unreachable,
+    unreadable,
+    itemsDirectoryRefused,
+    staleRevision,
+    changed,
+    basisIncomplete,
+    notSavable,
+    inStory,
+    busy,
+    partlySaved,
+    labelsNotKept,
+    notOffered,
+  ];
 }
 
 /// The known words; a later version may add one.
@@ -3893,6 +3979,8 @@ abstract final class HeldCommandState {
   static const done = 'DONE';
   static const refused = 'REFUSED';
   static const held = 'HELD';
+
+  static const values = [queued, done, refused, held];
 }
 
 /// What a held command that makes a new item makes: its title, the titles of the issues made with it, whether the
@@ -4258,6 +4346,8 @@ final class HeldTry {
 abstract final class HeldTryResult {
   static const refused = 'REFUSED';
   static const held = 'HELD';
+
+  static const values = [refused, held];
 }
 
 /// The idea format, as a discussion's task reports it and a new story carries it: one story and an issue in each
@@ -4443,6 +4533,8 @@ final class IdeaStory {
 abstract final class IdeaWorker {
   static const agent = 'Agent';
   static const manual = 'Manual';
+
+  static const values = [agent, manual];
 }
 
 /// Whether this computer, the WSL distribution on Windows, has what plans need, as Porelo reads it. READY, the Matrix
@@ -4476,6 +4568,8 @@ abstract final class InstallationKind {
   static const homeserverRemoving = 'HOMESERVER_REMOVING';
   static const homeserverMissing = 'HOMESERVER_MISSING';
   static const unreadable = 'UNREADABLE';
+
+  static const values = [ready, homeserverRemoving, homeserverMissing, unreadable];
 }
 
 /// One issue on the board. Two issues share an id only when each carries the warning IdTwice; neither is then worked,
@@ -4780,6 +4874,8 @@ final class IssueDetail {
 abstract final class IssueDetailWorker {
   static const agent = 'AGENT';
   static const manual = 'MANUAL';
+
+  static const values = [agent, manual];
 }
 
 /// An issue's fields to set, with the versions seen; its target is the issue. A member left out stays as it is, null
@@ -5294,6 +5390,31 @@ abstract final class IssueWorkAttention {
   static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+
+  static const values = [
+    none,
+    blockingFindings,
+    roundLimit,
+    unpushed,
+    failed,
+    blocked,
+    stopped,
+    invalidFindings,
+    saveRefused,
+    nextStepUnavailable,
+    placeChanged,
+    rejectedWithoutPoints,
+    reviewRoundsUsed,
+    placeUnreadable,
+    startRefused,
+    stopHeld,
+    noCertifiedKey,
+    notReleased,
+    resultWaits,
+    analysisWaits,
+    placeClosed,
+    mergedOtherHead,
+  ];
 }
 
 /// One issue's work at one revision.
@@ -5322,6 +5443,8 @@ final class IssueWorkReply {
 abstract final class IssueWorker {
   static const agent = 'AGENT';
   static const manual = 'MANUAL';
+
+  static const values = [agent, manual];
 }
 
 /// One item read anew at one revision: `story` when the item is a story, with its issues, `issue` when it is an issue;
@@ -5416,6 +5539,8 @@ abstract final class ItemResultOutcome {
   static const saved = 'SAVED';
   static const unchanged = 'UNCHANGED';
   static const refused = 'REFUSED';
+
+  static const values = [saved, unchanged, refused];
 }
 
 /// Changes of one existing issue; a member left out stays as it is, a part null is removed as setIssueText removes it,
@@ -5703,6 +5828,8 @@ abstract final class LabelCallAction {
   static const delete = 'Delete';
   static const create = 'Create';
   static const update = 'Update';
+
+  static const values = [delete, create, update];
 }
 
 /// Where a task's work landed, copied unchanged from Porelo's task row; the planner never derives one of these names. A
@@ -5789,6 +5916,8 @@ abstract final class LogLevel {
   static const warn = 'WARN';
   static const info = 'INFO';
   static const debug = 'DEBUG';
+
+  static const values = [error, warn, info, debug];
 }
 
 /// Why the planner's last look at the tracker failed. The board stays as confirmedAt says; the planner looks again by
@@ -5828,6 +5957,8 @@ abstract final class LookFailureKind {
   static const rateLimited = 'RateLimited';
   static const unreachable = 'Unreachable';
   static const refused = 'Refused';
+
+  static const values = [rateLimited, unreachable, refused];
 }
 
 /// Fields of many issues and priorities of stories, set in one save.
@@ -5991,6 +6122,8 @@ abstract final class MoveQueuedState {
   static const queued = 'QUEUED';
   static const unchanged = 'UNCHANGED';
   static const refused = 'REFUSED';
+
+  static const values = [queued, unchanged, refused];
 }
 
 /// One harm a batch can do. ISSUES_ALONG - a story's move carries issues along: item is the story, issues each issue a
@@ -6052,6 +6185,8 @@ final class MoveWarning {
 abstract final class MoveWarningKind {
   static const issuesAlong = 'ISSUES_ALONG';
   static const skipsStates = 'SKIPS_STATES';
+
+  static const values = [issuesAlong, skipsStates];
 }
 
 /// An issue a batch moves, or one a warning names, with its state now and after the batch.
@@ -6603,6 +6738,8 @@ abstract final class PassOverReason {
   static const saveRefused = 'SAVE_REFUSED';
   static const stopped = 'STOPPED';
   static const failed = 'FAILED';
+
+  static const values = [nextStepUnavailable, saveRefused, stopped, failed];
 }
 
 /// A save of the project's queue not yet ended: QUEUED while it waits whole, SAVING while it is being written or a part
@@ -6641,6 +6778,8 @@ final class PendingSave {
 abstract final class PendingSaveState {
   static const queued = 'QUEUED';
   static const saving = 'SAVING';
+
+  static const values = [queued, saving];
 }
 
 /// One column of the board and its states.
@@ -6856,6 +6995,8 @@ abstract final class PlanAssignmentChoice {
   static const keep = 'KEEP';
   static const change = 'CHANGE';
   static const drop = 'DROP';
+
+  static const values = [keep, change, drop];
 }
 
 /// What the plan promised a story when it joined the running plan, frozen then.
@@ -6981,6 +7122,8 @@ final class PlanCalibration {
 abstract final class PlanCalibrationSource {
   static const measured = 'MEASURED';
   static const none = 'NONE';
+
+  static const values = [measured, none];
 }
 
 /// A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it
@@ -7112,6 +7255,18 @@ abstract final class PlanDraftCheckKind {
   static const heldByPlan = 'HELD_BY_PLAN';
   static const storyHeld = 'STORY_HELD';
   static const analysisNotAccepted = 'ANALYSIS_NOT_ACCEPTED';
+
+  static const values = [
+    noPlanField,
+    notOnBoard,
+    notInStory,
+    notInBacklog,
+    noEstimate,
+    dependencyOutside,
+    heldByPlan,
+    storyHeld,
+    analysisNotAccepted,
+  ];
 }
 
 /// The issues of a new draft, in the person's order.
@@ -7314,6 +7469,8 @@ final class PlanDraftRequest {
 abstract final class PlanDraftSettle {
   static const takeIn = 'TAKE_IN';
   static const leaveOut = 'LEAVE_OUT';
+
+  static const values = [takeIn, leaveOut];
 }
 
 /// Ends the plan the person saw, while it runs.
@@ -7421,6 +7578,33 @@ abstract final class PlanEventKind {
   static const planResumed = 'PLAN_RESUMED';
   static const usageReached = 'USAGE_REACHED';
   static const plannerAway = 'PLANNER_AWAY';
+
+  static const values = [
+    planStarted,
+    planEnded,
+    scopeChanged,
+    boundChanged,
+    inputChanged,
+    planRenamed,
+    draftChanged,
+    runOrdered,
+    placed,
+    reviewReached,
+    taskStarted,
+    taskEnded,
+    taskStopped,
+    workAtGate,
+    workLanded,
+    issueMoved,
+    issueCreated,
+    attentionRaised,
+    attentionAnswered,
+    attentionLeft,
+    planHeld,
+    planResumed,
+    usageReached,
+    plannerAway,
+  ];
 }
 
 /// One page of the plan's events.
@@ -7496,6 +7680,8 @@ abstract final class PlanHeldReasonCode {
   static const noDeputy = 'NO_DEPUTY';
   static const recordsUnread = 'RECORDS_UNREAD';
   static const conversationUnreachable = 'CONVERSATION_UNREACHABLE';
+
+  static const values = [startsHeld, vaultLocked, usageReached, noDeputy, recordsUnread, conversationUnreachable];
 }
 
 /// Inputs of a running plan to weigh; a member left out stands as it is.
@@ -7686,6 +7872,8 @@ abstract final class PlanListedState {
   static const draft = 'DRAFT';
   static const running = 'RUNNING';
   static const ended = 'ENDED';
+
+  static const values = [draft, running, ended];
 }
 
 /// Who made a change: a kind, and for a task its role and its offer, or the label its call was certified under when no
@@ -7725,6 +7913,8 @@ abstract final class PlanMakerKind {
   static const task = 'TASK';
   static const planner = 'PLANNER';
   static const outside = 'OUTSIDE';
+
+  static const values = [person, deputy, assistant, task, planner, outside];
 }
 
 /// The known words; a later version may add one.
@@ -7734,6 +7924,8 @@ abstract final class PlanMilestone {
   static const workAtGate = 'WORK_AT_GATE';
   static const workLanded = 'WORK_LANDED';
   static const built = 'BUILT';
+
+  static const values = [joined, taskStarted, workAtGate, workLanded, built];
 }
 
 /// A group the inputs move.
@@ -8032,6 +8224,8 @@ abstract final class PlanPlacementPriority {
   static const medium = 'Medium';
   static const low = 'Low';
   static const lowest = 'Lowest';
+
+  static const values = [highest, high, medium, low, lowest];
 }
 
 /// The known words; a later version may add one.
@@ -8041,6 +8235,8 @@ abstract final class PlanPlacementSize {
   static const m = 'M';
   static const l = 'L';
   static const xl = 'XL';
+
+  static const values = [xs, s, m, l, xl];
 }
 
 /// The placements the plan's inputs give, at the plan's revision.
@@ -8513,6 +8709,8 @@ abstract final class PlanProblemParametersEvent {
   static const ended = 'ENDED';
   static const stopped = 'STOPPED';
   static const landed = 'LANDED';
+
+  static const values = [started, ended, stopped, landed];
 }
 
 /// The known words; a later version may add one.
@@ -8525,6 +8723,8 @@ abstract final class PlanProblemParametersFault {
   static const openBlock = 'OPEN_BLOCK';
   static const length = 'LENGTH';
   static const sections = 'SECTIONS';
+
+  static const values = [heading, lead, blankLine, codeBlock, htmlComment, openBlock, length, sections];
 }
 
 /// One page of an answer over the plans and runs.
@@ -8774,6 +8974,8 @@ abstract final class PlanState {
   static const draft = 'DRAFT';
   static const running = 'RUNNING';
   static const ended = 'ENDED';
+
+  static const values = [draft, running, ended];
 }
 
 /// The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every
@@ -9102,6 +9304,8 @@ abstract final class PlanSummaryState {
   static const draft = 'DRAFT';
   static const running = 'RUNNING';
   static const ended = 'ENDED';
+
+  static const values = [draft, running, ended];
 }
 
 /// A story of a plan's scope, or an issue of no story it holds. It names exactly one of `story` and `issue`.
@@ -9437,6 +9641,32 @@ abstract final class PlanWorkIssueReason {
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
   static const manual = 'MANUAL';
+
+  static const values = [
+    none,
+    blockingFindings,
+    roundLimit,
+    unpushed,
+    failed,
+    blocked,
+    stopped,
+    invalidFindings,
+    saveRefused,
+    nextStepUnavailable,
+    placeChanged,
+    rejectedWithoutPoints,
+    reviewRoundsUsed,
+    placeUnreadable,
+    startRefused,
+    stopHeld,
+    noCertifiedKey,
+    notReleased,
+    resultWaits,
+    analysisWaits,
+    placeClosed,
+    mergedOtherHead,
+    manual,
+  ];
 }
 
 final class PlanWorkTask {
@@ -9852,6 +10082,8 @@ final class PlanningStartTask {
 abstract final class PlanningStartTaskKind {
   static const work = 'work';
   static const discussion = 'discussion';
+
+  static const values = [work, discussion];
 }
 
 /// Every plan of every project, as listPlans answers it.
@@ -9881,6 +10113,8 @@ abstract final class Priority {
   static const medium = 'Medium';
   static const low = 'Low';
   static const lowest = 'Lowest';
+
+  static const values = [highest, high, medium, low, lowest];
 }
 
 /// A story's new priority, with the versions seen; its target is the story. No other member is taken.
@@ -10020,6 +10254,8 @@ abstract final class ProjectRowState {
   static const elsewhere = 'elsewhere';
   static const unknown = 'unknown';
   static const noRepository = 'noRepository';
+
+  static const values = [open, opening, unreadable, vaultLocked, elsewhere, unknown, noRepository];
 }
 
 final class ProjectWorkNeed {
@@ -10076,6 +10312,30 @@ abstract final class ProjectWorkNeedReason {
   static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+
+  static const values = [
+    blockingFindings,
+    roundLimit,
+    unpushed,
+    failed,
+    blocked,
+    stopped,
+    invalidFindings,
+    saveRefused,
+    nextStepUnavailable,
+    placeChanged,
+    rejectedWithoutPoints,
+    reviewRoundsUsed,
+    placeUnreadable,
+    startRefused,
+    stopHeld,
+    noCertifiedKey,
+    notReleased,
+    resultWaits,
+    analysisWaits,
+    placeClosed,
+    mergedOtherHead,
+  ];
 }
 
 final class ProjectWorkReply {
@@ -10433,6 +10693,8 @@ abstract final class QueryColumnType {
   static const boolean = 'BOOLEAN';
   static const time = 'TIME';
   static const list = 'LIST';
+
+  static const values = [string, integer, decimal, boolean, time, list];
 }
 
 /// A question of the planner's language and, to follow an answer's pages, the cursor; no other member is taken.
@@ -10480,6 +10742,8 @@ final class QueuedItem {
 abstract final class QueuedItemState {
   static const queued = 'QUEUED';
   static const unchanged = 'UNCHANGED';
+
+  static const values = [queued, unchanged];
 }
 
 /// The known words; a later version may add one.
@@ -10487,6 +10751,8 @@ abstract final class ReadingChoice {
   static const reviewAnyway = 'REVIEW_ANYWAY';
   static const oneMoreRound = 'ONE_MORE_ROUND';
   static const rework = 'REWORK';
+
+  static const values = [reviewAnyway, oneMoreRound, rework];
 }
 
 final class ReadingReply {
@@ -10717,6 +10983,8 @@ abstract final class Right {
   static const done = 'done';
   static const report = 'report';
   static const reject = 'reject';
+
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject];
 }
 
 /// The known words; a later version may add one.
@@ -10730,6 +10998,8 @@ abstract final class RightName {
   static const done = 'done';
   static const report = 'report';
   static const reject = 'reject';
+
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject];
 }
 
 /// One breach of the stories' rules. IssueInNoStory - an issue that is not closed stands in a state past the workflow's
@@ -10774,6 +11044,14 @@ abstract final class RuleBreachRule {
   static const issueFinishedOverOpenBlocker = 'IssueFinishedOverOpenBlocker';
   static const issueClosedOverOpenSubIssue = 'IssueClosedOverOpenSubIssue';
   static const storyFinishedOverOpenIssue = 'StoryFinishedOverOpenIssue';
+
+  static const values = [
+    issueInNoStory,
+    storyPriorityBelowIssue,
+    issueFinishedOverOpenBlocker,
+    issueClosedOverOpenSubIssue,
+    storyFinishedOverOpenIssue,
+  ];
 }
 
 /// A run with tasks at work over a batch of moves, with what its stop ends.
@@ -10869,6 +11147,8 @@ abstract final class SaveEnding {
   static const unknown = 'UNKNOWN';
   static const needless = 'NEEDLESS';
   static const held = 'HELD';
+
+  static const values = [saved, refused, notSent, unknown, needless, held];
 }
 
 /// A batch of moves taken into the project's queue: the save's id and every item the batch moves, each once. A batch
@@ -10979,6 +11259,8 @@ abstract final class SaveStateState {
   static const saving = 'SAVING';
   static const saved = 'SAVED';
   static const held = 'HELD';
+
+  static const values = [queued, saving, saved, held];
 }
 
 /// The items whose title or text holds every word searched for.
@@ -11059,6 +11341,8 @@ final class SearchMatch {
 abstract final class SearchMatchKind {
   static const story = 'STORY';
   static const issue = 'ISSUE';
+
+  static const values = [story, issue];
 }
 
 /// The known words; a later version may add one.
@@ -11068,6 +11352,8 @@ abstract final class Size {
   static const m = 'M';
   static const l = 'L';
   static const xl = 'XL';
+
+  static const values = [xs, s, m, l, xl];
 }
 
 /// The result format porelo-stage-result-1, as a readiness check's task wrote it to readiness.json, of at most 1048576
@@ -11108,6 +11394,8 @@ final class StageResultFile {
 /// The known words; a later version may add one.
 abstract final class StageResultFileFormat {
   static const poreloStageResult1 = 'porelo-stage-result-1';
+
+  static const values = [poreloStageResult1];
 }
 
 /// One issue's entry of a readiness check; ready is required.
@@ -11146,6 +11434,8 @@ final class StageResultIssue {
 /// The known words; a later version may add one.
 abstract final class StageResultKind {
   static const readiness = 'READINESS';
+
+  static const values = [readiness];
 }
 
 /// The known words; a later version may add one.
@@ -11153,6 +11443,8 @@ abstract final class StageResultLack {
   static const plan = 'PLAN';
   static const size = 'SIZE';
   static const blockers = 'BLOCKERS';
+
+  static const values = [plan, size, blockers];
 }
 
 /// What became of the start of one offer. `key` is the callerKey the planner gave Start, always the offer's id, by
@@ -11236,6 +11528,8 @@ abstract final class StartedTaskState {
   static const started = 'started';
   static const waiting = 'waiting';
   static const refused = 'refused';
+
+  static const values = [starting, started, waiting, refused];
 }
 
 /// The known words; a later version may add one.
@@ -11245,6 +11539,8 @@ abstract final class StartedTaskWaitsOn {
   static const noCertifiedKey = 'noCertifiedKey';
   static const notReleased = 'notReleased';
   static const conversationUnreachable = 'conversationUnreachable';
+
+  static const values = [vaultLocked, startsHeld, noCertifiedKey, notReleased, conversationUnreachable];
 }
 
 /// One hold of the account's unattended starts, as Porelo lists it.
@@ -11340,6 +11636,8 @@ abstract final class StateKind {
   static const working = 'WORKING';
   static const review = 'REVIEW';
   static const closed = 'CLOSED';
+
+  static const values = [waiting, working, review, closed];
 }
 
 /// One issue or story moved to a state, each once in a batch.
@@ -11668,6 +11966,8 @@ final class StoryDetail {
 /// The known words; a later version may add one.
 abstract final class StoryFilter {
   static const none = 'none';
+
+  static const values = [none];
 }
 
 /// A new story over issues that stand on the board, with the versions seen; its targets are the issues named, and on a
@@ -12135,6 +12435,8 @@ final class StoryWorkProposal {
 abstract final class StoryWorkProposalCoordinator {
   static const start = 'START';
   static const tell = 'TELL';
+
+  static const values = [start, tell];
 }
 
 final class StoryWorkProposalRequest {
@@ -12294,6 +12596,8 @@ abstract final class TaskEndKind {
   static const reportsFindings = 'REPORTS_FINDINGS';
   static const givesPoints = 'GIVES_POINTS';
   static const handsBackResult = 'HANDS_BACK_RESULT';
+
+  static const values = [pushesWork, reportsFindings, givesPoints, handsBackResult];
 }
 
 final class TaskEnded {
@@ -12374,6 +12678,8 @@ abstract final class TaskEventKind {
   static const stopped = 'STOPPED';
   static const landed = 'LANDED';
   static const refused = 'REFUSED';
+
+  static const values = [started, ended, stopped, landed, refused];
 }
 
 final class TaskEventReply {
@@ -12468,6 +12774,8 @@ abstract final class TaskOutcome {
   static const done = 'DONE';
   static const blocked = 'BLOCKED';
   static const failed = 'FAILED';
+
+  static const values = [done, blocked, failed];
 }
 
 /// What a Start was refused with, kept as given; the planner judges no name of Porelo's. The planner's own refusal of
@@ -12572,6 +12880,8 @@ abstract final class TaskWorkspace {
   static const readOnly = 'readOnly';
   static const allRepositories = 'allRepositories';
   static const none = 'none';
+
+  static const values = [own, foreign, readOnly, allRepositories, none];
 }
 
 /// An issue's text by its parts, each by the name setIssueText writes it under; a part the text does not hold is
@@ -12645,6 +12955,8 @@ abstract final class TopicLabel {
   static const usability = 'usability';
   static const windows = 'windows';
   static const macos = 'macos';
+
+  static const values = [documentation, security, tests, build, dependencies, performance, usability, windows, macos];
 }
 
 /// Where the planner keeps a project's stories and issues.
@@ -12686,6 +12998,8 @@ final class Tracker {
 abstract final class TrackerKind {
   static const github = 'github';
   static const local = 'local';
+
+  static const values = [github, local];
 }
 
 /// A refusal of the board: what it names is an item, a save, a text or the tracker.
@@ -13019,6 +13333,8 @@ abstract final class TrackerProblemParametersFault {
   static const openBlock = 'OPEN_BLOCK';
   static const length = 'LENGTH';
   static const sections = 'SECTIONS';
+
+  static const values = [heading, lead, blankLine, codeBlock, htmlComment, openBlock, length, sections];
 }
 
 /// An open issue of one of the project's repositories that is no item of the project. Its title is the tracker's text,
@@ -13099,6 +13415,8 @@ abstract final class UnlistedIssueAuthorAssociation {
   static const firstTimer = 'FIRST_TIMER';
   static const mannequin = 'MANNEQUIN';
   static const none = 'NONE';
+
+  static const values = [owner, member, collaborator, contributor, firstTimeContributor, firstTimer, mannequin, none];
 }
 
 /// An issue an issue of the board waits on that the board does not hold.
@@ -13302,6 +13620,8 @@ final class WorkRule {
 abstract final class WorkRulePer {
   static const story = 'story';
   static const repository = 'repository';
+
+  static const values = [story, repository];
 }
 
 /// How work is done in the project's working states.
@@ -13336,6 +13656,8 @@ final class WorkRules {
 abstract final class Worker {
   static const agent = 'AGENT';
   static const manual = 'MANUAL';
+
+  static const values = [agent, manual];
 }
 
 /// An issue's new worker, with the versions seen; its target is the issue. No other member is taken.

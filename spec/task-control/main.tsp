@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -992,7 +992,14 @@ model StartStep {
     directory?: string;
 }
 
-/** The request of Start. */
+/**
+ * The request of Start.
+ *
+ * A member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does
+ * not offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read
+ * or made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,
+ * an empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to.
+ */
 model StartRequest {
     /**
      * Task name within the project. Omitted, the repository's name, or the next free one (my-first-2), never an
@@ -1020,6 +1027,7 @@ model StartRequest {
      */
     provider?: string;
     /** Overrides the stored credential kind for this run. */
+    @extension("x-porelo-function", "Vault")
     credentialType?: string;
     /**
      * Waits on this agent's running sign-in when its selected model credential is missing.
@@ -1030,6 +1038,7 @@ model StartRequest {
      * Omitted or false refuses immediately. Not offered through a task's MCP start.
      */
     @extension("x-porelo-task", "false a task waits for no sign-in of the person's")
+    @extension("x-porelo-function", "Agents")
     waitForSignIn?: boolean;
     /**
      * Stops and keeps the task when its session's shell exits normally. Omitted means false.
@@ -1047,8 +1056,10 @@ model StartRequest {
     @extension("x-porelo-task", "false how a session ends is the person's choice")
     endWithAgent?: boolean;
     /** Lifetime of the gate token. Default: 8. */
+    @extension("x-porelo-function", "Gate")
     tokenHours?: int64;
     /** Upstream to gate against. Default: the project's own. */
+    @extension("x-porelo-function", "Gate")
     upstream?: string;
     /**
      * Which of the project's repositories this task works on. REQUIRED, and there is no default.
@@ -1068,6 +1079,7 @@ model StartRequest {
      * destination or provider it is for. They add to the project's and cannot point one of its elsewhere.
      * Each reaches the task as PORELO_TOKEN_<ENTRY> and PORELO_URL_<ENTRY>, a token worthless anywhere else.
      */
+    @extension("x-porelo-function", "Vault")
     credentials?: Record<string>;
     /**
      * Values for what project.yml declares under 'parameters:', by name. Each is checked against its
@@ -1079,6 +1091,7 @@ model StartRequest {
      * parameter as one variable whose values are joined by a newline, in their order, and its guide names one
      * line per value.
      */
+    @extension("x-porelo-function", "Projects")
     parameters?: Record<ParameterValue>;
     /**
      * The task's branch at the forge, named outright: what an online task's push arrives as, and where a
@@ -1086,11 +1099,13 @@ model StartRequest {
      * branch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers
      * BRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.
      */
+    @extension("x-porelo-function", "Gate")
     branch?: string;
     /**
      * Starting branch; a remote caller supplies its local checkout branch explicitly.
      * Otherwise base_branch in project.yml, then the repository default. A resume keeps its base.
      */
+    @extension("x-porelo-function", "Gate")
     from?: string;
     /**
      * Starts on work another task of this project landed in the same repository, in place of a branch. Only a landed
@@ -1101,6 +1116,7 @@ model StartRequest {
      * task named, and its review shows its own commits against it. A resume keeps its base and takes no new one. Not
      * offered through a task's MCP start.
      */
+    @extension("x-porelo-function", "Gate")
     fromLanded?: LandedBase;
     /**
      * Goes on in an open pull request of this task's repository whose own task is gone, by its address as Place.pullRequest
@@ -1116,10 +1132,12 @@ model StartRequest {
      * cannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its
      * branch and takes no new one. Not offered through a task's MCP start.
      */
+    @extension("x-porelo-function", "Gate")
     goesOnIn?: string;
     /**
      * Runs with no workspace and no git gate: the agent gets an empty directory and can commit
-     * nowhere.
+     * nowhere. On a daemon that does not offer Gate, a start without it is refused as InvalidParameter naming noGate,
+     * unless it is readOnly or allRepositories, which have no gate.
      */
     noGate?: boolean;
     /**
@@ -1137,6 +1155,7 @@ model StartRequest {
      * ends it the same way, whatever its exit.
      */
     @extension("x-porelo-task", "false a task is not offered every repository of the project")
+    @extension("x-porelo-function", "Projects")
     allRepositories?: boolean;
     /**
      * Gives the task its one repository to read instead of to work on: that repository alone, at its
@@ -1152,6 +1171,7 @@ model StartRequest {
      * exitCode 64. Not offered through a task's MCP start.
      */
     @extension("x-porelo-task", "false a task is not offered a start that only reads")
+    @extension("x-porelo-function", "Projects")
     readOnly?: boolean;
     /**
      * The name of the one file the task hands back at its end: a file name, no directory, at most 255
@@ -1176,6 +1196,7 @@ model StartRequest {
      * refused with exitCode 64; a new task of the name has only its own. Not offered through a task's MCP start.
      */
     @extension("x-porelo-task", "false a task hands no files to another one")
+    @extension("x-porelo-function", "TaskFiles")
     given?: Record<string>;
     /**
      * Whether each file of given is screened by the message filter before anything is made. Absent means true.
@@ -1185,10 +1206,12 @@ model StartRequest {
      * dryRun too. false hands every file over unread. Without given it changes nothing and is accepted. Not
      * offered through a task's MCP start.
      */
+    @extension("x-porelo-function", "Messaging")
     screenGiven?: boolean;
     /** Does everything up to starting the container, then stops and reports. Nothing is created. */
     dryRun?: boolean;
     /** What to do with a blocked connection: prompt, allow, deny or off. Default: "prompt". */
+    @extension("x-porelo-function", "Egress")
     clearance?: string;
     /**
      * Removes the container when the session ends. Default: false.
@@ -1312,6 +1335,7 @@ model StartRequest {
      * gives its key back; after that the key is spent. A task's endpoint cannot give it
      * (ParameterNotAllowed). Default: none, and the start certifies as before.
      */
+    @extension("x-porelo-function", "TaskCertificates")
     certifiedAhead?: string;
     /**
      * The conversation of its project the task is put into, [a-z][a-z0-9-]{0,47}: any other name is refused with
@@ -1319,6 +1343,7 @@ model StartRequest {
      * refused with exitCode 64. Absent, the task is in none. Not offered through a task's MCP start.
      */
     @extension("x-porelo-task", "false who takes part in a conversation is the person's choice")
+    @extension("x-porelo-function", "Messaging")
     conversation?: string;
     /**
      * Asks the person's own computer for the task's certificate, on a stream only: one continuing reply
@@ -1326,6 +1351,7 @@ model StartRequest {
      * that is not its own, as a host starts no task uncertified and holds no person's agent.
      * A start in default on a machine that is no host asks nothing, as nothing there needs a certificate.
      */
+    @extension("x-porelo-function", "TaskCertificates")
     certify?: boolean;
     /**
      * Streams each step as its own reply, carrying step and no line. Default false: the stream is lines only, as before.
@@ -1346,9 +1372,10 @@ model StartRequest {
      * Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches
      * each one's landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting
      * at the gate is shown only to a task whose place is exactly that push, never through this list.
-     * Absent and empty both mean none. A name that is not a plain task name is refused with
+     * Absent and empty both read none, though an empty list still asks for Gate. A name that is not a plain task name is refused with
      * InvalidParameter.
      */
+    @extension("x-porelo-function", "Gate")
     readLanded?: string[];
     /**
      * Whether the task gets the project's services: its credentials, package repositories, host services
@@ -1356,6 +1383,7 @@ model StartRequest {
      * task's work it is always off, and true there is refused as StartRuleBroken with the rule
      * foreignWorkLeadsOut.
      */
+    @extension("x-porelo-function", "Projects")
     projectServices?: boolean;
     /**
      * Where the run works. Absent means the task's own gate push. A gate push or pull request of another
@@ -1365,6 +1393,7 @@ model StartRequest {
      * run at the same place is a further Start of the same task: there is no round or sequence.
      * A task that is running answers as it does without a place.
      */
+    @extension("x-porelo-function", "Gate")
     place?: Place;
     /**
      * The repositories of a new checkout, from the person's forges (project "default") or from the project's own. Each
@@ -1373,12 +1402,14 @@ model StartRequest {
      * allRepositories, readOnly, noGate or from, and for a task that exists: continuing a task never changes its
      * sources. Not offered through a task's MCP start.
      */
+    @extension("x-porelo-function", "Projects")
     sources?: ChosenSource[];
     /**
      * Where the new checkout is made; required with sources and refused with exitCode 64 without. A start that fails
      * before its task is made removes the checkout and leaves the folder as it was. Not offered through a task's MCP
      * start.
      */
+    @extension("x-porelo-function", "Projects")
     checkout?: NewCheckout;
 }
 
@@ -1842,7 +1873,12 @@ model SettingToAllow {
     removed: boolean;
 }
 
-/** The request of CanStart. */
+/**
+ * The request of CanStart.
+ *
+ * Its members belong to the functions they belong to in StartRequest, and are refused alike; with several, the first
+ * in the order here.
+ */
 model CanStartRequest {
     /**
      * Project NAME, as Start takes it. Omitted, no project is checked - which is how an interface
@@ -1857,7 +1893,7 @@ model CanStartRequest {
      * still refused as Start refuses it, before anything about its agent.
      */
     repository?: string;
-    /** Whether the run would have no workspace and no git gate, as Start takes it. */
+    /** Whether the run would have no workspace and no git gate, as Start takes it. On a daemon without Gate, a question without it is refused as Start is. */
     noGate?: boolean;
     /**
      * Whether the run would read every repository of the project, as Start takes it. Answered from the
@@ -1866,17 +1902,20 @@ model CanStartRequest {
      * repository can be read is not asked here, since that reaches every upstream: Start names each one
      * it cannot read, and refuses when it can read none.
      */
+    @extension("x-porelo-function", "Projects")
     allRepositories?: boolean;
     /**
      * Whether the run would read its one repository, as Start takes it. Beside allRepositories, noGate
      * or branch, from or upstream it is READ_ONLY_REFUSED; otherwise the repository is named as for any
      * start (else NO_REPOSITORY_CHOSEN), and the rest is answered as for a run on it without a gate.
      */
+    @extension("x-porelo-function", "Projects")
     readOnly?: boolean;
     /**
      * The files Start would be given, as it takes them; checked by the same rule, GIVEN_REFUSED
      * otherwise. Their text is not kept.
      */
+    @extension("x-porelo-function", "TaskFiles")
     given?: Record<string>;
     /** The effort Start would be given, as it takes it; one the agent does not list is EFFORT_REFUSED. */
     effort?: string;
@@ -1899,46 +1938,59 @@ model CanStartRequest {
     /** Provider to route through. Omitted, the agent's own declared default. */
     provider?: string;
     /** Overrides the stored credential kind for this question, as Start takes it. */
+    @extension("x-porelo-function", "Vault")
     credentialType?: string;
     /**
      * The credentials the run would add, as Start takes them. Each the project or the run names must be for a
      * destination declared here, or the answer is UNKNOWN_DESTINATION.
      */
+    @extension("x-porelo-function", "Vault")
     credentials?: Record<string>;
     /**
      * The values Start would be handed, as it takes them. One the project's declaration does not allow is
      * PARAMETER_REFUSED.
      */
+    @extension("x-porelo-function", "Projects")
     parameters?: Record<ParameterValue>;
     /**
      * The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's
      * branch scheme makes. One its pattern refuses is BRANCH_REFUSED.
      */
+    @extension("x-porelo-function", "Gate")
     branch?: string;
     /** The explicit starting branch, as Start takes it; only checked, nothing started. */
+    @extension("x-porelo-function", "Gate")
     from?: string;
     /**
      * The landed work the run would start on, as Start takes it; only checked, nothing started. One Start would refuse
      * is LANDED_REFUSED.
      */
+    @extension("x-porelo-function", "Gate")
     fromLanded?: LandedBase;
     /**
      * The open pull request the run would go on in, as Start takes it; read at its forge, nothing started. One Start would
      * refuse is PULL_REQUEST_REFUSED; a forge that cannot be read is the same error as at Start.
      */
+    @extension("x-porelo-function", "Gate")
     goesOnIn?: string;
     /** The upstream override, as Start takes it; only checked, nothing started. */
+    @extension("x-porelo-function", "Gate")
     upstream?: string;
     /** The run's rights, as Start takes them; refused by the same errors. */
     rights?: Right[];
     /** The tasks whose landed work the run would read, as Start takes them. */
+    @extension("x-porelo-function", "Gate")
     readLanded?: string[];
     /** Whether the run would get the project's services, as Start takes it; refused by the same errors. */
+    @extension("x-porelo-function", "Projects")
     projectServices?: boolean;
     /** Where the run would work, as Start takes it; refused by the same errors. */
+    @extension("x-porelo-function", "Gate")
     place?: Place;
     /** The sources and the new checkout, as Start takes them; only checked, nothing made. */
+    @extension("x-porelo-function", "Projects")
     sources?: ChosenSource[];
+    @extension("x-porelo-function", "Projects")
     checkout?: NewCheckout;
 }
 
@@ -2680,8 +2732,15 @@ model DescribeRequest {}
 /** The answer of Describe. */
 model DescribeAnswer {
     functions: string[];
-    protections: string[];
+    protections: Protection[];
 }
+
+/** One protection a daemon keeps for a task, as Describe explains each. */
+@extension("x-porelo-words", #[
+    "keeps_work_over_stop", "no_new_privileges", "capabilities_dropped", "private_network", "reaping_init",
+    "memory_limit", "processor_limit", "process_limit", "egress_enforced", "credentials_outside", "gate"
+])
+scalar Protection extends string;
 
 /**
  * What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon

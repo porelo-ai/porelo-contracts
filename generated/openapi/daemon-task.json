@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.0",
+  "version": "1.1",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -37542,22 +37542,25 @@
      },
      "noGate": {
       "type": "boolean",
-      "description": "Whether the run would have no workspace and no git gate, as Start takes it."
+      "description": "Whether the run would have no workspace and no git gate, as Start takes it. On a daemon without Gate, a question without it is refused as Start is."
      },
      "allRepositories": {
       "type": "boolean",
-      "description": "Whether the run would read every repository of the project, as Start takes it. Answered from the\noptions alone: beside repository, noGate or branch it is ALL_REPOSITORIES_REFUSED; otherwise no\nrepository needs naming, and the rest is answered as for a run without a gate. Whether each\nrepository can be read is not asked here, since that reaches every upstream: Start names each one\nit cannot read, and refuses when it can read none."
+      "description": "Whether the run would read every repository of the project, as Start takes it. Answered from the\noptions alone: beside repository, noGate or branch it is ALL_REPOSITORIES_REFUSED; otherwise no\nrepository needs naming, and the rest is answered as for a run without a gate. Whether each\nrepository can be read is not asked here, since that reaches every upstream: Start names each one\nit cannot read, and refuses when it can read none.",
+      "x-porelo-function": "Projects"
      },
      "readOnly": {
       "type": "boolean",
-      "description": "Whether the run would read its one repository, as Start takes it. Beside allRepositories, noGate\nor branch, from or upstream it is READ_ONLY_REFUSED; otherwise the repository is named as for any\nstart (else NO_REPOSITORY_CHOSEN), and the rest is answered as for a run on it without a gate."
+      "description": "Whether the run would read its one repository, as Start takes it. Beside allRepositories, noGate\nor branch, from or upstream it is READ_ONLY_REFUSED; otherwise the repository is named as for any\nstart (else NO_REPOSITORY_CHOSEN), and the rest is answered as for a run on it without a gate.",
+      "x-porelo-function": "Projects"
      },
      "given": {
       "type": "object",
       "additionalProperties": {
        "type": "string"
       },
-      "description": "The files Start would be given, as it takes them; checked by the same rule, GIVEN_REFUSED\notherwise. Their text is not kept."
+      "description": "The files Start would be given, as it takes them; checked by the same rule, GIVEN_REFUSED\notherwise. Their text is not kept.",
+      "x-porelo-function": "TaskFiles"
      },
      "effort": {
       "type": "string",
@@ -37581,41 +37584,49 @@
      },
      "credentialType": {
       "type": "string",
-      "description": "Overrides the stored credential kind for this question, as Start takes it."
+      "description": "Overrides the stored credential kind for this question, as Start takes it.",
+      "x-porelo-function": "Vault"
      },
      "credentials": {
       "type": "object",
       "additionalProperties": {
        "type": "string"
       },
-      "description": "The credentials the run would add, as Start takes them. Each the project or the run names must be for a\ndestination declared here, or the answer is UNKNOWN_DESTINATION."
+      "description": "The credentials the run would add, as Start takes them. Each the project or the run names must be for a\ndestination declared here, or the answer is UNKNOWN_DESTINATION.",
+      "x-porelo-function": "Vault"
      },
      "parameters": {
       "type": "object",
       "additionalProperties": {
        "$ref": "#/components/schemas/ParameterValue"
       },
-      "description": "The values Start would be handed, as it takes them. One the project's declaration does not allow is\nPARAMETER_REFUSED."
+      "description": "The values Start would be handed, as it takes them. One the project's declaration does not allow is\nPARAMETER_REFUSED.",
+      "x-porelo-function": "Projects"
      },
      "branch": {
       "type": "string",
-      "description": "The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's\nbranch scheme makes. One its pattern refuses is BRANCH_REFUSED."
+      "description": "The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's\nbranch scheme makes. One its pattern refuses is BRANCH_REFUSED.",
+      "x-porelo-function": "Gate"
      },
      "from": {
       "type": "string",
-      "description": "The explicit starting branch, as Start takes it; only checked, nothing started."
+      "description": "The explicit starting branch, as Start takes it; only checked, nothing started.",
+      "x-porelo-function": "Gate"
      },
      "fromLanded": {
       "$ref": "#/components/schemas/LandedBase",
-      "description": "The landed work the run would start on, as Start takes it; only checked, nothing started. One Start would refuse\nis LANDED_REFUSED."
+      "description": "The landed work the run would start on, as Start takes it; only checked, nothing started. One Start would refuse\nis LANDED_REFUSED.",
+      "x-porelo-function": "Gate"
      },
      "goesOnIn": {
       "type": "string",
-      "description": "The open pull request the run would go on in, as Start takes it; read at its forge, nothing started. One Start would\nrefuse is PULL_REQUEST_REFUSED; a forge that cannot be read is the same error as at Start."
+      "description": "The open pull request the run would go on in, as Start takes it; read at its forge, nothing started. One Start would\nrefuse is PULL_REQUEST_REFUSED; a forge that cannot be read is the same error as at Start.",
+      "x-porelo-function": "Gate"
      },
      "upstream": {
       "type": "string",
-      "description": "The upstream override, as Start takes it; only checked, nothing started."
+      "description": "The upstream override, as Start takes it; only checked, nothing started.",
+      "x-porelo-function": "Gate"
      },
      "rights": {
       "type": "array",
@@ -37629,28 +37640,33 @@
       "items": {
        "type": "string"
       },
-      "description": "The tasks whose landed work the run would read, as Start takes them."
+      "description": "The tasks whose landed work the run would read, as Start takes them.",
+      "x-porelo-function": "Gate"
      },
      "projectServices": {
       "type": "boolean",
-      "description": "Whether the run would get the project's services, as Start takes it; refused by the same errors."
+      "description": "Whether the run would get the project's services, as Start takes it; refused by the same errors.",
+      "x-porelo-function": "Projects"
      },
      "place": {
       "$ref": "#/components/schemas/Place",
-      "description": "Where the run would work, as Start takes it; refused by the same errors."
+      "description": "Where the run would work, as Start takes it; refused by the same errors.",
+      "x-porelo-function": "Gate"
      },
      "sources": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ChosenSource"
       },
-      "description": "The sources and the new checkout, as Start takes them; only checked, nothing made."
+      "description": "The sources and the new checkout, as Start takes them; only checked, nothing made.",
+      "x-porelo-function": "Projects"
      },
      "checkout": {
-      "$ref": "#/components/schemas/NewCheckout"
+      "$ref": "#/components/schemas/NewCheckout",
+      "x-porelo-function": "Projects"
      }
     },
-    "description": "The request of CanStart."
+    "description": "The request of CanStart.\n\nIts members belong to the functions they belong to in StartRequest, and are refused alike; with several, the first\nin the order here."
    },
    "CertificateAsk": {
     "type": "object",
@@ -37971,7 +37987,7 @@
      "protections": {
       "type": "array",
       "items": {
-       "type": "string"
+       "$ref": "#/components/schemas/Protection"
       }
      }
     },
@@ -39516,6 +39532,23 @@
     "description": "A Start carried no prompt: a task starts another only to run one, unattended.",
     "x-porelo-kind": "invalid"
    },
+   "Protection": {
+    "type": "string",
+    "description": "One protection a daemon keeps for a task, as Describe explains each.",
+    "x-porelo-words": [
+     "keeps_work_over_stop",
+     "no_new_privileges",
+     "capabilities_dropped",
+     "private_network",
+     "reaping_init",
+     "memory_limit",
+     "processor_limit",
+     "process_limit",
+     "egress_enforced",
+     "credentials_outside",
+     "gate"
+    ]
+   },
    "RemoveAnswer": {
     "type": "object",
     "required": [
@@ -40455,16 +40488,19 @@
      },
      "credentialType": {
       "type": "string",
-      "description": "Overrides the stored credential kind for this run."
+      "description": "Overrides the stored credential kind for this run.",
+      "x-porelo-function": "Vault"
      },
      "tokenHours": {
       "type": "integer",
       "format": "int64",
-      "description": "Lifetime of the gate token. Default: 8."
+      "description": "Lifetime of the gate token. Default: 8.",
+      "x-porelo-function": "Gate"
      },
      "upstream": {
       "type": "string",
-      "description": "Upstream to gate against. Default: the project's own."
+      "description": "Upstream to gate against. Default: the project's own.",
+      "x-porelo-function": "Gate"
      },
      "repository": {
       "type": "string",
@@ -40475,34 +40511,40 @@
       "additionalProperties": {
        "type": "string"
       },
-      "description": "Credentials this task holds beyond the agent's own and the project's: a vault entry's name to the\ndestination or provider it is for. They add to the project's and cannot point one of its elsewhere.\nEach reaches the task as PORELO_TOKEN_<ENTRY> and PORELO_URL_<ENTRY>, a token worthless anywhere else."
+      "description": "Credentials this task holds beyond the agent's own and the project's: a vault entry's name to the\ndestination or provider it is for. They add to the project's and cannot point one of its elsewhere.\nEach reaches the task as PORELO_TOKEN_<ENTRY> and PORELO_URL_<ENTRY>, a token worthless anywhere else.",
+      "x-porelo-function": "Vault"
      },
      "parameters": {
       "type": "object",
       "additionalProperties": {
        "$ref": "#/components/schemas/ParameterValue"
       },
-      "description": "Values for what project.yml declares under 'parameters:', by name. Each is checked against its\ndeclaration before anything is made, a declared default fills one left out, and the task records each\nwith the origin the client gives (\"client\" when it gives none). Refused when a value is not allowed, names\nnothing declared, or a required one is missing: CanStart answers PARAMETER_REFUSED. A task brought back keeps\nthe values it was made with and refuses new ones.\nA parameter declared with list: true takes 1 to 16 values; any other exactly one. The task sees a list\nparameter as one variable whose values are joined by a newline, in their order, and its guide names one\nline per value."
+      "description": "Values for what project.yml declares under 'parameters:', by name. Each is checked against its\ndeclaration before anything is made, a declared default fills one left out, and the task records each\nwith the origin the client gives (\"client\" when it gives none). Refused when a value is not allowed, names\nnothing declared, or a required one is missing: CanStart answers PARAMETER_REFUSED. A task brought back keeps\nthe values it was made with and refuses new ones.\nA parameter declared with list: true takes 1 to 16 values; any other exactly one. The task sees a list\nparameter as one variable whose values are joined by a newline, in their order, and its guide names one\nline per value.",
+      "x-porelo-function": "Projects"
      },
      "branch": {
       "type": "string",
-      "description": "The task's branch at the forge, named outright: what an online task's push arrives as, and where a\nguarded task's approval goes by default in a project with a branch block. Omitted, project.yml's\nbranch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers\nBRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it."
+      "description": "The task's branch at the forge, named outright: what an online task's push arrives as, and where a\nguarded task's approval goes by default in a project with a branch block. Omitted, project.yml's\nbranch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers\nBRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.",
+      "x-porelo-function": "Gate"
      },
      "from": {
       "type": "string",
-      "description": "Starting branch; a remote caller supplies its local checkout branch explicitly.\nOtherwise base_branch in project.yml, then the repository default. A resume keeps its base."
+      "description": "Starting branch; a remote caller supplies its local checkout branch explicitly.\nOtherwise base_branch in project.yml, then the repository default. A resume keeps its base.",
+      "x-porelo-function": "Gate"
      },
      "fromLanded": {
       "$ref": "#/components/schemas/LandedBase",
-      "description": "Starts on work another task of this project landed in the same repository, in place of a branch. Only a landed\nrecord is taken: work still waiting at the gate, a free commit, or a task that landed nothing in this repository\nis refused with exitCode 64 before anything is made, and so is fromLanded beside from, upstream, noGate,\nallRepositories, readOnly, sources or a place at another task's work. The task named is readable as if it stood in\nreadLanded, so its later work can be fetched. The gate keeps the base for the task's life, whatever becomes of the\ntask named, and its review shows its own commits against it. A resume keeps its base and takes no new one. Not\noffered through a task's MCP start."
+      "description": "Starts on work another task of this project landed in the same repository, in place of a branch. Only a landed\nrecord is taken: work still waiting at the gate, a free commit, or a task that landed nothing in this repository\nis refused with exitCode 64 before anything is made, and so is fromLanded beside from, upstream, noGate,\nallRepositories, readOnly, sources or a place at another task's work. The task named is readable as if it stood in\nreadLanded, so its later work can be fetched. The gate keeps the base for the task's life, whatever becomes of the\ntask named, and its review shows its own commits against it. A resume keeps its base and takes no new one. Not\noffered through a task's MCP start.",
+      "x-porelo-function": "Gate"
      },
      "goesOnIn": {
       "type": "string",
-      "description": "Goes on in an open pull request of this task's repository whose own task is gone, by its address as Place.pullRequest\ntakes one: the task works on that pull request's branch, starts from its head, and what it passes on goes to that same\nbranch, so no second pull request is made. Checked before anything is made: one that is merged or closed is refused\nwith reason \"pull_request_ended\", one whose branch no longer stands at the head its forge answered with\n\"pull_request_moved\", and one whose branch a task of this machine still holds, a stopped one included, with\n\"branch_taken\". One of another repository, from a fork, whose forge does not say its branch or that branch's owner, on\nthe repository's default branch, or on a branch branch.pattern does not match is refused with exitCode 64. So are\nevery pull request of a repository made of subtrees, whose sources have branches of their own, and\ngoesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources, checkout or a place at\nanother task's work. An address that is none is InvalidParameter; a forge that is not known or\ncannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its\nbranch and takes no new one. Not offered through a task's MCP start."
+      "description": "Goes on in an open pull request of this task's repository whose own task is gone, by its address as Place.pullRequest\ntakes one: the task works on that pull request's branch, starts from its head, and what it passes on goes to that same\nbranch, so no second pull request is made. Checked before anything is made: one that is merged or closed is refused\nwith reason \"pull_request_ended\", one whose branch no longer stands at the head its forge answered with\n\"pull_request_moved\", and one whose branch a task of this machine still holds, a stopped one included, with\n\"branch_taken\". One of another repository, from a fork, whose forge does not say its branch or that branch's owner, on\nthe repository's default branch, or on a branch branch.pattern does not match is refused with exitCode 64. So are\nevery pull request of a repository made of subtrees, whose sources have branches of their own, and\ngoesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources, checkout or a place at\nanother task's work. An address that is none is InvalidParameter; a forge that is not known or\ncannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its\nbranch and takes no new one. Not offered through a task's MCP start.",
+      "x-porelo-function": "Gate"
      },
      "noGate": {
       "type": "boolean",
-      "description": "Runs with no workspace and no git gate: the agent gets an empty directory and can commit\nnowhere."
+      "description": "Runs with no workspace and no git gate: the agent gets an empty directory and can commit\nnowhere. On a daemon that does not offer Gate, a start without it is refused as InvalidParameter naming noGate,\nunless it is readOnly or allRepositories, which have no gate."
      },
      "result": {
       "type": "string",
@@ -40510,7 +40552,8 @@
      },
      "screenGiven": {
       "type": "boolean",
-      "description": "Whether each file of given is screened by the message filter before anything is made. Absent means true.\nScreened, a file the filter withholds stops the start with reason \"given_withheld\" (exitCode 65), and one it\ncannot judge, or a filter that cannot be reached, with reason \"given_unscreened\" (exitCode 69); either reply\ncarries givenRefused, the file's name, and its line names the file alone, never what it holds. Screened in\ndryRun too. false hands every file over unread. Without given it changes nothing and is accepted. Not\noffered through a task's MCP start."
+      "description": "Whether each file of given is screened by the message filter before anything is made. Absent means true.\nScreened, a file the filter withholds stops the start with reason \"given_withheld\" (exitCode 65), and one it\ncannot judge, or a filter that cannot be reached, with reason \"given_unscreened\" (exitCode 69); either reply\ncarries givenRefused, the file's name, and its line names the file alone, never what it holds. Screened in\ndryRun too. false hands every file over unread. Without given it changes nothing and is accepted. Not\noffered through a task's MCP start.",
+      "x-porelo-function": "Messaging"
      },
      "dryRun": {
       "type": "boolean",
@@ -40518,7 +40561,8 @@
      },
      "clearance": {
       "type": "string",
-      "description": "What to do with a blocked connection: prompt, allow, deny or off. Default: \"prompt\"."
+      "description": "What to do with a blocked connection: prompt, allow, deny or off. Default: \"prompt\".",
+      "x-porelo-function": "Egress"
      },
      "rm": {
       "type": "boolean",
@@ -40573,11 +40617,13 @@
      },
      "certifiedAhead": {
       "type": "string",
-      "description": "The purpose of a key the person certified ahead (KeyStock, CertifyStock): the start takes the oldest\nkey of exactly this purpose from the project's stock whose release covers the start, that key names\nthe task, and the task starts certified with no ssh agent asked, attended or not, with a workspace or\nwithout one. A start with allRepositories needs a key released for the whole project; every other\nstart, with a workspace, readOnly or noGate, a key whose repositories hold the repository the start\nis settled on, by its key in the project file (the project's own for noGate naming none); a key\ncertified before releases covers every start until it ends. It needs callerKey and no task name.\nThe stock is looked at first: with keys left and none released for the start, it is refused\nNotReleased; with no key left, or only ones other starts took, NoCertifiedKey. Both make nothing,\nreserve no name, spend no key and leave the caller's key unclaimed. A key found, the caller key is\nclaimed before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before its container\ngives its key back; after that the key is spent. A task's endpoint cannot give it\n(ParameterNotAllowed). Default: none, and the start certifies as before."
+      "description": "The purpose of a key the person certified ahead (KeyStock, CertifyStock): the start takes the oldest\nkey of exactly this purpose from the project's stock whose release covers the start, that key names\nthe task, and the task starts certified with no ssh agent asked, attended or not, with a workspace or\nwithout one. A start with allRepositories needs a key released for the whole project; every other\nstart, with a workspace, readOnly or noGate, a key whose repositories hold the repository the start\nis settled on, by its key in the project file (the project's own for noGate naming none); a key\ncertified before releases covers every start until it ends. It needs callerKey and no task name.\nThe stock is looked at first: with keys left and none released for the start, it is refused\nNotReleased; with no key left, or only ones other starts took, NoCertifiedKey. Both make nothing,\nreserve no name, spend no key and leave the caller's key unclaimed. A key found, the caller key is\nclaimed before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before its container\ngives its key back; after that the key is spent. A task's endpoint cannot give it\n(ParameterNotAllowed). Default: none, and the start certifies as before.",
+      "x-porelo-function": "TaskCertificates"
      },
      "certify": {
       "type": "boolean",
-      "description": "Asks the person's own computer for the task's certificate, on a stream only: one continuing reply\nmay carry certify, answered by Certify on another connection. An interface sends it for a machine\nthat is not its own, as a host starts no task uncertified and holds no person's agent.\nA start in default on a machine that is no host asks nothing, as nothing there needs a certificate."
+      "description": "Asks the person's own computer for the task's certificate, on a stream only: one continuing reply\nmay carry certify, answered by Certify on another connection. An interface sends it for a machine\nthat is not its own, as a host starts no task uncertified and holds no person's agent.\nA start in default on a machine that is no host asks nothing, as nothing there needs a certificate.",
+      "x-porelo-function": "TaskCertificates"
      },
      "steps": {
       "type": "boolean",
@@ -40595,29 +40641,34 @@
       "items": {
        "type": "string"
       },
-      "description": "Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches\neach one's landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting\nat the gate is shown only to a task whose place is exactly that push, never through this list.\nAbsent and empty both mean none. A name that is not a plain task name is refused with\nInvalidParameter."
+      "description": "Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches\neach one's landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting\nat the gate is shown only to a task whose place is exactly that push, never through this list.\nAbsent and empty both read none, though an empty list still asks for Gate. A name that is not a plain task name is refused with\nInvalidParameter.",
+      "x-porelo-function": "Gate"
      },
      "projectServices": {
       "type": "boolean",
-      "description": "Whether the task gets the project's services: its credentials, package repositories, host services\nand egress, as one switch. Absent is true for own work, read only and no workspace. At another\ntask's work it is always off, and true there is refused as StartRuleBroken with the rule\nforeignWorkLeadsOut."
+      "description": "Whether the task gets the project's services: its credentials, package repositories, host services\nand egress, as one switch. Absent is true for own work, read only and no workspace. At another\ntask's work it is always off, and true there is refused as StartRuleBroken with the rule\nforeignWorkLeadsOut.",
+      "x-porelo-function": "Projects"
      },
      "place": {
       "$ref": "#/components/schemas/Place",
-      "description": "Where the run works. Absent means the task's own gate push. A gate push or pull request of another\ntask of the same project makes the run's workspace that task's work, frozen at its head and read\nonly; no field of its own names that kind. A pull request the forge does not know as NoSuchPullRequest; a\nplace that cannot be read as PlaceUnreadable. A further\nrun at the same place is a further Start of the same task: there is no round or sequence.\nA task that is running answers as it does without a place."
+      "description": "Where the run works. Absent means the task's own gate push. A gate push or pull request of another\ntask of the same project makes the run's workspace that task's work, frozen at its head and read\nonly; no field of its own names that kind. A pull request the forge does not know as NoSuchPullRequest; a\nplace that cannot be read as PlaceUnreadable. A further\nrun at the same place is a further Start of the same task: there is no round or sequence.\nA task that is running answers as it does without a place.",
+      "x-porelo-function": "Gate"
      },
      "sources": {
       "type": "array",
       "items": {
        "$ref": "#/components/schemas/ChosenSource"
       },
-      "description": "The repositories of a new checkout, from the person's forges (project \"default\") or from the project's own. Each\nis added with git subtree add --squash, in this order; the task then starts in that checkout as in one on disk. No\nremote and no address of a source is left in it. Refused with exitCode 64 beside repository, upstream,\nallRepositories, readOnly, noGate or from, and for a task that exists: continuing a task never changes its\nsources. Not offered through a task's MCP start."
+      "description": "The repositories of a new checkout, from the person's forges (project \"default\") or from the project's own. Each\nis added with git subtree add --squash, in this order; the task then starts in that checkout as in one on disk. No\nremote and no address of a source is left in it. Refused with exitCode 64 beside repository, upstream,\nallRepositories, readOnly, noGate or from, and for a task that exists: continuing a task never changes its\nsources. Not offered through a task's MCP start.",
+      "x-porelo-function": "Projects"
      },
      "checkout": {
       "$ref": "#/components/schemas/NewCheckout",
-      "description": "Where the new checkout is made; required with sources and refused with exitCode 64 without. A start that fails\nbefore its task is made removes the checkout and leaves the folder as it was. Not offered through a task's MCP\nstart."
+      "description": "Where the new checkout is made; required with sources and refused with exitCode 64 without. A start that fails\nbefore its task is made removes the checkout and leaves the folder as it was. Not offered through a task's MCP\nstart.",
+      "x-porelo-function": "Projects"
      }
     },
-    "description": "The request of Start."
+    "description": "The request of Start.\n\nA member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does\nnot offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read\nor made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,\nan empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to."
    },
    "StartRuleBroken": {
     "type": "object",
@@ -54799,7 +54850,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "task-files",

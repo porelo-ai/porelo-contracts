@@ -146,6 +146,8 @@ abstract final class Asked {
   static const asked = 'ASKED';
   static const didNotAsk = 'DID_NOT_ASK';
   static const cannotSay = 'CANNOT_SAY';
+
+  static const values = [asked, didNotAsk, cannotSay];
 }
 
 /// Who granted an authorization, and when. Not a secret: the audit fact that a task acts as this person.
@@ -319,6 +321,8 @@ final class BuildRun {
 abstract final class CheckImpossibleReason {
   static const listingUnreadable = 'listingUnreadable';
   static const verifierFailed = 'verifierFailed';
+
+  static const values = [listingUnreadable, verifierFailed];
 }
 
 /// One thing a clearing handled: of a project, the account or the vault.
@@ -433,6 +437,8 @@ abstract final class EndOutcome {
   static const done = 'DONE';
   static const blocked = 'BLOCKED';
   static const failed = 'FAILED';
+
+  static const values = [done, blocked, failed];
 }
 
 /// A push at the gate. Its threads follow the task's container and the push's name, whatever its head.
@@ -569,6 +575,8 @@ abstract final class HeldRight {
   static const done = 'done';
   static const report = 'report';
   static const reject = 'reject';
+
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject];
 }
 
 /// One key a host offers, as this machine saw it.
@@ -907,6 +915,16 @@ abstract final class PlaceUnreadableReason {
   static const forgeAdapterMissing = 'ForgeAdapterMissing';
   static const unreachable = 'Unreachable';
   static const headNotFetched = 'HeadNotFetched';
+
+  static const values = [
+    noSuchPush,
+    notInProject,
+    movedSinceReview,
+    missingForgeToken,
+    forgeAdapterMissing,
+    unreachable,
+    headNotFetched,
+  ];
 }
 
 /// A project this machine knows about.
@@ -1413,6 +1431,8 @@ abstract final class Right {
   static const done = 'done';
   static const report = 'report';
   static const reject = 'reject';
+
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject];
 }
 
 /// Where one source's builds are read, as project.yml's builds keys spell them; kept on this machine alone. credential
@@ -1521,6 +1541,8 @@ abstract final class SourcePushState {
   static const unchanged = 'unchanged';
   static const refused = 'refused';
   static const uncertain = 'uncertain';
+
+  static const values = [pushed, unchanged, refused, uncertain];
 }
 
 /// One thing that keeps the account's unattended starts back. kind is restart, after a restart of the host until the
@@ -1653,6 +1675,8 @@ abstract final class SubtreeAddressFrom {
   static const kept = 'kept';
   static const project = 'project';
   static const made = 'made';
+
+  static const values = [remote, kept, project, made];
 }
 
 /// The known words; a later version may add one.
@@ -1662,6 +1686,8 @@ abstract final class TaskAfterRestart {
   static const back = 'BACK';
   static const notBack = 'NOT_BACK';
   static const person = 'PERSON';
+
+  static const values = [held, waiting, back, notBack, person];
 }
 
 /// The known words; a later version may add one.
@@ -1669,6 +1695,8 @@ abstract final class TaskBuilt {
   static const pending = 'pending';
   static const success = 'success';
   static const failure = 'failure';
+
+  static const values = [pending, success, failure];
 }
 
 /// How the work of a task ended, and why.
@@ -1808,4 +1836,6 @@ abstract final class TaskWorkspace {
   static const readOnly = 'readOnly';
   static const allRepositories = 'allRepositories';
   static const none = 'none';
+
+  static const values = [own, foreign, readOnly, allRepositories, none];
 }

@@ -167,6 +167,7 @@ op Pause(@body request: PauseRequest): PauseAnswer | Errors;
 | Mark | Where | What it says |
 |---|---|---|
 | `x-porelo-function` | every call of a contract with functions | The function it belongs to |
+| `x-porelo-function` | a member of the requests of `Start` and `CanStart` | The function it belongs to; without the mark, `TaskControl` |
 | `x-porelo-since` | a call added later | The minor that added it |
 | `x-porelo-unreadable`, `"leave-out"` | a member | A reader leaves it out when it cannot read it |
 | `x-porelo-task`, `"false <reason>"` | a member | A task is not offered it |

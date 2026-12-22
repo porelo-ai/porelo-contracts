@@ -1,0 +1,2 @@
+title: Each input of Start and CanStart names the function it belongs to, and a daemon that does not offer that function refuses the input by its name.
+type: added

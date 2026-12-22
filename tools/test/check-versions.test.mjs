@@ -48,7 +48,7 @@ const sample = () => ({
                     note: text(),
                     clear: { anyOf: [text(), { type: "null" }] },
                     order: { type: "string", enum: ["up", "down"] },
-                    hint: { type: "string", "x-porelo-words": ["a", "b"] },
+                    hint: { type: "string", "x-porelo-words": ["a", "b"], "x-porelo-function": "read" },
                     shared: ref("Shared"),
                 },
             },
@@ -233,8 +233,23 @@ const breaking = {
     "a word removed from a closed list a request holds": [(d) => members(d, "ReadRequest").order.enum.pop(), "ReadRequest.order"],
     "a word added to a closed list both sides write": [(d) => members(d, "Shared").kind.enum.push("new"), "Shared.kind"],
     "a word removed from a closed list both sides write": [(d) => members(d, "Shared").kind.enum.pop(), "Shared.kind"],
+    "a text that names its words and takes fewer characters": [
+        (d) => {
+            schemas(d).Mark = { type: "string", "x-porelo-words": ["x"], maxLength: 3 };
+            members(d, "ReadRequest").note = ref("Mark");
+        },
+        "ReadRequest.note",
+    ],
     "a bound of a request made tighter": [(d) => (members(d, "ReadRequest").name.maxLength = 5), "ReadRequest.name"],
     "a change the check has no rule for": [(d) => (members(d, "ReadAnswer").late["x-porelo-new"] = true), "ReadAnswer.late"],
+    "the function of an input changed": [
+        (d) => (members(d, "ReadRequest").hint["x-porelo-function"] = "other"),
+        "ReadRequest.hint",
+    ],
+    "the function of an input taken away": [
+        (d) => delete members(d, "ReadRequest").hint["x-porelo-function"],
+        "ReadRequest.hint",
+    ],
     "a word added to a document's closed list": [(d) => members(d, "ReadRequest").order.enum.push("new"), "ReadRequest.order", documents],
     "a member of a document made optional": [(d) => (schemas(d).Row.required = []), "Row.id", documents],
     "a new required member of a document": [
@@ -269,6 +284,17 @@ const added = {
     "a new optional function": [
         (d) => d["x-porelo-contract"].functions.push({ name: "new", mandatory: false, since: 1, calls: [] }),
         "new",
+    ],
+    "a function named at an input that had none": [
+        (d) => (members(d, "ReadRequest").note["x-porelo-function"] = "read"),
+        "ReadRequest.note",
+    ],
+    "a text that names its words": [
+        (d) => {
+            schemas(d).Mark = { type: "string", "x-porelo-words": ["x"] };
+            members(d, "ReadRequest").note = ref("Mark");
+        },
+        "ReadRequest.note",
     ],
     "a word added to an open list": [(d) => members(d, "ReadAnswer").mark["x-porelo-words"].push("z"), "ReadAnswer.mark"],
     "a word added to a closed list only a request holds": [(d) => members(d, "ReadRequest").order.enum.push("new"), "ReadRequest.order"],

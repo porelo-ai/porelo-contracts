@@ -335,6 +335,8 @@ abstract final class VerdictSource {
   static const limit = 'limit';
   static const host = 'host';
   static const withdrawal = 'withdrawal';
+
+  static const values = [prompt, client, granted, limit, host, withdrawal];
 }
 
 /// The known words; a later version may add one.
@@ -343,4 +345,6 @@ abstract final class VerdictWord {
   static const deny = 'deny';
   static const timeout = 'timeout';
   static const withdrawn = 'withdrawn';
+
+  static const values = [allow, deny, timeout, withdrawn];
 }

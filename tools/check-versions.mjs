@@ -112,6 +112,13 @@ function compare(before, after) {
         value(place, old.schema, now.schema, side);
     }
     function value(place, old, now, side) {
+        // On the wire it stays the same text, and a reader passes over a word it does not know.
+        const plain = (one, more = []) => isDeepStrictEqual(without(one, new Set([...WORDS, ...more])), { type: "string" });
+        const named = resolve(after, now);
+        if (plain(old) && named["x-porelo-words"] && plain(named, ["x-porelo-words"])) {
+            tell(place, "the text names its words", MINOR);
+            return;
+        }
         if (form(old) !== form(now)) {
             tell(place, `the type changes from ${form(old)} to ${form(now)}`, MAJOR);
             return;
@@ -130,7 +137,10 @@ function compare(before, after) {
             tell(place, `${bound} changes from ${one ?? "none"} to ${other ?? "none"}`, more ? wider(side) : narrower(side));
         }
         properties(place, old, now, side);
-        const handled = ["anyOf", "enum", "x-porelo-words", "properties", "required", ...Object.keys(BOUNDS)];
+        // A server that offers every function takes the member as before; a mark changed or gone is told by `rest`.
+        const newMark = old["x-porelo-function"] === undefined && now["x-porelo-function"] !== undefined;
+        if (newMark) tell(place, `the function ${now["x-porelo-function"]} is named`, MINOR);
+        const handled = [...(newMark ? ["x-porelo-function"] : []), "anyOf", "enum", "x-porelo-words", "properties", "required", ...Object.keys(BOUNDS)];
         for (const [name, mark] of [["items", "[]"], ["additionalProperties", "{}"]]) {
             if (!isObject(old[name]) || !isObject(now[name])) continue;
             schema(place + mark, old[name], now[name], side);

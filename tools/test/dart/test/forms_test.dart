@@ -68,6 +68,14 @@ Matcher wrongAt(String place) => throwsA(
 );
 
 void main() {
+  test('a request names the function of each marked member by its name on the wire, and of no other', () {
+    expect(Every.functions, {'optionalText': 'core', 'with-hyphen': 'core'});
+  });
+
+  test('the known words stand as one list too', () {
+    expect(FaultLevel.values, ['low', 'very-high', 'new']);
+  });
+
   test('what is read is written again, no member added and none lost', () {
     expect(sent(least()), least());
     expect(sent(most()), most());
