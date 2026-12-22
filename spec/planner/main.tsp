@@ -6158,7 +6158,7 @@ op removeVariant(
   | Responses.NoVariant
   | Responses.RecordUnavailable;
 
-/** Makes the inputs of the variant `name` names those of the plan the path names, while it runs, as setPlanInputs would set them: one INPUT_CHANGED event of the person's, its change naming the variant in `variant`, and the groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name keeps its place after the named ones. The variant stays. A name against the rules is refused as InvalidInput (400). `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Answers the placements the inputs give, at the plan's revision after them. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+/** Makes the inputs of the variant `name` names those of the plan the path names, while it runs, as setPlanInputs would set them: one INPUT_CHANGED event of the person's, its change naming the variant in `variant`, and the groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name keeps its place after the named ones. The variant stays. Refused as InvalidInput (400) are a name against the rules, a variant whose end differs from the plan's and is not after now, since taking it would end the plan, and a change too large for one event of the plan's log. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409). Answers the placements the inputs give, at the plan's revision after them. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
 @tag("plan")
 @extension("x-mcp", "false a plan's inputs are the person's to set")
 @returnsDoc("The placements the variant's inputs give.")
@@ -6171,7 +6171,7 @@ op takeVariant(
   @body body: PlanVariantTakeRequest,
 ):
   | PlanPlacements
-  | Responses.PlanNameRefused
+  | Responses.PlanVariantTakeRefused
   | Responses.Unauthorized
   | Responses.PlansNeedHomeserver
   | Responses.NoVariant
@@ -6852,6 +6852,12 @@ namespace Responses {
   }
   /** As the response PlanInputRefused says for the inputs, and as PlanNameRefused says for `name` and `seen`; or VariantTooLarge(project,most) for a variant over 64 KiB, `most` the bytes one may have. */
   model PlanVariantRefused {
+    @statusCode statusCode: 400;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response PlanNameRefused says; InvalidInput(project,detail) also for a variant whose end differs from the plan's and is not after now, and for a change too large for one event of the plan's log. */
+  model PlanVariantTakeRefused {
     @statusCode statusCode: 400;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
