@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:porelo_contracts_wire/wire.dart';
@@ -15,7 +16,93 @@ Matcher broken(NoAnswer why, {int? status, String? place}) => isA<BrokenAnswer>(
     .having((error) => error.place, 'place', place)
     .having((error) => '$error', 'words', isNot(contains('secret')));
 
+const traceId = '0af7651916cd43dd8448eb211c80319c', spanId = 'b7ad6b7169203331';
+const parent = '00-$traceId-$spanId-01';
+
+/// Sends each call on with a trace, as a program that opens a span does.
+final class TracingTransport implements Transport {
+  TracingTransport(this.next, this.traceparent, this.tracestate);
+  final Transport next;
+  final String traceparent;
+  final String? tracestate;
+
+  @override
+  Future<WireResponse> send(WireRequest request) => next.send(request.traced(traceparent, tracestate));
+}
+
 void main() {
+  group('a trace', () {
+    test('is sent with a contract\'s call, which stays the same beside it', () async {
+      final plain = FakeTransport.text(200, '{"n":4}'), traced = FakeTransport.text(200, '{"n":4}');
+      await call(plain);
+      await call(TracingTransport(traced, parent, 'a=1,b=2 c'));
+      final before = plain.sent.single, sent = traced.sent.single;
+      expect(sent.headers, {...before.headers, 'traceparent': parent, 'tracestate': 'a=1,b=2 c'});
+      expect((sent.method, sent.target, sent.contract, sent.call), ('POST', '/Sample/Get', 'Sample', 'Get'));
+      expect(sent.body, before.body);
+      expect(sent.streaming, isFalse);
+    });
+
+    test('is sent with a stream\'s call, whose caller can still leave', () async {
+      final transport = FakeTransport((_) => Completer<WireResponse>().future);
+      final reading = Caller(TracingTransport(transport, parent, null)).stream('Sample', 'Follow', const {}, read);
+      final subscription = reading.listen(null);
+      await pumpEventQueue();
+      await subscription.cancel();
+      final sent = transport.sent.single;
+      expect(sent.headers['traceparent'], parent);
+      expect(sent.streaming, isTrue);
+      await sent.left.timeout(const Duration(seconds: 1));
+    });
+
+    test('is sent with a call of the planner, beside its own headers', () async {
+      final transport = FakeTransport.text(200, '{"n":4}');
+      final planner = PlannerCaller(TracingTransport(transport, parent, 'a=1'), 'Planner');
+      await planner.tagged('a', 'GET', '/', read, seen: '"a"');
+      expect(transport.sent.single.headers, {
+        'accept': 'application/json, application/problem+json',
+        'if-none-match': '"a"',
+        'traceparent': parent,
+        'tracestate': 'a=1',
+      });
+    });
+
+    test('given again without a state keeps none of the one before', () async {
+      final transport = FakeTransport.text(200, '{"n":4}');
+      await call(TracingTransport(TracingTransport(transport, parent, null), parent, 'a=1'));
+      expect(transport.sent.single.headers.keys, isNot(contains('tracestate')));
+    });
+
+    final longest = 'a=${'x' * 510}';
+    test('takes a state of 512 characters', () async {
+      final transport = FakeTransport.text(200, '{"n":4}');
+      await call(TracingTransport(transport, parent, longest));
+      expect(transport.sent.single.headers['tracestate'], longest);
+    });
+
+    for (final (name, traceparent, tracestate) in [
+      ('no hexadecimal', '00-${'g' * 32}-$spanId-01', null),
+      ('cut short', '00-$traceId', null),
+      ('too long', '$parent-01', null),
+      ('a line end after it', '$parent\n', null),
+      ('a trace id of zeros', '00-${'0' * 32}-$spanId-01', null),
+      ('a span id of zeros', '00-$traceId-${'0' * 16}-01', null),
+      ('an empty state', parent, ''),
+      ('a state too long', parent, '${longest}x'),
+      ('a state with a control character', parent, 'a=1,\tb=2'),
+      ('a state past ASCII', parent, 'a=ü'),
+    ]) {
+      test('with $name is refused before anything is sent', () async {
+        final transport = FakeTransport.text(200, '{"n":4}');
+        await expectLater(
+          call(TracingTransport(transport, traceparent, tracestate)),
+          throwsA(isArgumentError.having((error) => '$error', 'words', isNot(contains('a=')))),
+        );
+        expect(transport.sent, isEmpty);
+      });
+    }
+  });
+
   test('an error says nothing the sender put into its parameters', () {
     final refusal = PlannerRefusal('Failed', 500, const {'s3cret': 's3cret'}, detail: 's3cret');
 

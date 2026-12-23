@@ -23,6 +23,8 @@ final class ReceivedCall<R extends WireRecord> implements Call<R> {
 
         private final Caller caller;
 
+        private final @Nullable TraceContext trace;
+
         /** The document's members, or {@code null} when it is no object or no JSON. */
         private final @Nullable Map<?, ?> document;
 
@@ -34,9 +36,11 @@ final class ReceivedCall<R extends WireRecord> implements Call<R> {
 
         Received(
                 final Caller caller,
+                final @Nullable TraceContext trace,
                 final @Nullable Map<?, ?> document,
                 final RecordReader<? extends WireRecord> reader) {
             this.caller = caller;
+            this.trace = trace;
             this.document = document;
             this.reader = reader;
         }
@@ -81,16 +85,22 @@ final class ReceivedCall<R extends WireRecord> implements Call<R> {
      * Makes the call.
      *
      * @param caller Who calls.
+     * @param trace The trace the request belongs to, or {@code null} for none.
      * @param document What the body held, or {@code null} when that was no JSON.
      * @param reader Reads the request.
      * @return The call.
      */
     static ReceivedCall<WireRecord> of(
             final Caller caller,
+            final @Nullable TraceContext trace,
             final @Nullable Object document,
             final RecordReader<? extends WireRecord> reader) {
         return new ReceivedCall<>(
-                new Received(caller, document instanceof final Map<?, ?> map ? map : null, reader),
+                new Received(
+                        caller,
+                        trace,
+                        document instanceof final Map<?, ?> map ? map : null,
+                        reader),
                 null,
                 null);
     }
@@ -108,6 +118,11 @@ final class ReceivedCall<R extends WireRecord> implements Call<R> {
     @Override
     public Caller caller() {
         return received.caller;
+    }
+
+    @Override
+    public @Nullable TraceContext trace() {
+        return received.trace;
     }
 
     @Override

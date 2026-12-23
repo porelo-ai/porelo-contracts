@@ -38,6 +38,31 @@ final class WireRequest {
   /// Completes when the caller has left; the transport then ends the connection.
   final Future<void> left;
 
+  /// The same request with the headers of the W3C Trace Context, for a [Transport] that opens a span for each call.
+  /// [traceparent] has the form of the standard's version 00, no id of zeros; [tracestate] is 1 to 512 printable ASCII
+  /// characters with no space at either end, or null for none. Any other value throws an [ArgumentError] without it.
+  WireRequest traced(String traceparent, String? tracestate) {
+    if (!_parent.hasMatch(traceparent)) throw ArgumentError('The traceparent is not in the standard\'s form');
+    if (tracestate != null && !_state.hasMatch(tracestate)) {
+      throw ArgumentError('The tracestate is no printable text of 1 to 512 characters');
+    }
+    // A state belongs to its own trace, so one of a trace given before goes.
+    final traced = {...headers, 'traceparent': traceparent}..remove('tracestate');
+    return WireRequest(
+      method: method,
+      contract: contract,
+      call: call,
+      target: target,
+      headers: {...traced, 'tracestate': ?tracestate},
+      body: body,
+      streaming: streaming,
+      left: left,
+    );
+  }
+
+  static final _parent = RegExp(r'^00-(?!0{32})[0-9a-f]{32}-(?!0{16})[0-9a-f]{16}-[0-9a-f]{2}$');
+  static final _state = RegExp(r'^[!-~](?:[ -~]{0,510}[!-~])?$');
+
   @override
   String toString() => 'WireRequest($contract/$call)';
 }

@@ -1,0 +1,2 @@
+title: A call can carry its trace in the W3C headers `traceparent` and `tracestate`. The HTTP client asks a tracer at each call of a contract, a handler reads the trace from its call, and a Dart request takes both headers.
+type: added

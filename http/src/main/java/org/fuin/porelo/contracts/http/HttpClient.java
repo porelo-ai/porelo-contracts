@@ -97,6 +97,8 @@ public final class HttpClient implements AutoCloseable {
 
     private final Settings settings;
 
+    private final @Nullable ClientTracer tracer;
+
     private final Object turn = new Object();
 
     /** Who has the turn. Guarded by turn. */
@@ -114,8 +116,9 @@ public final class HttpClient implements AutoCloseable {
     /** The channel being opened and checked. Guarded by turn. */
     private @Nullable SocketChannel opening;
 
-    private HttpClient(final Settings settings) {
+    private HttpClient(final Settings settings, final @Nullable ClientTracer tracer) {
         this.settings = settings;
+        this.tracer = tracer;
     }
 
     /**
@@ -136,7 +139,18 @@ public final class HttpClient implements AutoCloseable {
      * @return The client.
      */
     public static HttpClient of(final Settings settings) {
-        return new HttpClient(settings);
+        return new HttpClient(settings, null);
+    }
+
+    /**
+     * Makes a client that connects at its first call and has every call of a contract traced.
+     *
+     * @param settings How.
+     * @param tracer Asked at each call of a contract, never at a plain request.
+     * @return The client.
+     */
+    public static HttpClient of(final Settings settings, final ClientTracer tracer) {
+        return new HttpClient(settings, tracer);
     }
 
     /**
@@ -177,10 +191,11 @@ public final class HttpClient implements AutoCloseable {
             final Limits limits)
             throws CallFailedException {
         final Attempt attempt = new Attempt(limits);
-        return exchange(
+        return traced(
                 attempt,
-                asked(operation, request, "application/json"),
-                false,
+                operation,
+                request,
+                "application/json",
                 (from, head, body) -> {
                     if (head.names("Content-Type", EVENTS)) {
                         throw attempt.failed(
@@ -212,10 +227,11 @@ public final class HttpClient implements AutoCloseable {
             final Predicate<Answered<A>> more)
             throws CallFailedException {
         final Attempt attempt = new Attempt(limits);
-        return this.<Optional<Answered<A>>>exchange(
+        return this.<Optional<Answered<A>>>traced(
                         attempt,
-                        asked(operation, request, EVENTS),
-                        false,
+                        operation,
+                        request,
+                        EVENTS,
                         (from, head, body) -> {
                             if (!attempt.succeeded() || !head.names("Content-Type", EVENTS)) {
                                 return Optional.of(once(attempt, reader, head, body, limits));
@@ -349,7 +365,10 @@ public final class HttpClient implements AutoCloseable {
 
     /** Writes a call of a contract as a request. */
     private static byte[] asked(
-            final ContractOperation operation, final WireRecord request, final String accept) {
+            final ContractOperation operation,
+            final WireRecord request,
+            final String accept,
+            final @Nullable TraceContext trace) {
         final ByteBuffer json = Json.writeUtf8(request.toDocument(), (byte) 0);
         final int length = json.limit() - 1;
         final String head =
@@ -357,6 +376,7 @@ public final class HttpClient implements AutoCloseable {
                         + operation.path()
                         + " HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nAccept: "
                         + accept
+                        + headers(trace)
                         + "\r\nContent-Length: "
                         + length
                         + "\r\n\r\n";
@@ -364,6 +384,15 @@ public final class HttpClient implements AutoCloseable {
         bytes.writeBytes(head.getBytes(StandardCharsets.ISO_8859_1));
         bytes.write(json.array(), 0, length);
         return bytes.toByteArray();
+    }
+
+    private static String headers(final @Nullable TraceContext trace) {
+        if (trace == null) {
+            return "";
+        }
+        final String parent = "\r\ntraceparent: " + trace.traceparent();
+        final String state = trace.tracestate();
+        return state == null ? parent : parent + "\r\ntracestate: " + state;
     }
 
     /** Writes a request as it was given; what is wrong with it is said without its values. */
@@ -571,6 +600,51 @@ public final class HttpClient implements AutoCloseable {
         } catch (final IOException ex) {
             // Nothing is left to do with it.
         }
+    }
+
+    /** Makes a call of a contract, with the tracer around it when there is one. */
+    private <T> T traced(
+            final Attempt attempt,
+            final ContractOperation operation,
+            final WireRecord request,
+            final String accept,
+            final Answer<T> answer)
+            throws CallFailedException {
+        if (tracer == null) {
+            return exchange(attempt, asked(operation, request, accept, null), false, answer);
+        }
+        final ClientCall call = tracer.begin(operation);
+        final T answered;
+        try {
+            final byte[] bytes = asked(operation, request, accept, call.trace());
+            answered = exchange(attempt, bytes, false, answer);
+        } catch (final Throwable ex) {
+            try {
+                call.ended(reason(attempt, ex));
+            } catch (final Throwable hook) {
+                // An exception cannot suppress itself.
+                if (hook != ex) {
+                    ex.addSuppressed(hook);
+                }
+            }
+            throw ex;
+        }
+        // Outside the try: a tracer that throws here must not be told a second end.
+        call.ended(null);
+        return answered;
+    }
+
+    /** Names why a call failed; what the caller's own code threw is no error of this call. */
+    private static String reason(final Attempt attempt, final Throwable ex) {
+        if (ex != attempt.thrown) {
+            if (ex instanceof final ContractException error) {
+                return error.error();
+            }
+            if (ex instanceof final CallFailedException failure) {
+                return failure.why().name();
+            }
+        }
+        return ex.getClass().getName();
     }
 
     /**

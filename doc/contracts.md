@@ -64,6 +64,9 @@ These have no calls and no socket: the contract is a command line and the JSON d
 It alone keeps paths, methods and errors in the way of a resource; every other call is `POST /<Contract>/<Method>`, but
 for `GET /openapi`, by which the daemon answers its own description.
 
+Any call may carry the trace it belongs to in the W3C headers `traceparent` and `tracestate`; they are no part of a
+contract, and a malformed one refuses no call.
+
 ## What is not here
 
 - An interface Porelo does not define: a forge's, Matrix's or a model provider's.

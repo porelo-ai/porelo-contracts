@@ -71,7 +71,8 @@ on the socket of a task, gives the library a check that runs before a call is an
 
 The JDK's HTTP server and client do not take a Unix socket. A server framework would, but it brings many jars into every
 program that uses a contract, and Porelo needs a small part of HTTP. So `porelo-contracts-http` holds that part and
-nothing more.
+nothing more. It carries a call's trace as the two headers of the W3C Trace Context, checked for their form alone, so
+that a program can trace its calls with whatever it likes and the library brings no tracing system's jar.
 
 **What this gives up:** faults in reading HTTP are ours to find. The library therefore refuses what is ambiguous, such
 as a request with two lengths, instead of interpreting it, and puts a bound on everything it reads.

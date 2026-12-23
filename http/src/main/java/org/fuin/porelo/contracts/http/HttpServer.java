@@ -440,7 +440,8 @@ public final class HttpServer implements AutoCloseable, Runnable {
         final boolean streaming =
                 route.operation().streams() && request.head().names("Accept", "text/event-stream");
         final Reply reply = reply(connection, name, streaming, watch, closing);
-        final var call = ReceivedCall.of(caller, document, route.reader());
+        final TraceContext trace = TraceContext.of(request.head());
+        final var call = ReceivedCall.of(caller, trace, document, route.reader());
         final boolean serves =
                 answered(
                         name, reply, call.afterAnswer(), () -> route.handler().handle(call, reply));

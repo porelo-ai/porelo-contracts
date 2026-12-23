@@ -21,6 +21,16 @@ public interface Call<R extends WireRecord> {
     Caller caller();
 
     /**
+     * Gives the trace the request belongs to, as its sender said it. A trace a task sent is only
+     * linked, never taken as the parent, since the task chose it; {@link #caller()} says who sent
+     * it.
+     *
+     * @return The trace, or {@code null} when none was sent or its {@code traceparent} is malformed
+     *     or there twice; a malformed {@code tracestate} alone is left out of it.
+     */
+    @Nullable TraceContext trace();
+
+    /**
      * Gives the request.
      *
      * @return The request, read once.
