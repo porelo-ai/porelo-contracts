@@ -7,6 +7,7 @@ import org.fuin.porelo.contracts.base.Reading;
 import org.fuin.porelo.contracts.base.Shape;
 import org.fuin.porelo.contracts.base.Shapes;
 import org.fuin.porelo.contracts.base.WireRecord;
+import org.fuin.porelo.contracts.daemon.common.ToolAccess;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,8 +17,21 @@ import org.jspecify.annotations.Nullable;
  * @param project The member project.
  * @param bytes The member bytes.
  * @param signature The member signature.
+ * @param operation The service's own name for the operation the request asks for. Required but for
+ *     the kinds sampling and none.
+ * @param kind Absent means tool. none is a request that is no operation, such as reading the
+ *     service's own description.
+ * @param access What the service says the operation does; absent when it does not say, and then no
+ *     grant by access covers it.
  */
-public record VerifySignatureRequest(String service, String project, String bytes, String signature)
+public record VerifySignatureRequest(
+        String service,
+        String project,
+        String bytes,
+        String signature,
+        @Nullable String operation,
+        @Nullable RequestKind kind,
+        @Nullable ToolAccess access)
         implements WireRecord {
 
     /** How it is read. */
@@ -28,6 +42,11 @@ public record VerifySignatureRequest(String service, String project, String byte
                         final String project = members_.required("project", Shapes.TEXT);
                         final String bytes = members_.required("bytes", Shapes.TEXT);
                         final String signature = members_.required("signature", Shapes.TEXT);
+                        final String operation = members_.optional("operation", Shapes.TEXT);
+                        final RequestKind kind =
+                                members_.optional("kind", Shapes.word(RequestKind::of));
+                        final ToolAccess access =
+                                members_.optional("access", Shapes.word(ToolAccess::of));
                         if (!members_.sound()
                                 || service == null
                                 || project == null
@@ -35,7 +54,8 @@ public record VerifySignatureRequest(String service, String project, String byte
                                 || signature == null) {
                             return null;
                         }
-                        return new VerifySignatureRequest(service, project, bytes, signature);
+                        return new VerifySignatureRequest(
+                                service, project, bytes, signature, operation, kind, access);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -63,6 +83,15 @@ public record VerifySignatureRequest(String service, String project, String byte
         document.put("project", this.project);
         document.put("bytes", this.bytes);
         document.put("signature", this.signature);
+        if (this.operation != null) {
+            document.put("operation", this.operation);
+        }
+        if (this.kind != null) {
+            document.put("kind", this.kind.text());
+        }
+        if (this.access != null) {
+            document.put("access", this.access.text());
+        }
         return document;
     }
 
@@ -85,13 +114,17 @@ public record VerifySignatureRequest(String service, String project, String byte
                 .service(this.service)
                 .project(this.project)
                 .bytes(this.bytes)
-                .signature(this.signature);
+                .signature(this.signature)
+                .operation(this.operation)
+                .kind(this.kind)
+                .access(this.access);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "VerifySignatureRequest[service, project, bytes, signature]";
+        return "VerifySignatureRequest[service, project, bytes, signature, operation, kind,"
+                   + " access]";
     }
 
     /** Builds the record. */
@@ -100,6 +133,9 @@ public record VerifySignatureRequest(String service, String project, String byte
         private @Nullable String project;
         private @Nullable String bytes;
         private @Nullable String signature;
+        private @Nullable String operation;
+        private @Nullable RequestKind kind;
+        private @Nullable ToolAccess access;
 
         private Builder() {}
 
@@ -148,6 +184,39 @@ public record VerifySignatureRequest(String service, String project, String byte
         }
 
         /**
+         * Sets operation.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder operation(final @Nullable String value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
+         * Sets kind.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder kind(final @Nullable RequestKind value) {
+            this.kind = value;
+            return this;
+        }
+
+        /**
+         * Sets access.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder access(final @Nullable ToolAccess value) {
+            this.access = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -158,7 +227,10 @@ public record VerifySignatureRequest(String service, String project, String byte
                     Objects.requireNonNull(this.service, "service"),
                     Objects.requireNonNull(this.project, "project"),
                     Objects.requireNonNull(this.bytes, "bytes"),
-                    Objects.requireNonNull(this.signature, "signature"));
+                    Objects.requireNonNull(this.signature, "signature"),
+                    this.operation,
+                    this.kind,
+                    this.access);
         }
     }
 }

@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: TaskHistory
-  version: '1.1'
+  version: '1.2'
   description: 'What a task wrote and used: its logs, its usage and its work records.'
 tags: []
 paths:
@@ -914,7 +914,8 @@ components:
             - detail
       description: |-
         VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an
-        answer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did
+        answer. listingUnreadable: the organization's listing, the project's file or the task's record cannot be read or is not
+        on this machine; 'detail' names which. verifierFailed: ssh-keygen did not run or did
         not answer in time.
       x-porelo-kind: unavailable
       x-porelo-common: true
@@ -1078,6 +1079,21 @@ components:
             push only: a start that tries reviewed work names the commit reviewed, and is refused as PlaceUnreadable
             MovedSinceReview when the head has moved since. Absent: whatever its head is.
       description: A push at the gate. Its threads follow the task's container and the push's name, whatever its head.
+      x-porelo-common: true
+    GrantedNames:
+      type: object
+      properties:
+        names:
+          type: array
+          items:
+            type: string
+        patterns:
+          type: array
+          items:
+            type: string
+      description: |-
+        Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular
+        expression that has to match the whole name.
       x-porelo-common: true
     HeldRight:
       type: string
@@ -2075,6 +2091,7 @@ components:
         - toolCalls
         - workspace
         - rights
+        - toolGrants
         - readLanded
         - projectServices
       properties:
@@ -2177,6 +2194,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/HeldRight'
+        toolGrants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolGrant'
+          description: As Task.toolGrants, for the record's start; [] in older records.
         readLanded:
           type: array
           items:
@@ -2285,6 +2307,13 @@ components:
         - allRepositories
         - none
       x-porelo-common: true
+    ToolAccess:
+      type: string
+      enum:
+        - read
+        - write
+      description: 'What an operation of a service does, as the service itself says: read changes nothing, write may.'
+      x-porelo-common: true
     ToolCall:
       type: object
       required:
@@ -2356,6 +2385,41 @@ components:
       description: |-
         One tool call of a task's unattended run, in Porelo's own format: each agent maps its stream into it, and porelod
         keeps no provider's shape.
+    ToolGrant:
+      type: object
+      required:
+        - service
+      properties:
+        service:
+          type: string
+          description: A service the project file lists as signed, or an outside MCP server it names.
+        tools:
+          type: array
+          items:
+            type: string
+          description: The tools by their exact names.
+        patterns:
+          type: array
+          items:
+            type: string
+          description: Regular expressions for tools; each has to match the whole name.
+        access:
+          $ref: '#/components/schemas/ToolAccess'
+          description: |-
+            Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted
+            by it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased.
+        resources:
+          $ref: '#/components/schemas/GrantedNames'
+        prompts:
+          $ref: '#/components/schemas/GrantedNames'
+        sampling:
+          type: boolean
+          description: Whether the server may ask the task's model for an answer. Absent means false.
+      description: |-
+        What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that
+        names the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds
+        later.
+      x-porelo-common: true
     UnknownForge:
       type: object
       required:

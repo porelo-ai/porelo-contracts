@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TaskControl
-  version: '1.2'
+  version: '1.3'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -2730,6 +2730,15 @@ components:
           items:
             $ref: '#/components/schemas/Right'
           description: The run's rights, as Start takes them; refused by the same errors.
+        toolGrants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolGrant'
+          description: |-
+            What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean
+            what they mean there: absent takes everything the project file releases, or through a task's own endpoint the grant
+            of the task that asks, at another task's unreviewed work nothing, and an empty list grants nothing. Refused by the same errors, serverNotListed and
+            toolNotReleased before the repository, the agent or its credential is looked at. Without a project it is not judged.
         readLanded:
           type: array
           items:
@@ -2811,7 +2820,8 @@ components:
             - detail
       description: |-
         VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an
-        answer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did
+        answer. listingUnreadable: the organization's listing, the project's file or the task's record cannot be read or is not
+        on this machine; 'detail' names which. verifierFailed: ssh-keygen did not run or did
         not answer in time.
       x-porelo-kind: unavailable
       x-porelo-common: true
@@ -3206,6 +3216,21 @@ components:
           type: string
           description: 'Which block declared it: "project", since what a task may reach is the project''s alone.'
       description: One thing a repository may reach.
+      x-porelo-common: true
+    GrantedNames:
+      type: object
+      properties:
+        names:
+          type: array
+          items:
+            type: string
+        patterns:
+          type: array
+          items:
+            type: string
+      description: |-
+        Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular
+        expression that has to match the whole name.
       x-porelo-common: true
     HandedFile:
       type: object
@@ -3974,8 +3999,8 @@ components:
           required:
             - parameter
       description: |-
-        A Start carried a parameter a task may not set. It may set rights, readLanded, projectServices, task,
-        project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
+        A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,
+        projectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
         dryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or
         a person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.
       x-porelo-kind: refused
@@ -5810,6 +5835,22 @@ components:
             foreignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as
             StartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start
             names none; one naming other parts is refused as RightsChanged.
+        toolGrants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolGrant'
+          description: |-
+            What the task may call of the services the project file lists as signed and of the outside MCP servers it names.
+            Absent takes everything the project file releases, as it stands at the start; at a start through a task's own
+            endpoint absent takes the grant of the task that starts, so that task need not know its own. An empty list grants
+            nothing, in both cases, and never becomes either. At another task's unreviewed work absent grants nothing, and
+            a list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut. What was taken is
+            recorded: a file that releases more later gives a task no more, one that releases less takes it away. A service or server the file does not list is refused
+            as StartRuleBroken with the rule serverNotListed, an entry the file does not release with toolNotReleased, and one
+            beyond the starting task's own grant with exceedsParent. A service named twice, or a pattern
+            that is no regular expression, is InvalidParameter naming toolGrants. A task brought
+            back keeps its recorded grant when the start names none; one naming another is refused as RightsChanged.
+            A daemon whose TaskControl is older than 1.3 does not judge it: ask Info before relying on it.
         readLanded:
           type: array
           items:
@@ -5886,10 +5927,17 @@ components:
             - detail
       description: |-
         A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is
-        foreignWorkLeadsOut (another task's work with project services, push, added credentials or a clearance of
-        allow or off), foreignWorkNamesNoRights (another task's work and no rights named), rejectWithPush,
-        rejectOverOwnWork, pushWithoutOwnWork, or exceedsParent (a start through a task's endpoint asking more
-        than the starting task holds); 'detail' names the part that breaks it.
+        foreignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is
+        not empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),
+        rejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more
+        than the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)
+        or toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that
+        breaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the
+        name, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that
+        exceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's
+        blank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,
+        `access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,
+        `prompts.patterns <pattern>` or `sampling true`.
       x-porelo-kind: refused
     StartStep:
       type: object
@@ -6206,6 +6254,7 @@ components:
         - buildReader
         - buildProblem
         - rights
+        - toolGrants
         - readLanded
         - projectServices
         - sources
@@ -6624,6 +6673,13 @@ components:
           description: |-
             The rights the task's start recorded, written out: a start that named none shows the default set
             at own work and [] for a task that only reads or has no workspace.
+        toolGrants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolGrant'
+          description: |-
+            What the task may call of the services and outside MCP servers of its project, as its start recorded it, written
+            out: a start that named none shows what it took. [] for a task that may call nothing.
         readLanded:
           type: array
           items:
@@ -6792,6 +6848,48 @@ components:
         - readOnly
         - allRepositories
         - none
+      x-porelo-common: true
+    ToolAccess:
+      type: string
+      enum:
+        - read
+        - write
+      description: 'What an operation of a service does, as the service itself says: read changes nothing, write may.'
+      x-porelo-common: true
+    ToolGrant:
+      type: object
+      required:
+        - service
+      properties:
+        service:
+          type: string
+          description: A service the project file lists as signed, or an outside MCP server it names.
+        tools:
+          type: array
+          items:
+            type: string
+          description: The tools by their exact names.
+        patterns:
+          type: array
+          items:
+            type: string
+          description: Regular expressions for tools; each has to match the whole name.
+        access:
+          $ref: '#/components/schemas/ToolAccess'
+          description: |-
+            Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted
+            by it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased.
+        resources:
+          $ref: '#/components/schemas/GrantedNames'
+        prompts:
+          $ref: '#/components/schemas/GrantedNames'
+        sampling:
+          type: boolean
+          description: Whether the server may ask the task's model for an answer. Absent means false.
+      description: |-
+        What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that
+        names the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds
+        later.
       x-porelo-common: true
     UnattendedOnly:
       type: object

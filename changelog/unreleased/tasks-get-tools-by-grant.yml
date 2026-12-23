@@ -1,0 +1,2 @@
+title: A start grants a task the tools, resources and prompts it may use of each service, a service asks Porelo whether a signed request's operation is granted, and each operation of the planner says whether it reads or writes.
+type: added

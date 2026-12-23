@@ -84,6 +84,15 @@ public final class TaskCertificatesRoutes {
                                                                     call.as(
                                                                             StockLeftRequest
                                                                                     .class))));
+                            case TOOLS_GRANTED ->
+                                    OperationRoutes.Binding.of(
+                                            ToolsGrantedRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.toolsGranted(
+                                                                    call.as(
+                                                                            ToolsGrantedRequest
+                                                                                    .class))));
                             case VERIFY_SIGNATURE ->
                                     OperationRoutes.Binding.of(
                                             VerifySignatureRequest::read,

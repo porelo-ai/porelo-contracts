@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Agent 8.0. */
+/** The contract Agent 8.1. */
 public final class AgentContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class AgentContract {
                     "agent",
                     "Agent",
                     8,
-                    0,
+                    1,
                     List.of(
                             new Function("definition", true, 0, List.of("Definition")),
                             new Function("build-command", true, 0, List.of("BuildCommand")),

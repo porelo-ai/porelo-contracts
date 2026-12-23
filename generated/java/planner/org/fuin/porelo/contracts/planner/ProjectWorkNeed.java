@@ -166,6 +166,9 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         /** MERGED_OTHER_HEAD. */
         public static final String MERGED_OTHER_HEAD = "MERGED_OTHER_HEAD";
 
+        /** STOPPED_ON_REPORT. */
+        public static final String STOPPED_ON_REPORT = "STOPPED_ON_REPORT";
+
         private ReasonWords() {
             throw new UnsupportedOperationException("Utility class");
         }

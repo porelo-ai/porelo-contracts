@@ -139,4 +139,24 @@ class AgentDocumentsTest {
                 .as("a digest sent as null must be seen")
                 .containsExactlyInAnyOrder("definition.version", "definition.artifacts[0].sha256");
     }
+
+    @Test
+    void anMcpServerIsHandedOverWithItsTokenAndNoTextShowsIt() {
+        final String base = "{\"token\":\"t\",\"credentialType\":\"c\",\"workspace\":\"w\"";
+        final String server =
+                "{\"name\":\"docs\",\"address\":\"http://gate/mcp\",\"token\":\"secret-of-docs\"}";
+        for (final String json : List.of(base + "}", base + ",\"mcpServers\":[" + server + "]}")) {
+            final ContainerSetupRequest request =
+                    ContainerSetupRequest.read(Json.parseExact(json)).orThrow();
+            assertThat(Json.write(request.toDocument()))
+                    .as("nothing added or lost")
+                    .isEqualTo(json);
+            assertThat(request.toString())
+                    .as("no token in a text")
+                    .doesNotContain("secret-of-docs");
+        }
+        assertThat(McpServer.read(Json.parseExact(server)).orThrow().toString())
+                .as("nor in the server's own")
+                .doesNotContain("secret-of-docs");
+    }
 }

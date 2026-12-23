@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract TaskCertificates 1.1. */
+/** The contract TaskCertificates 1.2. */
 public final class TaskCertificatesContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class TaskCertificatesContract {
                     "task-certificates",
                     "TaskCertificates",
                     1,
-                    1,
+                    2,
                     List.of(
                             new Function(
                                     "TaskCertificates",
@@ -26,6 +26,7 @@ public final class TaskCertificatesContract {
                                             "KeyStock",
                                             "SignFor",
                                             "StockLeft",
+                                            "ToolsGranted",
                                             "VerifySignature"))));
 
     private TaskCertificatesContract() {

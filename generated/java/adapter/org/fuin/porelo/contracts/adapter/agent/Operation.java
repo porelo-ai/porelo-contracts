@@ -32,7 +32,8 @@ public enum Operation implements ContractOperation {
             "workspace",
             "endpoint",
             "provider",
-            "subagents"),
+            "subagents",
+            "mcpServers"),
     /** The definition's data, including resume support and session id locations. */
     DEFINITION("Definition", "definition", false, false),
     /** ended reads one line; an absent ended member means this line is not the end of a run. */

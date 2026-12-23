@@ -37,6 +37,10 @@ is answered with
   `x-porelo-function`, one without it belongs to `TaskControl`. An input whose function is not in `Describe`'s answer is
   refused as `InvalidParameter` with its name, before anything is made; left out, `null` or `false` it asks for nothing,
   while an empty list does.
+- **`toolGrants` says which tools of which service a task gets.** Left out, the task gets what the project file releases,
+  or what the starting task holds; an empty list grants nothing. At another task's unreviewed work, left out grants
+  nothing too.
+- **A daemon older than 1.3 does not judge `toolGrants`.** Ask `Info` before you rely on it.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

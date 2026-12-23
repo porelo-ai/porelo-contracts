@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.2",
+    "version": "1.3",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -4314,6 +4314,13 @@
             },
             "description": "The run's rights, as Start takes them; refused by the same errors."
           },
+          "toolGrants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolGrant"
+            },
+            "description": "What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean\nwhat they mean there: absent takes everything the project file releases, or through a task's own endpoint the grant\nof the task that asks, at another task's unreviewed work nothing, and an empty list grants nothing. Refused by the same errors, serverNotListed and\ntoolNotReleased before the repository, the agent or its credential is looked at. Without a project it is not judged."
+          },
           "readLanded": {
             "type": "array",
             "items": {
@@ -4417,7 +4424,7 @@
             ]
           }
         },
-        "description": "VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an\nanswer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did\nnot answer in time.",
+        "description": "VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an\nanswer. listingUnreadable: the organization's listing, the project's file or the task's record cannot be read or is not\non this machine; 'detail' names which. verifierFailed: ssh-keygen did not run or did\nnot answer in time.",
         "x-porelo-kind": "unavailable",
         "x-porelo-common": true
       },
@@ -4908,6 +4915,25 @@
           }
         },
         "description": "One thing a repository may reach.",
+        "x-porelo-common": true
+      },
+      "GrantedNames": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular\nexpression that has to match the whole name.",
         "x-porelo-common": true
       },
       "HandedFile": {
@@ -5864,7 +5890,7 @@
             ]
           }
         },
-        "description": "A Start carried a parameter a task may not set. It may set rights, readLanded, projectServices, task,\nproject, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
+        "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
         "x-porelo-kind": "refused"
       },
       "ParameterValue": {
@@ -7362,6 +7388,13 @@
             },
             "description": "The rights the run holds, actions and judgments in one list. Absent takes the default set, push and\nreply, for own work alone; with readOnly, allRepositories or noGate absent is the empty set, and push\nnamed there is refused as StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start\nholding no right and never becomes the default set. A start whose\nplace is another task's work has no default: absent there is refused as StartRuleBroken with the rule\nforeignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as\nStartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start\nnames none; one naming other parts is refused as RightsChanged."
           },
+          "toolGrants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolGrant"
+            },
+            "description": "What the task may call of the services the project file lists as signed and of the outside MCP servers it names.\nAbsent takes everything the project file releases, as it stands at the start; at a start through a task's own\nendpoint absent takes the grant of the task that starts, so that task need not know its own. An empty list grants\nnothing, in both cases, and never becomes either. At another task's unreviewed work absent grants nothing, and\na list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut. What was taken is\nrecorded: a file that releases more later gives a task no more, one that releases less takes it away. A service or server the file does not list is refused\nas StartRuleBroken with the rule serverNotListed, an entry the file does not release with toolNotReleased, and one\nbeyond the starting task's own grant with exceedsParent. A service named twice, or a pattern\nthat is no regular expression, is InvalidParameter naming toolGrants. A task brought\nback keeps its recorded grant when the start names none; one naming another is refused as RightsChanged.\nA daemon whose TaskControl is older than 1.3 does not judge it: ask Info before relying on it."
+          },
           "readLanded": {
             "type": "array",
             "items": {
@@ -7425,7 +7458,7 @@
             ]
           }
         },
-        "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials or a clearance of\nallow or off), foreignWorkNamesNoRights (another task's work and no rights named), rejectWithPush,\nrejectOverOwnWork, pushWithoutOwnWork, or exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds); 'detail' names the part that breaks it.",
+        "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is\nnot empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),\nrejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)\nor toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that\nbreaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the\nname, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that\nexceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's\nblank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,\n`access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,\n`prompts.patterns <pattern>` or `sampling true`.",
         "x-porelo-kind": "refused"
       },
       "StartStep": {
@@ -7791,6 +7824,7 @@
           "buildReader",
           "buildProblem",
           "rights",
+          "toolGrants",
           "readLanded",
           "projectServices",
           "sources"
@@ -8095,6 +8129,13 @@
             },
             "description": "The rights the task's start recorded, written out: a start that named none shows the default set\nat own work and [] for a task that only reads or has no workspace."
           },
+          "toolGrants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolGrant"
+            },
+            "description": "What the task may call of the services and outside MCP servers of its project, as its start recorded it, written\nout: a start that named none shows what it took. [] for a task that may call nothing."
+          },
           "readLanded": {
             "type": "array",
             "items": {
@@ -8269,6 +8310,57 @@
           "allRepositories",
           "none"
         ],
+        "x-porelo-common": true
+      },
+      "ToolAccess": {
+        "type": "string",
+        "enum": [
+          "read",
+          "write"
+        ],
+        "description": "What an operation of a service does, as the service itself says: read changes nothing, write may.",
+        "x-porelo-common": true
+      },
+      "ToolGrant": {
+        "type": "object",
+        "required": [
+          "service"
+        ],
+        "properties": {
+          "service": {
+            "type": "string",
+            "description": "A service the project file lists as signed, or an outside MCP server it names."
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The tools by their exact names."
+          },
+          "patterns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Regular expressions for tools; each has to match the whole name."
+          },
+          "access": {
+            "$ref": "#/components/schemas/ToolAccess",
+            "description": "Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted\nby it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased."
+          },
+          "resources": {
+            "$ref": "#/components/schemas/GrantedNames"
+          },
+          "prompts": {
+            "$ref": "#/components/schemas/GrantedNames"
+          },
+          "sampling": {
+            "type": "boolean",
+            "description": "Whether the server may ask the task's model for an answer. Absent means false."
+          }
+        },
+        "description": "What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that\nnames the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds\nlater.",
         "x-porelo-common": true
       },
       "UnattendedOnly": {

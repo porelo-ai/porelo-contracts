@@ -72,7 +72,9 @@ import org.jspecify.annotations.Nullable;
  *     findings open there, with nothing held and no task of the issue offered or at work, send the
  *     issue back to its rework instead, its author offered again in starts; a reviewer offered
  *     there and not started yet holds the rework back, and an end read there voids that reviewer. A
- *     move of the issue by hand clears its reason and its stop.
+ *     move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's
+ *     deputy reported the issue's task, which was stopped, or works on where the plan's stops of
+ *     the hour are used up; only the person answers it.
  * @param rounds The member rounds.
  * @param roundsMost The member roundsMost.
  * @param atWork The member atWork.
@@ -278,6 +280,9 @@ public record PlanWorkIssue(
 
         /** MERGED_OTHER_HEAD. */
         public static final String MERGED_OTHER_HEAD = "MERGED_OTHER_HEAD";
+
+        /** STOPPED_ON_REPORT. */
+        public static final String STOPPED_ON_REPORT = "STOPPED_ON_REPORT";
 
         /** MANUAL. */
         public static final String MANUAL = "MANUAL";

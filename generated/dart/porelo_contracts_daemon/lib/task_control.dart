@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.2.
+/// The contract TaskControl 1.3.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -80,6 +80,7 @@ export 'common.dart'
         EndOutcome,
         GatePush,
         Grant,
+        GrantedNames,
         HandedFile,
         HeldRight,
         HostKey,
@@ -105,12 +106,14 @@ export 'common.dart'
         TaskEnded,
         TaskResult,
         TaskSource,
-        TaskWorkspace;
+        TaskWorkspace,
+        ToolAccess,
+        ToolGrant;
 
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -833,6 +836,7 @@ final class CanStartRequest {
     this.goesOnIn,
     this.upstream,
     this.rights,
+    this.toolGrants,
     this.readLanded,
     this.projectServices,
     this.place,
@@ -863,6 +867,7 @@ final class CanStartRequest {
       goesOnIn: members.optional('goesOnIn', Members.text),
       upstream: members.optional('upstream', Members.text),
       rights: members.optional('rights', Members.listOf(Members.text)),
+      toolGrants: members.optional('toolGrants', Members.listOf(ToolGrant.fromJson)),
       readLanded: members.optional('readLanded', Members.listOf(Members.text)),
       projectServices: members.optional('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
@@ -973,6 +978,13 @@ final class CanStartRequest {
   /// One of [Right], or a word this code does not know.
   final List<String>? rights;
 
+  /// What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean
+  /// what they mean there: absent takes everything the project file releases, or through a task's own endpoint the
+  /// grant of the task that asks, at another task's unreviewed work nothing, and an empty list grants nothing. Refused
+  /// by the same errors, serverNotListed and toolNotReleased before the repository, the agent or its credential is
+  /// looked at. Without a project it is not judged.
+  final List<ToolGrant>? toolGrants;
+
   /// The tasks whose landed work the run would read, as Start takes them.
   final List<String>? readLanded;
 
@@ -1008,6 +1020,7 @@ final class CanStartRequest {
     'goesOnIn': ?goesOnIn,
     'upstream': ?upstream,
     'rights': ?rights,
+    if (toolGrants case final v1?) 'toolGrants': [for (final e2 in v1) e2.toJson()],
     'readLanded': ?readLanded,
     'projectServices': ?projectServices,
     'place': ?place?.toJson(),
@@ -1017,7 +1030,7 @@ final class CanStartRequest {
 
   @override
   String toString() =>
-      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, agent, provider, credentialType, credentials, parameters, branch, from, fromLanded, goesOnIn, upstream, rights, readLanded, projectServices, place, sources, checkout)';
+      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, agent, provider, credentialType, credentials, parameters, branch, from, fromLanded, goesOnIn, upstream, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// What a start asks a person's computer to certify: the key of the one principal, until the end.
@@ -2390,6 +2403,7 @@ final class StartRequest {
     this.certify,
     this.steps,
     this.rights,
+    this.toolGrants,
     this.readLanded,
     this.projectServices,
     this.place,
@@ -2443,6 +2457,7 @@ final class StartRequest {
       certify: members.optional('certify', Members.flag),
       steps: members.optional('steps', Members.flag),
       rights: members.optional('rights', Members.listOf(Members.text)),
+      toolGrants: members.optional('toolGrants', Members.listOf(ToolGrant.fromJson)),
       readLanded: members.optional('readLanded', Members.listOf(Members.text)),
       projectServices: members.optional('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
@@ -2775,6 +2790,19 @@ final class StartRequest {
   /// One of [Right], or a word this code does not know.
   final List<String>? rights;
 
+  /// What the task may call of the services the project file lists as signed and of the outside MCP servers it names.
+  /// Absent takes everything the project file releases, as it stands at the start; at a start through a task's own
+  /// endpoint absent takes the grant of the task that starts, so that task need not know its own. An empty list grants
+  /// nothing, in both cases, and never becomes either. At another task's unreviewed work absent grants nothing, and a
+  /// list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut. What was taken is
+  /// recorded: a file that releases more later gives a task no more, one that releases less takes it away. A service or
+  /// server the file does not list is refused as StartRuleBroken with the rule serverNotListed, an entry the file does
+  /// not release with toolNotReleased, and one beyond the starting task's own grant with exceedsParent. A service named
+  /// twice, or a pattern that is no regular expression, is InvalidParameter naming toolGrants. A task brought back
+  /// keeps its recorded grant when the start names none; one naming another is refused as RightsChanged. A daemon whose
+  /// TaskControl is older than 1.3 does not judge it: ask Info before relying on it.
+  final List<ToolGrant>? toolGrants;
+
   /// Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches each one's
   /// landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting at the gate is shown only
   /// to a task whose place is exactly that push, never through this list. Absent and empty both read none, though an
@@ -2849,6 +2877,7 @@ final class StartRequest {
     'certify': ?certify,
     'steps': ?steps,
     'rights': ?rights,
+    if (toolGrants case final v1?) 'toolGrants': [for (final e2 in v1) e2.toJson()],
     'readLanded': ?readLanded,
     'projectServices': ?projectServices,
     'place': ?place?.toJson(),
@@ -2858,7 +2887,7 @@ final class StartRequest {
 
   @override
   String toString() =>
-      'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, readLanded, projectServices, place, sources, checkout)';
+      'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// One step of a start, as the start takes it. The interface shows text, waitingOn and cause, and writes none of its
@@ -3112,6 +3141,7 @@ final class Task {
     required this.buildProblem,
     this.buildsCredential,
     required this.rights,
+    required this.toolGrants,
     required this.readLanded,
     required this.projectServices,
     this.place,
@@ -3193,6 +3223,7 @@ final class Task {
       buildProblem: members.required('buildProblem', Members.text),
       buildsCredential: members.optional('buildsCredential', MissingCredential.fromJson),
       rights: members.required('rights', Members.listOf(Members.text)),
+      toolGrants: members.required('toolGrants', Members.listOf(ToolGrant.fromJson)),
       readLanded: members.required('readLanded', Members.listOf(Members.text)),
       projectServices: members.required('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
@@ -3542,6 +3573,10 @@ final class Task {
   /// One of [HeldRight], or a word this code does not know.
   final List<String> rights;
 
+  /// What the task may call of the services and outside MCP servers of its project, as its start recorded it, written
+  /// out: a start that named none shows what it took. [] for a task that may call nothing.
+  final List<ToolGrant> toolGrants;
+
   /// The tasks whose landed work it reads, as its start recorded them; [] for none.
   final List<String> readLanded;
 
@@ -3645,6 +3680,7 @@ final class Task {
     'buildProblem': buildProblem,
     'buildsCredential': ?buildsCredential?.toJson(),
     'rights': rights,
+    'toolGrants': [for (final e1 in toolGrants) e1.toJson()],
     'readLanded': readLanded,
     'projectServices': projectServices,
     'place': ?place?.toJson(),
@@ -3657,7 +3693,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// An agent's usage limit, reached for one of the account's credentials with a provider. agent and provider are their

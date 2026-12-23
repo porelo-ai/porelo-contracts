@@ -59,6 +59,7 @@ public final class TaskCertificatesErrors {
             case "SignatureRefused" -> SignatureRefused.typed(answered);
             case "StockCertificateRefused" -> StockCertificateRefused.typed(answered);
             case "TaskUncertified" -> TaskUncertified.typed(answered);
+            case "ToolNotGranted" -> ToolNotGranted.typed(answered);
             case "UnknownForge" ->
                     org.fuin.porelo.contracts.daemon.common.UnknownForge.typed(answered);
             case "UnknownHostKey" ->

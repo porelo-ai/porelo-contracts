@@ -20,6 +20,8 @@ const MINOR = "minor";
 const SCHEMAS = "#/components/schemas/";
 /** Words for a person, and x-mcp, which only porelo-mcp reads: no caller and no server is held to them. */
 const WORDS = new Set(["description", "summary", "title", "tags", "examples", "example", "x-mcp"]);
+/** What a call says of itself for whoever grants it: its access, and the right it needs. */
+const CALL_MARKS = ["x-mcp-access", "x-needs-right"];
 /** A bound, and whether a greater value takes more. */
 const BOUNDS = { minimum: false, minLength: false, minItems: false, minProperties: false,
     maximum: true, maxLength: true, maxItems: true, maxProperties: true };
@@ -230,7 +232,10 @@ function compare(before, after) {
                 rest(`${place} ${status}`, was, is, ["content", "headers"]);
             },
         });
-        rest(place, old, now, ["operationId", "parameters", "requestBody", "responses"]);
+        // Whoever knows no such mark goes on as before; one changed or gone is told by `rest`.
+        const marks = CALL_MARKS.filter((name) => old[name] === undefined && now[name] !== undefined);
+        for (const name of marks) tell(place, `${name} is named`, MINOR);
+        rest(place, old, now, ["operationId", "parameters", "requestBody", "responses", ...marks]);
     }
 
     each(before.paths, after.paths, {

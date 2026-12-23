@@ -54,6 +54,8 @@ reaches it.
 | A function named at a member that had none | minor | minor |
 | The function named at a member changed or taken away | major | major |
 | A new mandatory function | major | major |
+| `x-mcp-access` or `x-needs-right` named at a call that had none | minor | minor |
+| `x-mcp-access` or `x-needs-right` changed or taken away | major | major |
 | Descriptions, summaries, tags, examples and `x-mcp` | neither | neither |
 | Anything else | major | major |
 

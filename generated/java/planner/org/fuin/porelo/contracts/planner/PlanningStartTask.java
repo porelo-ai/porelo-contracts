@@ -14,13 +14,14 @@ import org.jspecify.annotations.Nullable;
  * One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`,
  * `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it
  * as given: the window derives none of them and adds none. The order has no other member for
- * Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never
- * hands on. No member names the kind of the workspace: `readOnly` is one repository read only,
- * `allRepositories`, which stands without `readOnly`, is every repository of the project read only,
- * `noGate` is no workspace, a `place` at another task's push or pull request is that task's work,
- * and anything else is the task's own work. repository and role are present for work and absent for
- * a discussion; result is present only for a task whose role hands back a result, and given only
- * for it.
+ * Start's parts but Start's `toolGrants`, which the planner hands on by itself, from the role's
+ * tools in the work rules or as an empty list, and names here nowhere; and none for `credentials`,
+ * `clearance` or `upstream`, which the planner never hands on. No member names the kind of the
+ * workspace: `readOnly` is one repository read only, `allRepositories`, which stands without
+ * `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at
+ * another task's push or pull request is that task's work, and anything else is the task's own
+ * work. repository and role are present for work and absent for a discussion; result is present
+ * only for a task whose role hands back a result, and given only for it.
  *
  * @param offer The member offer.
  * @param repository The name of a project or a repository.

@@ -83,7 +83,9 @@ public interface TaskCertificatesServer {
      * certificate, read from the vault at each call; principal is
      * task:&lt;project&gt;:&lt;task&gt;. TaskUncertified when the task has no key or certificate,
      * its certificate names another principal, or the vault is locked; CertificateEnded when the
-     * certificate is no longer valid. Nothing is kept of the call.
+     * certificate is no longer valid. Nothing is kept of the call. What the task may call of the
+     * service is not judged here, since the fields of the request form are the service's: the
+     * service asks VerifySignature when it receives the call.
      *
      * @param call The call.
      * @return The answer.
@@ -104,6 +106,23 @@ public interface TaskCertificatesServer {
     StockLeftAnswer stockLeft(Call<StockLeftRequest> call) throws IOException;
 
     /**
+     * Which of a service's operations the task may call now: those its own grant and the project
+     * file's release both allow. It is for listing alone, since the service asks VerifySignature at
+     * each call and only that answer counts. Served only on a task's own socket, and only while the
+     * project file lists a service; any other socket answers MethodNotFound and its description
+     * lacks the call. The task is the socket's, never a parameter. A service the file does not list
+     * is ServiceNotSigned; one it lists without a release grants nothing, which is an empty list.
+     * An operation without a name that is not sampling, or sampling with one, is InvalidParameter
+     * naming operations. A file or a record of the task that cannot be read is CheckImpossible
+     * (listingUnreadable), never a grant.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    ToolsGrantedAnswer toolsGranted(Call<ToolsGrantedRequest> call) throws IOException;
+
+    /**
      * Whose task signed a request to a service, for that service to know who wrote it: the
      * signature verifies in the namespace porelo-service-&lt;service&gt;, through a certificate
      * naming exactly one task of the project, issued by a person the organization lists for the
@@ -112,13 +131,30 @@ public interface TaskCertificatesServer {
      * porelo-service-&lt;service&gt;-task-request-1 and a zero byte first and at most 4096 bytes;
      * signature is the SSH signature over it, not armored. Both are base64, base64url taken too. A
      * service or project name of another shape, or a text that is no base64, answers
-     * InvalidParameter. Where the project's file is on this machine and the service is one the
-     * project file's signed list does not name, the answer is ServiceNotSigned, and a file found
-     * that cannot be read is CheckImpossible (listingUnreadable); where no file is here the list is
-     * not consulted, the namespace already binding the service, since SignFor signs only for a
-     * service the project lists, and the signature is judged as always, so a name that is no
-     * project of the organization is SignatureRefused (projectNotListed). Answered on the person's
-     * own socket alone.
+     * InvalidParameter.
+     *
+     * <p>The signature is judged first, so whoever is no task of the project learns nothing about a
+     * grant. Then the operation is judged: the task's recorded grant and the project file's release
+     * must both allow it now, else the answer is ToolNotGranted; a listed service without a release
+     * grants nothing. A call without a kind is judged as a tool. A call that names no operation is
+     * InvalidParameter naming operation, unless its kind is sampling or none. Sampling beside an
+     * operation is InvalidParameter naming operation, and none beside an operation or an access is
+     * InvalidParameter naming that member. The kind none proves who signed and says nothing about
+     * what the task may do: a service gives it only for a request it knows to be no operation, and
+     * refuses itself one it cannot name.
+     *
+     * <p>Where the project's file is on this machine and does not list the service, the answer is
+     * ServiceNotSigned, and where a file found cannot be read it is CheckImpossible
+     * (listingUnreadable), both for every kind. Where the project's file is not on this machine, or
+     * the task's record is not or cannot be read, nothing says what was granted: an operation is
+     * CheckImpossible (listingUnreadable) too, its detail naming what is missing, never taken as
+     * granted, and the kind none is judged by the signature alone. A grant belongs to the task
+     * whose key signed: where this machine holds another key for a task of that name, that task's
+     * record is not here, and an operation is CheckImpossible in the same way. A daemon whose
+     * TaskCertificates is older than 1.2 judges no operation, so a service that names one takes its
+     * answer only from a daemon that Info gives as 1.2 or later. A name that is no project of the
+     * organization is SignatureRefused (projectNotListed). Answered on the person's own socket
+     * alone.
      *
      * @param call The call.
      * @return The answer.

@@ -26,6 +26,7 @@ is answered with
 
 - **Ask for the logs, do not assume them**: which there are depends on how the task was started.
 - **To follow a log while it grows**, use `Tail` of [TaskControl](task-control.md).
+- **A work record keeps the tools its task was granted**, as `toolGrants`; an older record has an empty list.
 - **After a removal**, usage and work records stay for as long as the account keeps records; the list of logs is empty.
 
 Every call, member and error:

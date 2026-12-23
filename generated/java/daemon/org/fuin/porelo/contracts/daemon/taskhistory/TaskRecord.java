@@ -15,6 +15,7 @@ import org.fuin.porelo.contracts.daemon.common.ParameterValue;
 import org.fuin.porelo.contracts.daemon.common.Place;
 import org.fuin.porelo.contracts.daemon.common.TaskEnded;
 import org.fuin.porelo.contracts.daemon.common.TaskSource;
+import org.fuin.porelo.contracts.daemon.common.ToolGrant;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -69,6 +70,7 @@ import org.jspecify.annotations.Nullable;
  * @param workspace As Task.workspace, rights, readLanded and projectServices, for the record's
  *     start.
  * @param rights The member rights.
+ * @param toolGrants As Task.toolGrants, for the record's start; [] in older records.
  * @param readLanded The member readLanded.
  * @param projectServices The member projectServices.
  * @param place As Task.place, for the record's last run; absent in older records.
@@ -108,6 +110,7 @@ public record TaskRecord(
         @Nullable Long runs,
         String workspace,
         List<String> rights,
+        List<ToolGrant> toolGrants,
         List<String> readLanded,
         boolean projectServices,
         @Nullable Place place,
@@ -157,6 +160,8 @@ public record TaskRecord(
                         final String workspace = members_.required("workspace", Shapes.TEXT);
                         final List<String> rights =
                                 members_.required("rights", Shapes.list(Shapes.TEXT));
+                        final List<ToolGrant> toolGrants =
+                                members_.required("toolGrants", Shapes.list(ToolGrant.SHAPE));
                         final List<String> readLanded =
                                 members_.required("readLanded", Shapes.list(Shapes.TEXT));
                         final Boolean projectServices =
@@ -181,6 +186,7 @@ public record TaskRecord(
                                 || toolCalls == null
                                 || workspace == null
                                 || rights == null
+                                || toolGrants == null
                                 || readLanded == null
                                 || projectServices == null) {
                             return null;
@@ -214,6 +220,7 @@ public record TaskRecord(
                                 runs,
                                 workspace,
                                 rights,
+                                toolGrants,
                                 readLanded,
                                 projectServices,
                                 place,
@@ -238,6 +245,7 @@ public record TaskRecord(
         toolCalls = List.copyOf(toolCalls);
         Objects.requireNonNull(workspace, "workspace");
         rights = List.copyOf(rights);
+        toolGrants = List.copyOf(toolGrants);
         readLanded = List.copyOf(readLanded);
         sources = sources == null ? null : List.copyOf(sources);
     }
@@ -320,6 +328,7 @@ public record TaskRecord(
         }
         document.put("workspace", this.workspace);
         document.put("rights", this.rights);
+        document.put("toolGrants", Shapes.each(this.toolGrants, each1 -> each1.toDocument()));
         document.put("readLanded", this.readLanded);
         document.put("projectServices", this.projectServices);
         if (this.place != null) {
@@ -387,6 +396,7 @@ public record TaskRecord(
                 .runs(this.runs)
                 .workspace(this.workspace)
                 .rights(this.rights)
+                .toolGrants(this.toolGrants)
                 .readLanded(this.readLanded)
                 .projectServices(this.projectServices)
                 .place(this.place)
@@ -404,8 +414,8 @@ public record TaskRecord(
                    + " modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart,"
                    + " afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals,"
                    + " toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights,"
-                   + " readLanded, projectServices, place, pullRequestNumber, held, sources, built,"
-                   + " checkoutMade]";
+                   + " toolGrants, readLanded, projectServices, place, pullRequestNumber, held,"
+                   + " sources, built, checkoutMade]";
     }
 
     /** Builds the record. */
@@ -438,6 +448,7 @@ public record TaskRecord(
         private @Nullable Long runs;
         private @Nullable String workspace;
         private @Nullable List<String> rights;
+        private @Nullable List<ToolGrant> toolGrants;
         private @Nullable List<String> readLanded;
         private @Nullable Boolean projectServices;
         private @Nullable Place place;
@@ -758,6 +769,17 @@ public record TaskRecord(
         }
 
         /**
+         * Sets toolGrants.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder toolGrants(final List<ToolGrant> value) {
+            this.toolGrants = value;
+            return this;
+        }
+
+        /**
          * Sets readLanded.
          *
          * @param value The value.
@@ -881,6 +903,7 @@ public record TaskRecord(
                     this.runs,
                     Objects.requireNonNull(this.workspace, "workspace"),
                     Objects.requireNonNull(this.rights, "rights"),
+                    Objects.requireNonNull(this.toolGrants, "toolGrants"),
                     Objects.requireNonNull(this.readLanded, "readLanded"),
                     Objects.requireNonNull(this.projectServices, "projectServices"),
                     this.place,

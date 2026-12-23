@@ -68,6 +68,44 @@ void main() {
     }
   });
 
+  test('a start that grants nothing is not one that names no grant', () {
+    for (final start in const <Map<String, Object?>>[
+      {'toolGrants': <Object?>[]},
+      {},
+      {
+        'toolGrants': [
+          {'service': 'docs'},
+          {
+            'service': 'planner',
+            'tools': ['getStory'],
+            'patterns': ['list.*'],
+            'access': 'read',
+            'resources': {
+              'names': ['r'],
+              'patterns': ['r.*'],
+            },
+            'prompts': {
+              'names': ['p'],
+            },
+            'sampling': true,
+          },
+        ],
+      },
+    ]) {
+      expect(task_control.StartRequest.fromJson(start).toJson(), start);
+    }
+    expect(task_control.StartRequest.fromJson(const <String, Object?>{}).toolGrants, isNull);
+  });
+
+  test('an operation keeps its name and access, and sampling has neither', () {
+    for (final operation in const <Map<String, Object?>>[
+      {'name': 'getStory', 'kind': 'tool', 'access': 'read'},
+      {'kind': 'sampling'},
+    ]) {
+      expect(task_certificates.ToolOperation.fromJson(operation).toJson(), operation);
+    }
+  });
+
   test('the event log is asked for and read', () async {
     const event = {
       'at': '2026-10-28T03:00:00Z',

@@ -38,6 +38,8 @@ is answered with
   over.
 - **Report**: `/plans/{plan}/report` tells what happened under a plan from a revision
   on, for the person without one since they last marked it as read.
+- **A plan's deputy**: `/plans/{plan}/work` and `/plans/{plan}/watch` show a task what waits and what runs in its plan;
+  `/plans/{plan}/issues/{issue}/needs-you` takes its answer, and `/plans/{plan}/tasks/{task}/report` its finding.
 - **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
 - **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
 
@@ -75,7 +77,8 @@ While it is `HELD`, `ending` says what to do:
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.
 - **A person's programs and tasks use two sockets.** On that of the tasks each call carries the task's signature, and
-  only the calls marked for agents are served.
+  only the calls marked for agents are served. Each says in `x-mcp-access` whether it reads or writes, and a call the
+  task's grant does not cover answers `OperationNotGranted`.
 - **An event stream has no last event.** Open it again when it ends or breaks.
 
 Every call, member and error:

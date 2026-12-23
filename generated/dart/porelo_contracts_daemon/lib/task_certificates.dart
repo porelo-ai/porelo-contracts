@@ -1,4 +1,4 @@
-/// The contract TaskCertificates 1.1.
+/// The contract TaskCertificates 1.2.
 ///
 /// The certificates of tasks, and what is signed and checked with them.
 library;
@@ -7,12 +7,12 @@ import 'package:porelo_contracts_wire/wire.dart';
 
 export 'package:porelo_contracts_wire/wire.dart';
 
-export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
+export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason, ToolAccess;
 
 /// The contract's name, version, calls and errors.
 abstract final class TaskCertificatesContract {
   static const name = 'TaskCertificates';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('Certify', '/TaskCertificates/Certify'),
@@ -21,6 +21,7 @@ abstract final class TaskCertificatesContract {
     ContractCall('KeyStock', '/TaskCertificates/KeyStock'),
     ContractCall('SignFor', '/TaskCertificates/SignFor'),
     ContractCall('StockLeft', '/TaskCertificates/StockLeft'),
+    ContractCall('ToolsGranted', '/TaskCertificates/ToolsGranted'),
     ContractCall('VerifySignature', '/TaskCertificates/VerifySignature'),
   ];
 
@@ -54,6 +55,7 @@ abstract final class TaskCertificatesContract {
     ListedError('StockCertificateRefused', 422),
     ListedError('StreamRequired', 422),
     ListedError('TaskUncertified', 403),
+    ListedError('ToolNotGranted', 403),
     ListedError('UnknownForge', 404),
     ListedError('UnknownHostKey', 409),
     ListedError('UpstreamUnreadable', 503),
@@ -116,7 +118,8 @@ final class TaskCertificatesClient {
   /// in the namespace porelo-service-<service>, made with the task's key and naming its certificate, read from the
   /// vault at each call; principal is task:<project>:<task>. TaskUncertified when the task has no key or certificate,
   /// its certificate names another principal, or the vault is locked; CertificateEnded when the certificate is no
-  /// longer valid. Nothing is kept of the call.
+  /// longer valid. Nothing is kept of the call. What the task may call of the service is not judged here, since the
+  /// fields of the request form are the service's: the service asks VerifySignature when it receives the call.
   Future<SignForAnswer> signFor(SignForRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'SignFor', request.toJson(), SignForAnswer.fromJson);
 
@@ -126,18 +129,41 @@ final class TaskCertificatesClient {
   Future<StockLeftAnswer> stockLeft(StockLeftRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'StockLeft', request.toJson(), StockLeftAnswer.fromJson);
 
+  /// Which of a service's operations the task may call now: those its own grant and the project file's release both
+  /// allow. It is for listing alone, since the service asks VerifySignature at each call and only that answer counts.
+  /// Served only on a task's own socket, and only while the project file lists a service; any other socket answers
+  /// MethodNotFound and its description lacks the call. The task is the socket's, never a parameter. A service the file
+  /// does not list is ServiceNotSigned; one it lists without a release grants nothing, which is an empty list. An
+  /// operation without a name that is not sampling, or sampling with one, is InvalidParameter naming operations. A file
+  /// or a record of the task that cannot be read is CheckImpossible (listingUnreadable), never a grant.
+  Future<ToolsGrantedAnswer> toolsGranted(ToolsGrantedRequest request) =>
+      _caller.once(TaskCertificatesContract.name, 'ToolsGranted', request.toJson(), ToolsGrantedAnswer.fromJson);
+
   /// Whose task signed a request to a service, for that service to know who wrote it: the signature verifies in the
   /// namespace porelo-service-<service>, through a certificate naming exactly one task of the project, issued by a
   /// person the organization lists for the project today, and valid now. service is one the project file's signed list
   /// names; it names the namespace, and a caller never gives one. bytes is the request form, its label
   /// porelo-service-<service>-task-request-1 and a zero byte first and at most 4096 bytes; signature is the SSH
   /// signature over it, not armored. Both are base64, base64url taken too. A service or project name of another shape,
-  /// or a text that is no base64, answers InvalidParameter. Where the project's file is on this machine and the service
-  /// is one the project file's signed list does not name, the answer is ServiceNotSigned, and a file found that cannot
-  /// be read is CheckImpossible (listingUnreadable); where no file is here the list is not consulted, the namespace
-  /// already binding the service, since SignFor signs only for a service the project lists, and the signature is judged
-  /// as always, so a name that is no project of the organization is SignatureRefused (projectNotListed). Answered on
-  /// the person's own socket alone.
+  /// or a text that is no base64, answers InvalidParameter.
+  ///
+  /// The signature is judged first, so whoever is no task of the project learns nothing about a grant. Then the
+  /// operation is judged: the task's recorded grant and the project file's release must both allow it now, else the
+  /// answer is ToolNotGranted; a listed service without a release grants nothing. A call without a kind is judged as a
+  /// tool. A call that names no operation is InvalidParameter naming operation, unless its kind is sampling or none.
+  /// Sampling beside an operation is InvalidParameter naming operation, and none beside an operation or an access is
+  /// InvalidParameter naming that member. The kind none proves who signed and says nothing about what the task may do:
+  /// a service gives it only for a request it knows to be no operation, and refuses itself one it cannot name.
+  ///
+  /// Where the project's file is on this machine and does not list the service, the answer is ServiceNotSigned, and
+  /// where a file found cannot be read it is CheckImpossible (listingUnreadable), both for every kind. Where the
+  /// project's file is not on this machine, or the task's record is not or cannot be read, nothing says what was
+  /// granted: an operation is CheckImpossible (listingUnreadable) too, its detail naming what is missing, never taken
+  /// as granted, and the kind none is judged by the signature alone. A grant belongs to the task whose key signed:
+  /// where this machine holds another key for a task of that name, that task's record is not here, and an operation is
+  /// CheckImpossible in the same way. A daemon whose TaskCertificates is older than 1.2 judges no operation, so a
+  /// service that names one takes its answer only from a daemon that Info gives as 1.2 or later. A name that is no
+  /// project of the organization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.
   Future<VerifySignatureAnswer> verifySignature(VerifySignatureRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'VerifySignature', request.toJson(), VerifySignatureAnswer.fromJson);
 }
@@ -331,6 +357,37 @@ final class KeyStockRequest {
 
   @override
   String toString() => 'KeyStockRequest(project, purpose, count, until, release)';
+}
+
+/// The known words; a later version may add one.
+abstract final class OperationKind {
+  static const tool = 'tool';
+  static const resource = 'resource';
+  static const prompt = 'prompt';
+  static const sampling = 'sampling';
+
+  static const values = [tool, resource, prompt, sampling];
+}
+
+/// The known words; a later version may add one.
+abstract final class OperationKindWord {
+  static const tool = 'tool';
+  static const resource = 'resource';
+  static const prompt = 'prompt';
+  static const sampling = 'sampling';
+
+  static const values = [tool, resource, prompt, sampling];
+}
+
+/// The known words; a later version may add one.
+abstract final class RequestKind {
+  static const tool = 'tool';
+  static const resource = 'resource';
+  static const prompt = 'prompt';
+  static const sampling = 'sampling';
+  static const none = 'none';
+
+  static const values = [tool, resource, prompt, sampling, none];
 }
 
 /// The answer of SignFor.
@@ -530,6 +587,82 @@ final class StockRelease {
   String toString() => 'StockRelease(work, repositories, wholeProject)';
 }
 
+/// One operation of a service.
+final class ToolOperation {
+  const ToolOperation({this.name, required this.kind, this.access});
+
+  factory ToolOperation.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ToolOperation(
+      name: members.optional('name', Members.text),
+      kind: members.required('kind', Members.text),
+      access: members.optional('access', Members.text),
+    );
+  }
+
+  /// The service's name for it; absent for sampling alone.
+  final String? name;
+
+  /// One of [OperationKind], or a word this code does not know.
+  final String kind;
+
+  /// What the service says it does; absent when it does not say, and then no grant by access covers it.
+  ///
+  /// One of [ToolAccess], or a word this code does not know.
+  final String? access;
+
+  Map<String, Object?> toJson() => {'name': ?name, 'kind': kind, 'access': ?access};
+
+  @override
+  String toString() => 'ToolOperation(name, kind, access)';
+}
+
+/// The answer of ToolsGranted.
+final class ToolsGrantedAnswer {
+  const ToolsGrantedAnswer({required this.granted});
+
+  factory ToolsGrantedAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ToolsGrantedAnswer(granted: members.required('granted', Members.listOf(ToolOperation.fromJson)));
+  }
+
+  /// Those of the operations asked that the task may call now, as they were asked, in their order.
+  final List<ToolOperation> granted;
+
+  Map<String, Object?> toJson() => {
+    'granted': [for (final e1 in granted) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'ToolsGrantedAnswer(granted)';
+}
+
+/// The request of ToolsGranted.
+final class ToolsGrantedRequest {
+  const ToolsGrantedRequest({required this.service, required this.operations});
+
+  factory ToolsGrantedRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ToolsGrantedRequest(
+      service: members.required('service', Members.text),
+      operations: members.required('operations', Members.listOf(ToolOperation.fromJson)),
+    );
+  }
+
+  final String service;
+
+  /// The operations asked about, in any order.
+  final List<ToolOperation> operations;
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'operations': [for (final e1 in operations) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'ToolsGrantedRequest(service, operations)';
+}
+
 /// The answer of VerifySignature.
 final class VerifySignatureAnswer {
   const VerifySignatureAnswer({required this.principal, required this.project, required this.task});
@@ -564,6 +697,9 @@ final class VerifySignatureRequest {
     required this.project,
     required this.bytes,
     required this.signature,
+    this.operation,
+    this.kind,
+    this.access,
   });
 
   factory VerifySignatureRequest.fromJson(Object? document, [String place = '']) {
@@ -573,6 +709,9 @@ final class VerifySignatureRequest {
       project: members.required('project', Members.text),
       bytes: members.required('bytes', Members.text),
       signature: members.required('signature', Members.text),
+      operation: members.optional('operation', Members.text),
+      kind: members.optional('kind', Members.text),
+      access: members.optional('access', Members.text),
     );
   }
 
@@ -584,8 +723,29 @@ final class VerifySignatureRequest {
 
   final String signature;
 
-  Map<String, Object?> toJson() => {'service': service, 'project': project, 'bytes': bytes, 'signature': signature};
+  /// The service's own name for the operation the request asks for. Required but for the kinds sampling and none.
+  final String? operation;
+
+  /// Absent means tool. none is a request that is no operation, such as reading the service's own description.
+  ///
+  /// One of [RequestKind], or a word this code does not know.
+  final String? kind;
+
+  /// What the service says the operation does; absent when it does not say, and then no grant by access covers it.
+  ///
+  /// One of [ToolAccess], or a word this code does not know.
+  final String? access;
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'project': project,
+    'bytes': bytes,
+    'signature': signature,
+    'operation': ?operation,
+    'kind': ?kind,
+    'access': ?access,
+  };
 
   @override
-  String toString() => 'VerifySignatureRequest(service, project, bytes, signature)';
+  String toString() => 'VerifySignatureRequest(service, project, bytes, signature, operation, kind, access)';
 }

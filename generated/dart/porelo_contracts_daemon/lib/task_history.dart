@@ -1,4 +1,4 @@
-/// The contract TaskHistory 1.1.
+/// The contract TaskHistory 1.2.
 ///
 /// What a task wrote and used: its logs, its usage and its work records.
 library;
@@ -21,6 +21,7 @@ export 'common.dart'
         CredentialInstance,
         EndOutcome,
         GatePush,
+        GrantedNames,
         HeldRight,
         HostKey,
         Landed,
@@ -37,12 +38,14 @@ export 'common.dart'
         TaskEnded,
         TaskResult,
         TaskSource,
-        TaskWorkspace;
+        TaskWorkspace,
+        ToolAccess,
+        ToolGrant;
 
 /// The contract's name, version, calls and errors.
 abstract final class TaskHistoryContract {
   static const name = 'TaskHistory';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('LogArchive', '/TaskHistory/LogArchive'),
@@ -640,6 +643,7 @@ final class TaskRecord {
     this.runs,
     required this.workspace,
     required this.rights,
+    required this.toolGrants,
     required this.readLanded,
     required this.projectServices,
     this.place,
@@ -681,6 +685,7 @@ final class TaskRecord {
       runs: members.optional('runs', Members.whole),
       workspace: members.required('workspace', Members.text),
       rights: members.required('rights', Members.listOf(Members.text)),
+      toolGrants: members.required('toolGrants', Members.listOf(ToolGrant.fromJson)),
       readLanded: members.required('readLanded', Members.listOf(Members.text)),
       projectServices: members.required('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
@@ -782,6 +787,9 @@ final class TaskRecord {
   /// One of [HeldRight], or a word this code does not know.
   final List<String> rights;
 
+  /// As Task.toolGrants, for the record's start; [] in older records.
+  final List<ToolGrant> toolGrants;
+
   final List<String> readLanded;
 
   final bool projectServices;
@@ -832,6 +840,7 @@ final class TaskRecord {
     'runs': ?runs,
     'workspace': workspace,
     'rights': rights,
+    'toolGrants': [for (final e1 in toolGrants) e1.toJson()],
     'readLanded': readLanded,
     'projectServices': projectServices,
     'place': ?place?.toJson(),
@@ -844,7 +853,7 @@ final class TaskRecord {
 
   @override
   String toString() =>
-      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// One tool call of a task's unattended run, in Porelo's own format: each agent maps its stream into it, and porelod

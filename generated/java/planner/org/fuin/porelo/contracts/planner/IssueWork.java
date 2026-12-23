@@ -67,8 +67,14 @@ import org.jspecify.annotations.Nullable;
  *     merged, landed or was approved at another head than the one a reviewer reviewed there, or
  *     with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or
  *     approved there with nothing open and nothing held, moves the issue on to its rule's done
- *     state, Review; only the person sets Finished or Rejected.
+ *     state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's
+ *     deputy reported the issue's task, which was stopped, or works on where the plan's stops of
+ *     the hour are used up; only the person answers it.
  * @param findings The member findings.
+ * @param answered The last answer a plan's deputy gave for the issue, kept until the next answer or
+ *     until the issue asks anew; absent where no deputy answered.
+ * @param reported The report of the plan's deputy the issue's task was stopped or named by, while
+ *     the issue asks the person for it; absent otherwise.
  */
 public record IssueWork(
         String issue,
@@ -79,7 +85,9 @@ public record IssueWork(
         boolean readingStopped,
         boolean noRunHere,
         String attention,
-        @Nullable List<Finding> findings)
+        @Nullable List<Finding> findings,
+        @Nullable IssueAnswered answered,
+        @Nullable IssueReported reported)
         implements WireRecord {
 
     /** How it is read. */
@@ -97,6 +105,10 @@ public record IssueWork(
                         final String attention = members_.required("attention", Shapes.TEXT);
                         final List<Finding> findings =
                                 members_.optional("findings", Shapes.list(Finding.SHAPE));
+                        final IssueAnswered answered =
+                                members_.optional("answered", IssueAnswered.SHAPE);
+                        final IssueReported reported =
+                                members_.optional("reported", IssueReported.SHAPE);
                         if (!members_.sound()
                                 || issue == null
                                 || atWork == null
@@ -115,7 +127,9 @@ public record IssueWork(
                                 readingStopped,
                                 noRunHere,
                                 attention,
-                                findings);
+                                findings,
+                                answered,
+                                reported);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -153,6 +167,12 @@ public record IssueWork(
         if (this.findings != null) {
             document.put("findings", Shapes.each(this.findings, each1 -> each1.toDocument()));
         }
+        if (this.answered != null) {
+            document.put("answered", this.answered.toDocument());
+        }
+        if (this.reported != null) {
+            document.put("reported", this.reported.toDocument());
+        }
         return document;
     }
 
@@ -180,14 +200,16 @@ public record IssueWork(
                 .readingStopped(this.readingStopped)
                 .noRunHere(this.noRunHere)
                 .attention(this.attention)
-                .findings(this.findings);
+                .findings(this.findings)
+                .answered(this.answered)
+                .reported(this.reported);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "IssueWork[issue, rounds, roundsMost, atWork, needsYou, readingStopped, noRunHere,"
-                   + " attention, findings]";
+                   + " attention, findings, answered, reported]";
     }
 
     /** The words {@code attention} has today; a reader passes over one it does not know. */
@@ -258,6 +280,9 @@ public record IssueWork(
         /** MERGED_OTHER_HEAD. */
         public static final String MERGED_OTHER_HEAD = "MERGED_OTHER_HEAD";
 
+        /** STOPPED_ON_REPORT. */
+        public static final String STOPPED_ON_REPORT = "STOPPED_ON_REPORT";
+
         private AttentionWords() {
             throw new UnsupportedOperationException("Utility class");
         }
@@ -274,6 +299,8 @@ public record IssueWork(
         private @Nullable Boolean noRunHere;
         private @Nullable String attention;
         private @Nullable List<Finding> findings;
+        private @Nullable IssueAnswered answered;
+        private @Nullable IssueReported reported;
 
         private Builder() {}
 
@@ -377,6 +404,28 @@ public record IssueWork(
         }
 
         /**
+         * Sets answered.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder answered(final @Nullable IssueAnswered value) {
+            this.answered = value;
+            return this;
+        }
+
+        /**
+         * Sets reported.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder reported(final @Nullable IssueReported value) {
+            this.reported = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -392,7 +441,9 @@ public record IssueWork(
                     Objects.requireNonNull(this.readingStopped, "readingStopped"),
                     Objects.requireNonNull(this.noRunHere, "noRunHere"),
                     Objects.requireNonNull(this.attention, "attention"),
-                    this.findings);
+                    this.findings,
+                    this.answered,
+                    this.reported);
         }
     }
 }

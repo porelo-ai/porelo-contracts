@@ -11,6 +11,8 @@ For example, `POST /TaskCertificates/VerifySignature` with
 {
   "service": "planner",
   "project": "shop",
+  "operation": "getStory",
+  "access": "read",
   "bytes": "<the signed request, base64>",
   "signature": "<the SSH signature, base64>"
 }
@@ -27,12 +29,17 @@ is answered with
 - **`Certify`** answers a start that waits for its certificate.
 - **`KeyStock`**, **`CertifyStock`**, **`StockLeft`** and **`EndStock`** keep certified keys ready, for tasks that start
   while nobody is there.
-- **`SignFor`** signs a task's request to a service, and **`VerifySignature`** tells that service whose task it was.
+- **`SignFor`** signs a task's request to a service, and **`VerifySignature`** tells that service whose task it was
+  and refuses an operation the task was not granted.
+- **`ToolsGranted`** says which of a service's operations the task may call now, for listing them.
 
 ## What to know
 
 - **Porelo does not issue a certificate itself**: it makes the key, and the person's own program certifies it.
 - **`SignFor` works only on a task's own socket**, and only for a service the project file names as signed.
+- **A service names the operation at each `VerifySignature`**, or the kind `sampling`, which has no name, or the kind
+  `none` for a request that is no operation. A request with none of them is refused. Only this answer counts, never the list of `ToolsGranted`.
+- **A daemon older than 1.2 judges no operation.** Ask `Info` before you rely on it.
 - **A stock belongs to one project and one purpose**, a text you choose; Porelo reads nothing from it.
 
 Every call, member and error:

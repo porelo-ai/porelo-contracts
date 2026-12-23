@@ -41,6 +41,11 @@ public enum Operation implements ContractOperation {
      */
     STOCK_LEFT("StockLeft", "TaskCertificates", false, false, "project", "purpose"),
     /**
+     * Which of a service's operations the task may call now: those its own grant and the project
+     * file's release both allow.
+     */
+    TOOLS_GRANTED("ToolsGranted", "TaskCertificates", false, false, "service", "operations"),
+    /**
      * Whose task signed a request to a service, for that service to know who wrote it: the
      * signature verifies in the namespace porelo-service-&lt;service&gt;, through a certificate
      * naming exactly one task of the project, issued by a person the organization lists for the
@@ -54,7 +59,10 @@ public enum Operation implements ContractOperation {
             "service",
             "project",
             "bytes",
-            "signature");
+            "signature",
+            "operation",
+            "kind",
+            "access");
     private final String call;
 
     private final String function;

@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.adapter.agent;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -18,6 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param endpoint The member endpoint.
  * @param provider The member provider.
  * @param subagents The member subagents.
+ * @param mcpServers The outside MCP servers the agent's settings name; absent when there is none. A
+ *     file that holds a token is ownerOnly.
  */
 public record ContainerSetupRequest(
         String token,
@@ -25,7 +28,8 @@ public record ContainerSetupRequest(
         String workspace,
         @Nullable String endpoint,
         @Nullable String provider,
-        @Nullable Long subagents)
+        @Nullable Long subagents,
+        @Nullable List<McpServer> mcpServers)
         implements WireRecord {
 
     /** How it is read. */
@@ -39,6 +43,8 @@ public record ContainerSetupRequest(
                         final String endpoint = members_.optional("endpoint", Shapes.TEXT);
                         final String provider = members_.optional("provider", Shapes.TEXT);
                         final Long subagents = members_.optional("subagents", Shapes.WHOLE);
+                        final List<McpServer> mcpServers =
+                                members_.optional("mcpServers", Shapes.list(McpServer.SHAPE));
                         if (!members_.sound()
                                 || token == null
                                 || credentialType == null
@@ -46,7 +52,13 @@ public record ContainerSetupRequest(
                             return null;
                         }
                         return new ContainerSetupRequest(
-                                token, credentialType, workspace, endpoint, provider, subagents);
+                                token,
+                                credentialType,
+                                workspace,
+                                endpoint,
+                                provider,
+                                subagents,
+                                mcpServers);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -54,6 +66,7 @@ public record ContainerSetupRequest(
         Objects.requireNonNull(token, "token");
         Objects.requireNonNull(credentialType, "credentialType");
         Objects.requireNonNull(workspace, "workspace");
+        mcpServers = mcpServers == null ? null : List.copyOf(mcpServers);
     }
 
     /**
@@ -81,6 +94,9 @@ public record ContainerSetupRequest(
         if (this.subagents != null) {
             document.put("subagents", this.subagents);
         }
+        if (this.mcpServers != null) {
+            document.put("mcpServers", Shapes.each(this.mcpServers, each1 -> each1.toDocument()));
+        }
         return document;
     }
 
@@ -105,14 +121,15 @@ public record ContainerSetupRequest(
                 .workspace(this.workspace)
                 .endpoint(this.endpoint)
                 .provider(this.provider)
-                .subagents(this.subagents);
+                .subagents(this.subagents)
+                .mcpServers(this.mcpServers);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "ContainerSetupRequest[token, credentialType, workspace, endpoint, provider,"
-                   + " subagents]";
+                   + " subagents, mcpServers]";
     }
 
     /** Builds the record. */
@@ -123,6 +140,7 @@ public record ContainerSetupRequest(
         private @Nullable String endpoint;
         private @Nullable String provider;
         private @Nullable Long subagents;
+        private @Nullable List<McpServer> mcpServers;
 
         private Builder() {}
 
@@ -193,6 +211,17 @@ public record ContainerSetupRequest(
         }
 
         /**
+         * Sets mcpServers.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder mcpServers(final @Nullable List<McpServer> value) {
+            this.mcpServers = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -205,7 +234,8 @@ public record ContainerSetupRequest(
                     Objects.requireNonNull(this.workspace, "workspace"),
                     this.endpoint,
                     this.provider,
-                    this.subagents);
+                    this.subagents,
+                    this.mcpServers);
         }
     }
 }

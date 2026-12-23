@@ -99,6 +99,13 @@ const documents = () => {
     return document;
 };
 
+/** A call that names its access and the right it needs. */
+const marked = () => {
+    const document = sample();
+    Object.assign(document.paths["/Sample/Stop"].post, { "x-mcp-access": "read", "x-needs-right": "decide" });
+    return document;
+};
+
 /** Runs the check on a folder of its own that holds the contract `now` and the `baselines`, by contract and version. */
 function run(now, baselines, options = []) {
     const root = mkdtempSync(join(tmpdir(), "check-versions-"));
@@ -198,6 +205,10 @@ const breaking = {
     "an error's kind changed": [(d) => (schemas(d).NotThere["x-porelo-kind"] = "refused"), "NotThere"],
     "a stream removed": [(d) => delete d.paths["/Sample/Read"].post["x-porelo-stream"], "Read"],
     "a stream changed": [(d) => (d.paths["/Sample/Read"].post["x-porelo-stream"] = "only"), "Read"],
+    "the access of a call changed": [(d) => (d.paths["/Sample/Stop"].post["x-mcp-access"] = "write"), "Stop", marked],
+    "the access of a call taken away": [(d) => delete d.paths["/Sample/Stop"].post["x-mcp-access"], "Stop", marked],
+    "the right a call needs changed": [(d) => (d.paths["/Sample/Stop"].post["x-needs-right"] = "other"), "Stop", marked],
+    "the right a call needs taken away": [(d) => delete d.paths["/Sample/Stop"].post["x-needs-right"], "Stop", marked],
     "a function removed": [(d) => d["x-porelo-contract"].functions.pop(), "stop"],
     "a function made mandatory": [(d) => (d["x-porelo-contract"].functions[1].mandatory = true), "stop"],
     "a mandatory function made optional": [(d) => (d["x-porelo-contract"].functions[0].mandatory = false), "read"],
@@ -262,6 +273,8 @@ const breaking = {
     ],
 };
 const added = {
+    "a call that names its access": [(d) => (d.paths["/Sample/Read"].post["x-mcp-access"] = "read"), "Read"],
+    "a call that names the right it needs": [(d) => (d.paths["/Sample/Read"].post["x-needs-right"] = "decide"), "Read"],
     "a new call": [
         (d) => (d.paths["/Sample/Go"] = { post: { operationId: "Go", responses: { 200: { description: "Done." } } } }),
         "/Sample/Go",

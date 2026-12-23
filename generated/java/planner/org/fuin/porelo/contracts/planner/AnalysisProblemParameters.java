@@ -20,6 +20,13 @@ import org.jspecify.annotations.Nullable;
  *     reason.
  * @param release The values the person's key stock for the analysis, `planner/analysis/&lt;id&gt;`,
  *     is released with: the planner fills every one, so the person only confirms them.
+ * @param operation The operation an OperationNotGranted refusal names, as this description names
+ *     it.
+ * @param role For ToolNotReleased, the role of the work rules that names the tool.
+ * @param server For ToolNotReleased, the service or outside MCP server the role names; absent where
+ *     Porelo could not judge the role's tools.
+ * @param entry For ToolNotReleased, the entry of the role the project's file does not release, as
+ *     Porelo's Start names it; absent where the file does not list the server, and with `server`.
  */
 public record AnalysisProblemParameters(
         @Nullable String project,
@@ -27,7 +34,11 @@ public record AnalysisProblemParameters(
         @Nullable String story,
         @Nullable String code,
         @Nullable List<String> reasons,
-        @Nullable AnalysisRelease release)
+        @Nullable AnalysisRelease release,
+        @Nullable String operation,
+        @Nullable String role,
+        @Nullable String server,
+        @Nullable String entry)
         implements WireRecord {
 
     /** How it is read. */
@@ -42,11 +53,16 @@ public record AnalysisProblemParameters(
                                 members_.optional("reasons", Shapes.list(Shapes.TEXT));
                         final AnalysisRelease release =
                                 members_.optional("release", AnalysisRelease.SHAPE);
+                        final String operation = members_.optional("operation", Shapes.TEXT);
+                        final String role = members_.optional("role", Shapes.TEXT);
+                        final String server = members_.optional("server", Shapes.TEXT);
+                        final String entry = members_.optional("entry", Shapes.TEXT);
                         if (!members_.sound()) {
                             return null;
                         }
                         return new AnalysisProblemParameters(
-                                project, analysis, story, code, reasons, release);
+                                project, analysis, story, code, reasons, release, operation, role,
+                                server, entry);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -85,6 +101,18 @@ public record AnalysisProblemParameters(
         if (this.release != null) {
             document.put("release", this.release.toDocument());
         }
+        if (this.operation != null) {
+            document.put("operation", this.operation);
+        }
+        if (this.role != null) {
+            document.put("role", this.role);
+        }
+        if (this.server != null) {
+            document.put("server", this.server);
+        }
+        if (this.entry != null) {
+            document.put("entry", this.entry);
+        }
         return document;
     }
 
@@ -109,13 +137,18 @@ public record AnalysisProblemParameters(
                 .story(this.story)
                 .code(this.code)
                 .reasons(this.reasons)
-                .release(this.release);
+                .release(this.release)
+                .operation(this.operation)
+                .role(this.role)
+                .server(this.server)
+                .entry(this.entry);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "AnalysisProblemParameters[project, analysis, story, code, reasons, release]";
+        return "AnalysisProblemParameters[project, analysis, story, code, reasons, release,"
+                   + " operation, role, server, entry]";
     }
 
     /** The words {@code code} has today; a reader passes over one it does not know. */
@@ -166,6 +199,10 @@ public record AnalysisProblemParameters(
         private @Nullable String code;
         private @Nullable List<String> reasons;
         private @Nullable AnalysisRelease release;
+        private @Nullable String operation;
+        private @Nullable String role;
+        private @Nullable String server;
+        private @Nullable String entry;
 
         private Builder() {}
 
@@ -236,6 +273,50 @@ public record AnalysisProblemParameters(
         }
 
         /**
+         * Sets operation.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder operation(final @Nullable String value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
+         * Sets role.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder role(final @Nullable String value) {
+            this.role = value;
+            return this;
+        }
+
+        /**
+         * Sets server.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder server(final @Nullable String value) {
+            this.server = value;
+            return this;
+        }
+
+        /**
+         * Sets entry.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder entry(final @Nullable String value) {
+            this.entry = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -243,7 +324,16 @@ public record AnalysisProblemParameters(
          */
         public AnalysisProblemParameters build() {
             return new AnalysisProblemParameters(
-                    this.project, this.analysis, this.story, this.code, this.reasons, this.release);
+                    this.project,
+                    this.analysis,
+                    this.story,
+                    this.code,
+                    this.reasons,
+                    this.release,
+                    this.operation,
+                    this.role,
+                    this.server,
+                    this.entry);
         }
     }
 }

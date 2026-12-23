@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** The certificates of tasks, and what is signed and checked with them. */
 @service(#{ title: "TaskCertificates" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @extension("x-porelo-contract", #{
     service: "task-certificates",
     contract: "TaskCertificates",
@@ -24,6 +24,7 @@ alias Errors =
     | StockCertificateRefused
     | NoSuchStart
     | ServiceNotSigned
+    | ToolNotGranted
     | TaskUncertified
     | CertificateEnded
     | SignatureRefused;
@@ -53,6 +54,8 @@ model SignForAnswer {
  * the vault at each call; principal is task:<project>:<task>. TaskUncertified when the task has no key or
  * certificate, its certificate names another principal, or the vault is locked; CertificateEnded when the
  * certificate is no longer valid. Nothing is kept of the call.
+ * What the task may call of the service is not judged here, since the fields of the request form are the service's: the
+ * service asks VerifySignature when it receives the call.
  */
 @post
 @route("/TaskCertificates/SignFor")
@@ -60,12 +63,73 @@ model SignForAnswer {
 @extension("x-mcp", "false porelo-mcp's own call to sign for a service, never an agent's tool")
 op SignFor(@body request: SignForRequest): SignForAnswer | Errors;
 
+/** What a task may ask a service for. Sampling is the server asking the task's model, and has no name. */
+enum OperationKind {
+    tool,
+    resource,
+    prompt,
+    sampling,
+}
+
+/** One operation of a service. */
+model ToolOperation {
+    /** The service's name for it; absent for sampling alone. */
+    name?: string;
+    kind: OperationKind;
+    /** What the service says it does; absent when it does not say, and then no grant by access covers it. */
+    access?: ToolAccess;
+}
+
+/** The request of ToolsGranted. */
+model ToolsGrantedRequest {
+    service: string;
+    /** The operations asked about, in any order. */
+    operations: ToolOperation[];
+}
+
+/** The answer of ToolsGranted. */
+model ToolsGrantedAnswer {
+    /** Those of the operations asked that the task may call now, as they were asked, in their order. */
+    granted: ToolOperation[];
+}
+
+/**
+ * Which of a service's operations the task may call now: those its own grant and the project file's release both allow.
+ * It is for listing alone, since the service asks VerifySignature at each call and only that answer counts. Served only
+ * on a task's own socket, and only while the project file lists a service; any other socket answers MethodNotFound and
+ * its description lacks the call. The task is the socket's, never a parameter. A service the file does not list is
+ * ServiceNotSigned; one it lists without a release grants nothing, which is an empty list. An operation without a name
+ * that is not sampling, or sampling with one, is InvalidParameter naming operations. A file or a record of the task that
+ * cannot be read is CheckImpossible (listingUnreadable), never a grant.
+ */
+@post
+@route("/TaskCertificates/ToolsGranted")
+@extension("x-porelo-function", "TaskCertificates")
+@extension("x-porelo-since", 2)
+@extension("x-mcp", "false porelo-mcp's own question about what to offer, never an agent's tool")
+op ToolsGranted(@body request: ToolsGrantedRequest): ToolsGrantedAnswer | Errors;
+
+/** What a signed request is: one of the kinds of operation, or none for a request that is no operation. */
+enum RequestKind {
+    tool,
+    resource,
+    prompt,
+    sampling,
+    none,
+}
+
 /** The request of VerifySignature. */
 model VerifySignatureRequest {
     service: string;
     project: string;
     bytes: string;
     signature: string;
+    /** The service's own name for the operation the request asks for. Required but for the kinds sampling and none. */
+    operation?: string;
+    /** Absent means tool. none is a request that is no operation, such as reading the service's own description. */
+    kind?: RequestKind;
+    /** What the service says the operation does; absent when it does not say, and then no grant by access covers it. */
+    access?: ToolAccess;
 }
 
 /** The answer of VerifySignature. */
@@ -84,10 +148,24 @@ model VerifySignatureAnswer {
  * names; it names the namespace, and a caller never gives one. bytes is the request form, its label
  * porelo-service-<service>-task-request-1 and a zero byte first and at most 4096 bytes; signature is the SSH
  * signature over it, not armored. Both are base64, base64url taken too. A service or project name of another shape,
- * or a text that is no base64, answers InvalidParameter. Where the project's file is on this machine and the service is one the project file's signed list does not name, the answer is ServiceNotSigned, and a file found that cannot be read is CheckImpossible
- * (listingUnreadable); where no file is here the list is not consulted, the namespace already binding the service,
- * since SignFor signs only for a service the project lists, and the signature is judged as always, so a name that is
- * no project of the organization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.
+ * or a text that is no base64, answers InvalidParameter.
+ *
+ * The signature is judged first, so whoever is no task of the project learns nothing about a grant. Then the operation
+ * is judged: the task's recorded grant and the project file's release must both allow it now, else the answer is
+ * ToolNotGranted; a listed service without a release grants nothing. A call without a kind is judged as a tool. A call
+ * that names no operation is InvalidParameter naming operation, unless its kind is sampling or none. Sampling beside an
+ * operation is InvalidParameter naming operation, and none beside an operation or an access is InvalidParameter naming
+ * that member. The kind none proves who signed and says nothing about what the task may do:
+ * a service gives it only for a request it knows to be no operation, and refuses itself one it cannot name.
+ *
+ * Where the project's file is on this machine and does not list the service, the answer is ServiceNotSigned, and where
+ * a file found cannot be read it is CheckImpossible (listingUnreadable), both for every kind. Where the project's file
+ * is not on this machine, or the task's record is not or cannot be read, nothing says what was granted: an operation is
+ * CheckImpossible (listingUnreadable) too, its detail naming what is missing, never taken as granted, and the kind none
+ * is judged by the signature alone. A grant belongs to the task whose key signed: where this machine holds another key
+ * for a task of that name, that task's record is not here, and an operation is CheckImpossible in the same way. A
+ * daemon whose TaskCertificates is older than 1.2 judges no operation, so a service that names one takes its answer only from a daemon that Info gives as 1.2 or later. A name that is no project of the
+ * organization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.
  */
 @post
 @route("/TaskCertificates/VerifySignature")
@@ -301,6 +379,26 @@ model ServiceNotSigned {
         service: string;
     };
 }
+
+/**
+ * VerifySignature verified the signature, and the task may not call the operation: its grant or the project file's
+ * release does not allow it. 'operation' is the name as the call gave it, absent for sampling.
+ */
+@error
+@extension("x-porelo-kind", "refused")
+model ToolNotGranted {
+    @statusCode _: 403;
+    error: "ToolNotGranted";
+    parameters: {
+        service: string;
+        kind: OperationKindWord;
+        operation?: string;
+    };
+}
+
+/** An OperationKind as an answer names it, or one a later daemon adds. */
+@extension("x-porelo-words", #["tool", "resource", "prompt", "sampling"])
+scalar OperationKindWord extends string;
 
 /**
  * SignFor found no certified key of the task's own: none kept, the vault locked, or a certificate

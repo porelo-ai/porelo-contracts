@@ -67,6 +67,65 @@ void main() {
     }
   });
 
+  test('an issue says what a deputy did: nothing, an answer, a report by measure or by a rule', () {
+    const answered = {
+      'answer': 'LEAVE',
+      'plan': 'p1',
+      'at': '2026-05-04T09:41:10Z',
+      'reason': 'r',
+      'askedFor': 'FAILED',
+    };
+    const measured = {'finding': 'STALLED', 'measured': 61, 'bound': 60, 'reason': 'r', 'outcome': 'STOPPED'};
+    const byRule = {'finding': 'RULE_BROKEN', 'rule': 'tests', 'reason': 'r', 'outcome': 'PERSON_ASKED'};
+    for (final more in const <Map<String, Object?>>[
+      {},
+      {'answered': answered},
+      {'reported': measured},
+      {'reported': byRule},
+    ]) {
+      final work = {
+        'issue': 'web#1',
+        'atWork': false,
+        'needsYou': true,
+        'readingStopped': false,
+        'noRunHere': false,
+        'attention': 'STOPPED_ON_REPORT',
+        ...more,
+      };
+      expect(IssueWork.fromJson(work).toJson(), work);
+    }
+  });
+
+  test('a plan tells no deputy from one not started and one that acted', () {
+    const acted = {
+      'ran': [
+        {'since': '2026-05-04T09:00:00Z', 'until': '2026-05-04T10:00:00Z'},
+        {'since': '2026-05-04T10:10:00Z'},
+      ],
+      'acts': [
+        {'at': '2026-05-04T09:30:00Z', 'issue': 'web#1', 'answer': 'RETRY_START'},
+        {'at': '2026-05-04T10:30:00Z', 'issue': 'web#2', 'finding': 'STALLED', 'outcome': 'STOPPED'},
+      ],
+    };
+    for (final deputy in <Map<String, Object?>?>[
+      null,
+      {'ran': <Object?>[], 'acts': <Object?>[]},
+      acted,
+    ]) {
+      final plan = {
+        'id': 'p1',
+        'state': 'RUNNING',
+        'revision': 3,
+        'bounds': {'end': '2026-05-04T20:00:00Z', 'tokens': 5},
+        'held': <Object?>[],
+        'stories': <Object?>[],
+        'calibration': {'factor': 1.0, 'source': 'NONE', 'stories': 0, 'plans': 0},
+        if (deputy != null) 'deputy': deputy,
+      };
+      expect(Plan.fromJson(plan).toJson(), plan);
+    }
+  });
+
   test('an issue\'s text request keeps a plan left out apart from one cleared', () {
     final cleared = IssueTextRequest.fromJson(_text({'plan': null}));
     expect(cleared.plan, isNotNull);

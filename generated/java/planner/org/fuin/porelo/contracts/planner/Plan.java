@@ -38,6 +38,8 @@ import org.jspecify.annotations.Nullable;
  *     has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in
  *     it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor
  *     is a rework that goes on in an open pull request as a new task.
+ * @param deputy The plan's deputy: when it ran and what it did. Absent where the work rules name no
+ *     role of a deputy, and where several plans are listed.
  */
 public record Plan(
         String id,
@@ -52,7 +54,8 @@ public record Plan(
         @Nullable List<PlanLane> lanes,
         @Nullable Long tokensUsed,
         PlanCalibration calibration,
-        @Nullable String conversation)
+        @Nullable String conversation,
+        @Nullable PlanDeputy deputy)
         implements WireRecord {
 
     /** How it is read. */
@@ -77,6 +80,7 @@ public record Plan(
                         final PlanCalibration calibration =
                                 members_.required("calibration", PlanCalibration.SHAPE);
                         final String conversation = members_.optional("conversation", Shapes.TEXT);
+                        final PlanDeputy deputy = members_.optional("deputy", PlanDeputy.SHAPE);
                         if (!members_.sound()
                                 || id == null
                                 || state == null
@@ -100,7 +104,8 @@ public record Plan(
                                 lanes,
                                 tokensUsed,
                                 calibration,
-                                conversation);
+                                conversation,
+                                deputy);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -153,6 +158,9 @@ public record Plan(
         if (this.conversation != null) {
             document.put("conversation", this.conversation);
         }
+        if (this.deputy != null) {
+            document.put("deputy", this.deputy.toDocument());
+        }
         return document;
     }
 
@@ -184,14 +192,15 @@ public record Plan(
                 .lanes(this.lanes)
                 .tokensUsed(this.tokensUsed)
                 .calibration(this.calibration)
-                .conversation(this.conversation);
+                .conversation(this.conversation)
+                .deputy(this.deputy);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "Plan[id, name, state, revision, bounds, held, ended, stories, placements, lanes,"
-                   + " tokensUsed, calibration, conversation]";
+                   + " tokensUsed, calibration, conversation, deputy]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -225,6 +234,7 @@ public record Plan(
         private @Nullable Long tokensUsed;
         private @Nullable PlanCalibration calibration;
         private @Nullable String conversation;
+        private @Nullable PlanDeputy deputy;
 
         private Builder() {}
 
@@ -372,6 +382,17 @@ public record Plan(
         }
 
         /**
+         * Sets deputy.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder deputy(final @Nullable PlanDeputy value) {
+            this.deputy = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -391,7 +412,8 @@ public record Plan(
                     this.lanes,
                     this.tokensUsed,
                     Objects.requireNonNull(this.calibration, "calibration"),
-                    this.conversation);
+                    this.conversation,
+                    this.deputy);
         }
     }
 }

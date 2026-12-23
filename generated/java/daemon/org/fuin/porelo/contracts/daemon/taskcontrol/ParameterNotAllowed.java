@@ -10,11 +10,11 @@ import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A Start carried a parameter a task may not set. It may set rights, readLanded, projectServices,
- * task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns,
- * parameters, dryRun and steps; whatever widens what the started task may reach, hold or spend is
- * the project file's or a person's. certifiedAhead and callerKey are not a task's to set: a child
- * draws no key from a stock.
+ * A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,
+ * projectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes,
+ * mode, maxTurns, parameters, dryRun and steps; whatever widens what the started task may reach,
+ * hold or spend is the project file's or a person's. certifiedAhead and callerKey are not a task's
+ * to set: a child draws no key from a stock.
  */
 public final class ParameterNotAllowed extends ContractException {
 

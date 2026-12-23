@@ -517,6 +517,29 @@ final class Grant {
   String toString() => 'Grant(value, kind, from)';
 }
 
+/// Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular
+/// expression that has to match the whole name.
+final class GrantedNames {
+  const GrantedNames({this.names, this.patterns});
+
+  factory GrantedNames.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return GrantedNames(
+      names: members.optional('names', Members.listOf(Members.text)),
+      patterns: members.optional('patterns', Members.listOf(Members.text)),
+    );
+  }
+
+  final List<String>? names;
+
+  final List<String>? patterns;
+
+  Map<String, Object?> toJson() => {'names': ?names, 'patterns': ?patterns};
+
+  @override
+  String toString() => 'GrantedNames(names, patterns)';
+}
+
 /// One file handed to a running task, as the record holds it.
 final class HandedFile {
   const HandedFile({
@@ -1847,4 +1870,75 @@ abstract final class TaskWorkspace {
   static const none = 'none';
 
   static const values = [own, foreign, readOnly, allRepositories, none];
+}
+
+/// The known words; a later version may add one.
+abstract final class ToolAccess {
+  static const read = 'read';
+  static const write = 'write';
+
+  static const values = [read, write];
+}
+
+/// What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that
+/// names the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds
+/// later.
+final class ToolGrant {
+  const ToolGrant({
+    required this.service,
+    this.tools,
+    this.patterns,
+    this.access,
+    this.resources,
+    this.prompts,
+    this.sampling,
+  });
+
+  factory ToolGrant.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ToolGrant(
+      service: members.required('service', Members.text),
+      tools: members.optional('tools', Members.listOf(Members.text)),
+      patterns: members.optional('patterns', Members.listOf(Members.text)),
+      access: members.optional('access', Members.text),
+      resources: members.optional('resources', GrantedNames.fromJson),
+      prompts: members.optional('prompts', GrantedNames.fromJson),
+      sampling: members.optional('sampling', Members.flag),
+    );
+  }
+
+  /// A service the project file lists as signed, or an outside MCP server it names.
+  final String service;
+
+  /// The tools by their exact names.
+  final List<String>? tools;
+
+  /// Regular expressions for tools; each has to match the whole name.
+  final List<String>? patterns;
+
+  /// Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted
+  /// by it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased.
+  ///
+  /// One of [ToolAccess], or a word this code does not know.
+  final String? access;
+
+  final GrantedNames? resources;
+
+  final GrantedNames? prompts;
+
+  /// Whether the server may ask the task's model for an answer. Absent means false.
+  final bool? sampling;
+
+  Map<String, Object?> toJson() => {
+    'service': service,
+    'tools': ?tools,
+    'patterns': ?patterns,
+    'access': ?access,
+    'resources': ?resources?.toJson(),
+    'prompts': ?prompts?.toJson(),
+    'sampling': ?sampling,
+  };
+
+  @override
+  String toString() => 'ToolGrant(service, tools, patterns, access, resources, prompts, sampling)';
 }

@@ -11,8 +11,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of
- * it, nor as an answer. listingUnreadable: the organization's listing cannot be read.
- * verifierFailed: ssh-keygen did not run or did not answer in time.
+ * it, nor as an answer. listingUnreadable: the organization's listing, the project's file or the
+ * task's record cannot be read or is not on this machine; 'detail' names which. verifierFailed:
+ * ssh-keygen did not run or did not answer in time.
  */
 public final class CheckImpossible extends ContractException {
 

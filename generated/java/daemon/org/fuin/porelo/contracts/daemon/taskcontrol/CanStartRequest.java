@@ -10,6 +10,7 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.fuin.porelo.contracts.daemon.common.ParameterValue;
 import org.fuin.porelo.contracts.daemon.common.Place;
 import org.fuin.porelo.contracts.daemon.common.Right;
+import org.fuin.porelo.contracts.daemon.common.ToolGrant;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -64,6 +65,12 @@ import org.jspecify.annotations.Nullable;
  *     be read is the same error as at Start.
  * @param upstream The upstream override, as Start takes it; only checked, nothing started.
  * @param rights The run's rights, as Start takes them; refused by the same errors.
+ * @param toolGrants What the run may call of the project's services and outside MCP servers, as
+ *     Start takes it; absent and empty mean what they mean there: absent takes everything the
+ *     project file releases, or through a task's own endpoint the grant of the task that asks, at
+ *     another task's unreviewed work nothing, and an empty list grants nothing. Refused by the same
+ *     errors, serverNotListed and toolNotReleased before the repository, the agent or its
+ *     credential is looked at. Without a project it is not judged.
  * @param readLanded The tasks whose landed work the run would read, as Start takes them.
  * @param projectServices Whether the run would get the project's services, as Start takes it;
  *     refused by the same errors.
@@ -92,6 +99,7 @@ public record CanStartRequest(
         @Nullable String goesOnIn,
         @Nullable String upstream,
         @Nullable List<Right> rights,
+        @Nullable List<ToolGrant> toolGrants,
         @Nullable List<String> readLanded,
         @Nullable Boolean projectServices,
         @Nullable Place place,
@@ -130,6 +138,8 @@ public record CanStartRequest(
                         final String upstream = members_.optional("upstream", Shapes.TEXT);
                         final List<Right> rights =
                                 members_.optional("rights", Shapes.list(Shapes.word(Right::of)));
+                        final List<ToolGrant> toolGrants =
+                                members_.optional("toolGrants", Shapes.list(ToolGrant.SHAPE));
                         final List<String> readLanded =
                                 members_.optional("readLanded", Shapes.list(Shapes.TEXT));
                         final Boolean projectServices =
@@ -163,6 +173,7 @@ public record CanStartRequest(
                                 goesOnIn,
                                 upstream,
                                 rights,
+                                toolGrants,
                                 readLanded,
                                 projectServices,
                                 place,
@@ -176,6 +187,7 @@ public record CanStartRequest(
         credentials = credentials == null ? null : Shapes.copy(credentials);
         parameters = parameters == null ? null : Shapes.copy(parameters);
         rights = rights == null ? null : List.copyOf(rights);
+        toolGrants = toolGrants == null ? null : List.copyOf(toolGrants);
         readLanded = readLanded == null ? null : List.copyOf(readLanded);
         sources = sources == null ? null : List.copyOf(sources);
     }
@@ -254,6 +266,9 @@ public record CanStartRequest(
         if (this.rights != null) {
             document.put("rights", Shapes.each(this.rights, each1 -> each1.text()));
         }
+        if (this.toolGrants != null) {
+            document.put("toolGrants", Shapes.each(this.toolGrants, each1 -> each1.toDocument()));
+        }
         if (this.readLanded != null) {
             document.put("readLanded", this.readLanded);
         }
@@ -308,6 +323,7 @@ public record CanStartRequest(
                 .goesOnIn(this.goesOnIn)
                 .upstream(this.upstream)
                 .rights(this.rights)
+                .toolGrants(this.toolGrants)
                 .readLanded(this.readLanded)
                 .projectServices(this.projectServices)
                 .place(this.place)
@@ -321,7 +337,7 @@ public record CanStartRequest(
         return "CanStartRequest[project, repository, noGate, allRepositories, readOnly, given,"
                    + " effort, task, short_, agent, provider, credentialType, credentials,"
                    + " parameters, branch, from, fromLanded, goesOnIn, upstream, rights,"
-                   + " readLanded, projectServices, place, sources, checkout]";
+                   + " toolGrants, readLanded, projectServices, place, sources, checkout]";
     }
 
     /** Builds the record. */
@@ -346,6 +362,7 @@ public record CanStartRequest(
         private @Nullable String goesOnIn;
         private @Nullable String upstream;
         private @Nullable List<Right> rights;
+        private @Nullable List<ToolGrant> toolGrants;
         private @Nullable List<String> readLanded;
         private @Nullable Boolean projectServices;
         private @Nullable Place place;
@@ -575,6 +592,17 @@ public record CanStartRequest(
         }
 
         /**
+         * Sets toolGrants.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder toolGrants(final @Nullable List<ToolGrant> value) {
+            this.toolGrants = value;
+            return this;
+        }
+
+        /**
          * Sets readLanded.
          *
          * @param value The value, or {@code null} for none.
@@ -657,6 +685,7 @@ public record CanStartRequest(
                     this.goesOnIn,
                     this.upstream,
                     this.rights,
+                    this.toolGrants,
                     this.readLanded,
                     this.projectServices,
                     this.place,

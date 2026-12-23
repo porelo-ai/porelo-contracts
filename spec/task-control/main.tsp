@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -604,6 +604,11 @@ model Task {
      * at own work and [] for a task that only reads or has no workspace.
      */
     rights: HeldRight[];
+    /**
+     * What the task may call of the services and outside MCP servers of its project, as its start recorded it, written
+     * out: a start that named none shows what it took. [] for a task that may call nothing.
+     */
+    toolGrants: ToolGrant[];
     /** The tasks whose landed work it reads, as its start recorded them; [] for none. */
     readLanded: string[];
     /** Whether it has the project's services, as its start recorded it. */
@@ -1374,6 +1379,20 @@ model StartRequest {
      */
     rights?: Right[];
     /**
+     * What the task may call of the services the project file lists as signed and of the outside MCP servers it names.
+     * Absent takes everything the project file releases, as it stands at the start; at a start through a task's own
+     * endpoint absent takes the grant of the task that starts, so that task need not know its own. An empty list grants
+     * nothing, in both cases, and never becomes either. At another task's unreviewed work absent grants nothing, and
+     * a list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut. What was taken is
+     * recorded: a file that releases more later gives a task no more, one that releases less takes it away. A service or server the file does not list is refused
+     * as StartRuleBroken with the rule serverNotListed, an entry the file does not release with toolNotReleased, and one
+     * beyond the starting task's own grant with exceedsParent. A service named twice, or a pattern
+     * that is no regular expression, is InvalidParameter naming toolGrants. A task brought
+     * back keeps its recorded grant when the start names none; one naming another is refused as RightsChanged.
+     * A daemon whose TaskControl is older than 1.3 does not judge it: ask Info before relying on it.
+     */
+    toolGrants?: ToolGrant[];
+    /**
      * Tasks of the same project whose reviewed work this one may read, once it landed: its clone fetches
      * each one's landed refs as refs/remotes/origin/landed/<task>/<branch>, read only. Work still waiting
      * at the gate is shown only to a task whose place is exactly that push, never through this list.
@@ -1983,6 +2002,13 @@ model CanStartRequest {
     upstream?: string;
     /** The run's rights, as Start takes them; refused by the same errors. */
     rights?: Right[];
+    /**
+     * What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean
+     * what they mean there: absent takes everything the project file releases, or through a task's own endpoint the grant
+     * of the task that asks, at another task's unreviewed work nothing, and an empty list grants nothing. Refused by the same errors, serverNotListed and
+     * toolNotReleased before the repository, the agent or its credential is looked at. Without a project it is not judged.
+     */
+    toolGrants?: ToolGrant[];
     /** The tasks whose landed work the run would read, as Start takes them. */
     @extension("x-porelo-function", "Gate")
     readLanded?: string[];
@@ -2328,8 +2354,8 @@ model AgentNotAllowed {
 }
 
 /**
- * A Start carried a parameter a task may not set. It may set rights, readLanded, projectServices, task,
- * project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
+ * A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,
+ * projectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
  * dryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or
  * a person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.
  */
@@ -2453,10 +2479,17 @@ model AlreadyStarting {
 
 /**
  * A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is
- * foreignWorkLeadsOut (another task's work with project services, push, added credentials or a clearance of
- * allow or off), foreignWorkNamesNoRights (another task's work and no rights named), rejectWithPush,
- * rejectOverOwnWork, pushWithoutOwnWork, or exceedsParent (a start through a task's endpoint asking more
- * than the starting task holds); 'detail' names the part that breaks it.
+ * foreignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is
+ * not empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),
+ * rejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more
+ * than the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)
+ * or toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that
+ * breaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the
+ * name, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that
+ * exceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's
+ * blank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,
+ * `access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,
+ * `prompts.patterns <pattern>` or `sampling true`.
  */
 @error
 @extension("x-porelo-kind", "refused")

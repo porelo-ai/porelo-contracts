@@ -10,6 +10,7 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.fuin.porelo.contracts.daemon.common.ParameterValue;
 import org.fuin.porelo.contracts.daemon.common.Place;
 import org.fuin.porelo.contracts.daemon.common.Right;
+import org.fuin.porelo.contracts.daemon.common.ToolGrant;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -268,6 +269,20 @@ import org.jspecify.annotations.Nullable;
  *     own start rules is refused as StartRuleBroken before anything is made. A task brought back
  *     keeps its recorded parts when the start names none; one naming other parts is refused as
  *     RightsChanged.
+ * @param toolGrants What the task may call of the services the project file lists as signed and of
+ *     the outside MCP servers it names. Absent takes everything the project file releases, as it
+ *     stands at the start; at a start through a task's own endpoint absent takes the grant of the
+ *     task that starts, so that task need not know its own. An empty list grants nothing, in both
+ *     cases, and never becomes either. At another task's unreviewed work absent grants nothing, and
+ *     a list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut.
+ *     What was taken is recorded: a file that releases more later gives a task no more, one that
+ *     releases less takes it away. A service or server the file does not list is refused as
+ *     StartRuleBroken with the rule serverNotListed, an entry the file does not release with
+ *     toolNotReleased, and one beyond the starting task's own grant with exceedsParent. A service
+ *     named twice, or a pattern that is no regular expression, is InvalidParameter naming
+ *     toolGrants. A task brought back keeps its recorded grant when the start names none; one
+ *     naming another is refused as RightsChanged. A daemon whose TaskControl is older than 1.3 does
+ *     not judge it: ask Info before relying on it.
  * @param readLanded Tasks of the same project whose reviewed work this one may read, once it
  *     landed: its clone fetches each one's landed refs as
  *     refs/remotes/origin/landed/&lt;task&gt;/&lt;branch&gt;, read only. Work still waiting at the
@@ -338,6 +353,7 @@ public record StartRequest(
         @Nullable Boolean certify,
         @Nullable Boolean steps,
         @Nullable List<Right> rights,
+        @Nullable List<ToolGrant> toolGrants,
         @Nullable List<String> readLanded,
         @Nullable Boolean projectServices,
         @Nullable Place place,
@@ -402,6 +418,8 @@ public record StartRequest(
                         final Boolean steps = members_.optional("steps", Shapes.TRUTH);
                         final List<Right> rights =
                                 members_.optional("rights", Shapes.list(Shapes.word(Right::of)));
+                        final List<ToolGrant> toolGrants =
+                                members_.optional("toolGrants", Shapes.list(ToolGrant.SHAPE));
                         final List<String> readLanded =
                                 members_.optional("readLanded", Shapes.list(Shapes.TEXT));
                         final Boolean projectServices =
@@ -458,6 +476,7 @@ public record StartRequest(
                                 certify,
                                 steps,
                                 rights,
+                                toolGrants,
                                 readLanded,
                                 projectServices,
                                 place,
@@ -471,6 +490,7 @@ public record StartRequest(
         parameters = parameters == null ? null : Shapes.copy(parameters);
         given = given == null ? null : Shapes.copy(given);
         rights = rights == null ? null : List.copyOf(rights);
+        toolGrants = toolGrants == null ? null : List.copyOf(toolGrants);
         readLanded = readLanded == null ? null : List.copyOf(readLanded);
         sources = sources == null ? null : List.copyOf(sources);
     }
@@ -618,6 +638,9 @@ public record StartRequest(
         if (this.rights != null) {
             document.put("rights", Shapes.each(this.rights, each1 -> each1.text()));
         }
+        if (this.toolGrants != null) {
+            document.put("toolGrants", Shapes.each(this.toolGrants, each1 -> each1.toDocument()));
+        }
         if (this.readLanded != null) {
             document.put("readLanded", this.readLanded);
         }
@@ -695,6 +718,7 @@ public record StartRequest(
                 .certify(this.certify)
                 .steps(this.steps)
                 .rights(this.rights)
+                .toolGrants(this.toolGrants)
                 .readLanded(this.readLanded)
                 .projectServices(this.projectServices)
                 .place(this.place)
@@ -710,8 +734,8 @@ public record StartRequest(
                    + " parameters, branch, from, fromLanded, goesOnIn, noGate, allRepositories,"
                    + " readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode,"
                    + " noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes,"
-                   + " callerKey, certifiedAhead, conversation, certify, steps, rights, readLanded,"
-                   + " projectServices, place, sources, checkout]";
+                   + " callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants,"
+                   + " readLanded, projectServices, place, sources, checkout]";
     }
 
     /** Builds the record. */
@@ -759,6 +783,7 @@ public record StartRequest(
         private @Nullable Boolean certify;
         private @Nullable Boolean steps;
         private @Nullable List<Right> rights;
+        private @Nullable List<ToolGrant> toolGrants;
         private @Nullable List<String> readLanded;
         private @Nullable Boolean projectServices;
         private @Nullable Place place;
@@ -1241,6 +1266,17 @@ public record StartRequest(
         }
 
         /**
+         * Sets toolGrants.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder toolGrants(final @Nullable List<ToolGrant> value) {
+            this.toolGrants = value;
+            return this;
+        }
+
+        /**
          * Sets readLanded.
          *
          * @param value The value, or {@code null} for none.
@@ -1346,6 +1382,7 @@ public record StartRequest(
                     this.certify,
                     this.steps,
                     this.rights,
+                    this.toolGrants,
                     this.readLanded,
                     this.projectServices,
                     this.place,

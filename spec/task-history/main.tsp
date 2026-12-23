@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** What a task wrote and used: its logs, its usage and its work records. */
 @service(#{ title: "TaskHistory" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @extension("x-porelo-contract", #{
     service: "task-history",
     contract: "TaskHistory",
@@ -389,6 +389,8 @@ model TaskRecord {
     /** As Task.workspace, rights, readLanded and projectServices, for the record's start. */
     workspace: TaskWorkspace;
     rights: HeldRight[];
+    /** As Task.toolGrants, for the record's start; [] in older records. */
+    toolGrants: ToolGrant[];
     readLanded: string[];
     projectServices: boolean;
     /** As Task.place, for the record's last run; absent in older records. */

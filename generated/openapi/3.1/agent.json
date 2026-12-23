@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Agent",
-    "version": "8.0",
+    "version": "8.1",
     "description": "The agent service. The contract Adapter's Describe names the adapter and the functions it serves.\ndefinition and build-command are mandatory; every other function is optional.\nAn implementation that failed while answering a call answers Failed."
   },
   "tags": [],
@@ -1104,6 +1104,13 @@
           "subagents": {
             "type": "integer",
             "format": "int64"
+          },
+          "mcpServers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/McpServer"
+            },
+            "description": "The outside MCP servers the agent's settings name; absent when there is none. A file that holds a token is ownerOnly."
           }
         },
         "description": "The request of ContainerSetup."
@@ -1816,6 +1823,29 @@
           "loopback"
         ],
         "description": "How an agent's sign-in reaches the person authorizing it.\n\n- `paste-code`: The person pastes the returned authorization code into the sign-in.\n- `device-code`: The person authorizes a device code in a browser.\n- `loopback`: The browser redirects to a listener on the same machine."
+      },
+      "McpServer": {
+        "type": "object",
+        "required": [
+          "name",
+          "address",
+          "token"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The name the project file gives it, and the agent shows it by."
+          },
+          "address": {
+            "type": "string",
+            "description": "The gateway's address, an http or https URL."
+          },
+          "token": {
+            "type": "string",
+            "description": "The task's own token for this server, never the server's key. The agent sends it as Authorization: Bearer <token>."
+          }
+        },
+        "description": "An outside MCP server the task may reach through Porelo's gateway. Every server may have the same address: the token\nalone tells the gateway which one is meant."
       },
       "MessagePart": {
         "type": "object",

@@ -73,6 +73,8 @@ import org.jspecify.annotations.Nullable;
  * @param columns The member columns.
  * @param characters How many characters a QueryTooLong text has.
  * @param most How many characters a text may have.
+ * @param operation The operation an OperationNotGranted refusal names, as this description names
+ *     it.
  */
 public record TrackerProblemParameters(
         @Nullable String project,
@@ -117,7 +119,8 @@ public record TrackerProblemParameters(
         @Nullable String column,
         @Nullable List<String> columns,
         @Nullable Long characters,
-        @Nullable Long most)
+        @Nullable Long most,
+        @Nullable String operation)
         implements WireRecord {
 
     /** How it is read. */
@@ -176,6 +179,7 @@ public record TrackerProblemParameters(
                                 members_.optional("columns", Shapes.list(Shapes.TEXT));
                         final Long characters = members_.optional("characters", Shapes.WHOLE);
                         final Long most = members_.optional("most", Shapes.WHOLE);
+                        final String operation = members_.optional("operation", Shapes.TEXT);
                         if (!members_.sound()) {
                             return null;
                         }
@@ -222,7 +226,8 @@ public record TrackerProblemParameters(
                                 column,
                                 columns,
                                 characters,
-                                most);
+                                most,
+                                operation);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -379,6 +384,9 @@ public record TrackerProblemParameters(
         if (this.most != null) {
             document.put("most", this.most);
         }
+        if (this.operation != null) {
+            document.put("operation", this.operation);
+        }
         return document;
     }
 
@@ -440,7 +448,8 @@ public record TrackerProblemParameters(
                 .column(this.column)
                 .columns(this.columns)
                 .characters(this.characters)
-                .most(this.most);
+                .most(this.most)
+                .operation(this.operation);
     }
 
     /** Names the members, never a value. */
@@ -450,7 +459,8 @@ public record TrackerProblemParameters(
                    + " right, directory, item, line, text, warnings, changed, items, missing,"
                    + " field, from, to, read, total, since, retryAfter, nothingSaved, until,"
                    + " reason, issues, pushed, failed, detail, faults, part, fault, found, key,"
-                   + " position, expected, view, views, column, columns, characters, most]";
+                   + " position, expected, view, views, column, columns, characters, most,"
+                   + " operation]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -529,6 +539,7 @@ public record TrackerProblemParameters(
         private @Nullable List<String> columns;
         private @Nullable Long characters;
         private @Nullable Long most;
+        private @Nullable String operation;
 
         private Builder() {}
 
@@ -1006,6 +1017,17 @@ public record TrackerProblemParameters(
         }
 
         /**
+         * Sets operation.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder operation(final @Nullable String value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1055,7 +1077,8 @@ public record TrackerProblemParameters(
                     this.column,
                     this.columns,
                     this.characters,
-                    this.most);
+                    this.most,
+                    this.operation);
         }
     }
 }

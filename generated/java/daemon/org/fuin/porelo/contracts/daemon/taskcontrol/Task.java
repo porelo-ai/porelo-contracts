@@ -20,6 +20,7 @@ import org.fuin.porelo.contracts.daemon.common.Place;
 import org.fuin.porelo.contracts.daemon.common.TaskEnded;
 import org.fuin.porelo.contracts.daemon.common.TaskResult;
 import org.fuin.porelo.contracts.daemon.common.TaskSource;
+import org.fuin.porelo.contracts.daemon.common.ToolGrant;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -247,6 +248,9 @@ import org.jspecify.annotations.Nullable;
  *     entry is stored.
  * @param rights The rights the task's start recorded, written out: a start that named none shows
  *     the default set at own work and [] for a task that only reads or has no workspace.
+ * @param toolGrants What the task may call of the services and outside MCP servers of its project,
+ *     as its start recorded it, written out: a start that named none shows what it took. [] for a
+ *     task that may call nothing.
  * @param readLanded The tasks whose landed work it reads, as its start recorded them; [] for none.
  * @param projectServices Whether it has the project's services, as its start recorded it.
  * @param place Where the task's current or last run works, as Start's place took it. A start that
@@ -337,6 +341,7 @@ public record Task(
         String buildProblem,
         @Nullable MissingCredential buildsCredential,
         List<String> rights,
+        List<ToolGrant> toolGrants,
         List<String> readLanded,
         boolean projectServices,
         @Nullable Place place,
@@ -435,6 +440,8 @@ public record Task(
                                 members_.optional("buildsCredential", MissingCredential.SHAPE);
                         final List<String> rights =
                                 members_.required("rights", Shapes.list(Shapes.TEXT));
+                        final List<ToolGrant> toolGrants =
+                                members_.required("toolGrants", Shapes.list(ToolGrant.SHAPE));
                         final List<String> readLanded =
                                 members_.required("readLanded", Shapes.list(Shapes.TEXT));
                         final Boolean projectServices =
@@ -507,6 +514,7 @@ public record Task(
                                 || buildReader == null
                                 || buildProblem == null
                                 || rights == null
+                                || toolGrants == null
                                 || readLanded == null
                                 || projectServices == null
                                 || sources == null) {
@@ -581,6 +589,7 @@ public record Task(
                                 buildProblem,
                                 buildsCredential,
                                 rights,
+                                toolGrants,
                                 readLanded,
                                 projectServices,
                                 place,
@@ -640,6 +649,7 @@ public record Task(
         Objects.requireNonNull(buildReader, "buildReader");
         Objects.requireNonNull(buildProblem, "buildProblem");
         rights = List.copyOf(rights);
+        toolGrants = List.copyOf(toolGrants);
         readLanded = List.copyOf(readLanded);
         sources = List.copyOf(sources);
     }
@@ -745,6 +755,7 @@ public record Task(
             document.put("buildsCredential", this.buildsCredential.toDocument());
         }
         document.put("rights", this.rights);
+        document.put("toolGrants", Shapes.each(this.toolGrants, each1 -> each1.toDocument()));
         document.put("readLanded", this.readLanded);
         document.put("projectServices", this.projectServices);
         if (this.place != null) {
@@ -850,6 +861,7 @@ public record Task(
                 .buildProblem(this.buildProblem)
                 .buildsCredential(this.buildsCredential)
                 .rights(this.rights)
+                .toolGrants(this.toolGrants)
                 .readLanded(this.readLanded)
                 .projectServices(this.projectServices)
                 .place(this.place)
@@ -872,8 +884,8 @@ public record Task(
                    + " short_, named, display, startAction, startDetail, phase, screen,"
                    + " screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session,"
                    + " sessionContinued, credentials, grants, parameters, run, handInLimit, files,"
-                   + " builds, buildReader, buildProblem, buildsCredential, rights, readLanded,"
-                   + " projectServices, place, pullRequestNumber, held, sources, built,"
+                   + " builds, buildReader, buildProblem, buildsCredential, rights, toolGrants,"
+                   + " readLanded, projectServices, place, pullRequestNumber, held, sources, built,"
                    + " checkoutMade]";
     }
 
@@ -947,6 +959,7 @@ public record Task(
         private @Nullable String buildProblem;
         private @Nullable MissingCredential buildsCredential;
         private @Nullable List<String> rights;
+        private @Nullable List<ToolGrant> toolGrants;
         private @Nullable List<String> readLanded;
         private @Nullable Boolean projectServices;
         private @Nullable Place place;
@@ -1707,6 +1720,17 @@ public record Task(
         }
 
         /**
+         * Sets toolGrants.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder toolGrants(final List<ToolGrant> value) {
+            this.toolGrants = value;
+            return this;
+        }
+
+        /**
          * Sets readLanded.
          *
          * @param value The value.
@@ -1870,6 +1894,7 @@ public record Task(
                     Objects.requireNonNull(this.buildProblem, "buildProblem"),
                     this.buildsCredential,
                     Objects.requireNonNull(this.rights, "rights"),
+                    Objects.requireNonNull(this.toolGrants, "toolGrants"),
                     Objects.requireNonNull(this.readLanded, "readLanded"),
                     Objects.requireNonNull(this.projectServices, "projectServices"),
                     this.place,

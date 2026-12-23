@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.2",
+  "version": "1.3",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -6290,6 +6290,9 @@
            "$ref": "#/components/schemas/ServiceNotSigned"
           },
           {
+           "$ref": "#/components/schemas/ToolNotGranted"
+          },
+          {
            "$ref": "#/components/schemas/TaskUncertified"
           },
           {
@@ -6480,6 +6483,9 @@
           },
           {
            "$ref": "#/components/schemas/ServiceNotSigned"
+          },
+          {
+           "$ref": "#/components/schemas/ToolNotGranted"
           },
           {
            "$ref": "#/components/schemas/TaskUncertified"
@@ -6674,6 +6680,9 @@
            "$ref": "#/components/schemas/ServiceNotSigned"
           },
           {
+           "$ref": "#/components/schemas/ToolNotGranted"
+          },
+          {
            "$ref": "#/components/schemas/TaskUncertified"
           },
           {
@@ -6866,6 +6875,9 @@
            "$ref": "#/components/schemas/ServiceNotSigned"
           },
           {
+           "$ref": "#/components/schemas/ToolNotGranted"
+          },
+          {
            "$ref": "#/components/schemas/TaskUncertified"
           },
           {
@@ -7020,7 +7032,7 @@
   "/TaskCertificates/SignFor": {
    "post": {
     "operationId": "SignFor",
-    "description": "Signs one request a task's porelo-mcp sends a service its project names in the project file's signed list, so that service\nknows which task wrote. Served only on a task's own socket, and only while the project file's signed list names\na service; any other socket answers MethodNotFound and its description lacks the call. The task is the\nsocket's, never a parameter. service is checked first: one not shaped [a-z][a-z0-9-]*, at most 32 characters,\nis InvalidParameter naming service, and one the project file's signed list does not name is ServiceNotSigned. bytes is the\nstandard base64 of the request form, at most 4096 bytes decoded, beginning with the label\nporelo-service-<service>-task-request-1 and a zero byte, else InvalidParameter names bytes; porelod checks the\nlabel and the size, never the fields after it. signature is the armored SSHSIG, as ssh-keygen -Y sign writes\nit, in the namespace porelo-service-<service>, made with the task's key and naming its certificate, read from\nthe vault at each call; principal is task:<project>:<task>. TaskUncertified when the task has no key or\ncertificate, its certificate names another principal, or the vault is locked; CertificateEnded when the\ncertificate is no longer valid. Nothing is kept of the call.",
+    "description": "Signs one request a task's porelo-mcp sends a service its project names in the project file's signed list, so that service\nknows which task wrote. Served only on a task's own socket, and only while the project file's signed list names\na service; any other socket answers MethodNotFound and its description lacks the call. The task is the\nsocket's, never a parameter. service is checked first: one not shaped [a-z][a-z0-9-]*, at most 32 characters,\nis InvalidParameter naming service, and one the project file's signed list does not name is ServiceNotSigned. bytes is the\nstandard base64 of the request form, at most 4096 bytes decoded, beginning with the label\nporelo-service-<service>-task-request-1 and a zero byte, else InvalidParameter names bytes; porelod checks the\nlabel and the size, never the fields after it. signature is the armored SSHSIG, as ssh-keygen -Y sign writes\nit, in the namespace porelo-service-<service>, made with the task's key and naming its certificate, read from\nthe vault at each call; principal is task:<project>:<task>. TaskUncertified when the task has no key or\ncertificate, its certificate names another principal, or the vault is locked; CertificateEnded when the\ncertificate is no longer valid. Nothing is kept of the call.\nWhat the task may call of the service is not judged here, since the fields of the request form are the service's: the\nservice asks VerifySignature when it receives the call.",
     "parameters": [],
     "responses": {
      "200": {
@@ -7056,6 +7068,9 @@
           },
           {
            "$ref": "#/components/schemas/ServiceNotSigned"
+          },
+          {
+           "$ref": "#/components/schemas/ToolNotGranted"
           },
           {
            "$ref": "#/components/schemas/TaskUncertified"
@@ -7250,6 +7265,9 @@
            "$ref": "#/components/schemas/ServiceNotSigned"
           },
           {
+           "$ref": "#/components/schemas/ToolNotGranted"
+          },
+          {
            "$ref": "#/components/schemas/TaskUncertified"
           },
           {
@@ -7401,10 +7419,206 @@
     "x-porelo-function": "TaskCertificates"
    }
   },
+  "/TaskCertificates/ToolsGranted": {
+   "post": {
+    "operationId": "ToolsGranted",
+    "description": "Which of a service's operations the task may call now: those its own grant and the project file's release both allow.\nIt is for listing alone, since the service asks VerifySignature at each call and only that answer counts. Served only\non a task's own socket, and only while the project file lists a service; any other socket answers MethodNotFound and\nits description lacks the call. The task is the socket's, never a parameter. A service the file does not list is\nServiceNotSigned; one it lists without a release grants nothing, which is an empty list. An operation without a name\nthat is not sampling, or sampling with one, is InvalidParameter naming operations. A file or a record of the task that\ncannot be read is CheckImpossible (listingUnreadable), never a grant.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ToolsGrantedAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ServiceNotSigned"
+          },
+          {
+           "$ref": "#/components/schemas/ToolNotGranted"
+          },
+          {
+           "$ref": "#/components/schemas/TaskUncertified"
+          },
+          {
+           "$ref": "#/components/schemas/CertificateEnded"
+          },
+          {
+           "$ref": "#/components/schemas/SignatureRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchStart"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/UnknownHostKey"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/StockCertificateRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ToolsGrantedRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false porelo-mcp's own question about what to offer, never an agent's tool",
+    "x-porelo-since": 2,
+    "x-porelo-function": "TaskCertificates"
+   }
+  },
   "/TaskCertificates/VerifySignature": {
    "post": {
     "operationId": "VerifySignature",
-    "description": "Whose task signed a request to a service, for that service to know who wrote it: the signature verifies in the\nnamespace porelo-service-<service>, through a certificate naming exactly one task of the project, issued by a\nperson the organization lists for the project today, and valid now. service is one the project file's signed list\nnames; it names the namespace, and a caller never gives one. bytes is the request form, its label\nporelo-service-<service>-task-request-1 and a zero byte first and at most 4096 bytes; signature is the SSH\nsignature over it, not armored. Both are base64, base64url taken too. A service or project name of another shape,\nor a text that is no base64, answers InvalidParameter. Where the project's file is on this machine and the service is one the project file's signed list does not name, the answer is ServiceNotSigned, and a file found that cannot be read is CheckImpossible\n(listingUnreadable); where no file is here the list is not consulted, the namespace already binding the service,\nsince SignFor signs only for a service the project lists, and the signature is judged as always, so a name that is\nno project of the organization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.",
+    "description": "Whose task signed a request to a service, for that service to know who wrote it: the signature verifies in the\nnamespace porelo-service-<service>, through a certificate naming exactly one task of the project, issued by a\nperson the organization lists for the project today, and valid now. service is one the project file's signed list\nnames; it names the namespace, and a caller never gives one. bytes is the request form, its label\nporelo-service-<service>-task-request-1 and a zero byte first and at most 4096 bytes; signature is the SSH\nsignature over it, not armored. Both are base64, base64url taken too. A service or project name of another shape,\nor a text that is no base64, answers InvalidParameter.\n\nThe signature is judged first, so whoever is no task of the project learns nothing about a grant. Then the operation\nis judged: the task's recorded grant and the project file's release must both allow it now, else the answer is\nToolNotGranted; a listed service without a release grants nothing. A call without a kind is judged as a tool. A call\nthat names no operation is InvalidParameter naming operation, unless its kind is sampling or none. Sampling beside an\noperation is InvalidParameter naming operation, and none beside an operation or an access is InvalidParameter naming\nthat member. The kind none proves who signed and says nothing about what the task may do:\na service gives it only for a request it knows to be no operation, and refuses itself one it cannot name.\n\nWhere the project's file is on this machine and does not list the service, the answer is ServiceNotSigned, and where\na file found cannot be read it is CheckImpossible (listingUnreadable), both for every kind. Where the project's file\nis not on this machine, or the task's record is not or cannot be read, nothing says what was granted: an operation is\nCheckImpossible (listingUnreadable) too, its detail naming what is missing, never taken as granted, and the kind none\nis judged by the signature alone. A grant belongs to the task whose key signed: where this machine holds another key\nfor a task of that name, that task's record is not here, and an operation is CheckImpossible in the same way. A\ndaemon whose TaskCertificates is older than 1.2 judges no operation, so a service that names one takes its answer only from a daemon that Info gives as 1.2 or later. A name that is no project of the\norganization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.",
     "parameters": [],
     "responses": {
      "200": {
@@ -7440,6 +7654,9 @@
           },
           {
            "$ref": "#/components/schemas/ServiceNotSigned"
+          },
+          {
+           "$ref": "#/components/schemas/ToolNotGranted"
           },
           {
            "$ref": "#/components/schemas/TaskUncertified"
@@ -39079,6 +39296,13 @@
       },
       "description": "The run's rights, as Start takes them; refused by the same errors."
      },
+     "toolGrants": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolGrant"
+      },
+      "description": "What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean\nwhat they mean there: absent takes everything the project file releases, or through a task's own endpoint the grant\nof the task that asks, at another task's unreviewed work nothing, and an empty list grants nothing. Refused by the same errors, serverNotListed and\ntoolNotReleased before the repository, the agent or its credential is looked at. Without a project it is not judged."
+     },
      "readLanded": {
       "type": "array",
       "items": {
@@ -39182,7 +39406,7 @@
       ]
      }
     },
-    "description": "VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an\nanswer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did\nnot answer in time.",
+    "description": "VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an\nanswer. listingUnreadable: the organization's listing, the project's file or the task's record cannot be read or is not\non this machine; 'detail' names which. verifierFailed: ssh-keygen did not run or did\nnot answer in time.",
     "x-porelo-kind": "unavailable",
     "x-porelo-common": true
    },
@@ -39673,6 +39897,25 @@
      }
     },
     "description": "One thing a repository may reach.",
+    "x-porelo-common": true
+   },
+   "GrantedNames": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "patterns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "description": "Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular\nexpression that has to match the whole name.",
     "x-porelo-common": true
    },
    "HandedFile": {
@@ -40629,7 +40872,7 @@
       ]
      }
     },
-    "description": "A Start carried a parameter a task may not set. It may set rights, readLanded, projectServices, task,\nproject, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
+    "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
     "x-porelo-kind": "refused"
    },
    "ParameterValue": {
@@ -42084,6 +42327,13 @@
       },
       "description": "The rights the run holds, actions and judgments in one list. Absent takes the default set, push and\nreply, for own work alone; with readOnly, allRepositories or noGate absent is the empty set, and push\nnamed there is refused as StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start\nholding no right and never becomes the default set. A start whose\nplace is another task's work has no default: absent there is refused as StartRuleBroken with the rule\nforeignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as\nStartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start\nnames none; one naming other parts is refused as RightsChanged."
      },
+     "toolGrants": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolGrant"
+      },
+      "description": "What the task may call of the services the project file lists as signed and of the outside MCP servers it names.\nAbsent takes everything the project file releases, as it stands at the start; at a start through a task's own\nendpoint absent takes the grant of the task that starts, so that task need not know its own. An empty list grants\nnothing, in both cases, and never becomes either. At another task's unreviewed work absent grants nothing, and\na list that is not empty is refused as StartRuleBroken with the rule foreignWorkLeadsOut. What was taken is\nrecorded: a file that releases more later gives a task no more, one that releases less takes it away. A service or server the file does not list is refused\nas StartRuleBroken with the rule serverNotListed, an entry the file does not release with toolNotReleased, and one\nbeyond the starting task's own grant with exceedsParent. A service named twice, or a pattern\nthat is no regular expression, is InvalidParameter naming toolGrants. A task brought\nback keeps its recorded grant when the start names none; one naming another is refused as RightsChanged.\nA daemon whose TaskControl is older than 1.3 does not judge it: ask Info before relying on it."
+     },
      "readLanded": {
       "type": "array",
       "items": {
@@ -42147,7 +42397,7 @@
       ]
      }
     },
-    "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials or a clearance of\nallow or off), foreignWorkNamesNoRights (another task's work and no rights named), rejectWithPush,\nrejectOverOwnWork, pushWithoutOwnWork, or exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds); 'detail' names the part that breaks it.",
+    "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is\nnot empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),\nrejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)\nor toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that\nbreaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the\nname, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that\nexceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's\nblank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,\n`access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,\n`prompts.patterns <pattern>` or `sampling true`.",
     "x-porelo-kind": "refused"
    },
    "StartStep": {
@@ -42513,6 +42763,7 @@
      "buildReader",
      "buildProblem",
      "rights",
+     "toolGrants",
      "readLanded",
      "projectServices",
      "sources"
@@ -42817,6 +43068,13 @@
       },
       "description": "The rights the task's start recorded, written out: a start that named none shows the default set\nat own work and [] for a task that only reads or has no workspace."
      },
+     "toolGrants": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolGrant"
+      },
+      "description": "What the task may call of the services and outside MCP servers of its project, as its start recorded it, written\nout: a start that named none shows what it took. [] for a task that may call nothing."
+     },
      "readLanded": {
       "type": "array",
       "items": {
@@ -42991,6 +43249,57 @@
      "allRepositories",
      "none"
     ],
+    "x-porelo-common": true
+   },
+   "ToolAccess": {
+    "type": "string",
+    "enum": [
+     "read",
+     "write"
+    ],
+    "description": "What an operation of a service does, as the service itself says: read changes nothing, write may.",
+    "x-porelo-common": true
+   },
+   "ToolGrant": {
+    "type": "object",
+    "required": [
+     "service"
+    ],
+    "properties": {
+     "service": {
+      "type": "string",
+      "description": "A service the project file lists as signed, or an outside MCP server it names."
+     },
+     "tools": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The tools by their exact names."
+     },
+     "patterns": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Regular expressions for tools; each has to match the whole name."
+     },
+     "access": {
+      "$ref": "#/components/schemas/ToolAccess",
+      "description": "Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted\nby it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased."
+     },
+     "resources": {
+      "$ref": "#/components/schemas/GrantedNames"
+     },
+     "prompts": {
+      "$ref": "#/components/schemas/GrantedNames"
+     },
+     "sampling": {
+      "type": "boolean",
+      "description": "Whether the server may ask the task's model for an answer. Absent means false."
+     }
+    },
+    "description": "What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that\nnames the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds\nlater.",
     "x-porelo-common": true
    },
    "UnattendedOnly": {
@@ -44234,6 +44543,7 @@
      "toolCalls",
      "workspace",
      "rights",
+     "toolGrants",
      "readLanded",
      "projectServices"
     ],
@@ -44354,6 +44664,13 @@
       "items": {
        "$ref": "#/components/schemas/HeldRight"
       }
+     },
+     "toolGrants": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolGrant"
+      },
+      "description": "As Task.toolGrants, for the record's start; [] in older records."
      },
      "readLanded": {
       "type": "array",
@@ -44807,6 +45124,37 @@
     "description": "No start waits by this id.",
     "x-porelo-kind": "unknown"
    },
+   "OperationKind": {
+    "type": "string",
+    "enum": [
+     "tool",
+     "resource",
+     "prompt",
+     "sampling"
+    ],
+    "description": "What a task may ask a service for. Sampling is the server asking the task's model, and has no name."
+   },
+   "OperationKindWord": {
+    "type": "string",
+    "description": "An OperationKind as an answer names it, or one a later daemon adds.",
+    "x-porelo-words": [
+     "tool",
+     "resource",
+     "prompt",
+     "sampling"
+    ]
+   },
+   "RequestKind": {
+    "type": "string",
+    "enum": [
+     "tool",
+     "resource",
+     "prompt",
+     "sampling",
+     "none"
+    ],
+    "description": "What a signed request is: one of the kinds of operation, or none for a request that is no operation."
+   },
    "ServiceNotSigned": {
     "type": "object",
     "required": [
@@ -45071,6 +45419,97 @@
     "description": "SignFor found no certified key of the task's own: none kept, the vault locked, or a certificate\nnaming another principal. 'reason' says which, never a key.",
     "x-porelo-kind": "refused"
    },
+   "ToolNotGranted": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ToolNotGranted"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "service": {
+        "type": "string"
+       },
+       "kind": {
+        "$ref": "#/components/schemas/OperationKindWord"
+       },
+       "operation": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "service",
+       "kind"
+      ]
+     }
+    },
+    "description": "VerifySignature verified the signature, and the task may not call the operation: its grant or the project file's\nrelease does not allow it. 'operation' is the name as the call gave it, absent for sampling.",
+    "x-porelo-kind": "refused"
+   },
+   "ToolOperation": {
+    "type": "object",
+    "required": [
+     "kind"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "The service's name for it; absent for sampling alone."
+     },
+     "kind": {
+      "$ref": "#/components/schemas/OperationKind"
+     },
+     "access": {
+      "$ref": "#/components/schemas/ToolAccess",
+      "description": "What the service says it does; absent when it does not say, and then no grant by access covers it."
+     }
+    },
+    "description": "One operation of a service."
+   },
+   "ToolsGrantedAnswer": {
+    "type": "object",
+    "required": [
+     "granted"
+    ],
+    "properties": {
+     "granted": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolOperation"
+      },
+      "description": "Those of the operations asked that the task may call now, as they were asked, in their order."
+     }
+    },
+    "description": "The answer of ToolsGranted."
+   },
+   "ToolsGrantedRequest": {
+    "type": "object",
+    "required": [
+     "service",
+     "operations"
+    ],
+    "properties": {
+     "service": {
+      "type": "string"
+     },
+     "operations": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ToolOperation"
+      },
+      "description": "The operations asked about, in any order."
+     }
+    },
+    "description": "The request of ToolsGranted."
+   },
    "VerifySignatureAnswer": {
     "type": "object",
     "required": [
@@ -45113,6 +45552,18 @@
      },
      "signature": {
       "type": "string"
+     },
+     "operation": {
+      "type": "string",
+      "description": "The service's own name for the operation the request asks for. Required but for the kinds sampling and none."
+     },
+     "kind": {
+      "$ref": "#/components/schemas/RequestKind",
+      "description": "Absent means tool. none is a request that is no operation, such as reading the service's own description."
+     },
+     "access": {
+      "$ref": "#/components/schemas/ToolAccess",
+      "description": "What the service says the operation does; absent when it does not say, and then no grant by access covers it."
      }
     },
     "description": "The request of VerifySignature."
@@ -56811,7 +57262,7 @@
      "since": 0
     }
    ],
-   "version": "1.2"
+   "version": "1.3"
   },
   {
    "service": "task-files",
@@ -56847,7 +57298,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "task-certificates",
@@ -56859,7 +57310,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "task-care",

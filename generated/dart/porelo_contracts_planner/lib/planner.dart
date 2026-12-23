@@ -1,4 +1,4 @@
-/// The contract Planner 2.0.
+/// The contract Planner 2.1.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -30,17 +30,21 @@
 /// so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A
 /// task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other
 /// operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a
-/// task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one
-/// answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story
-/// into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose
-/// role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such
-/// an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal
-/// alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its
-/// caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write
-/// on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and
-/// naming the caller and what changed, a move from the state the item stood in right before it (a move into that same
-/// state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call
-/// that fails on a fault the planner answers by no other name answers 500 with the problem
+/// task's certificate to and would read every project's plans. Of the operations a task may call, it is served those
+/// its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to
+/// the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the
+/// operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted.
+/// GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls,
+/// a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an
+/// issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each
+/// work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are
+/// not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that
+/// item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call
+/// writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one
+/// comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!--
+/// porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it
+/// (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and
+/// holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem
 /// `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause.
 library;
 
@@ -53,7 +57,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 2, minor = 0;
+  static const major = 2, minor = 1;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -108,15 +112,19 @@ abstract final class PlannerContract {
     ContractCall('endPlan', '/projects/{project}/plans/{plan}/end'),
     ContractCall('getPlanEvents', '/projects/{project}/plans/{plan}/events', method: 'GET'),
     ContractCall('setPlanInputs', '/projects/{project}/plans/{plan}/inputs', method: 'PATCH'),
+    ContractCall('answerNeedsYou', '/projects/{project}/plans/{plan}/issues/{issue}/needs-you'),
     ContractCall('renamePlan', '/projects/{project}/plans/{plan}/name', method: 'PUT'),
     ContractCall('previewPlan', '/projects/{project}/plans/{plan}/preview'),
     ContractCall('releasePlan', '/projects/{project}/plans/{plan}/release'),
     ContractCall('getPlanReport', '/projects/{project}/plans/{plan}/report', method: 'GET'),
     ContractCall('markPlanRead', '/projects/{project}/plans/{plan}/report/read', method: 'PUT'),
+    ContractCall('reportTask', '/projects/{project}/plans/{plan}/tasks/{task}/report'),
     ContractCall('getVariants', '/projects/{project}/plans/{plan}/variants', method: 'GET'),
     ContractCall('putVariant', '/projects/{project}/plans/{plan}/variants', method: 'PUT'),
     ContractCall('removeVariant', '/projects/{project}/plans/{plan}/variants', method: 'DELETE'),
     ContractCall('takeVariant', '/projects/{project}/plans/{plan}/variants/take'),
+    ContractCall('getPlanWatch', '/projects/{project}/plans/{plan}/watch', method: 'GET'),
+    ContractCall('getPlanWork', '/projects/{project}/plans/{plan}/work', method: 'GET'),
     ContractCall('queryTracker', '/projects/{project}/query'),
     ContractCall('queryPlans', '/projects/{project}/query/plans'),
     ContractCall('refreshProject', '/projects/{project}/refresh'),
@@ -1089,6 +1097,22 @@ final class PlannerClient {
     body: request.toJson(),
   );
 
+  /// Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an
+  /// item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with
+  /// its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the
+  /// same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK
+  /// are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone.
+  /// LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to
+  /// the plan; the person's call is judged for neither.
+  Future<NeedAnswered> answerNeedsYou(String project, String plan, String issue, NeedAnswerRequest request) =>
+      _caller.json(
+        'answerNeedsYou',
+        'POST',
+        PlannerCaller.target(['projects', project, 'plans', plan, 'issues', issue, 'needs-you']),
+        NeedAnswered.fromJson,
+        body: request.toJson(),
+      );
+
   /// Gives the plan the path names, while it runs, the name the person chose. `seen` names the plan's revision the
   /// person saw; another revision is refused as PlanChanged (409), and the person reads the plan again. A name that is
   /// empty, only blanks, longer than 120 code points, or holds a control character, a line or paragraph separator or an
@@ -1216,6 +1240,21 @@ final class PlannerClient {
     body: request.toJson(),
   );
 
+  /// Reports a task of the plan that stalls or breaks a rule. STALLED and ROUNDS_EXCEEDED have to stand in the plan's
+  /// watch at this moment. The task is stopped through Porelo and its issues ask the person with STOPPED_ON_REPORT;
+  /// once the plan's stops of the hour are used up, the task works on and its issues ask the person all the same.
+  /// `seen` is the task's mark of getPlanWatch; one that moved since is refused as ItemMoved. The same report of the
+  /// same caller on the same mark counts once. Only a task calls it: over planner.sock it answers 404 with an empty
+  /// body, since the person stops a task in the window. The task needs the right `decide` and has to belong to the
+  /// plan.
+  Future<TaskReported> reportTask(String project, String plan, String task, TaskReportRequest request) => _caller.json(
+    'reportTask',
+    'POST',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'tasks', task, 'report']),
+    TaskReported.fromJson,
+    body: request.toJson(),
+  );
+
   /// Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the
   /// estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it
   /// runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended
@@ -1272,6 +1311,28 @@ final class PlannerClient {
     PlannerCaller.target(['projects', project, 'plans', plan, 'variants', 'take']),
     PlanPlacements.fromJson,
     body: request.toJson(),
+  );
+
+  /// Answers what the watch of the plan the path names sees now: its tasks at work, each with the last sign of its
+  /// work, and the findings that passed their bound. It is computed at each call and changes nothing. An ended plan
+  /// answers empty lists. Every task of the plan may read it, and no task of another; the person's call is not judged
+  /// for that.
+  Future<PlanWatch> getPlanWatch(String project, String plan) => _caller.json(
+    'getPlanWatch',
+    'GET',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'watch']),
+    PlanWatch.fromJson,
+  );
+
+  /// Answers the running work of the plan the path names: its runs, as getProjectWork gives them, and the items of its
+  /// own issues that ask the person, each with the versions an answer sends back and the answers the plan's deputy may
+  /// give now. An ended plan answers empty lists. A task needs the right `decide` and has to belong to the plan; the
+  /// person's call is judged for neither.
+  Future<PlanRunningWork> getPlanWork(String project, String plan) => _caller.json(
+    'getPlanWork',
+    'GET',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'work']),
+    PlanRunningWork.fromJson,
   );
 
   /// Answers a question in the planner's own small language over views the planner computes from the board alone -
@@ -2531,7 +2592,18 @@ final class AnalysisProblem {
 }
 
 final class AnalysisProblemParameters {
-  const AnalysisProblemParameters({this.project, this.analysis, this.story, this.code, this.reasons, this.release});
+  const AnalysisProblemParameters({
+    this.project,
+    this.analysis,
+    this.story,
+    this.code,
+    this.reasons,
+    this.release,
+    this.operation,
+    this.role,
+    this.server,
+    this.entry,
+  });
 
   factory AnalysisProblemParameters.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -2542,6 +2614,10 @@ final class AnalysisProblemParameters {
       code: members.optional('code', Members.text),
       reasons: members.optional('reasons', Members.listOf(Members.text)),
       release: members.optional('release', AnalysisRelease.fromJson),
+      operation: members.optional('operation', Members.text),
+      role: members.optional('role', Members.text),
+      server: members.optional('server', Members.text),
+      entry: members.optional('entry', Members.text),
     );
   }
 
@@ -2561,6 +2637,20 @@ final class AnalysisProblemParameters {
 
   final AnalysisRelease? release;
 
+  /// The operation an OperationNotGranted refusal names, as this description names it.
+  final String? operation;
+
+  /// For ToolNotReleased, the role of the work rules that names the tool.
+  final String? role;
+
+  /// For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the
+  /// role's tools.
+  final String? server;
+
+  /// For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent
+  /// where the file does not list the server, and with `server`.
+  final String? entry;
+
   Map<String, Object?> toJson() => {
     'project': ?project,
     'analysis': ?analysis,
@@ -2568,10 +2658,15 @@ final class AnalysisProblemParameters {
     'code': ?code,
     'reasons': ?reasons,
     'release': ?release?.toJson(),
+    'operation': ?operation,
+    'role': ?role,
+    'server': ?server,
+    'entry': ?entry,
   };
 
   @override
-  String toString() => 'AnalysisProblemParameters(project, analysis, story, code, reasons, release)';
+  String toString() =>
+      'AnalysisProblemParameters(project, analysis, story, code, reasons, release, operation, role, server, entry)';
 }
 
 /// The known words; a later version may add one.
@@ -3644,6 +3739,26 @@ final class CorrectionSaved {
 /// [StoryRequest] or [StoryFromIssuesRequest].
 sealed class CreateStoryRequest {
   Map<String, Object?> toJson();
+}
+
+/// The known words; a later version may add one.
+abstract final class DeputyAnswer {
+  static const retryStart = 'RETRY_START';
+  static const offerRework = 'OFFER_REWORK';
+  static const returnToWorking = 'RETURN_TO_WORKING';
+  static const leave = 'LEAVE';
+
+  static const values = [retryStart, offerRework, returnToWorking, leave];
+}
+
+/// The known words; a later version may add one.
+abstract final class DeputyAnswerWord {
+  static const retryStart = 'RETRY_START';
+  static const offerRework = 'OFFER_REWORK';
+  static const returnToWorking = 'RETURN_TO_WORKING';
+  static const leave = 'LEAVE';
+
+  static const values = [retryStart, offerRework, returnToWorking, leave];
 }
 
 /// The board's revision after the save and the new versions of what it changed.
@@ -4854,6 +4969,47 @@ final class IssueAdded {
   String toString() => 'IssueAdded(id, revision, versions, raised)';
 }
 
+/// A deputy's answer to an issue that asked.
+final class IssueAnswered {
+  const IssueAnswered({
+    required this.answer,
+    required this.plan,
+    required this.at,
+    required this.reason,
+    required this.askedFor,
+  });
+
+  factory IssueAnswered.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return IssueAnswered(
+      answer: members.required('answer', Members.text),
+      plan: members.required('plan', Members.text),
+      at: members.required('at', Members.text),
+      reason: members.required('reason', Members.text),
+      askedFor: members.required('askedFor', Members.text),
+    );
+  }
+
+  /// One of [DeputyAnswerWord], or a word this code does not know.
+  final String answer;
+
+  /// The plan whose deputy answered.
+  final String plan;
+
+  final String at;
+
+  /// The deputy's own words for why.
+  final String reason;
+
+  /// The reason the issue had asked for, one of the values of `attention`.
+  final String askedFor;
+
+  Map<String, Object?> toJson() => {'answer': answer, 'plan': plan, 'at': at, 'reason': reason, 'askedFor': askedFor};
+
+  @override
+  String toString() => 'IssueAnswered(answer, plan, at, reason, askedFor)';
+}
+
 /// One issue with its text and sub-issues.
 final class IssueDetail {
   const IssueDetail({
@@ -5278,6 +5434,60 @@ final class IssueReply {
   String toString() => 'IssueReply(revision, issue)';
 }
 
+/// A deputy's report of the task that works an issue.
+final class IssueReported {
+  const IssueReported({
+    required this.finding,
+    this.measured,
+    this.bound,
+    this.rule,
+    required this.reason,
+    required this.outcome,
+  });
+
+  factory IssueReported.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return IssueReported(
+      finding: members.required('finding', Members.text),
+      measured: members.optional('measured', Members.whole),
+      bound: members.optional('bound', Members.whole),
+      rule: members.optional('rule', Members.text),
+      reason: members.required('reason', Members.text),
+      outcome: members.required('outcome', Members.text),
+    );
+  }
+
+  /// One of [ReportFindingWord], or a word this code does not know.
+  final String finding;
+
+  /// What the plan's watch had counted, in the unit WatchFinding gives; absent for RULE_BROKEN.
+  final int? measured;
+
+  /// The bound it passed or reached, in the same unit; absent for RULE_BROKEN.
+  final int? bound;
+
+  /// The work rule's name, for RULE_BROKEN alone.
+  final String? rule;
+
+  /// The deputy's own words for why.
+  final String reason;
+
+  /// One of [ReportOutcome], or a word this code does not know.
+  final String outcome;
+
+  Map<String, Object?> toJson() => {
+    'finding': finding,
+    'measured': ?measured,
+    'bound': ?bound,
+    'rule': ?rule,
+    'reason': reason,
+    'outcome': outcome,
+  };
+
+  @override
+  String toString() => 'IssueReported(finding, measured, bound, rule, reason, outcome)';
+}
+
 /// An issue's title and named parts to write, with the versions seen; its target is the issue. A member left out stays
 /// as it is, null removes a part where the issue may be without it, and no other member is taken.
 final class IssueTextRequest {
@@ -5404,6 +5614,8 @@ final class IssueWork {
     required this.noRunHere,
     required this.attention,
     this.findings,
+    this.answered,
+    this.reported,
   });
 
   factory IssueWork.fromJson(Object? document, [String place = '']) {
@@ -5418,6 +5630,8 @@ final class IssueWork {
       noRunHere: members.required('noRunHere', Members.flag),
       attention: members.required('attention', Members.text),
       findings: members.optional('findings', Members.listOf(Finding.fromJson)),
+      answered: members.optional('answered', IssueAnswered.fromJson),
+      reported: members.optional('reported', IssueReported.fromJson),
     );
   }
 
@@ -5471,12 +5685,22 @@ final class IssueWork {
   /// pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head
   /// than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at
   /// the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done
-  /// state, Review; only the person sets Finished or Rejected.
+  /// state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's deputy reported the
+  /// issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person
+  /// answers it.
   ///
   /// One of [IssueWorkAttention], or a word this code does not know.
   final String attention;
 
   final List<Finding>? findings;
+
+  /// The last answer a plan's deputy gave for the issue, kept until the next answer or until the issue asks anew;
+  /// absent where no deputy answered.
+  final IssueAnswered? answered;
+
+  /// The report of the plan's deputy the issue's task was stopped or named by, while the issue asks the person for it;
+  /// absent otherwise.
+  final IssueReported? reported;
 
   Map<String, Object?> toJson() => {
     'issue': issue,
@@ -5488,11 +5712,13 @@ final class IssueWork {
     'noRunHere': noRunHere,
     'attention': attention,
     if (findings case final v1?) 'findings': [for (final e2 in v1) e2.toJson()],
+    'answered': ?answered?.toJson(),
+    'reported': ?reported?.toJson(),
   };
 
   @override
   String toString() =>
-      'IssueWork(issue, rounds, roundsMost, atWork, needsYou, readingStopped, noRunHere, attention, findings)';
+      'IssueWork(issue, rounds, roundsMost, atWork, needsYou, readingStopped, noRunHere, attention, findings, answered, reported)';
 }
 
 /// The known words; a later version may add one.
@@ -5519,6 +5745,7 @@ abstract final class IssueWorkAttention {
   static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+  static const stoppedOnReport = 'STOPPED_ON_REPORT';
 
   static const values = [
     none,
@@ -5543,6 +5770,7 @@ abstract final class IssueWorkAttention {
     analysisWaits,
     placeClosed,
     mergedOtherHead,
+    stoppedOnReport,
   ];
 }
 
@@ -6476,6 +6704,81 @@ final class MovesQueued {
   String toString() => 'MovesQueued(save, items)';
 }
 
+/// An answer to one item.
+final class NeedAnswerRequest {
+  const NeedAnswerRequest({required this.answer, required this.reason, required this.seen});
+
+  factory NeedAnswerRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return NeedAnswerRequest(
+      answer: members.required('answer', Members.text),
+      reason: members.required('reason', Members.text),
+      seen: members.required('seen', NeedVersions.fromJson),
+    );
+  }
+
+  /// One of [DeputyAnswer], or a word this code does not know.
+  final String answer;
+
+  /// Why, one line of words, kept in the plan's events.
+  final String reason;
+
+  final NeedVersions seen;
+
+  Map<String, Object?> toJson() => {'answer': answer, 'reason': reason, 'seen': seen.toJson()};
+
+  @override
+  String toString() => 'NeedAnswerRequest(answer, reason, seen)';
+}
+
+/// What became of an answer.
+final class NeedAnswered {
+  const NeedAnswered({required this.issue, required this.answer, required this.revision});
+
+  factory NeedAnswered.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return NeedAnswered(
+      issue: members.required('issue', Members.text),
+      answer: members.required('answer', Members.text),
+      revision: members.required('revision', Members.whole),
+    );
+  }
+
+  final String issue;
+
+  /// One of [DeputyAnswerWord], or a word this code does not know.
+  final String answer;
+
+  /// The plan's revision that holds it; the same one for the same answer sent again.
+  final int revision;
+
+  Map<String, Object?> toJson() => {'issue': issue, 'answer': answer, 'revision': revision};
+
+  @override
+  String toString() => 'NeedAnswered(issue, answer, revision)';
+}
+
+/// The versions an answer is checked against, as getPlanWork gave them.
+final class NeedVersions {
+  const NeedVersions({required this.issue, required this.item});
+
+  factory NeedVersions.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return NeedVersions(issue: members.required('issue', Members.text), item: members.required('item', Members.text));
+  }
+
+  /// The issue's own version.
+  final String issue;
+
+  /// The item's mark.
+  final String item;
+
+  Map<String, Object?> toJson() => {'issue': issue, 'item': item};
+
+  @override
+  String toString() => 'NeedVersions(issue, item)';
+}
+
 /// An idea a person wrote, with the versions seen; its target is the story named, if one is. No other member is taken.
 final class NewIssueRequest {
   const NewIssueRequest({
@@ -6950,6 +7253,7 @@ final class Plan {
     this.tokensUsed,
     required this.calibration,
     this.conversation,
+    this.deputy,
   });
 
   factory Plan.fromJson(Object? document, [String place = '']) {
@@ -6968,6 +7272,7 @@ final class Plan {
       tokensUsed: members.optional('tokensUsed', Members.whole),
       calibration: members.required('calibration', PlanCalibration.fromJson),
       conversation: members.optional('conversation', Members.text),
+      deputy: members.optional('deputy', PlanDeputy.fromJson),
     );
   }
 
@@ -7015,6 +7320,10 @@ final class Plan {
   /// reviewed is not, nor is a rework that goes on in an open pull request as a new task.
   final String? conversation;
 
+  /// The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where
+  /// several plans are listed.
+  final PlanDeputy? deputy;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': ?name,
@@ -7029,11 +7338,12 @@ final class Plan {
     'tokensUsed': ?tokensUsed,
     'calibration': calibration.toJson(),
     'conversation': ?conversation,
+    'deputy': ?deputy?.toJson(),
   };
 
   @override
   String toString() =>
-      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation)';
+      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation, deputy)';
 }
 
 final class PlanAssignment {
@@ -7371,6 +7681,96 @@ final class PlanCandidates {
 
   @override
   String toString() => 'PlanCandidates(revision, planField, candidates)';
+}
+
+/// What a plan's deputy did; both lists are empty before its first start.
+final class PlanDeputy {
+  const PlanDeputy({required this.ran, required this.acts});
+
+  factory PlanDeputy.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDeputy(
+      ran: members.required('ran', Members.listOf(PlanDeputyRun.fromJson)),
+      acts: members.required('acts', Members.listOf(PlanDeputyAct.fromJson)),
+    );
+  }
+
+  /// Each time it ran, in their order.
+  final List<PlanDeputyRun> ran;
+
+  /// Each answer and each report, in their order; a report of a task with several issues is one act for each.
+  final List<PlanDeputyAct> acts;
+
+  Map<String, Object?> toJson() => {
+    'ran': [for (final e1 in ran) e1.toJson()],
+    'acts': [for (final e1 in acts) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanDeputy(ran, acts)';
+}
+
+/// One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`.
+final class PlanDeputyAct {
+  const PlanDeputyAct({required this.at, required this.issue, this.answer, this.finding, this.outcome});
+
+  factory PlanDeputyAct.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDeputyAct(
+      at: members.required('at', Members.text),
+      issue: members.required('issue', Members.text),
+      answer: members.optional('answer', Members.text),
+      finding: members.optional('finding', Members.text),
+      outcome: members.optional('outcome', Members.text),
+    );
+  }
+
+  final String at;
+
+  final String issue;
+
+  /// One of [DeputyAnswerWord], or a word this code does not know.
+  final String? answer;
+
+  /// One of [ReportFindingWord], or a word this code does not know.
+  final String? finding;
+
+  /// One of [ReportOutcome], or a word this code does not know.
+  final String? outcome;
+
+  Map<String, Object?> toJson() => {
+    'at': at,
+    'issue': issue,
+    'answer': ?answer,
+    'finding': ?finding,
+    'outcome': ?outcome,
+  };
+
+  @override
+  String toString() => 'PlanDeputyAct(at, issue, answer, finding, outcome)';
+}
+
+/// One time a plan's deputy ran.
+final class PlanDeputyRun {
+  const PlanDeputyRun({required this.since, this.until});
+
+  factory PlanDeputyRun.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDeputyRun(
+      since: members.required('since', Members.text),
+      until: members.optional('until', Members.text),
+    );
+  }
+
+  final String since;
+
+  /// Absent while it runs.
+  final String? until;
+
+  Map<String, Object?> toJson() => {'since': since, 'until': ?until};
+
+  @override
+  String toString() => 'PlanDeputyRun(since, until)';
 }
 
 /// A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it
@@ -8702,6 +9102,16 @@ final class PlanProblemParameters {
     this.checks,
     this.analysis,
     this.functions,
+    this.plan,
+    this.answer,
+    this.finding,
+    this.state,
+    this.maker,
+    this.revision,
+    this.operation,
+    this.role,
+    this.server,
+    this.entry,
   });
 
   factory PlanProblemParameters.fromJson(Object? document, [String place = '']) {
@@ -8759,6 +9169,16 @@ final class PlanProblemParameters {
       checks: members.optional('checks', Members.listOf(PlanDraftCheck.fromJson)),
       analysis: members.optional('analysis', Members.text),
       functions: members.optional('functions', Members.listOf(Members.text)),
+      plan: members.optional('plan', Members.text),
+      answer: members.optional('answer', Members.text),
+      finding: members.optional('finding', Members.text),
+      state: members.optional('state', Members.text),
+      maker: members.optional('maker', Members.text),
+      revision: members.optional('revision', Members.whole),
+      operation: members.optional('operation', Members.text),
+      role: members.optional('role', Members.text),
+      server: members.optional('server', Members.text),
+      entry: members.optional('entry', Members.text),
     );
   }
 
@@ -8779,7 +9199,8 @@ final class PlanProblemParameters {
   /// A forge's https origin, for NoForgeAccess.
   final String? address;
 
-  /// The right a forge names as missing, for NoForgeAccess, when it names one.
+  /// The right a forge names as missing, for NoForgeAccess, when it names one; for NeedsRight the right of the
+  /// planner's own the task's role lacks.
   final String? right;
 
   /// The directory an ItemsDirectoryRefused refusal names, absolute: the person's own choice, named to them over the
@@ -8888,7 +9309,7 @@ final class PlanProblemParameters {
   final int? characters;
 
   /// How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how
-  /// many bytes one may have.
+  /// many bytes one may have; for DeputyLimit how often an answer may be given for an issue.
   final int? most;
 
   /// The oldest revision of the plan's events kept, for RevisionGone.
@@ -8915,6 +9336,42 @@ final class PlanProblemParameters {
   /// For FunctionsNotOffered, each function the work needs and this machine's Porelo does not offer, once, by the name
   /// Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
   final List<String>? functions;
+
+  /// The plan a refusal of a plan's deputy or of a plan's work names.
+  final String? plan;
+
+  /// The answer a NotTheDeputys or DeputyLimit refusal names.
+  ///
+  /// One of [DeputyAnswerWord], or a word this code does not know.
+  final String? answer;
+
+  /// The finding a ReportNotConfirmed refusal names.
+  ///
+  /// One of [ReportFindingWord], or a word this code does not know.
+  final String? finding;
+
+  /// For PlanNotRunning, HELD or ENDED; for ItemMoved, where the item or the task stands now.
+  final String? state;
+
+  /// For ItemMoved, who made the change, one of the kinds of PlanMaker.
+  final String? maker;
+
+  /// For ItemMoved, the plan's revision that holds the change.
+  final int? revision;
+
+  /// The operation an OperationNotGranted refusal names, as this description names it.
+  final String? operation;
+
+  /// For ToolNotReleased, the role of the work rules that names the tool.
+  final String? role;
+
+  /// For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the
+  /// role's tools.
+  final String? server;
+
+  /// For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent
+  /// where the file does not list the server, and with `server`.
+  final String? entry;
 
   Map<String, Object?> toJson() => {
     'project': ?project,
@@ -8969,11 +9426,21 @@ final class PlanProblemParameters {
     if (checks case final v1?) 'checks': [for (final e2 in v1) e2.toJson()],
     'analysis': ?analysis,
     'functions': ?functions,
+    'plan': ?plan,
+    'answer': ?answer,
+    'finding': ?finding,
+    'state': ?state,
+    'maker': ?maker,
+    'revision': ?revision,
+    'operation': ?operation,
+    'role': ?role,
+    'server': ?server,
+    'entry': ?entry,
   };
 
   @override
   String toString() =>
-      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions)';
+      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions, plan, answer, finding, state, maker, revision, operation, role, server, entry)';
 }
 
 /// The known words; a later version may add one.
@@ -9353,6 +9820,38 @@ final class PlanRepositoryWork {
 
   @override
   String toString() => 'PlanRepositoryWork(repository, issues, main, subAgents)';
+}
+
+/// One plan's running work.
+final class PlanRunningWork {
+  const PlanRunningWork({required this.revision, required this.runs, required this.needsYou});
+
+  factory PlanRunningWork.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanRunningWork(
+      revision: members.required('revision', Members.whole),
+      runs: members.required('runs', Members.listOf(ProjectWorkRun.fromJson)),
+      needsYou: members.required('needsYou', Members.listOf(PlanWorkNeed.fromJson)),
+    );
+  }
+
+  /// The plan's revision the answer was read at.
+  final int revision;
+
+  /// The plan's runs, as getProjectWork gives them.
+  final List<ProjectWorkRun> runs;
+
+  /// The items of the plan's own issues, by story and issue.
+  final List<PlanWorkNeed> needsYou;
+
+  Map<String, Object?> toJson() => {
+    'revision': revision,
+    'runs': [for (final e1 in runs) e1.toJson()],
+    'needsYou': [for (final e1 in needsYou) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanRunningWork(revision, runs, needsYou)';
 }
 
 /// The plan's revision the person saw.
@@ -10013,6 +10512,37 @@ final class PlanVariants {
   String toString() => 'PlanVariants(variants, next)';
 }
 
+/// What the plan's watch sees now.
+final class PlanWatch {
+  const PlanWatch({required this.at, required this.tasks, required this.findings});
+
+  factory PlanWatch.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanWatch(
+      at: members.required('at', Members.text),
+      tasks: members.required('tasks', Members.listOf(WatchedTask.fromJson)),
+      findings: members.required('findings', Members.listOf(WatchFinding.fromJson)),
+    );
+  }
+
+  /// When it was computed.
+  final String at;
+
+  /// The plan's tasks at work, its deputy left out.
+  final List<WatchedTask> tasks;
+
+  final List<WatchFinding> findings;
+
+  Map<String, Object?> toJson() => {
+    'at': at,
+    'tasks': [for (final e1 in tasks) e1.toJson()],
+    'findings': [for (final e1 in findings) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanWatch(at, tasks, findings)';
+}
+
 final class PlanWork {
   const PlanWork({
     required this.run,
@@ -10224,7 +10754,8 @@ final class PlanWorkIssue {
   /// reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at
   /// work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and
   /// not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand
-  /// clears its reason and its stop.
+  /// clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was
+  /// stopped, or works on where the plan's stops of the hour are used up; only the person answers it.
   ///
   /// One of [PlanWorkIssueReason], or a word this code does not know.
   final String reason;
@@ -10294,6 +10825,7 @@ abstract final class PlanWorkIssueReason {
   static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+  static const stoppedOnReport = 'STOPPED_ON_REPORT';
   static const manual = 'MANUAL';
 
   static const values = [
@@ -10319,7 +10851,116 @@ abstract final class PlanWorkIssueReason {
     analysisWaits,
     placeClosed,
     mergedOtherHead,
+    stoppedOnReport,
     manual,
+  ];
+}
+
+/// One item that asks the person, with what the plan's deputy may do about it.
+final class PlanWorkNeed {
+  const PlanWorkNeed({
+    required this.issue,
+    required this.story,
+    required this.reason,
+    required this.since,
+    required this.versions,
+    required this.deputyAnswers,
+  });
+
+  factory PlanWorkNeed.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanWorkNeed(
+      issue: members.required('issue', Members.text),
+      story: members.required('story', Members.text),
+      reason: members.required('reason', Members.text),
+      since: members.required('since', Members.text),
+      versions: members.required('versions', NeedVersions.fromJson),
+      deputyAnswers: members.required('deputyAnswers', Members.listOf(Members.text)),
+    );
+  }
+
+  final String issue;
+
+  final String story;
+
+  /// The reason the board gives the issue, the values of an issue's `attention`.
+  ///
+  /// One of [PlanWorkNeedReason], or a word this code does not know.
+  final String reason;
+
+  /// When the last task that worked the issue ended, else when its run started.
+  final String since;
+
+  /// What an answer sends back as `seen`.
+  final NeedVersions versions;
+
+  /// The answers the deputy may give now, each once; empty for an item only the person answers. One used up for this
+  /// issue is left out.
+  ///
+  /// One of [DeputyAnswerWord], or a word this code does not know.
+  final List<String> deputyAnswers;
+
+  Map<String, Object?> toJson() => {
+    'issue': issue,
+    'story': story,
+    'reason': reason,
+    'since': since,
+    'versions': versions.toJson(),
+    'deputyAnswers': deputyAnswers,
+  };
+
+  @override
+  String toString() => 'PlanWorkNeed(issue, story, reason, since, versions, deputyAnswers)';
+}
+
+/// The known words; a later version may add one.
+abstract final class PlanWorkNeedReason {
+  static const blockingFindings = 'BLOCKING_FINDINGS';
+  static const roundLimit = 'ROUND_LIMIT';
+  static const unpushed = 'UNPUSHED';
+  static const failed = 'FAILED';
+  static const blocked = 'BLOCKED';
+  static const stopped = 'STOPPED';
+  static const invalidFindings = 'INVALID_FINDINGS';
+  static const saveRefused = 'SAVE_REFUSED';
+  static const nextStepUnavailable = 'NEXT_STEP_UNAVAILABLE';
+  static const placeChanged = 'PLACE_CHANGED';
+  static const rejectedWithoutPoints = 'REJECTED_WITHOUT_POINTS';
+  static const reviewRoundsUsed = 'REVIEW_ROUNDS_USED';
+  static const placeUnreadable = 'PLACE_UNREADABLE';
+  static const startRefused = 'START_REFUSED';
+  static const stopHeld = 'STOP_HELD';
+  static const noCertifiedKey = 'NO_CERTIFIED_KEY';
+  static const notReleased = 'NOT_RELEASED';
+  static const resultWaits = 'RESULT_WAITS';
+  static const analysisWaits = 'ANALYSIS_WAITS';
+  static const placeClosed = 'PLACE_CLOSED';
+  static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+  static const stoppedOnReport = 'STOPPED_ON_REPORT';
+
+  static const values = [
+    blockingFindings,
+    roundLimit,
+    unpushed,
+    failed,
+    blocked,
+    stopped,
+    invalidFindings,
+    saveRefused,
+    nextStepUnavailable,
+    placeChanged,
+    rejectedWithoutPoints,
+    reviewRoundsUsed,
+    placeUnreadable,
+    startRefused,
+    stopHeld,
+    noCertifiedKey,
+    notReleased,
+    resultWaits,
+    analysisWaits,
+    placeClosed,
+    mergedOtherHead,
+    stoppedOnReport,
   ];
 }
 
@@ -10539,12 +11180,13 @@ final class PlanningStartParameters {
 
 /// One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded`
 /// and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them
-/// and adds none. The order has no other member for Start's parts, and none for `credentials`, `clearance` or
-/// `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one
-/// repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read
-/// only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything
-/// else is the task's own work. repository and role are present for work and absent for a discussion; result is present
-/// only for a task whose role hands back a result, and given only for it.
+/// and adds none. The order has no other member for Start's parts but Start's `toolGrants`, which the planner hands on
+/// by itself, from the role's tools in the work rules or as an empty list, and names here nowhere; and none for
+/// `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the
+/// workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every
+/// repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is
+/// that task's work, and anything else is the task's own work. repository and role are present for work and absent for
+/// a discussion; result is present only for a task whose role hands back a result, and given only for it.
 final class PlanningStartTask {
   const PlanningStartTask({
     required this.offer,
@@ -10968,6 +11610,7 @@ abstract final class ProjectWorkNeedReason {
   static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
+  static const stoppedOnReport = 'STOPPED_ON_REPORT';
 
   static const values = [
     blockingFindings,
@@ -10991,6 +11634,7 @@ abstract final class ProjectWorkNeedReason {
     analysisWaits,
     placeClosed,
     mergedOtherHead,
+    stoppedOnReport,
   ];
 }
 
@@ -11552,6 +12196,32 @@ final class ReleaseRepository {
 
   @override
   String toString() => 'ReleaseRepository(repository, wanted, left)';
+}
+
+/// The known words; a later version may add one.
+abstract final class ReportFinding {
+  static const stalled = 'STALLED';
+  static const roundsExceeded = 'ROUNDS_EXCEEDED';
+  static const ruleBroken = 'RULE_BROKEN';
+
+  static const values = [stalled, roundsExceeded, ruleBroken];
+}
+
+/// The known words; a later version may add one.
+abstract final class ReportFindingWord {
+  static const stalled = 'STALLED';
+  static const roundsExceeded = 'ROUNDS_EXCEEDED';
+  static const ruleBroken = 'RULE_BROKEN';
+
+  static const values = [stalled, roundsExceeded, ruleBroken];
+}
+
+/// The known words; a later version may add one.
+abstract final class ReportOutcome {
+  static const stopped = 'STOPPED';
+  static const personAsked = 'PERSON_ASKED';
+
+  static const values = [stopped, personAsked];
 }
 
 /// What is wrong in one of the project's repositories itself, rather than in a story or an issue: for TopicLabels, its
@@ -13480,6 +14150,65 @@ final class TaskRefusal {
   String toString() => 'TaskRefusal(name, parameters, detail)';
 }
 
+/// A report of a task that stalls or breaks a rule.
+final class TaskReportRequest {
+  const TaskReportRequest({required this.finding, this.rule, required this.reason, required this.seen});
+
+  factory TaskReportRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return TaskReportRequest(
+      finding: members.required('finding', Members.text),
+      rule: members.optional('rule', Members.text),
+      reason: members.required('reason', Members.text),
+      seen: members.required('seen', Members.text),
+    );
+  }
+
+  /// One of [ReportFinding], or a word this code does not know.
+  final String finding;
+
+  /// The work rule's name, with RULE_BROKEN alone, where it is required.
+  final String? rule;
+
+  /// Why, one line of words, kept in the plan's events.
+  final String reason;
+
+  /// The task's mark, as getPlanWatch gave it.
+  final String seen;
+
+  Map<String, Object?> toJson() => {'finding': finding, 'rule': ?rule, 'reason': reason, 'seen': seen};
+
+  @override
+  String toString() => 'TaskReportRequest(finding, rule, reason, seen)';
+}
+
+/// What became of a report.
+final class TaskReported {
+  const TaskReported({required this.task, required this.outcome, required this.revision});
+
+  factory TaskReported.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return TaskReported(
+      task: members.required('task', Members.text),
+      outcome: members.required('outcome', Members.text),
+      revision: members.required('revision', Members.whole),
+    );
+  }
+
+  final String task;
+
+  /// One of [ReportOutcome], or a word this code does not know.
+  final String outcome;
+
+  /// The plan's revision that holds it; the same one for the same report sent again.
+  final int revision;
+
+  Map<String, Object?> toJson() => {'task': task, 'outcome': outcome, 'revision': revision};
+
+  @override
+  String toString() => 'TaskReported(task, outcome, revision)';
+}
+
 /// A role of the project's tasks, as its work rules define it: a name, how its task ends and the parts of a start. The
 /// planner knows no role by its name, so a role a project adds is served like any other; Porelo is never handed a role,
 /// only the parts.
@@ -13781,6 +14510,7 @@ final class TrackerProblemParameters {
     this.columns,
     this.characters,
     this.most,
+    this.operation,
   });
 
   factory TrackerProblemParameters.fromJson(Object? document, [String place = '']) {
@@ -13829,6 +14559,7 @@ final class TrackerProblemParameters {
       columns: members.optional('columns', Members.listOf(Members.text)),
       characters: members.optional('characters', Members.whole),
       most: members.optional('most', Members.whole),
+      operation: members.optional('operation', Members.text),
     );
   }
 
@@ -13960,6 +14691,9 @@ final class TrackerProblemParameters {
   /// How many characters a text may have.
   final int? most;
 
+  /// The operation an OperationNotGranted refusal names, as this description names it.
+  final String? operation;
+
   Map<String, Object?> toJson() => {
     'project': ?project,
     'story': ?story,
@@ -14004,11 +14738,12 @@ final class TrackerProblemParameters {
     'columns': ?columns,
     'characters': ?characters,
     'most': ?most,
+    'operation': ?operation,
   };
 
   @override
   String toString() =>
-      'TrackerProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most)';
+      'TrackerProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, operation)';
 }
 
 /// The known words; a later version may add one.
@@ -14130,6 +14865,111 @@ final class Wait {
 
   @override
   String toString() => 'Wait(reference, done, link)';
+}
+
+/// One finding of the plan's watch.
+final class WatchFinding {
+  const WatchFinding({
+    required this.finding,
+    required this.issue,
+    this.task,
+    required this.measured,
+    required this.bound,
+  });
+
+  factory WatchFinding.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return WatchFinding(
+      finding: members.required('finding', Members.text),
+      issue: members.required('issue', Members.text),
+      task: members.optional('task', Members.text),
+      measured: members.required('measured', Members.whole),
+      bound: members.required('bound', Members.whole),
+    );
+  }
+
+  /// STALLED: no sign of work for longer than the estimate times the factor. ROUNDS_EXCEEDED: the reading rounds are
+  /// used up. STARTS_REFUSED: a start was refused as often as the bound says.
+  ///
+  /// One of [WatchFindingFinding], or a word this code does not know.
+  final String finding;
+
+  final String issue;
+
+  /// The task at work it is about; absent where none is, always for STARTS_REFUSED.
+  final String? task;
+
+  /// What was counted: minutes without a sign of work, rounds or refused starts.
+  final int measured;
+
+  /// The bound it passed or reached, in the same unit.
+  final int bound;
+
+  Map<String, Object?> toJson() => {
+    'finding': finding,
+    'issue': issue,
+    'task': ?task,
+    'measured': measured,
+    'bound': bound,
+  };
+
+  @override
+  String toString() => 'WatchFinding(finding, issue, task, measured, bound)';
+}
+
+/// The known words; a later version may add one.
+abstract final class WatchFindingFinding {
+  static const stalled = 'STALLED';
+  static const roundsExceeded = 'ROUNDS_EXCEEDED';
+  static const startsRefused = 'STARTS_REFUSED';
+
+  static const values = [stalled, roundsExceeded, startsRefused];
+}
+
+/// One task of the plan at work.
+final class WatchedTask {
+  const WatchedTask({
+    required this.task,
+    required this.issues,
+    required this.lastSign,
+    required this.noEstimate,
+    required this.mark,
+  });
+
+  factory WatchedTask.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return WatchedTask(
+      task: members.required('task', Members.text),
+      issues: members.required('issues', Members.listOf(Members.text)),
+      lastSign: members.required('lastSign', Members.text),
+      noEstimate: members.required('noEstimate', Members.flag),
+      mark: members.required('mark', Members.text),
+    );
+  }
+
+  final String task;
+
+  final List<String> issues;
+
+  /// The last sign of its work, as the planner knows it.
+  final String lastSign;
+
+  /// Whether STALLED cannot be told of the task, as an issue of it has no estimate.
+  final bool noEstimate;
+
+  /// What a report of this task sends back as `seen`.
+  final String mark;
+
+  Map<String, Object?> toJson() => {
+    'task': task,
+    'issues': issues,
+    'lastSign': lastSign,
+    'noEstimate': noEstimate,
+    'mark': mark,
+  };
+
+  @override
+  String toString() => 'WatchedTask(task, issues, lastSign, noEstimate, mark)';
 }
 
 /// What the runs of a project are or changed, as the event `work` of the stream carries it, read with the board at

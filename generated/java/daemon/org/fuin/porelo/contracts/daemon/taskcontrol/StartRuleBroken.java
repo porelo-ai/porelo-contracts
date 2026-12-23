@@ -11,11 +11,20 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made.
- * 'rule' is foreignWorkLeadsOut (another task's work with project services, push, added credentials
- * or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights
- * named), rejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, or exceedsParent (a start through
- * a task's endpoint asking more than the starting task holds); 'detail' names the part that breaks
- * it.
+ * 'rule' is foreignWorkLeadsOut (another task's work with project services, push, added
+ * credentials, a list of toolGrants that is not empty, or a clearance of allow or off),
+ * foreignWorkNamesNoRights (another task's work and no rights named), rejectWithPush,
+ * rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking
+ * more than the starting task holds), serverNotListed (toolGrants names a service or server the
+ * project file does not list) or toolNotReleased (toolGrants names an entry the project file does
+ * not release for it). 'detail' names the part that breaks it, the first one found: `toolGrants`
+ * where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the name, a blank
+ * and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that
+ * exceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands
+ * after the name's blank is the entry. An entry is its place in ToolGrant, a blank and its value:
+ * `tools getStory`, `patterns set.*`, `access write`, `resources.names &lt;name&gt;`,
+ * `resources.patterns &lt;pattern&gt;`, `prompts.names &lt;name&gt;`, `prompts.patterns
+ * &lt;pattern&gt;` or `sampling true`.
  */
 public final class StartRuleBroken extends ContractException {
 

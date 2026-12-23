@@ -16,7 +16,7 @@ using TypeSpec.SSE;
  * An implementation that failed while answering a call answers Failed.
  */
 @service(#{ title: "Agent" })
-@info(#{ version: "8.0" })
+@info(#{ version: "8.1" })
 @extension("x-porelo-contract", #{
     service: "agent",
     contract: "Agent",
@@ -99,6 +99,19 @@ model ContainerFile {
     ownerOnly: boolean;
 }
 
+/**
+ * An outside MCP server the task may reach through Porelo's gateway. Every server may have the same address: the token
+ * alone tells the gateway which one is meant.
+ */
+model McpServer {
+    /** The name the project file gives it, and the agent shows it by. */
+    name: string;
+    /** The gateway's address, an http or https URL. */
+    address: string;
+    /** The task's own token for this server, never the server's key. The agent sends it as Authorization: Bearer <token>. */
+    token: string;
+}
+
 /** The request of ContainerSetup. */
 model ContainerSetupRequest {
     token: string;
@@ -107,6 +120,8 @@ model ContainerSetupRequest {
     endpoint?: string;
     provider?: string;
     subagents?: int64;
+    /** The outside MCP servers the agent's settings name; absent when there is none. A file that holds a token is ownerOnly. */
+    mcpServers?: McpServer[];
 }
 
 /** The answer of ContainerSetup. */

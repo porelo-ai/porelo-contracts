@@ -1,8 +1,8 @@
 openapi: 3.2.0
 info:
   title: Porelo Planner
-  version: '2.0'
-  description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
+  version: '2.1'
+  description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
 tags:
   - name: tracker
     description: "The project's board as its tracker holds it: its workflow, stories and issues, their saves and the questions about them. No answer of this group tells of a plan, a run or a task but where an operation says so."
@@ -314,7 +314,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -334,6 +334,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /plans/events:
     get:
@@ -363,7 +364,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -483,7 +484,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -495,7 +496,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -558,7 +559,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -584,6 +585,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/analyses/{analysis}/accept:
     post:
@@ -621,7 +623,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -633,7 +635,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -702,7 +704,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -714,7 +716,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -783,7 +785,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -795,7 +797,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -852,7 +854,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -864,7 +866,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -939,7 +941,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -951,7 +953,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -1014,7 +1016,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -1026,7 +1028,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -1089,7 +1091,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead."
+          description: "AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -1101,7 +1103,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts."
+          description: "AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -1156,6 +1158,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -1195,6 +1203,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/changes:
     post:
@@ -1226,6 +1235,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1287,6 +1302,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BoardChange'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/corrections:
     post:
@@ -1318,6 +1334,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1379,6 +1401,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CorrectionConfirm'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/corrections/preview:
     post:
@@ -1410,6 +1433,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1471,6 +1500,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CorrectionRequest'
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/events:
     get:
@@ -1592,6 +1622,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -1649,6 +1685,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ManyFields'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/ideas/discussion:
     post:
@@ -1792,6 +1829,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -1837,6 +1880,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
     post:
       operationId: createIssue
@@ -1872,7 +1916,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: A task's call would put an issue or a story into a closed state of the workflow, which only the person sets, in the window; or would move an issue out of a reading state, the state of each work rule whose role reads, to a later state, which only the reading's answer or the person does, its parameters naming that state as from; or would move an issue while the project's work rules are not read, so no reading state is known (PersonOnly). Refused before the move is judged, and nothing is saved.
+          description: A task's call would put an issue or a story into a closed state of the workflow, which only the person sets, in the window; or would move an issue out of a reading state, the state of each work rule whose role reads, to a later state, which only the reading's answer or the person does, its parameters naming that state as from; or would move an issue while the project's work rules are not read, so no reading state is known (PersonOnly). Refused before the move is judged, and nothing is saved. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says.
           content:
             application/problem+json:
               schema:
@@ -1934,6 +1978,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NewIssueRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/issues/{issue}:
     get:
@@ -1966,6 +2011,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2009,6 +2060,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/issues/{issue}/blockedBy:
     put:
@@ -2041,6 +2093,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2102,6 +2160,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BlockedByRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/issues/{issue}/comments:
     post:
@@ -2130,6 +2189,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2191,6 +2256,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CommentRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/issues/{issue}/fields:
     put:
@@ -2223,6 +2289,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2284,6 +2356,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IssueFieldsRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/issues/{issue}/parts:
     get:
@@ -2316,6 +2389,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2359,6 +2438,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/issues/{issue}/reading:
     post:
@@ -2494,6 +2574,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The project is not known (NoSuchProject) or has no such issue (NoSuchIssue).
           content:
@@ -2551,6 +2637,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/IssueTextRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/issues/{issue}/work:
     get:
@@ -2587,6 +2674,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: The project is not known (NoSuchProject) or has no such issue (NoSuchIssue).
           content:
@@ -2626,6 +2719,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/issues/{issue}/worker:
     put:
@@ -2658,6 +2752,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2719,6 +2819,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/WorkerRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/items:
     post:
@@ -2750,6 +2851,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2811,6 +2918,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ListIssueRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/items/{item}/refresh:
     post:
@@ -2843,6 +2951,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2886,6 +3000,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/moves:
     post:
@@ -3110,6 +3225,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -3155,6 +3276,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/plan-candidates:
     get:
@@ -3199,7 +3321,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3279,7 +3401,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3305,6 +3427,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
     post:
       operationId: createDraft
@@ -3340,7 +3463,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3416,7 +3539,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3442,6 +3565,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/plans/{plan}/draft:
     delete:
@@ -3483,7 +3607,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3558,7 +3682,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3584,6 +3708,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
     put:
       operationId: putDraft
@@ -3620,7 +3745,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3695,7 +3820,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3778,7 +3903,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3810,6 +3935,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/plans/{plan}/inputs:
     patch:
@@ -3847,7 +3973,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -3886,6 +4012,98 @@ paths:
             schema:
               $ref: '#/components/schemas/PlanInputsRequest'
       x-mcp: false a plan's inputs are the person's to set
+  /projects/{project}/plans/{plan}/issues/{issue}/needs-you:
+    post:
+      operationId: answerNeedsYou
+      summary: Answer an item that asks the person
+      description: Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither.
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+        - $ref: '#/components/parameters/Parameters.Issue'
+      responses:
+        '200':
+          description: The answer as kept.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NeedAnswered'
+        '400':
+          description: InvalidName for an invalid path id (only a checked project may be echoed); InvalidSettings for malformed JSON, an oversized body, path/body disagreement or an unknown target state, with a fixed detail; WorkNotAllowed for a missing or unsound rule, disallowed from or mode, altered proposal facts, invalid choices or limits, or bounds; NoDiscussion for a discussion no sound rule offers an agent for, or whose brief is too long, with reason. WorkNotAllowed parameters are from, to and reason; to is always a known workflow state. A changed helper identity or brief has reason 'A helper identity or brief was changed.'. InvalidSettings parameters contain detail. ReasonMissing(maker) when a deputy or an assistant makes a write that names no reason code; `maker` is the maker's kind.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: 'OperationNotGranted(operation) and PlansNeedHomeserver(project), as those responses say; or NeedsRight(right): the role of the calling task does not hold the right the operation needs, as `x-needs-right` names it. NotTheDeputys(issue,reason,answer): the answer does not fit the item, `reason` being what it asks for. PersonOnly(issue,reason): only the person answers this item.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: "As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none. NoSuchNeed(issue): the issue is none of this plan's or asks nothing."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '409':
+          description: 'PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '502':
+          description: "The store could not save: the store could not be read or written (WorkflowMissing, CredentialRefused, NoForgeAccess, Unreadable). The mock mode answers PartlySaved, naming the repositories saved and the one that failed, for a move of its fixed story over two repositories. A move is written one issue after another, so it is not all or none when another changes one of its issues meanwhile at a place the move writes: it then answers PartlySaved, `issues` naming each issue that stands with its state (`id=state`, comma-joined) and `pushed` the repositories that hold them. LabelsNotKept (repository, item) when the tracker, read back after a write of labels, does not carry exactly the labels sent, in any case - the topic labels asked and the person's own -, as GitHub drops them without an error for an account that may not set them; what else the write saved stands."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '503':
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with BoardLoading and VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/TrackerProblem'
+                  - $ref: '#/components/schemas/PlanProblem'
+        '504':
+          description: A repository could not be reached (Unreachable).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+      tags:
+        - plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NeedAnswerRequest'
+      x-needs-right: decide
+      x-mcp-access: write
+      x-mcp: true
   /projects/{project}/plans/{plan}/name:
     put:
       operationId: renamePlan
@@ -3922,7 +4140,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4004,7 +4222,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4042,6 +4260,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PlanPreviewRequest'
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/plans/{plan}/release:
     post:
@@ -4079,7 +4298,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4091,7 +4310,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '409':
-          description: "PlanChanged(project) when the draft's revision is not the one `seen` names, DraftEmpty(project) for a draft that holds no issue, or DraftNotReady(project,checks) while a check of the draft is open, each check in `parameters.checks` as getDraft names it; read the draft again, settle its checks and release anew. DraftAnalysisNotAccepted(project,analysis,checks) while the draft's analysis, the only open check, is not accepted, that check in `parameters.checks`. None of them changes anything. ItemChanged(changed,items) when an issue of the draft changed on the tracker since the board was read, so its field Plan was not written; the draft stays a draft. HomeserverBeingRemoved(project) when the Matrix homeserver is being removed from this computer, so no draft is released. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: the draft stays a draft, and no mark is written."
+          description: "PlanChanged(project) when the draft's revision is not the one `seen` names, DraftEmpty(project) for a draft that holds no issue, or DraftNotReady(project,checks) while a check of the draft is open, each check in `parameters.checks` as getDraft names it; read the draft again, settle its checks and release anew. DraftAnalysisNotAccepted(project,analysis,checks) while the draft's analysis, the only open check, is not accepted, that check in `parameters.checks`. None of them changes anything. ItemChanged(changed,items) when an issue of the draft changed on the tracker since the board was read, so its field Plan was not written; the draft stays a draft. HomeserverBeingRemoved(project) when the Matrix homeserver is being removed from this computer, so no draft is released. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: the draft stays a draft, and no mark is written. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -4180,7 +4399,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4212,6 +4431,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/plans/{plan}/report/read:
     put:
@@ -4249,7 +4469,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4282,6 +4502,91 @@ paths:
             schema:
               $ref: '#/components/schemas/PlanReadRequest'
       x-mcp: false what is read is the person's to say
+  /projects/{project}/plans/{plan}/tasks/{task}/report:
+    post:
+      operationId: reportTask
+      summary: Report a task of the plan
+      description: "Reports a task of the plan that stalls or breaks a rule. STALLED and ROUNDS_EXCEEDED have to stand in the plan's watch at this moment. The task is stopped through Porelo and its issues ask the person with STOPPED_ON_REPORT; once the plan's stops of the hour are used up, the task works on and its issues ask the person all the same. `seen` is the task's mark of getPlanWatch; one that moved since is refused as ItemMoved. The same report of the same caller on the same mark counts once. Only a task calls it: over planner.sock it answers 404 with an empty body, since the person stops a task in the window. The task needs the right `decide` and has to belong to the plan."
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+        - name: task
+          in: path
+          required: true
+          description: The task, as getPlanWatch names it.
+          schema:
+            $ref: '#/components/schemas/TaskLabel'
+      responses:
+        '200':
+          description: What became of the report.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskReported'
+        '400':
+          description: InvalidName for an invalid path id (only a checked project may be echoed); InvalidSettings for malformed JSON, an oversized body, path/body disagreement or an unknown target state, with a fixed detail; WorkNotAllowed for a missing or unsound rule, disallowed from or mode, altered proposal facts, invalid choices or limits, or bounds; NoDiscussion for a discussion no sound rule offers an agent for, or whose brief is too long, with reason. WorkNotAllowed parameters are from, to and reason; to is always a known workflow state. A changed helper identity or brief has reason 'A helper identity or brief was changed.'. InvalidSettings parameters contain detail. ReasonMissing(maker) when a deputy or an assistant makes a write that names no reason code; `maker` is the maker's kind.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: 'OperationNotGranted(operation) and PlansNeedHomeserver(project), as those responses say; or NeedsRight(right): the role of the calling task does not hold the right the operation needs, as `x-needs-right` names it.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none. NoSuchTask(task): no task of this plan at work has the name, or it is a deputy. Over planner.sock the body is empty.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '409':
+          description: "PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(task,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. ReportNotConfirmed(task,finding): the plan's watch does not see it. None of them stops the task."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with BoardLoading and VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/TrackerProblem'
+                  - $ref: '#/components/schemas/PlanProblem'
+      tags:
+        - plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskReportRequest'
+      x-needs-right: decide
+      x-mcp-access: write
+      x-mcp: true
   /projects/{project}/plans/{plan}/variants:
     get:
       operationId: getVariants
@@ -4326,7 +4631,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4352,6 +4657,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
     put:
       operationId: putVariant
@@ -4388,7 +4694,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4466,7 +4772,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4529,7 +4835,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says."
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
           content:
             application/problem+json:
               schema:
@@ -4568,6 +4874,139 @@ paths:
             schema:
               $ref: '#/components/schemas/PlanVariantTakeRequest'
       x-mcp: false a plan's inputs are the person's to set
+  /projects/{project}/plans/{plan}/watch:
+    get:
+      operationId: getPlanWatch
+      summary: Read one plan's watch
+      description: "Answers what the watch of the plan the path names sees now: its tasks at work, each with the last sign of its work, and the findings that passed their bound. It is computed at each call and changes nothing. An ended plan answers empty lists. Every task of the plan may read it, and no task of another; the person's call is not judged for that."
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+      responses:
+        '200':
+          description: What the plan's watch sees.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanWatch'
+        '400':
+          description: A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with BoardLoading and VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/TrackerProblem'
+                  - $ref: '#/components/schemas/PlanProblem'
+      tags:
+        - plan
+      x-mcp-access: read
+      x-mcp: true
+  /projects/{project}/plans/{plan}/work:
+    get:
+      operationId: getPlanWork
+      summary: Read one plan's running work
+      description: "Answers the running work of the plan the path names: its runs, as getProjectWork gives them, and the items of its own issues that ask the person, each with the versions an answer sends back and the answers the plan's deputy may give now. An ended plan answers empty lists. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither."
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+      responses:
+        '200':
+          description: The plan's running work.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanRunningWork'
+        '400':
+          description: A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: 'OperationNotGranted(operation) and PlansNeedHomeserver(project), as those responses say; or NeedsRight(right): the role of the calling task does not hold the right the operation needs, as `x-needs-right` names it.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with BoardLoading and VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/TrackerProblem'
+                  - $ref: '#/components/schemas/PlanProblem'
+      tags:
+        - plan
+      x-needs-right: decide
+      x-mcp-access: read
+      x-mcp: true
   /projects/{project}/query:
     post:
       operationId: queryTracker
@@ -4598,6 +5037,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -4653,6 +5098,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/QueryRequest'
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/query/plans:
     post:
@@ -4688,6 +5134,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -4739,6 +5191,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/QueryRequest'
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/refresh:
     post:
@@ -4770,6 +5223,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -4813,6 +5272,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/saves:
     get:
@@ -4975,6 +5435,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The project is not known (NoSuchProject), no save came under this id or key (NeverTaken), or the planner holds none and cannot tell whether one came (SaveNotTold).
           content:
@@ -4989,6 +5455,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/saves/{save}/resend:
     post:
@@ -5122,6 +5589,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -5167,6 +5640,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/states:
     post:
@@ -5198,6 +5672,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5235,6 +5715,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StateMoves'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/stories:
     get:
@@ -5275,6 +5756,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -5320,6 +5807,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
     post:
       operationId: createStory
@@ -5350,6 +5838,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5413,6 +5907,7 @@ paths:
               anyOf:
                 - $ref: '#/components/schemas/StoryRequest'
                 - $ref: '#/components/schemas/StoryFromIssuesRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/stories/finished:
     get:
@@ -5458,6 +5953,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -5484,6 +5985,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/stories/{story}:
     get:
@@ -5520,6 +6022,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The project is not known (NoSuchProject) or has no such story (NoSuchStory).
           content:
@@ -5559,6 +6067,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/stories/{story}/issues:
     get:
@@ -5595,6 +6104,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
         '404':
           description: The project is not known (NoSuchProject) or has no such story (NoSuchStory).
           content:
@@ -5634,6 +6149,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
     put:
       operationId: setStoryIssues
@@ -5665,6 +6181,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5726,6 +6248,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StoryIssuesRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/stories/{story}/priority:
     put:
@@ -5758,6 +6281,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5819,6 +6348,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PriorityRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/stories/{story}/proposal:
     post:
@@ -5855,6 +6385,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: The project is not known (NoSuchProject) or has no such story (NoSuchStory).
           content:
@@ -5900,6 +6436,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StoryWorkProposalRequest'
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/stories/{story}/text:
     put:
@@ -5932,6 +6469,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5993,6 +6536,7 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StoryTextRequest'
+      x-mcp-access: write
       x-mcp: true
   /projects/{project}/stories/{story}/work:
     get:
@@ -6029,6 +6573,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: NoSuchProject(project), NoSuchStory(story), NoSuchIssue(issue), or TaskNotAnswered(task,offer) for an unknown, void or foreign offer.
           content:
@@ -6068,6 +6618,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
     post:
       operationId: orderStoryWork
@@ -6120,7 +6671,7 @@ paths:
                   - $ref: '#/components/schemas/TrackerProblem'
                   - $ref: '#/components/schemas/AnalysisProblem'
         '409':
-          description: "Any conflict WorkConflict names, as it says; or, for a Start into a working state whose rule asks for the story's analysis or estimate, AnalysisChanged: a story or issue changed since the versions the Start was judged on, each named in `parameters.reasons`; nothing is recorded. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: no issue moved, and no finding is written."
+          description: "Any conflict WorkConflict names, as it says; or, for a Start into a working state whose rule asks for the story's analysis or estimate, AnalysisChanged: a story or issue changed since the versions the Start was judged on, each named in `parameters.reasons`; nothing is recorded. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: no issue moved, and no finding is written. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started."
           content:
             application/problem+json:
               schema:
@@ -6583,6 +7134,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -6610,6 +7167,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/work/moves:
     post:
@@ -6731,6 +7289,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
         '404':
           description: The planner does not plan the project, as Porelo does not list it or another host carries it (NoSuchProject).
           content:
@@ -6764,6 +7328,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      x-mcp-access: read
       x-mcp: true
   /projects/{project}/workflow:
     get:
@@ -6795,6 +7360,12 @@ paths:
                 type: string
                 enum:
                   - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6838,6 +7409,7 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - tracker
+      x-mcp-access: read
       x-mcp: true
   /run:
     get:
@@ -7428,6 +8000,18 @@ components:
           description: For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason.
         release:
           $ref: '#/components/schemas/AnalysisRelease'
+        operation:
+          type: string
+          description: The operation an OperationNotGranted refusal names, as this description names it.
+        role:
+          type: string
+          description: For ToolNotReleased, the role of the work rules that names the tool.
+        server:
+          type: string
+          description: For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the role's tools.
+        entry:
+          type: string
+          description: For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent where the file does not list the server, and with `server`.
     AnalysisQuestion:
       type: object
       required:
@@ -8071,6 +8655,27 @@ components:
         versions:
           $ref: '#/components/schemas/WrittenVersions'
       description: The board's revision and the versions of the corrected targets after the save; a correction never writes a state, so it stops no run.
+    DeputyAnswer:
+      type: string
+      enum:
+        - RETRY_START
+        - OFFER_REWORK
+        - RETURN_TO_WORKING
+        - LEAVE
+      description: 'What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to its last working state. LEAVE: the item is left to the person. A request holds it, so it is a closed list here.'
+    DeputyAnswerWord:
+      type: string
+      description: A DeputyAnswer as the planner's answers name it, or one a later planner adds.
+      x-porelo-words:
+        - RETRY_START
+        - OFFER_REWORK
+        - RETURN_TO_WORKING
+        - LEAVE
+    DeputyMark:
+      type: string
+      minLength: 1
+      maxLength: 128
+      description: The planner's mark of one state of an item or a task, opaque to the caller, which sends it back as read. A new start, report or refusal gives a new one.
     EditSaved:
       type: object
       required:
@@ -8790,6 +9395,32 @@ components:
             $ref: '#/components/schemas/StoryId'
           description: The stories raised with the new issue in the same save; absent when none was.
       description: The new issue's id, the board's revision after the save and the new versions of the issue and its named story.
+    IssueAnswered:
+      type: object
+      required:
+        - answer
+        - plan
+        - at
+        - reason
+        - askedFor
+      properties:
+        answer:
+          $ref: '#/components/schemas/DeputyAnswerWord'
+        plan:
+          type: string
+          pattern: ^[a-z0-9-]{1,64}$
+          description: The plan whose deputy answered.
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          maxLength: 400
+          description: The deputy's own words for why.
+        askedFor:
+          type: string
+          description: The reason the issue had asked for, one of the values of `attention`.
+      description: A deputy's answer to an issue that asked.
     IssueDetail:
       type: object
       required:
@@ -9078,6 +9709,37 @@ components:
         issue:
           $ref: '#/components/schemas/IssueDetail'
       description: One issue at one revision.
+    IssueReported:
+      type: object
+      required:
+        - finding
+        - reason
+        - outcome
+      properties:
+        finding:
+          $ref: '#/components/schemas/ReportFindingWord'
+        measured:
+          type: integer
+          format: int64
+          minimum: 0
+          description: What the plan's watch had counted, in the unit WatchFinding gives; absent for RULE_BROKEN.
+        bound:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The bound it passed or reached, in the same unit; absent for RULE_BROKEN.
+        rule:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The work rule's name, for RULE_BROKEN alone.
+        reason:
+          type: string
+          maxLength: 400
+          description: The deputy's own words for why.
+        outcome:
+          $ref: '#/components/schemas/ReportOutcome'
+      description: A deputy's report of the task that works an issue.
     IssueTextRequest:
       type: object
       required:
@@ -9196,7 +9858,7 @@ components:
           description: Whether an issue an agent works stands in a working state while no run of this planner works it or a story holding it now, with a task offered or started, and no run raised it, such as work started elsewhere, set by a commit or moved by hand beside a run that ended; it is shown, not raised.
         attention:
           type: string
-          description: "Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it, which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; only the person sets Finished or Rejected."
+          description: "Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it, which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
           x-porelo-words:
             - NONE
             - BLOCKING_FINDINGS
@@ -9220,11 +9882,18 @@ components:
             - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
+            - STOPPED_ON_REPORT
         findings:
           type: array
           items:
             $ref: '#/components/schemas/Finding'
           maxItems: 100
+        answered:
+          $ref: '#/components/schemas/IssueAnswered'
+          description: The last answer a plan's deputy gave for the issue, kept until the next answer or until the issue asks anew; absent where no deputy answered.
+        reported:
+          $ref: '#/components/schemas/IssueReported'
+          description: The report of the plan's deputy the issue's task was stopped or named by, while the issue asks the person for it; absent otherwise.
       description: "What the planner's runs know of one issue. An issue without work is at work in no run, asks nobody, has no reading rounds and no findings, and stands in no working state without a run: every flag false, attention NONE and no other member."
     IssueWorkReply:
       type: object
@@ -9771,6 +10440,59 @@ components:
       type: string
       pattern: ^[a-z0-9][a-z0-9._-]{0,99}$
       description: The name of a project or a repository.
+    NeedAnswerRequest:
+      type: object
+      required:
+        - answer
+        - reason
+        - seen
+      properties:
+        answer:
+          $ref: '#/components/schemas/DeputyAnswer'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 400
+          description: Why, one line of words, kept in the plan's events.
+        seen:
+          $ref: '#/components/schemas/NeedVersions'
+      unevaluatedProperties:
+        not: {}
+      description: An answer to one item.
+      x-porelo-request: true
+    NeedAnswered:
+      type: object
+      required:
+        - issue
+        - answer
+        - revision
+      properties:
+        issue:
+          $ref: '#/components/schemas/IssueId'
+        answer:
+          $ref: '#/components/schemas/DeputyAnswerWord'
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The plan's revision that holds it; the same one for the same answer sent again.
+      description: What became of an answer.
+    NeedVersions:
+      type: object
+      required:
+        - issue
+        - item
+      properties:
+        issue:
+          $ref: '#/components/schemas/Version'
+          description: The issue's own version.
+        item:
+          $ref: '#/components/schemas/DeputyMark'
+          description: The item's mark.
+      unevaluatedProperties:
+        not: {}
+      description: The versions an answer is checked against, as getPlanWork gave them.
+      x-porelo-request: true
     NewIssueRequest:
       type: object
       required:
@@ -10137,6 +10859,9 @@ components:
           type: string
           pattern: ^[a-z][a-z0-9-]{0,47}$
           description: The name of the plan's chat within its project, `plan-<plan id>`, which the window opens in the person's own client; in every answer of a plan but a draft's, which has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor is a rework that goes on in an open pull request as a new task.
+        deputy:
+          $ref: '#/components/schemas/PlanDeputy'
+          description: "The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where several plans are listed."
       description: A project's plan as last computed.
     PlanAssignment:
       type: object
@@ -10343,6 +11068,54 @@ components:
             $ref: '#/components/schemas/PlanCandidate'
           description: The issues of the board, those of no story among them, in the board's order; with `text` only those it finds.
       description: What a draft could hold of the board, as planCandidates answers it.
+    PlanDeputy:
+      type: object
+      required:
+        - ran
+        - acts
+      properties:
+        ran:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanDeputyRun'
+          description: Each time it ran, in their order.
+        acts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanDeputyAct'
+          description: Each answer and each report, in their order; a report of a task with several issues is one act for each.
+      description: What a plan's deputy did; both lists are empty before its first start.
+    PlanDeputyAct:
+      type: object
+      required:
+        - at
+        - issue
+      properties:
+        at:
+          type: string
+          format: date-time
+        issue:
+          $ref: '#/components/schemas/IssueId'
+        answer:
+          $ref: '#/components/schemas/DeputyAnswerWord'
+        finding:
+          $ref: '#/components/schemas/ReportFindingWord'
+        outcome:
+          $ref: '#/components/schemas/ReportOutcome'
+      description: "One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`."
+    PlanDeputyRun:
+      type: object
+      required:
+        - since
+      properties:
+        since:
+          type: string
+          format: date-time
+        until:
+          type: string
+          format: date-time
+          description: Absent while it runs.
+      description: One time a plan's deputy ran.
     PlanDraft:
       type: object
       required:
@@ -11127,7 +11900,7 @@ components:
           description: A forge's https origin, for NoForgeAccess.
         right:
           type: string
-          description: The right a forge names as missing, for NoForgeAccess, when it names one.
+          description: The right a forge names as missing, for NoForgeAccess, when it names one; for NeedsRight the right of the planner's own the task's role lacks.
         directory:
           $ref: '#/components/schemas/ItemsDirectory'
           description: "The directory an ItemsDirectoryRefused refusal names, absolute: the person's own choice, named to them over the person's socket, unlike a path in a refusal's reason."
@@ -11264,7 +12037,7 @@ components:
         most:
           type: integer
           format: int64
-          description: How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have.
+          description: How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have; for DeputyLimit how often an answer may be given for an issue.
         oldest:
           type: integer
           format: int64
@@ -11303,6 +12076,38 @@ components:
           items:
             type: string
           description: For FunctionsNotOffered, each function the work needs and this machine's Porelo does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
+        plan:
+          type: string
+          description: The plan a refusal of a plan's deputy or of a plan's work names.
+        answer:
+          $ref: '#/components/schemas/DeputyAnswerWord'
+          description: The answer a NotTheDeputys or DeputyLimit refusal names.
+        finding:
+          $ref: '#/components/schemas/ReportFindingWord'
+          description: The finding a ReportNotConfirmed refusal names.
+        state:
+          type: string
+          description: For PlanNotRunning, HELD or ENDED; for ItemMoved, where the item or the task stands now.
+        maker:
+          type: string
+          description: For ItemMoved, who made the change, one of the kinds of PlanMaker.
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: For ItemMoved, the plan's revision that holds the change.
+        operation:
+          type: string
+          description: The operation an OperationNotGranted refusal names, as this description names it.
+        role:
+          type: string
+          description: For ToolNotReleased, the role of the work rules that names the tool.
+        server:
+          type: string
+          description: For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the role's tools.
+        entry:
+          type: string
+          description: For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent where the file does not list the server, and with `server`.
     PlanQueryAnswer:
       type: object
       required:
@@ -11530,6 +12335,29 @@ components:
       unevaluatedProperties:
         not: {}
       x-porelo-request: true
+    PlanRunningWork:
+      type: object
+      required:
+        - revision
+        - runs
+        - needsYou
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The plan's revision the answer was read at.
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectWorkRun'
+          description: The plan's runs, as getProjectWork gives them.
+        needsYou:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanWorkNeed'
+          description: The items of the plan's own issues, by story and issue.
+      description: One plan's running work.
     PlanSeen:
       type: object
       required:
@@ -11935,6 +12763,27 @@ components:
           type: string
           description: The name to pass as `after` for the following page; absent on the last page.
       description: One page of a plan's variants, ordered by name. It holds whole variants, its JSON under 60,000 characters unless its one variant alone is longer.
+    PlanWatch:
+      type: object
+      required:
+        - at
+        - tasks
+        - findings
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: When it was computed.
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WatchedTask'
+          description: The plan's tasks at work, its deputy left out.
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/WatchFinding'
+      description: What the plan's watch sees now.
     PlanWork:
       type: object
       required:
@@ -12035,7 +12884,7 @@ components:
           $ref: '#/components/schemas/IssueId'
         reason:
           type: string
-          description: "Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop."
+          description: "Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
           x-porelo-words:
             - NONE
             - BLOCKING_FINDINGS
@@ -12059,6 +12908,7 @@ components:
             - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
+            - STOPPED_ON_REPORT
             - MANUAL
         rounds:
           type: integer
@@ -12083,6 +12933,58 @@ components:
         startRefusal:
           $ref: '#/components/schemas/TaskRefusal'
           description: "What Porelo refused the Start of the issue's offered task with, present while that refusal stands, the reason being START_REFUSED, or PLACE_CHANGED for a rework refused as NotTheTasksPush; with STOP_HELD it is the stop Porelo refused, named HoldsWork, with no parameters; with NEXT_STEP_UNAVAILABLE it is, named NotStartedByPlanner, why the planner did not make the issue's last start, as its story, an issue or a blocker changed since it was pressed or an earlier try of it failed and used its key, and absent where that reason has another cause. Its parameter `pullRequest` says that the start was not made for what became of the pull request of the issue's last build: CLOSED for one closed unmerged, UNKNOWN where nobody can tell, OTHER_CHOICE where the rework asks for a mode, agent, model or effort the task of that build cannot change to. The person's next Start of the issue passes over it and begins as a new task from the default branch. A StartRuleBroken names its `rule` and `detail` in the refusal's parameters as Porelo gave them, and a RightsChanged names nothing."
+    PlanWorkNeed:
+      type: object
+      required:
+        - issue
+        - story
+        - reason
+        - since
+        - versions
+        - deputyAnswers
+      properties:
+        issue:
+          $ref: '#/components/schemas/IssueId'
+        story:
+          $ref: '#/components/schemas/StoryId'
+        reason:
+          type: string
+          description: The reason the board gives the issue, the values of an issue's `attention`.
+          x-porelo-words:
+            - BLOCKING_FINDINGS
+            - ROUND_LIMIT
+            - UNPUSHED
+            - FAILED
+            - BLOCKED
+            - STOPPED
+            - INVALID_FINDINGS
+            - SAVE_REFUSED
+            - NEXT_STEP_UNAVAILABLE
+            - PLACE_CHANGED
+            - REJECTED_WITHOUT_POINTS
+            - REVIEW_ROUNDS_USED
+            - PLACE_UNREADABLE
+            - START_REFUSED
+            - STOP_HELD
+            - NO_CERTIFIED_KEY
+            - NOT_RELEASED
+            - RESULT_WAITS
+            - ANALYSIS_WAITS
+            - PLACE_CLOSED
+            - MERGED_OTHER_HEAD
+            - STOPPED_ON_REPORT
+        since:
+          type: string
+          description: When the last task that worked the issue ended, else when its run started.
+        versions:
+          $ref: '#/components/schemas/NeedVersions'
+          description: What an answer sends back as `seen`.
+        deputyAnswers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeputyAnswerWord'
+          description: The answers the deputy may give now, each once; empty for an item only the person answers. One used up for this issue is left out.
+      description: One item that asks the person, with what the plan's deputy may do about it.
     PlanWorkTask:
       type: object
       required:
@@ -12332,7 +13234,7 @@ components:
           description: Where the run works, handed to Start as its `place` unchanged; absent only for a new task's own gate push, which Start takes as the default. A task at another task's work always names its place, the one push or pull request it reads, which alone tells Start whose work it is. The gate push of a task sent back to its own work is that task's own, and the order's `task` names it.
       unevaluatedProperties:
         not: {}
-      description: "One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it."
+      description: "One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts but Start's `toolGrants`, which the planner hands on by itself, from the role's tools in the work rules or as an empty list, and names here nowhere; and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it."
     PlansList:
       type: object
       required:
@@ -12477,6 +13379,7 @@ components:
             - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
+            - STOPPED_ON_REPORT
         since:
           type: string
           description: When the last task that worked the issue ended, else when its run started.
@@ -12834,6 +13737,26 @@ components:
       unevaluatedProperties:
         not: {}
       description: "One repository a stock's release has to name, so that its tasks may start there: a repository of an offer that waits for a key, or of an open issue an agent works, those held back included, which stands here before its first task is offered. A key without a release fits every repository."
+    ReportFinding:
+      type: string
+      enum:
+        - STALLED
+        - ROUNDS_EXCEEDED
+        - RULE_BROKEN
+      description: What a deputy reports a task for. STALLED and ROUNDS_EXCEEDED are checked against the plan's watch. RULE_BROKEN is a work rule no measure tells and stands on the deputy's word. A request holds it, so it is a closed list here.
+    ReportFindingWord:
+      type: string
+      description: A ReportFinding as the planner's answers name it, or one a later planner adds.
+      x-porelo-words:
+        - STALLED
+        - ROUNDS_EXCEEDED
+        - RULE_BROKEN
+    ReportOutcome:
+      type: string
+      description: "What became of a report. STOPPED: the task is stopped and its issues ask the person. PERSON_ASKED: the plan's stops of this hour are used up, so the task works on and its issues ask the person."
+      x-porelo-words:
+        - STOPPED
+        - PERSON_ASKED
     RepositoryWarning:
       type: object
       required:
@@ -14056,6 +14979,49 @@ components:
         not: {}
       description: What a Start was refused with, kept as given; the planner judges no name of Porelo's. The planner's own refusal of an offer it does not start is named NotStartedByPlanner, with the right or the reason in `detail`.
       x-porelo-request: true
+    TaskReportRequest:
+      type: object
+      required:
+        - finding
+        - reason
+        - seen
+      properties:
+        finding:
+          $ref: '#/components/schemas/ReportFinding'
+        rule:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The work rule's name, with RULE_BROKEN alone, where it is required.
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 400
+          description: Why, one line of words, kept in the plan's events.
+        seen:
+          $ref: '#/components/schemas/DeputyMark'
+          description: The task's mark, as getPlanWatch gave it.
+      unevaluatedProperties:
+        not: {}
+      description: A report of a task that stalls or breaks a rule.
+      x-porelo-request: true
+    TaskReported:
+      type: object
+      required:
+        - task
+        - outcome
+        - revision
+      properties:
+        task:
+          $ref: '#/components/schemas/TaskLabel'
+        outcome:
+          $ref: '#/components/schemas/ReportOutcome'
+        revision:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The plan's revision that holds it; the same one for the same report sent again.
+      description: What became of a report.
     TaskRole:
       type: object
       required:
@@ -14366,6 +15332,9 @@ components:
           type: integer
           format: int64
           description: How many characters a text may have.
+        operation:
+          type: string
+          description: The operation an OperationNotGranted refusal names, as this description names it.
       description: Typed subjects and checked words describing the refusal; only the members the refusal names are present, never one written as null.
     UnlistedIssue:
       type: object
@@ -14435,6 +15404,63 @@ components:
           format: uri
           description: Where a person reads it on the tracker, or null when not known.
       description: An issue an issue of the board waits on that the board does not hold.
+    WatchFinding:
+      type: object
+      required:
+        - finding
+        - issue
+        - measured
+        - bound
+      properties:
+        finding:
+          type: string
+          description: 'STALLED: no sign of work for longer than the estimate times the factor. ROUNDS_EXCEEDED: the reading rounds are used up. STARTS_REFUSED: a start was refused as often as the bound says.'
+          x-porelo-words:
+            - STALLED
+            - ROUNDS_EXCEEDED
+            - STARTS_REFUSED
+        issue:
+          $ref: '#/components/schemas/IssueId'
+        task:
+          $ref: '#/components/schemas/TaskLabel'
+          description: The task at work it is about; absent where none is, always for STARTS_REFUSED.
+        measured:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 'What was counted: minutes without a sign of work, rounds or refused starts.'
+        bound:
+          type: integer
+          format: int64
+          minimum: 1
+          description: The bound it passed or reached, in the same unit.
+      description: One finding of the plan's watch.
+    WatchedTask:
+      type: object
+      required:
+        - task
+        - issues
+        - lastSign
+        - noEstimate
+        - mark
+      properties:
+        task:
+          $ref: '#/components/schemas/TaskLabel'
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/IssueId'
+        lastSign:
+          type: string
+          format: date-time
+          description: The last sign of its work, as the planner knows it.
+        noEstimate:
+          type: boolean
+          description: Whether STALLED cannot be told of the task, as an issue of it has no estimate.
+        mark:
+          $ref: '#/components/schemas/DeputyMark'
+          description: What a report of this task sends back as `seen`.
+      description: One task of the plan at work.
     WorkFrame:
       type: object
       required:

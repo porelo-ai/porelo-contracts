@@ -260,6 +260,50 @@ enum Right {
 @extension("x-porelo-words", #["push", "reply", "openThreads", "resolveThreads", "start", "stop", "done", "report", "reject"])
 scalar HeldRight extends string;
 
+/** What an operation of a service does, as the service itself says: read changes nothing, write may. */
+@friendlyName("ToolAccess")
+@extension("x-porelo-common", true)
+enum ToolAccess {
+    read,
+    write,
+}
+
+/**
+ * Resources or prompts a task may use, by name, by pattern or both; without either it is none. A pattern is a regular
+ * expression that has to match the whole name.
+ */
+@friendlyName("GrantedNames")
+@extension("x-porelo-common", true)
+model GrantedNames {
+    names?: string[];
+    patterns?: string[];
+}
+
+/**
+ * What a task may call of one service or outside MCP server. Each member but service adds to the grant, so one that
+ * names the service alone grants nothing. It is judged at each call, so a pattern also covers what the service adds
+ * later.
+ */
+@friendlyName("ToolGrant")
+@extension("x-porelo-common", true)
+model ToolGrant {
+    /** A service the project file lists as signed, or an outside MCP server it names. */
+    service: string;
+    /** The tools by their exact names. */
+    tools?: string[];
+    /** Regular expressions for tools; each has to match the whole name. */
+    patterns?: string[];
+    /**
+     * Every tool the service gives this access; write covers read too. A tool whose access is not known is never granted
+     * by it. An outside server's tools never have one Porelo trusts, so naming it there is refused as toolNotReleased.
+     */
+    access?: ToolAccess;
+    resources?: GrantedNames;
+    prompts?: GrantedNames;
+    /** Whether the server may ask the task's model for an answer. Absent means false. */
+    sampling?: boolean;
+}
+
 /**
  * Where a run works. Exactly one field is set; a Place with none or several is refused as
  * InvalidParameter.
@@ -1138,7 +1182,8 @@ scalar CheckImpossibleReason extends string;
 
 /**
  * VerifySignature could not judge, so nothing is known of the signature: never read as a refusal of it, nor as an
- * answer. listingUnreadable: the organization's listing cannot be read. verifierFailed: ssh-keygen did not run or did
+ * answer. listingUnreadable: the organization's listing, the project's file or the task's record cannot be read or is not
+ * on this machine; 'detail' names which. verifierFailed: ssh-keygen did not run or did
  * not answer in time.
  */
 @friendlyName("CheckImpossible")

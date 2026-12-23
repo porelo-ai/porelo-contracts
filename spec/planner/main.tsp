@@ -6,9 +6,9 @@ import "@typespec/json-schema";
 using Http;
 using OpenAPI;
 
-/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
+/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "2.0" })
+@info(#{ version: "2.1" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -1933,7 +1933,7 @@ model IdeaDiscussionRequest {
   @minLength(1) @maxLength(128) `model`?: string;
 }
 
-/** One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts, and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it. */
+/** One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them and adds none. The order has no other member for Start's parts but Start's `toolGrants`, which the planner hands on by itself, from the role's tools in the work rules or as an empty list, and names here nowhere; and none for `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's work, and anything else is the task's own work. repository and role are present for work and absent for a discussion; result is present only for a task whose role hands back a result, and given only for it. */
 model PlanningStartTask {
   ...Record<never>;
   @format("uuid") offer: string;
@@ -2236,7 +2236,7 @@ model IssueWork {
   /** Whether an issue an agent works stands in a working state while no run of this planner works it or a story holding it now, with a task offered or started, and no run raised it, such as work started elsewhere, set by a commit or moved by hand beside a run that ended; it is shown, not raised. */
   noRunHere: boolean;
 
-  /** Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it, which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; only the person sets Finished or Rejected. */
+  /** Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it, which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it. */
   @extension(
     "x-porelo-words",
     #[
@@ -2261,12 +2261,54 @@ model IssueWork {
       "RESULT_WAITS",
       "ANALYSIS_WAITS",
       "PLACE_CLOSED",
-      "MERGED_OTHER_HEAD"
+      "MERGED_OTHER_HEAD",
+      "STOPPED_ON_REPORT"
     ]
   )
   attention: string;
 
   @maxItems(100) findings?: Finding[];
+
+  /** The last answer a plan's deputy gave for the issue, kept until the next answer or until the issue asks anew; absent where no deputy answered. */
+  answered?: IssueAnswered;
+
+  /** The report of the plan's deputy the issue's task was stopped or named by, while the issue asks the person for it; absent otherwise. */
+  reported?: IssueReported;
+}
+
+/** A deputy's answer to an issue that asked. */
+model IssueAnswered {
+  answer: DeputyAnswerWord;
+
+  /** The plan whose deputy answered. */
+  @pattern("^[a-z0-9-]{1,64}$") plan: string;
+
+  @format("date-time") at: string;
+
+  /** The deputy's own words for why. */
+  @maxLength(400) reason: string;
+
+  /** The reason the issue had asked for, one of the values of `attention`. */
+  askedFor: string;
+}
+
+/** A deputy's report of the task that works an issue. */
+model IssueReported {
+  finding: ReportFindingWord;
+
+  /** What the plan's watch had counted, in the unit WatchFinding gives; absent for RULE_BROKEN. */
+  @minValue(0) measured?: int64;
+
+  /** The bound it passed or reached, in the same unit; absent for RULE_BROKEN. */
+  @minValue(1) bound?: int64;
+
+  /** The work rule's name, for RULE_BROKEN alone. */
+  @minLength(1) @maxLength(128) rule?: string;
+
+  /** The deputy's own words for why. */
+  @maxLength(400) reason: string;
+
+  outcome: ReportOutcome;
 }
 
 /** One story's recorded run; an issue of no story a released plan works has its run under its own id. */
@@ -2490,7 +2532,8 @@ model ProjectWorkNeed {
       "RESULT_WAITS",
       "ANALYSIS_WAITS",
       "PLACE_CLOSED",
-      "MERGED_OTHER_HEAD"
+      "MERGED_OTHER_HEAD",
+      "STOPPED_ON_REPORT"
     ]
   )
   reason: string;
@@ -2598,7 +2641,7 @@ model PlanWorkTask {
 model PlanWorkIssue {
   issue: IssueId;
 
-  /** Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop. */
+  /** Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it. */
   @extension(
     "x-porelo-words",
     #[
@@ -2624,6 +2667,7 @@ model PlanWorkIssue {
       "ANALYSIS_WAITS",
       "PLACE_CLOSED",
       "MERGED_OTHER_HEAD",
+      "STOPPED_ON_REPORT",
       "MANUAL"
     ]
   )
@@ -2803,6 +2847,9 @@ model TrackerProblemParameters {
 
   /** How many characters a text may have. */
   most?: int64;
+
+  /** The operation an OperationNotGranted refusal names, as this description names it. */
+  operation?: string;
 }
 
 /** An analysis's id, drawn by the planner when the analysis is made: at most 39 lower-case letters, digits and hyphens, so that its chat `analysis-<id>` is a conversation name Porelo takes. */
@@ -3137,6 +3184,18 @@ model AnalysisProblemParameters {
   @maxItems(3000) reasons?: string[];
 
   release?: AnalysisRelease;
+
+  /** The operation an OperationNotGranted refusal names, as this description names it. */
+  operation?: string;
+
+  /** For ToolNotReleased, the role of the work rules that names the tool. */
+  role?: string;
+
+  /** For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the role's tools. */
+  server?: string;
+
+  /** For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent where the file does not list the server, and with `server`. */
+  entry?: string;
 }
 
 /** A refusal of the plans and runs, which may also name what a refusal of the board names. */
@@ -3167,7 +3226,7 @@ model PlanProblemParameters {
   /** A forge's https origin, for NoForgeAccess. */
   address?: string;
 
-  /** The right a forge names as missing, for NoForgeAccess, when it names one. */
+  /** The right a forge names as missing, for NoForgeAccess, when it names one; for NeedsRight the right of the planner's own the task's role lacks. */
   right?: string;
 
   /** The directory an ItemsDirectoryRefused refusal names, absolute: the person's own choice, named to them over the person's socket, unlike a path in a refusal's reason. */
@@ -3277,7 +3336,7 @@ model PlanProblemParameters {
   /** How many characters a QueryTooLong text has. */
   characters?: int64;
 
-  /** How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have. */
+  /** How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how many bytes one may have; for DeputyLimit how often an answer may be given for an issue. */
   most?: int64;
 
   /** The oldest revision of the plan's events kept, for RevisionGone. */
@@ -3300,6 +3359,36 @@ model PlanProblemParameters {
 
   /** For FunctionsNotOffered, each function the work needs and this machine's Porelo does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know. */
   functions?: string[];
+
+  /** The plan a refusal of a plan's deputy or of a plan's work names. */
+  plan?: string;
+
+  /** The answer a NotTheDeputys or DeputyLimit refusal names. */
+  answer?: DeputyAnswerWord;
+
+  /** The finding a ReportNotConfirmed refusal names. */
+  finding?: ReportFindingWord;
+
+  /** For PlanNotRunning, HELD or ENDED; for ItemMoved, where the item or the task stands now. */
+  state?: string;
+
+  /** For ItemMoved, who made the change, one of the kinds of PlanMaker. */
+  maker?: string;
+
+  /** For ItemMoved, the plan's revision that holds the change. */
+  @minValue(1) revision?: int64;
+
+  /** The operation an OperationNotGranted refusal names, as this description names it. */
+  operation?: string;
+
+  /** For ToolNotReleased, the role of the work rules that names the tool. */
+  role?: string;
+
+  /** For ToolNotReleased, the service or outside MCP server the role names; absent where Porelo could not judge the role's tools. */
+  server?: string;
+
+  /** For ToolNotReleased, the entry of the role the project's file does not release, as Porelo's Start names it; absent where the file does not list the server, and with `server`. */
+  entry?: string;
 }
 
 /** The board in short, as getOutline answers it. */
@@ -3928,6 +4017,35 @@ model Plan {
 
   /** The name of the plan's chat within its project, `plan-<plan id>`, which the window opens in the person's own client; in every answer of a plan but a draft's, which has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor is a rework that goes on in an open pull request as a new task. */
   @pattern("^[a-z][a-z0-9-]{0,47}$") conversation?: string;
+
+  /** The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where several plans are listed. */
+  deputy?: PlanDeputy;
+}
+
+/** What a plan's deputy did; both lists are empty before its first start. */
+model PlanDeputy {
+  /** Each time it ran, in their order. */
+  ran: PlanDeputyRun[];
+
+  /** Each answer and each report, in their order; a report of a task with several issues is one act for each. */
+  acts: PlanDeputyAct[];
+}
+
+/** One time a plan's deputy ran. */
+model PlanDeputyRun {
+  @format("date-time") since: string;
+
+  /** Absent while it runs. */
+  @format("date-time") until?: string;
+}
+
+/** One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`. */
+model PlanDeputyAct {
+  @format("date-time") at: string;
+  issue: IssueId;
+  answer?: DeputyAnswerWord;
+  finding?: ReportFindingWord;
+  outcome?: ReportOutcome;
 }
 
 /** Throughput frozen at start, or the calibration a draft would use now. */
@@ -4722,6 +4840,163 @@ scalar SelectedWord extends string;
 @maxLength(100)
 scalar SearchWord extends string;
 
+/** The planner's mark of one state of an item or a task, opaque to the caller, which sends it back as read. A new start, report or refusal gives a new one. */
+@minLength(1)
+@maxLength(128)
+scalar DeputyMark extends string;
+
+/** What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to its last working state. LEAVE: the item is left to the person. A request holds it, so it is a closed list here. */
+enum DeputyAnswer {
+  RETRY_START,
+  OFFER_REWORK,
+  RETURN_TO_WORKING,
+  LEAVE,
+}
+
+/** A DeputyAnswer as the planner's answers name it, or one a later planner adds. */
+@extension("x-porelo-words", #["RETRY_START", "OFFER_REWORK", "RETURN_TO_WORKING", "LEAVE"])
+scalar DeputyAnswerWord extends string;
+
+/** What a deputy reports a task for. STALLED and ROUNDS_EXCEEDED are checked against the plan's watch. RULE_BROKEN is a work rule no measure tells and stands on the deputy's word. A request holds it, so it is a closed list here. */
+enum ReportFinding {
+  STALLED,
+  ROUNDS_EXCEEDED,
+  RULE_BROKEN,
+}
+
+/** A ReportFinding as the planner's answers name it, or one a later planner adds. */
+@extension("x-porelo-words", #["STALLED", "ROUNDS_EXCEEDED", "RULE_BROKEN"])
+scalar ReportFindingWord extends string;
+
+/** What became of a report. STOPPED: the task is stopped and its issues ask the person. PERSON_ASKED: the plan's stops of this hour are used up, so the task works on and its issues ask the person. */
+@extension("x-porelo-words", #["STOPPED", "PERSON_ASKED"])
+scalar ReportOutcome extends string;
+
+/** The versions an answer is checked against, as getPlanWork gave them. */
+@extension("x-porelo-request", true)
+model NeedVersions {
+  ...Record<never>;
+
+  /** The issue's own version. */
+  issue: Version;
+
+  /** The item's mark. */
+  item: DeputyMark;
+}
+
+/** One item that asks the person, with what the plan's deputy may do about it. */
+model PlanWorkNeed {
+  ...ProjectWorkNeed;
+
+  /** What an answer sends back as `seen`. */
+  versions: NeedVersions;
+
+  /** The answers the deputy may give now, each once; empty for an item only the person answers. One used up for this issue is left out. */
+  deputyAnswers: DeputyAnswerWord[];
+}
+
+/** One plan's running work. */
+model PlanRunningWork {
+  /** The plan's revision the answer was read at. */
+  @minValue(1) revision: int64;
+
+  /** The plan's runs, as getProjectWork gives them. */
+  runs: ProjectWorkRun[];
+
+  /** The items of the plan's own issues, by story and issue. */
+  needsYou: PlanWorkNeed[];
+}
+
+/** One finding of the plan's watch. */
+model WatchFinding {
+  /** STALLED: no sign of work for longer than the estimate times the factor. ROUNDS_EXCEEDED: the reading rounds are used up. STARTS_REFUSED: a start was refused as often as the bound says. */
+  @extension("x-porelo-words", #["STALLED", "ROUNDS_EXCEEDED", "STARTS_REFUSED"])
+  finding: string;
+
+  issue: IssueId;
+
+  /** The task at work it is about; absent where none is, always for STARTS_REFUSED. */
+  task?: TaskLabel;
+
+  /** What was counted: minutes without a sign of work, rounds or refused starts. */
+  @minValue(0) measured: int64;
+
+  /** The bound it passed or reached, in the same unit. */
+  @minValue(1) bound: int64;
+}
+
+/** One task of the plan at work. */
+model WatchedTask {
+  task: TaskLabel;
+  issues: IssueId[];
+
+  /** The last sign of its work, as the planner knows it. */
+  @format("date-time") lastSign: string;
+
+  /** Whether STALLED cannot be told of the task, as an issue of it has no estimate. */
+  noEstimate: boolean;
+
+  /** What a report of this task sends back as `seen`. */
+  mark: DeputyMark;
+}
+
+/** What the plan's watch sees now. */
+model PlanWatch {
+  /** When it was computed. */
+  @format("date-time") at: string;
+
+  /** The plan's tasks at work, its deputy left out. */
+  tasks: WatchedTask[];
+
+  findings: WatchFinding[];
+}
+
+/** An answer to one item. */
+@extension("x-porelo-request", true)
+model NeedAnswerRequest {
+  ...Record<never>;
+  answer: DeputyAnswer;
+
+  /** Why, one line of words, kept in the plan's events. */
+  @minLength(1) @maxLength(400) reason: string;
+
+  seen: NeedVersions;
+}
+
+/** What became of an answer. */
+model NeedAnswered {
+  issue: IssueId;
+  answer: DeputyAnswerWord;
+
+  /** The plan's revision that holds it; the same one for the same answer sent again. */
+  @minValue(1) revision: int64;
+}
+
+/** A report of a task that stalls or breaks a rule. */
+@extension("x-porelo-request", true)
+model TaskReportRequest {
+  ...Record<never>;
+  finding: ReportFinding;
+
+  /** The work rule's name, with RULE_BROKEN alone, where it is required. */
+  @minLength(1) @maxLength(128) rule?: string;
+
+  /** Why, one line of words, kept in the plan's events. */
+  @minLength(1) @maxLength(400) reason: string;
+
+  /** The task's mark, as getPlanWatch gave it. */
+  seen: DeputyMark;
+}
+
+/** What became of a report. */
+model TaskReported {
+  task: TaskLabel;
+  outcome: ReportOutcome;
+
+  /** The plan's revision that holds it; the same one for the same report sent again. */
+  @minValue(1) revision: int64;
+}
+
 /** Answers on tasks.sock alone the 32 random bytes of this start of the planner, not secret and unsigned, whose SHA-256 closes a task's signature. Only GET on the raw path /run, without a query, is exempt from the task's signature there; over planner.sock it answers 404. */
 @tag("service")
 @extension(
@@ -4849,6 +5124,7 @@ op getProjects(
 /** Answers the project's states, phases, the faults found reading its workflow and board, and where its stories and issues are kept. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The project's workflow at the given revision.")
 @route("/projects/{project}/workflow")
 @get
@@ -4857,6 +5133,7 @@ op getWorkflow(...Parameters.Project):
   | Workflow
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -4892,6 +5169,7 @@ op getEvents(
 /** Reads the project at once instead of waiting for the next poll. For a project kept in a local directory, the directory is read and a new revision reaches every stream of the project before this call answers. For a project a tracker keeps through an adapter, it answers at once, before its first board too, and the read's board follows on the stream, with `load` events while the read runs and a failed `load` when it fails; the warnings of its repositories' labels follow once the labels are read. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The revision after the read for a project kept in a local directory; the revision held when the read began for a project a tracker keeps through an adapter, null while it holds no board yet.")
 @route("/projects/{project}/refresh")
 @post
@@ -4900,6 +5178,7 @@ op refreshProject(...Parameters.Project):
   | Refreshed
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -4909,6 +5188,7 @@ op refreshProject(...Parameters.Project):
 /** Reads one issue, or one story with its issues, from the tracker before it answers, so a change made there by hand shows without a read of the whole project. The item is laid onto the board held and answered as getIssue or getStory answers it, with the board's revision; every stream of the project is told the board, also when an item found gone answers NoSuchIssue. It waits for the tracker: a few seconds for one item, and a whole read when no board is held yet or the project's files changed, within the time an agent's POST waits. An item the board does not hold, or the tracker no longer holds, answers NoSuchIssue; a project kept in a local directory, and the mock mode, answer NotOffered, since refreshProject reads them whole. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The item as the tracker holds it now, at the board's revision.")
 @route("/projects/{project}/items/{item}/refresh")
 @post
@@ -4917,6 +5197,7 @@ op refreshItem(...Parameters.Project, ...Parameters.Item):
   | ItemRefreshed
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.NotOffered
   | Responses.StoreRefused
@@ -4926,6 +5207,7 @@ op refreshItem(...Parameters.Project, ...Parameters.Item):
 /** Answers the project's stories currently closed as completed, ordered by closedAt ascending and then id. The after day is excluded in UTC: only close times on or after the next day's midnight are included. A reopened story or one closed as not planned is excluded, even if it was completed before. The selection uses one snapshot of the store's last refresh; refreshProject reads it anew. Archived GitHub stories are included, although the ordinary board hides them. Local directory and Git stores expose no close times and answer NotOffered, even for an empty board. Any store whose completed stories have unknown close times also answers NotOffered instead of an incomplete list. A link is null when the store knows none. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("All matching stories, each with its completion time.")
 @route("/projects/{project}/stories/finished")
 @get
@@ -4942,6 +5224,7 @@ op listFinishedStories(
   | Body<FinishedStory[]>
   | Responses.InvalidDay
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.NotOffered
   | Responses.StoreRefused
@@ -4950,6 +5233,7 @@ op listFinishedStories(
 /** Answers a page of the project's stories with all their issues, without descriptions. State and priority select the story's own fields; repository selects a story when any of its issues is of that repository. Values within a filter are alternatives; different filters must all match. Follow next until null, keeping the same filters. Each page is read from the board current then: a cursor stays valid when the board's revision moved between pages, so a story that moved meanwhile may be skipped or answered twice. The window takes its board from the changes stream and pages nothing here. The revision identifies store content. Pages contain at most 60,000 JSON characters including their envelope, except an indivisible item larger than that bound, which is answered alone. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The stories at the given revision, without their descriptions.")
 @route("/projects/{project}/stories")
 @get
@@ -4965,6 +5249,7 @@ op listStories(
   | StoryList
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -4975,6 +5260,7 @@ op listStories(
 /** Makes a story in the project's own repository in one of two ways, told apart by the body's members. A StoryRequest saves an idea a person, or an agent acting for them, wrote without a discussion: one story in the workflow's first state and an issue in that state in each repository the idea names, in one save, as a discussion's reported idea is saved; it changes no item that stands, so its `seen` may be empty and is not checked. The idea is checked against the idea format before anything is saved, and a malformed idea makes nothing (IdeaRefused). A save that stops after a part of it stands answers PartlySaved, naming the repositories that hold their part. A StoryFromIssuesRequest makes a story over issues that stand on the board: each must be an open issue of the workflow and no sub-issue of another issue, and is refused otherwise, each refused id named in the IdeaRefused answer; a story priority below the highest priority of those open issues is refused the same way, as a fault on `story.priority` naming the issue. An issue another story holds leaves that story in the same save, as setStoryIssues moves it, and the story it leaves stays, if need be without issues, while an issue another story holds only under Also needs in its body is refused, since this call never changes that body; work at the issue refuses nothing, as setStoryIssues says. The issues become the story's issues in the order named and keep their own fields, and the story's state follows theirs. Every issue named is a target: it is checked against the version `seen` holds for it, read again from the tracker where the store keeps one, before anything is written; an issue changed since is ItemChanged, one without a version BasisIncomplete, and one hung under another parent there is IssueInStory, with nothing made. The story's body ends in a hidden HTML comment marking the request, a digest of its title, gain, test and the issues named. A save that stops after the story was made answers PartlySaved; after reading the board again, the same story and issues sent with the versions the new board shows, the story the earlier attempt made among them, finish it: the story carrying that request's mark, made by the same person within a day and holding no issue but those named, is taken, never made twice, an issue it already holds is not linked again, and it keeps the priority it holds. A story a person made, or one another request made, is never taken. A store that makes no story from issues that stand answers NotOffered before the body is checked. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The story is saved, with its issues.")
 @route("/projects/{project}/stories")
 @post
@@ -4986,6 +5272,7 @@ op createStory(
   | (CreatedResponse & StoryAdded)
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.EditConflict
   | Responses.IdeaRefused
@@ -4997,6 +5284,7 @@ op createStory(
 /** Answers one story with its issues and its description. An id two stories share answers NoSuchStory, since no one story is meant. The id of an issue answers NoSuchStory, whatever works it; `getStoryWork` answers a run of an issue of no story, and `getIssue` the issue. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The story at the given revision.")
 @route("/projects/{project}/stories/{story}")
 @get
@@ -5005,6 +5293,7 @@ op getStory(...Parameters.Project, ...Parameters.Story):
   | StoryReply
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchStory
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5014,6 +5303,7 @@ op getStory(...Parameters.Project, ...Parameters.Story):
 /** Answers exactly the issues of one story. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The story's issues at the given revision.")
 @route("/projects/{project}/stories/{story}/issues")
 @get
@@ -5022,6 +5312,7 @@ op listStoryIssues(...Parameters.Project, ...Parameters.Story):
   | IssueList
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchStory
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5031,6 +5322,7 @@ op listStoryIssues(...Parameters.Project, ...Parameters.Story):
 /** Writes the story's whole issue list, in its order, checked against the versions `seen` holds for the story and for every issue hung in or taken out, whose parent changes: an issue taken out is no longer the story's, an issue hung in becomes the story's, and the order is the one sent. Each issue is named once and is one of the board's; an issue that is a sub-issue of another issue is refused (EditNotAllowed). An issue hung in that another story holds moves: it leaves that story's list and joins this one in the same save, all or none, both stories checked against the versions `seen` holds for them; on GitHub the sub-issue moves from one parent to the other, and the story it leaves stays, if need be without issues. An issue another story holds only under Also needs in its body is refused, since this call never changes that body. A list is refused (EditNotAllowed) for a story the board shows only in part, since a list written whole would drop the issue not shown, and a list that hangs in or takes out an issue a warning holds back; one kept in the list may be reordered. Work at an issue refuses nothing: it may be taken out or hung into another story all the same. On GitHub an issue becomes the story's sub-issue, and one the story's body names under Also needs keeps its place after the sub-issues and is not taken out by this call. An issue hung in that has a higher priority than the story's raises the story to it in the same save, while the issue is open and before review; a story the planner cannot set refuses the call (MoveNotAllowed). A list equal to the story's saves nothing and answers the current revision. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The list is saved, or was the story's already.")
 @route("/projects/{project}/stories/{story}/issues")
 @put
@@ -5043,6 +5335,7 @@ op setStoryIssues(
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchItem
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5054,6 +5347,7 @@ op setStoryIssues(
 /** Writes the story's title and its parts, the first paragraph saying what it covers, What must be true, What a user gains, The test, Plan, Acceptance, Open questions and To be checked, and the sections under a heading of the person's own, every other byte of its text as it was. A member left out stays as it is; null removes the part with its lead or heading, and the title, what the story covers and What must be true are never removed. What the story covers stands first and What must be true of one paragraph after it, before What a user gains and The test; What must be true of several paragraphs stands as the section What must be true above every other section, after The test, and the form not written is taken out. The member sections names each section of the person's own by its heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its last line, in the order named. An optional as renames an existing section's heading in place; its new heading must not already stand in the body, conflict with another entry or be a part's heading or Also needs. Also needs (the story's issues, set through its issues), the other headings of a part and the fields are not written by this call; a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The text is saved, or held it already.")
 @route("/projects/{project}/stories/{story}/text")
 @put
@@ -5066,6 +5360,7 @@ op setStoryText(
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchStory
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5097,6 +5392,7 @@ op discussIdea(...Parameters.Project, @body body: IdeaDiscussionRequest):
 /** Computes a proposal from one board and its sound work rule. The first mode and ordered model entry are the defaults. Only open issues and open sub-issues in their parent's repository participate. Each sub-issue has one helper that builds; reading belongs to the later run. Starts nothing and changes neither state nor revision. The JSON body is at most 65536 bytes. An unknown target state is InvalidSettings. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The proposed tasks and defaults at this revision.")
 @route("/projects/{project}/stories/{story}/proposal")
 @post
@@ -5109,6 +5405,7 @@ op proposeStoryWork(
   | StoryWorkProposal
   | Responses.WorkRefused
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchStory
   | Responses.WorkConflict
   | Responses.StoreRefused
@@ -5118,6 +5415,7 @@ op proposeStoryWork(
 /** Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The project's running work.")
 @route("/projects/{project}/work")
 @get
@@ -5126,6 +5424,7 @@ op getProjectWork(...Parameters.Project):
   | ProjectWorkReply
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchProject
   | Responses.BoardLoadingOrUnavailable
   | Responses.Unreachable;
@@ -5133,6 +5432,7 @@ op getProjectWork(...Parameters.Project):
 /** Answers the project's sound work rules, one for each working state work is started for, and the faults found reading them. The board reads none of them: getWorkflow names each state's kind from the workflow alone. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The project's work rules.")
 @route("/projects/{project}/work/rules")
 @get
@@ -5141,6 +5441,7 @@ op getWorkRules(...Parameters.Project):
   | WorkRules
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchProject
   | Responses.StoreRefused
   | Responses.BoardLoadingOrUnavailable
@@ -5149,6 +5450,7 @@ op getWorkRules(...Parameters.Project):
 /** Returns null when no run is recorded; working states never recreate a lost record. The id of an issue of no story whose run a released plan works answers that run. A story may run in a plan beside its run of no plan or of an ended plan; it answers the run that runs, with work offered or at work, of two that run the run of no plan, and of runs none of which runs the newest. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The current work and any still-valid offers.")
 @route("/projects/{project}/stories/{story}/work")
 @get
@@ -5157,6 +5459,7 @@ op getStoryWork(...Parameters.Project, ...Parameters.Story):
   | StoryWorkReply
   | Responses.WorkRefused
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchWork
   | Responses.RunConflict
   | Responses.SaveRefused
@@ -5192,6 +5495,7 @@ op orderStoryWork(
 /** Answers one issue with its text, its sub-issues and its What must be true paragraph when it has one. An id two issues share answers NoSuchIssue, since no one issue is meant. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The issue at the given revision.")
 @route("/projects/{project}/issues/{issue}")
 @get
@@ -5200,6 +5504,7 @@ op getIssue(...Parameters.Project, ...Parameters.Issue):
   | IssueReply
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5209,6 +5514,7 @@ op getIssue(...Parameters.Project, ...Parameters.Issue):
 /** Answers what the planner's runs know of one issue: its reading rounds and findings, whether a task works it and whether it asks the person. An issue no run ever worked answers its record with nothing in it. An id the board does not hold, or that two issues share, answers NoSuchIssue. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The issue's work at the given revision.")
 @route("/projects/{project}/issues/{issue}/work")
 @get
@@ -5217,6 +5523,7 @@ op getIssueWork(...Parameters.Project, ...Parameters.Issue):
   | IssueWorkReply
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchIssue
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5226,6 +5533,7 @@ op getIssueWork(...Parameters.Project, ...Parameters.Issue):
 /** Writes the issue's worker into its head, checked against the version `seen` holds for the issue, saved as a move is saved, under the person's own account. A worker equal to the issue's is saved as nothing. A sub-issue takes its parent's worker and is refused one of its own. Whether work goes on at the issue refuses nothing: the planner reads the change and has the run ask the person. An issue a person works is refused an agent while it or one of its sub-issues stands in a working state, which no task entered. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The worker is saved, or was the issue's already.")
 @route("/projects/{project}/issues/{issue}/worker")
 @put
@@ -5238,6 +5546,7 @@ op setWorker(
   | WorkerSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.MoveConflict
   | Responses.MoveRefused
@@ -5249,6 +5558,7 @@ op setWorker(
 /** Writes the members the body names, checked against the version `seen` holds for the issue: a member left out stays as it is, and null clears a size, an estimate or a rank; a priority is never cleared, and a body naming no field is refused. A priority above the priority of the issue's story, while the issue is open and before review, raises the story to it in the same save, and the answer's versions include the story; a story the planner cannot set, such as one the board holds back, refuses the issue's priority instead (MoveNotAllowed). Values equal to the issue's save nothing and answer the current revision. The JSON body is at most 65536 bytes. The changes stream announces the new board as it does after any save. Work at the issue refuses nothing. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The fields are saved, or held those values already.")
 @route("/projects/{project}/issues/{issue}/fields")
 @put
@@ -5261,6 +5571,7 @@ op setIssueFields(
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.IssueConflict
   | Responses.EditRefused
@@ -5272,6 +5583,7 @@ op setIssueFields(
 /** Writes the issue's whole list of blockers, checked against the version `seen` holds for the issue; whether the list leads back to the issue is judged on the blockers as they stand at the write: a blocker taken out no longer blocks it, one added does. Each blocker is named once, is one of the board's issues and is not the issue itself; a list that would make an issue wait on itself through its blockers, or that adds or takes out a blocker a warning holds back, is refused (EditNotAllowed) before anything is written. A list equal to the issue's saves nothing and answers the current revision. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The blockers are saved, or were the issue's already.")
 @route("/projects/{project}/issues/{issue}/blockedBy")
 @put
@@ -5284,6 +5596,7 @@ op setBlockedBy(
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.IssueConflict
   | Responses.EditRefused
@@ -5295,6 +5608,7 @@ op setBlockedBy(
 /** Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was: what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and What must be true, whose null is refused, and the title, which is never removed. Also needs, the fields and the stage comments are not written by this call. The member sections writes or removes sections under the person's own second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their original text from getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The text is saved, or held it already.")
 @route("/projects/{project}/issues/{issue}/text")
 @put
@@ -5307,6 +5621,7 @@ op setIssueText(
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5318,6 +5633,7 @@ op setIssueText(
 /** Writes one comment of the person's text on the issue, with the person's own access. The board shows no comment, so the call carries no versions, the board is not read again and the changes stream announces nothing. A comment opening with the planner's own marker `<!-- porelo:` is refused, since the planner reads its own records from such comments. The JSON body is at most 1056672 bytes. A comment the tracker took without answering is answered PartlySaved, so it is not written twice. A comment a task writes opens with the line `task:<project>:<task>` naming it, and an empty line, before its text; a task's text holding `<!--` anywhere is refused as EditNotAllowed, so it neither carries a line that reads as the planner's own record nor hides words from the person reading the tracker. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The comment is written.")
 @route("/projects/{project}/issues/{issue}/comments")
 @post
@@ -5332,6 +5648,7 @@ op comment(
     }
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.CommentConflict
   | Responses.EditRefused
@@ -5343,6 +5660,7 @@ op comment(
 /** Writes the story's priority into its head, checked against the version `seen` holds for the story, saved as a move is saved, under the person's own account. A priority equal to the story's is saved as nothing and answers the current revision. The priority may change while a task of the story's work is started. A story never stands below its open issues (those not closed and not in review or later, with the issues under them): a priority below the highest of their priorities is refused (MoveNotAllowed, naming the issue), and one above it is saved. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The priority is saved, or was the story's already.")
 @route("/projects/{project}/stories/{story}/priority")
 @put
@@ -5355,6 +5673,7 @@ op setPriority(
   | PrioritySaved
   | Responses.PriorityRefused
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchStory
   | Responses.IssueConflict
   | Responses.MoveRefused
@@ -5407,6 +5726,7 @@ op previewMoves(...Parameters.Project, @body body: MovesPreviewRequest):
 /** Checks the correction a warning's `correction` offers, other than a Move, against the board as the planner reads it, with what the person picked among its `choices`, and answers what it would write, its targets with their versions and the digest the save sends back; the request carries no revision and no versions. A Priority of a story and the Labels of a repository are the kinds carried out here; any other is answered NotOffered, and so is a Labels by a store that holds no repository's labels. Nothing is written or pushed. The digest covers the project's repository and branch, the item or the repository corrected, every target with its version, the warning's kind, what the item holds now (`from`), the choice and every call, never the board's revision. A repository's labels are read anew from its forge, to their last page as every read of them, before its calls are computed, so no call names a label someone deleted or created since they were last read; a read the forge refuses, or of more labels than the planner reads, is refused as a call that cannot be saved (MoveNotAllowed), named by the forge's status alone, and a read the forge does not answer, or refuses for the login, as the store's refusals answer it. A Move is previewed and saved through /moves/preview and /moves, as any move of the issue. The correction is confirmed by the person in the window or by an agent through its tool, which then sends the preview's targets back as `seen` with its digest; a Move warning's correction stays with moveIssues for an agent, and its preview here answers NotOffered. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("What the correction would write.")
 @route("/projects/{project}/corrections/preview")
 @post
@@ -5415,6 +5735,7 @@ op previewCorrection(...Parameters.Project, @body body: CorrectionRequest):
   | CorrectionPreview
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchItem
   | Responses.CorrectionConflict
   | Responses.CorrectionRefused
@@ -5426,6 +5747,7 @@ op previewCorrection(...Parameters.Project, @body body: CorrectionRequest):
 /** Saves the correction its preview showed, once the person in the window or an agent through its tool confirmed it, as a move is saved, under the person's own account. In its turn among the saves, before anything is written, the correction is checked again on the board as it stands: each of the preview's targets must stand at the version `seen` holds for it (ItemChanged; BasisIncomplete for one `seen` lacks), the warning must still stand on the item, no other warning may hold the item back (CorrectionRefused), and the preview, computed again, must answer the digest sent (PreviewChanged). A stale, changed or repeated confirm so writes nothing. Only the warning corrected is lifted, only for this write; any other warning holds the item as before. A correction never writes a state: a Priority writes the story's priority alone, touches no issue and so neither waits on nor stops a run. A Labels makes exactly the calls its preview listed on the repository's forge, with the person's own login there and in the preview's order, and no commit; it has no targets, so `seen` is exactly `{}`, since a repository has no item version, and any other is refused (MoveNotAllowed, "A repository's correction sends its versions seen as {}."). The repository's labels are read anew from its forge, as for the preview; its warning must still stand, so a second run, once the warning is gone, writes nothing (CorrectionRefused), and the calls computed again from them must answer the digest sent, so labels changed since the preview write nothing (PreviewChanged). A call the forge refuses stops the calls after it and is refused as a call that cannot be saved (MoveNotAllowed), named by the forge's status alone, never its words; the calls made before it stay made, and the repository's labels are read again at the next Refresh. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The correction is saved.")
 @route("/projects/{project}/corrections")
 @post
@@ -5434,6 +5756,7 @@ op saveCorrection(...Parameters.Project, @body body: CorrectionConfirm):
   | CorrectionSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchItem
   | Responses.CorrectionConflict
   | Responses.CorrectionRefused
@@ -5445,6 +5768,7 @@ op saveCorrection(...Parameters.Project, @body body: CorrectionConfirm):
 /** Answers the board's issues that no story names and that are not sub-issues, at any depth, of an issue a story names. An issue in a state the workflow does not have is listed too, with its warning, after those in the workflow's states. Issues follow the board's order of states, then the order in which the store supplies the board's issues. The story query parameter is required and accepts only none; a missing or other value is refused before any board or work record is read (InvalidName). State and repository filter each issue's own fields; values within a filter are alternatives and different filters must all match. Follow next until null with the same filters. The revision identifies store content. Pages contain at most 60,000 JSON characters including their envelope, except an indivisible larger issue, which is answered alone. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The issues in no story at the board's revision.")
 @route("/projects/{project}/issues")
 @get
@@ -5462,6 +5786,7 @@ op listIssues(
   | IssueList
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -5472,6 +5797,7 @@ op listIssues(
 /** Writes a new issue into the named repository of the project, saved as a move is saved; the story it is hung into, when one is named, is its one target, checked against the version `seen` holds for it, and `seen` is otherwise not checked. On every store, a state the workflow lacks is refused with StateNotAllowed (422) before anything is created, and is never repeated. For a tracker's store, the requested state and fields are written in the create's single save, with one revision, and the state is checked as a move is before anything is created: a closed state is refused with StateNotAllowed (422), and other move checks answer 422 with the move's refusal, never PartlySaved; the item parameter is empty because no issue exists yet. A store without creation in a state keeps the create followed by a move, whose failure is PartlySaved. The JSON body is at most 1056672 bytes. A composed body longer than the tracker takes is refused, never cut. The new issue's topic labels (the seven topics and the platforms windows and macos), when named, are set as an edit sets them: on GitHub a label the issue read back does not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands without it). A new open issue made above its story's priority, before review, raises the story in the same save to the highest priority of its open issues, and the answer names it in `raised`; a story that cannot be set refuses the create instead (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with PersonOnly (403) before anything else is judged. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The issue and its placement are saved; the answer names the resulting board revision.")
 @route("/projects/{project}/issues")
 @post
@@ -5492,6 +5818,7 @@ op createIssue(...Parameters.Project, @body body: NewIssueRequest):
 /** Adds one open issue the board offers among its unlisted issues to the project, checked against the unlisted issue's own version `seen` holds for it, in one save: an issue enters the workflow's first state with Worker Manual, Priority Medium and the rank after the last issue of that priority; a story, an issue of the tracker's issue type Story in the project's own repository, gets Priority Medium and its rank and no state, so its state follows its issues. A store that adds no issue made outside the project answers NotOffered for any issue, before the issue is looked for; the Git store and the mock mode answer so. An issue the board does not offer, one on the board or outside its workflow among them, or one the tracker no longer holds, answers NotUnlisted, and the window reads the board again. On GitHub the issue is read again right before the write: one a person added to the project, closed or moved since the board was read is refused (ItemChanged, naming the issue), and one the board would show only as a warned issue no work starts on once added - a story outside the project's own repository, an issue under an issue that is no item of the project, that the board does not place, that is a sub-issue itself or that is of another repository, an issue blocked by a story or by an item the board does not place, a story that blocks an item of the project - is refused (EditNotAllowed, field issue, naming the warning and what to repair), each before anything is written. A refusal never repeats the tracker's title or text. A failure after GitHub added the issue is PartlySaved, and the issue then stands outside the workflow until its state is moved. The JSON body is at most 65536 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("The issue is saved on the project.")
 @route("/projects/{project}/items")
 @post
@@ -5500,6 +5827,7 @@ op addUnlistedIssue(...Parameters.Project, @body body: ListIssueRequest):
   | EditSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NotUnlisted
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5583,6 +5911,7 @@ op dropSave(...Parameters.Project, ...Parameters.SaveOrKey):
 /** Answers a save's state by the save id a queued move's answer named, or by the `requestKey` its caller gave it; an id wins over a key of the same form: QUEUED while it waits in the project's queue, SAVING while it is being written or a part of it is written and the rest waits for the tracker, SAVED with the revision it left once it is written whole, or HELD with the reason once it was refused or held. With HELD, `ending` says what comes next. After REFUSED nothing of what was refused was written, and of an agent's save no person is asked: its caller reads the board, corrects the save and sends what is missing anew, with a new `requestKey`. UNKNOWN may have been written and HELD waits for a person: its caller sends neither again. HELD without `ending` is a save stopped on its call that stands or may stand in part: its caller reads the board first. It is how an agent, which cannot follow the changes stream, learns how its queued moves ended. A written save is kept to be read, the newest 1000 of the project. For a save it does not hold the answer says which it is: NeverTaken (404), it surely never came and may be sent; NoLongerKept (410), it was taken and has left; SaveNotTold (404), the planner cannot tell which. After the last two the board is read before anything is sent again. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The save's state.")
 @route("/projects/{project}/saves/{save}")
 @get
@@ -5591,6 +5920,7 @@ op getSave(...Parameters.Project, ...Parameters.SaveOrKey):
   | SaveState
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.SaveNotHere
   | Responses.SaveNoLongerKept;
 
@@ -5741,6 +6071,7 @@ op getDescription():
 /** Answers the board the planner holds in short, without reading the store anew: each story with its id, title, state and priority and each of its issues with its id, state, size and priority, in the board's order, the sub-issues below them following as the board lists them, then the issues no story names that are not sub-issues of an issue a story names. What it says of an item equals what the board says of it at the same revision. State and priority select each story's own fields and each loose issue's own fields; repository selects a story when any of its issues is of that repository, and a loose issue by its own repository. All of a selected story's issues are included. Values within a filter are alternatives; different filters must all match. Follow next until null with the same filters. A story is never split. Pages contain at most 60,000 JSON characters including their envelope, except an indivisible larger item, which is answered alone. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The board in short at the given revision.")
 @route("/projects/{project}/outline")
 @get
@@ -5756,6 +6087,7 @@ op getOutline(
   | Outline
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -5766,6 +6098,7 @@ op getOutline(
 /** Answers one issue of the board the planner holds with its fields and its text split into the parts setIssueText writes, each by the same name; a part the text does not hold is absent. Its own sections are answered by heading in sections, and its loose leading paragraphs as exact target texts in paragraphs. A text whose sections cannot be told apart for certain answers parts, sections and paragraphs as null and the whole text in `text`, with the first thing to repair in `fault`. An id two issues share answers NoSuchIssue. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The issue at the given revision.")
 @route("/projects/{project}/issues/{issue}/parts")
 @get
@@ -5774,6 +6107,7 @@ op getIssueParts(...Parameters.Project, ...Parameters.Issue):
   | IssueParts
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchIssue
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5783,6 +6117,7 @@ op getIssueParts(...Parameters.Project, ...Parameters.Issue):
 /** Answers a question in the planner's own small language over views the planner computes from the board alone - issues, stories, blockers and breaches: `SELECT column, ... FROM view [WHERE condition] [ORDER BY column [ASC|DESC], ...]`. `SHOW VIEWS` and `SHOW COLUMNS FROM view` list the views and the columns with their types. Conditions take `=`, `<>`, `!=`, `<`, `<=`, `>`, `>=`, `[NOT] IN (...)`, `[NOT] BETWEEN a AND b`, `IS [NOT] NULL` and `[NOT] LIKE 'x%'` or `'%x'`, joined by `AND`, `OR`, `NOT` and parentheses; a comparison with a missing value is unknown and keeps the row out. There is no join, subquery, function, grouping, limit or write. The text is read at most 4000 characters; a refusal names the position and what was expected there. Rows come as arrays in the order of `columns`. A page ends at the last whole row under 60,000 JSON characters including its envelope, one row larger than that alone; follow `next` by sending the same `text` with it as `after` until it is null. A cursor is tied to the board's revision and is answered PageChanged once it moved. A view of queryPlans is refused UnknownView. A body that is no JSON object of a non-empty `text` and at most an `after`, or holds another member, is refused InvalidSettings. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The answer at the given revision and generation.")
 @route("/projects/{project}/query")
 @post
@@ -5791,6 +6126,7 @@ op queryTracker(...Parameters.Project, @body body: QueryRequest):
   | QueryAnswer
   | Responses.QueryRefused
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -5801,6 +6137,7 @@ op queryTracker(...Parameters.Project, @body body: QueryRequest):
 /** Answers a question in the language of queryTracker, with the same limits, pages and refusals, over views the planner computes from its plans, its runs and Porelo's records of the project's tasks: runs, runIssues, offers, plan, placements, planEvents and durations. `SHOW VIEWS` lists these views alone, and a view of queryTracker is refused UnknownView. A cursor is tied to the board's revision and the work record's generation and is answered PageChanged once either moved. The views show the caller what the caller may see, decided before the text runs. The view durations reads Porelo's records of the project's tasks, asked of porelod, and answers no rows in the mock mode. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The answer at the given revision and generation.")
 @route("/projects/{project}/query/plans")
 @post
@@ -5809,6 +6146,7 @@ op queryPlans(...Parameters.Project, @body body: QueryRequest):
   | PlanQueryAnswer
   | Responses.QueryRefused
   | Responses.Unauthorized
+  | Responses.OperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -5819,6 +6157,7 @@ op queryPlans(...Parameters.Project, @body body: QueryRequest):
 /** Answers the breaches of the stories' rules as the board the planner holds computes them, the board's `rules` grouped: each with its rule, the story it concerns (null for a breach of an issue's own) and the issues it names, for an issue's own breach that issue first, in the board's order. The issues in no story are one breach. An empty list means the board breaks none. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The breaches at the given revision.")
 @route("/projects/{project}/breaches")
 @get
@@ -5827,6 +6166,7 @@ op listBreaches(...Parameters.Project):
   | Breaches
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.ItemsDirectoryRefused
   | Responses.StoreRefused
@@ -5836,6 +6176,7 @@ op listBreaches(...Parameters.Project):
 /** Answers the stories and issues of the board the planner holds whose title or text holds every word given, matched without regard to case as a whole word, each with its id, kind, title, state and where the words were found: `title`, or the name of the text part as setIssueText names it, or `text` for a story's text and a text whose parts cannot be told apart. Stories come first, then issues, each in the board's order; at most 200 are answered per page and more says whether next is non-null. Follow next until null with the same words to reach every match. Pages contain at most 60,000 JSON characters including their envelope, except an indivisible larger match, which is answered alone. Nothing is read from the store anew. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The matching items at the given revision.")
 @route("/projects/{project}/search")
 @get
@@ -5853,6 +6194,7 @@ op searchItems(
   | SearchAnswer
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.PageConflict
   | Responses.PageTooLarge
@@ -5863,6 +6205,7 @@ op searchItems(
 /** Moves many issues and stories to their states in one call, by the rules saveMoves keeps: a story enters a working state only by its work, and is otherwise moved only to close it, through a waiting state's box (a State's `box`) from a state before it in the workflow, carrying its issues standing there, or to reopen it into the workflow's first state, unless no issue is left to it (none, or only issues closed as not planned): such a story moves to any open state before the first measured state, written as its own state, carrying none. A story closed as not planned closes its open issues with it; a reopened story moves none of its issues. The completed state (Finished) is the person's to set, in the window: a move of an issue or a story into it is refused (MoveNotAllowed). A task's move into any closed state, its move of an issue out of a reading state (the state of each work rule whose role reads) to a later state of the workflow, as its destination or a state it passes, and any move of an issue while the project's work rules are not read, are each refused as that item's PersonOnly (403) before it is judged; the batch's other moves go on. The planner previews the batch on the board as it stands and judges it by the rules at once, nothing waiting for the tracker: it answers each move the rules refuse with its refusal, and queues the rest as one save, which is written later in the order the project's saves were taken, as saveMoves' saves are; a move of an issue a task works on is queued like any other and stops no task: once it is written, the run asks the person about that issue. The moves are queued, not saved: the answer names every issue sent once, in the order sent: QUEUED when its move is queued, UNCHANGED when it stood there already, or REFUSED with the refusal as the call alone would have answered it; `save` names the queued save, and is absent when nothing was queued. getSave with that save id tells whether the moves were saved, with the revision, or held, and why. A queued save is judged on the board the preview read; a change by anyone else since at the parts a move writes or its rule read refuses that item alone when the save is written, and each move not saved then stays in `GET /projects/{project}/saves` with its own reason. An agent's and a window's save of the same item are written in the order taken. The JSON body is at most 65536 bytes. The changes stream announces the board when the save is queued, starts and ends. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("What was queued, left unchanged and refused, per issue.")
 @route("/projects/{project}/states")
 @post
@@ -5871,6 +6214,7 @@ op moveIssues(...Parameters.Project, @body body: StateMoves):
   | (AcceptedResponse & MovesQueued)
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.RequestKeyReused
   | Responses.Busy;
@@ -5878,6 +6222,7 @@ op moveIssues(...Parameters.Project, @body body: StateMoves):
 /** Applies a board change in one call: new issues, each named by a key of the caller's, and changes of existing issues. Every item is judged by the rules the window's own calls keep (createIssue, setIssueText, setIssueFields, setWorker, setBlockedBy, setStoryIssues and moveIssues) against the board as it stands, before anything is written; then the new issues are made with their blockers. What an issue holds already is not written. The existing issues are read once before they are written, then each is written once, text, fields, worker and blockers together, and each story they join or raise once after them; the states follow. An issue changed since the board was read and before that read is refused with ItemChanged. GitHub has no conditional write: a size, estimate, priority, worker, blocker or story link that somebody else changes after that read is written over without an ItemChanged when the issue's write starts within 10 s of the read; an issue begun later is read again and refused. A text is read right before it is written. A blocker or story is named by an existing id or by a key of the same body, resolved to the id made for it. A key is never an id of the board and an issue is changed once in a body, else the whole body is refused (EditNotAllowed). Before anything is written every item is judged on what needs no write, by the rules of the calls named: each text part, each blocker (not the issue itself, an issue of the board or a new issue, none twice, none leading back through the board's blockers and the body's own), a story that is a story of the board, and a state of the workflow; the refusal is the one the call alone would give. An item refused never stops the others; an item whose blocker or story is a key of a refused item, one listed after it included, is refused naming that key (KeyRefused, item and key), and a key naming no item of the body is refused naming it (NoSuchKey, item and key). A refusal or failure of the store for one item never ends the call: the item is REFUSED with it, and once the store cannot be reached or is busy the items after it are refused with the same, untried. The call's time is 90 s times the planner's services limit factor from the call's start: no item starts once the call's time is spent, and an item started finishes all its steps; each item not started is REFUSED with CallTimeSpent (503, item, empty for a new issue; "Not started: the call's time was spent; send it again."), and the caller sends those items again. An item whose later step is refused after an earlier step of it was written is REFUSED as PartlySaved, `issues` naming it and the detail the steps that stand and the refusal of the next. The answer names every item once, new issues first in the order sent, each with its key, its id when it stands and SAVED, UNCHANGED or REFUSED with the refusal; SAVED is told by whether a step of the item wrote. A new open issue made above its story's priority, before review, raises the story in the same save, and the new issue's item names it in `raised`. Each item's title and parts are checked before anything is written, a new issue's whole, an existing issue's against the parts it holds: an item with a line that carries a date is REFUSED with TextDated, and one with a line naming who asked for it with TextNeedsConfirm unless the body carries `confirm: true`. A task's item, new or changed, whose state is a closed state of the workflow is REFUSED with PersonOnly (403, item and to) before it is judged, as is a task's existing issue moved out of a reading state (the state of each work rule whose role reads) to a later state (403, item, to and from, the reading state), and any task's existing issue moved while the project's work rules are not read; the others go on. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("What was saved and what refused, per item.")
 @route("/projects/{project}/changes")
 @post
@@ -5886,6 +6231,7 @@ op applyBoardChange(...Parameters.Project, @body body: BoardChange):
   | BatchSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5897,6 +6243,7 @@ op applyBoardChange(...Parameters.Project, @body body: BoardChange):
 /** Sets the priority, size or story of many issues and the priority of stories, judged against the board as it stands by the rules setIssueFields, setStoryIssues and setPriority keep; a member left out stays as it is. What the rules allow is written as one command group, one command per write (an issue's fields, a story's issue list, a story's priority), each checked against the version of its items the board held when judged. A group refused as changed before any of its commands stood is judged again once on the board as it then stands; a second such refusal answers ItemChanged and writes nothing. A store refusal after some commands of the group stood answers PartlySaved (502), `issues` naming the items that stand and the detail what was saved and what was not; a refusal before any stood answers as that refusal alone. A story never stands below its open issues as the call leaves them: an issue given a priority above its story's, or joining a story of a lower priority, raises that story in the same group, and the issue's result names the stories raised in `raised`; a story that cannot be set refuses the issue instead. A story given a priority below the highest of its open issues as the call leaves them is refused (MoveNotAllowed, naming the issue), while a call that lowers the issues and their story together is saved. An issue given a story leaves its old story and joins the new one, as setStoryIssues moves it; work at it goes on. The answer names every item once, issues first, in the order sent: SAVED, UNCHANGED or REFUSED with the refusal; an item refused never stops the others, and no running work refuses the whole call. The JSON body is at most 65536 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "write")
 @returnsDoc("What was saved and what refused, per item.")
 @route("/projects/{project}/fields")
 @put
@@ -5905,6 +6252,7 @@ op setFieldsOfMany(...Parameters.Project, @body body: ManyFields):
   | BatchSaved
   | Responses.InvalidName
   | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
   | Responses.NoSuchProject
   | Responses.EditConflict
   | Responses.EditRefused
@@ -5916,6 +6264,7 @@ op setFieldsOfMany(...Parameters.Project, @body body: ManyFields):
 /** Answers every plan of every project the planner plans on this computer, running, drafted or ended, each as a summary: its project, id, name, state and revision, its stories with their titles, how many issues its scope holds and how many of them are built (in review or later), its bounds, when it started and, for an ended plan, when it ended and why. For a plan that is not a draft it names the share of its time used, from its start to now or to when it ended, and the tokens its tasks used, cache reads included: the sum of Porelo's task records of every offer of the plan's runs, matched by the plan each run belongs to; absent, never 0, where a record holds no whole totals, where a task of the plan ran and no record names it, where Porelo does not answer, where a story of the plan was run again in another plan, or where the work record no longer holds a run of the plan. `needsYou` counts the items of getProjectWork's needsYou whose issue the plan's scope holds. A draft names the checks that stand before its release, each as a code and its words. Titles, the built count and a draft's checks come from the board the project's store holds and are absent while it holds none; the read never waits for a board or a writer. The plans are ordered by project name, then in the order they started or were drafted, the oldest first; several plans of one project, two running among them, stand side by side. A deleted draft is left out. A project whose plans' files cannot be read answers WorkRecordUnavailable (503) for the whole list. The mock mode answers five plans of its two open projects, its times counted from the read. Without the Matrix homeserver it answers PlansNeedHomeserver (403), naming no project, and while the installation cannot be read InstallationUnreadable (503), before anything is read; the mock mode answers as it always did. It is offered to the person's MCP and never to a task: a task's call answers NotForAgents (403) before its signature is judged, as its path names no project to hold the task's certificate to. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("Every plan of every project.")
 @route("/plans")
 @get
@@ -5948,6 +6297,7 @@ op getPlansEvents():
 /** Lists every plan of the project, running or ended, in the order they started, the oldest first: each with its id, its name where the person gave one, its state, when it started and, for an ended plan, when it ended. A plan starts from the release of its draft and a Start on a story enters none, so several plans of one project may run at once; a plan is read, ended, renamed, previewed and given inputs under `/projects/{project}/plans/{plan}`. A project that never had a plan answers an empty list. A read never waits for a writer. The mock mode lists its fixed plan. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The project's plans.")
 @route("/projects/{project}/plans")
 @get
@@ -6001,6 +6351,7 @@ op createDraft(...Parameters.Project, @body body: PlanDraftCreateRequest):
 /** Answers the plan the path names, running or ended, as getProjectPlans lists it. It names the plan's id, state and revision, its bounds (an end and a usage in tokens, from the work rules' `plan` or else the planner's defaults of 12 hours and 600,000,000 tokens, cache reads included), the reasons it is held, and for each story of its scope the baseline frozen when the story joined, the end its estimates give, the end with every issue at its 80th percentile where that is measured, and the milestones reached. Ends use throughput measured in earlier ordinary plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of no story also names its first planned end, first reached review time and offBy in minutes, positive when late, null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason, whether it starts now, and its forecast start and end where it has a time; a reader ignores a placement kind it does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The plan as last computed.")
 @route("/projects/{project}/plans/{plan}")
 @get
@@ -6042,6 +6393,7 @@ op endPlan(
 /** Answers the events of the plan the path names from a revision on, in revision order: each change of the plan with its time, maker, reason with code and text, the rule or right where one applies, its subject and what changed. A page holds whole events, at least one, its JSON under 60,000 characters; `next` is the revision to pass as `since` for the following page, absent on the last page, and pages followed by `next` skip no event. A revision the planner no longer keeps answers RevisionGone (410) with the oldest kept revision in `parameters.oldest`, never an empty page; so does a later page whose `since` was dropped after the page before it. An item of the plan's scope moved by a save of the planner while the plan runs is an event ISSUE_MOVED with its story, `from` and `to`, made by the person (reason MOVED), by a task named by its role and its offer (MOVED), or, for a run's own save, by the planner as one event of the save (SAVED). A save by the person or a task is named in `save` by its id and in `number` by its place among the project's ended saves; its moves are read from the kept saves in the order they ended and written once each, also when the planner stops right after the save. A story's move that follows from such a save names its `save` alone. A move a read of the tracker finds that no save of the planner made is made by OUTSIDE (MOVED_OUTSIDE), as is a move whose save is kept no more. A task whose offer the planner's record does not hold is named by the label its call was certified under in `task`, without a `role`. A deputy's or an assistant's write that names no reason code is refused as ReasonMissing (400). Events name ids of runs, offers and saves only, nothing bound to an account. A `since` that is not one whole number from 1 on answers InvalidName (400), and a plan the project does not hold NoPlan (404). Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("One page of the plan's events.")
 @route("/projects/{project}/plans/{plan}/events")
 @get
@@ -6064,6 +6416,7 @@ op getPlanEvents(
 /** Answers what happened under the plan the path names, running or ended, from a revision on: its events in the groups a person reads them in, each with its maker, reason and rule, and on the last page the usage and each story's ends. Without `since` the person's call starts after the revision they marked as read, or at the plan's start while they marked none, and a task's call at the plan's start. Reading never moves the mark. A page holds whole entries, at least one where any is left, its JSON under 60,000 characters. A revision the planner no longer keeps answers RevisionGone (410) with the oldest kept revision in `parameters.oldest`, also without `since` when the revision it would start at is kept no more. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("One page of the plan's report.")
 @route("/projects/{project}/plans/{plan}/report")
 @get
@@ -6082,6 +6435,96 @@ op getPlanReport(
   | Responses.NoPlan
   | Responses.RevisionGone
   | Responses.RecordUnavailable;
+
+/** Answers the running work of the plan the path names: its runs, as getProjectWork gives them, and the items of its own issues that ask the person, each with the versions an answer sends back and the answers the plan's deputy may give now. An ended plan answers empty lists. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither. */
+@tag("plan")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "read")
+@extension("x-needs-right", "decide")
+@returnsDoc("The plan's running work.")
+@route("/projects/{project}/plans/{plan}/work")
+@get
+@summary("Read one plan's running work")
+op getPlanWork(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+):
+  | PlanRunningWork
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.DeputyForbidden
+  | Responses.NotOfThisPlan
+  | Responses.DeputyUnavailable;
+
+/** Answers what the watch of the plan the path names sees now: its tasks at work, each with the last sign of its work, and the findings that passed their bound. It is computed at each call and changes nothing. An ended plan answers empty lists. Every task of the plan may read it, and no task of another; the person's call is not judged for that. */
+@tag("plan")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "read")
+@returnsDoc("What the plan's watch sees.")
+@route("/projects/{project}/plans/{plan}/watch")
+@get
+@summary("Read one plan's watch")
+op getPlanWatch(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+):
+  | PlanWatch
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NotOfThisPlan
+  | Responses.DeputyUnavailable;
+
+/** Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither. */
+@tag("plan")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "write")
+@extension("x-needs-right", "decide")
+@returnsDoc("The answer as kept.")
+@route("/projects/{project}/plans/{plan}/issues/{issue}/needs-you")
+@post
+@summary("Answer an item that asks the person")
+op answerNeedsYou(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+  ...Parameters.Issue,
+  @body body: NeedAnswerRequest,
+):
+  | NeedAnswered
+  | Responses.WorkRefused
+  | Responses.Unauthorized
+  | Responses.NeedForbidden
+  | Responses.NoSuchNeed
+  | Responses.NeedConflict
+  | Responses.SaveRefused
+  | Responses.DeputyUnavailable
+  | Responses.Unreachable;
+
+/** Reports a task of the plan that stalls or breaks a rule. STALLED and ROUNDS_EXCEEDED have to stand in the plan's watch at this moment. The task is stopped through Porelo and its issues ask the person with STOPPED_ON_REPORT; once the plan's stops of the hour are used up, the task works on and its issues ask the person all the same. `seen` is the task's mark of getPlanWatch; one that moved since is refused as ItemMoved. The same report of the same caller on the same mark counts once. Only a task calls it: over planner.sock it answers 404 with an empty body, since the person stops a task in the window. The task needs the right `decide` and has to belong to the plan. */
+@tag("plan")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "write")
+@extension("x-needs-right", "decide")
+@returnsDoc("What became of the report.")
+@route("/projects/{project}/plans/{plan}/tasks/{task}/report")
+@post
+@summary("Report a task of the plan")
+op reportTask(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+
+  /** The task, as getPlanWatch names it. */
+  @path task: TaskLabel,
+
+  @body body: TaskReportRequest,
+):
+  | TaskReported
+  | Responses.WorkRefused
+  | Responses.Unauthorized
+  | Responses.DeputyForbidden
+  | Responses.NoSuchTask
+  | Responses.ReportConflict
+  | Responses.DeputyUnavailable;
 
 /** Marks the report of the plan the path names, running or ended, as read up to a revision. Each plan has one mark, which only moves forward: a lower revision answers the mark as it stands, and one above the plan's own is refused as InvalidInput (400). It is no event, and the plan's revision stays. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
 @tag("plan")
@@ -6125,6 +6568,7 @@ op setPlanInputs(
 /** Computes the plan the path names, while it runs, as given inputs would place it, and with `story` as a further story of the board joined, without saving anything: no event, no revision and no change of the board; the plan reads the same before and after. The inputs are those setPlanInputs takes, without `seen`, a member left out standing as it is; setting them stays the person's, in the window. `seen` names the plan's revision the caller saw. Answers the revision the preview was computed at, each story's ends and milestones, the critical path as the groups whose placement is `critical` in the order they end, and each group placed both in the plan and in the preview whose lane, start or end differs, with where it stands and where it would stand; with `placements=true` also every placement, as setPlanInputs with the same inputs would answer them. A revision other than `seen` is refused as PlanChanged (409): read the plan again and preview anew, never retry the same call. A story the board does not hold, an issue of the order that neither the plan nor the further story holds, one named twice, or sub-agents above 4 for a lane are refused as InvalidInput (400), a further story's id of no form as InvalidName (400), a body of another shape as InvalidSettings (400). Answers NoPlan (404) for a plan the project does not hold or one that no longer runs. The mock mode answers its fixed plan, nothing moved. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The plan as the inputs would place it; nothing saved.")
 @route("/projects/{project}/plans/{plan}/preview")
 @post
@@ -6169,6 +6613,7 @@ op renamePlan(
 /** Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended has none, since they are dropped with it, and answers an empty list. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("One page of the plan's variants.")
 @route("/projects/{project}/plans/{plan}/variants")
 @get
@@ -6276,6 +6721,7 @@ op deleteDraft(
 /** Answers the draft the path names: its id, its name where the person gave one, its revision, its issues in the person's order, each with its story or none, and each open check on the board as last read: a project whose board has no text field Plan, which a released plan marks its issues in (NO_PLAN_FIELD, once, on the draft's first issue, with no way to settle it in the draft: the person adds the text field Plan to the project's board, and a project kept in a local directory keeps no plans), an issue the board does not hold (NOT_ON_BOARD), one its story does not hold (NOT_IN_STORY), one outside the backlog state (NOT_IN_BACKLOG), one without an estimate (NO_ESTIMATE), one waiting on an issue not done that neither the draft nor a running plan holds and that stands in no working state of the workflow (DEPENDENCY_OUTSIDE, settled by taking that issue in or leaving the checked one out; a blocker in a working state, worked here or by the planner of another computer, is waited for in the plan), one whose field Plan, its parent's or an open sub-issue's names another plan of any computer, or holds a text that is no plan's mark (HELD_BY_PLAN), and one whose story, or which as an issue of no story, another running plan of this planner holds, by its run or by its scope before its runs are ordered, until that plan ends (STORY_HELD), and, last, where the work rules ask for an analysis and the draft holds a story, a draft whose analysis is not accepted (ANALYSIS_NOT_ACCEPTED, once, on the draft's first issue, naming the analysis, settled in the analysis by its acceptance and not in the draft), each with what it names and how the person settles it. `draftAnalysis` names the draft's analysis. Its agents set the plan's order as revisions of the draft by the planner: a move of an issue to a place in the order, and a blocker between two of its issues, which the draft keeps and its plan is placed by; the board is not written. Each such revision is one DRAFT_CHANGED event of the planner's whose reason names the agent. A story whose other issue a task of no plan, or of an ended plan, works is held by none: its issue starts in the plan beside that work. It also answers the plan a release now would start, placed as a running plan is, each open issue counted as ready to start: an open check stops no placement, and placing it writes nothing, no event, no mark on the board and no order. A draft is the person's choice in the making: nothing of it runs, and it is not to be acted on, by a task least of all, until the person releases it. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan (404). */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The draft with its open checks and its plan placed.")
 @route("/projects/{project}/plans/{plan}/draft")
 @get
@@ -6359,6 +6805,7 @@ op makeAnalysis(...Parameters.Project, @body body: AnalysisRequest):
 /** Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in tokens, its usage counted from its agents' task records at the last poll that could read every agent's, and which bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the revision of its newest one, the faults of a refused newer result and what the planner found at its result file; each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent and task and the person's answer; each question to the person and each question between agents with both agents' tasks; the changes the person's accepted proposals made, each with its revision; and what still holds the acceptance. An agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403). */
 @tag("plan")
 @extension("x-mcp", true)
+@extension("x-mcp-access", "read")
 @returnsDoc("The analysis.")
 @route("/projects/{project}/analyses/{analysis}")
 @get
@@ -6543,6 +6990,18 @@ namespace Responses {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: Problem;
+  }
+  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
+  model BoardOperationNotGranted {
+    @statusCode statusCode: 403;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
+  model OperationNotGranted {
+    @statusCode statusCode: 403;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
   }
   /** The level is none of ERROR, WARN, INFO and DEBUG (InvalidLevel); the level in force stays. */
   model InvalidLevel {
@@ -6761,7 +7220,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body @oneOf body: TrackerProblem | AnalysisProblem;
   }
-  /** Any conflict WorkConflict names, as it says; or, for a Start into a working state whose rule asks for the story's analysis or estimate, AnalysisChanged: a story or issue changed since the versions the Start was judged on, each named in `parameters.reasons`; nothing is recorded. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: no issue moved, and no finding is written. */
+  /** Any conflict WorkConflict names, as it says; or, for a Start into a working state whose rule asks for the story's analysis or estimate, AnalysisChanged: a story or issue changed since the versions the Start was judged on, each named in `parameters.reasons`; nothing is recorded. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: no issue moved, and no finding is written. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started. */
   model StoryWorkConflict {
     @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6809,7 +7268,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** A task's call would put an issue or a story into a closed state of the workflow, which only the person sets, in the window; or would move an issue out of a reading state, the state of each work rule whose role reads, to a later state, which only the reading's answer or the person does, its parameters naming that state as from; or would move an issue while the project's work rules are not read, so no reading state is known (PersonOnly). Refused before the move is judged, and nothing is saved. */
+  /** A task's call would put an issue or a story into a closed state of the workflow, which only the person sets, in the window; or would move an issue out of a reading state, the state of each work rule whose role reads, to a later state, which only the reading's answer or the person does, its parameters naming that state as from; or would move an issue while the project's work rules are not read, so no reading state is known (PersonOnly). Refused before the move is judged, and nothing is saved. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says. */
   model PersonOnly {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6879,7 +7338,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. */
+  /** PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says. */
   model PlansNeedHomeserver {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6890,6 +7349,58 @@ namespace Responses {
     @statusCode statusCode: 404;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
+  }
+  /** OperationNotGranted(operation) and PlansNeedHomeserver(project), as those responses say; or NeedsRight(right): the role of the calling task does not hold the right the operation needs, as `x-needs-right` names it. */
+  model DeputyForbidden {
+    @statusCode statusCode: 403;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** OperationNotGranted(operation) and PlansNeedHomeserver(project), as those responses say; or NeedsRight(right): the role of the calling task does not hold the right the operation needs, as `x-needs-right` names it. NotTheDeputys(issue,reason,answer): the answer does not fit the item, `reason` being what it asks for. PersonOnly(issue,reason): only the person answers this item. */
+  model NeedForbidden {
+    @statusCode statusCode: 403;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none. */
+  model NotOfThisPlan {
+    @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none. NoSuchNeed(issue): the issue is none of this plan's or asks nothing. */
+  model NoSuchNeed {
+    @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response NoPlan says for a plan the project does not hold and for a draft; or NotThisPlan(plan): the calling task belongs to another plan, or to none. NoSuchTask(task): no task of this plan at work has the name, or it is a deputy. Over planner.sock the body is empty. */
+  model NoSuchTask {
+    @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`. */
+  model NeedConflict {
+    @statusCode statusCode: 409;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(task,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. ReportNotConfirmed(task,finding): the plan's watch does not see it. None of them stops the task. */
+  model ReportConflict {
+    @statusCode statusCode: 409;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: PlanProblem;
+  }
+  /** As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again. */
+  model DeputyUnavailable {
+    @statusCode statusCode: 503;
+
+    /** The seconds to wait before asking again, sent with BoardLoading and VaultLocked. */
+    @header("Retry-After") @minValue(1) RetryAfter?: integer;
+
+    @header("Content-Type") contentType: "application/problem+json";
+    @body @oneOf body: TrackerProblem | PlanProblem;
   }
   /** PlanChanged(project) when the plan's revision is not the one `seen` names; read the plan again and decide anew. */
   model PlanConflict {
@@ -6945,7 +7456,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** PlanChanged(project) when the draft's revision is not the one `seen` names, DraftEmpty(project) for a draft that holds no issue, or DraftNotReady(project,checks) while a check of the draft is open, each check in `parameters.checks` as getDraft names it; read the draft again, settle its checks and release anew. DraftAnalysisNotAccepted(project,analysis,checks) while the draft's analysis, the only open check, is not accepted, that check in `parameters.checks`. None of them changes anything. ItemChanged(changed,items) when an issue of the draft changed on the tracker since the board was read, so its field Plan was not written; the draft stays a draft. HomeserverBeingRemoved(project) when the Matrix homeserver is being removed from this computer, so no draft is released. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: the draft stays a draft, and no mark is written. */
+  /** PlanChanged(project) when the draft's revision is not the one `seen` names, DraftEmpty(project) for a draft that holds no issue, or DraftNotReady(project,checks) while a check of the draft is open, each check in `parameters.checks` as getDraft names it; read the draft again, settle its checks and release anew. DraftAnalysisNotAccepted(project,analysis,checks) while the draft's analysis, the only open check, is not accepted, that check in `parameters.checks`. None of them changes anything. ItemChanged(changed,items) when an issue of the draft changed on the tracker since the board was read, so its field Plan was not written; the draft stays a draft. HomeserverBeingRemoved(project) when the Matrix homeserver is being removed from this computer, so no draft is released. FunctionsNotOffered(project,functions) when this machine's Porelo does not offer every function the work needs, each missing one in `parameters.functions`: the draft stays a draft, and no mark is written. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started. */
   model DraftConflict {
     @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6957,7 +7468,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. */
+  /** AnalysisNeedsChat(project): the Matrix homeserver, which carries an analysis's chat, is not installed on this computer, or not completely, so no analysis is made or started; the mock mode answers it to every analysis path. A task's call of an operation only the person calls answers NotForAgents instead. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says. */
   model AnalysisNeedsChat {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6969,7 +7480,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: AnalysisProblem;
   }
-  /** AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. */
+  /** AnalysisChanged: a story or issue changed since the person saw it, each named in `reasons`; nothing is made. AnalysisRefused: the answer does not fit where the analysis stands, `code` saying why (and `reasons` for NOT_ACCEPTABLE), ENDED for an analysis a change of its draft's stories ended; nothing changes. AnalysisKeysNotReleased: the analysis's key stock holds fewer keys left than the agents to start, `release` the values to release it with; no agent starts. ToolNotReleased(role,server,entry) when a role the work uses names a tool the project's file does not release: `entry` is what is not released, absent where the file does not list the server at all; `role` stands alone where Porelo could not judge the role's tools, the detail saying why; nothing is recorded or started. */
   model AnalysisConflict {
     @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";

@@ -76,3 +76,11 @@ test("the task's document lacks exactly the members marked as not offered to a t
         rmSync(folder, { recursive: true });
     }
 });
+
+test("a task is offered toolGrants at Start, and neither SignFor nor ToolsGranted as a tool", () => {
+    const { components, paths } = JSON.parse(readFileSync(join(root, "generated/openapi/daemon-task.json"), "utf8"));
+    assert.ok(components.schemas.StartRequest.properties.toolGrants);
+    for (const name of ["SignFor", "ToolsGranted"]) {
+        assert.match(String(paths[`/TaskCertificates/${name}`].post["x-mcp"]), /^false /, name);
+    }
+});

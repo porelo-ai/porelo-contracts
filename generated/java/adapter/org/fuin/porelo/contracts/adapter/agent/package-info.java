@@ -1,4 +1,4 @@
-/** Generated from the contract Agent 8.0. */
+/** Generated from the contract Agent 8.1. */
 @NullMarked
 package org.fuin.porelo.contracts.adapter.agent;
 

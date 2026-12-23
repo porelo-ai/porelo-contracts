@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param branch The branch of the source a SaveFromElsewhere refusal names, when it named one.
  * @param save The held save a resend or a drop is refused for.
  * @param address A forge's https origin, for NoForgeAccess.
- * @param right The right a forge names as missing, for NoForgeAccess, when it names one.
+ * @param right The right a forge names as missing, for NoForgeAccess, when it names one; for
+ *     NeedsRight the right of the planner's own the task's role lacks.
  * @param directory The directory an ItemsDirectoryRefused refusal names, absolute: the person's own
  *     choice, named to them over the person's socket, unlike a path in a refusal's reason.
  * @param item The member item.
@@ -72,7 +73,8 @@ import org.jspecify.annotations.Nullable;
  * @param columns The member columns.
  * @param characters How many characters a QueryTooLong text has.
  * @param most How many characters a text may have; for VariantLimit how many variants a plan may
- *     keep, for VariantTooLarge how many bytes one may have.
+ *     keep, for VariantTooLarge how many bytes one may have; for DeputyLimit how often an answer
+ *     may be given for an issue.
  * @param oldest The oldest revision of the plan's events kept, for RevisionGone.
  * @param tasks The member tasks.
  * @param task The member task.
@@ -85,6 +87,20 @@ import org.jspecify.annotations.Nullable;
  * @param functions For FunctionsNotOffered, each function the work needs and this machine's Porelo
  *     does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A
  *     reader shows a name it does not know.
+ * @param plan The plan a refusal of a plan's deputy or of a plan's work names.
+ * @param answer The answer a NotTheDeputys or DeputyLimit refusal names.
+ * @param finding The finding a ReportNotConfirmed refusal names.
+ * @param state For PlanNotRunning, HELD or ENDED; for ItemMoved, where the item or the task stands
+ *     now.
+ * @param maker For ItemMoved, who made the change, one of the kinds of PlanMaker.
+ * @param revision For ItemMoved, the plan's revision that holds the change.
+ * @param operation The operation an OperationNotGranted refusal names, as this description names
+ *     it.
+ * @param role For ToolNotReleased, the role of the work rules that names the tool.
+ * @param server For ToolNotReleased, the service or outside MCP server the role names; absent where
+ *     Porelo could not judge the role's tools.
+ * @param entry For ToolNotReleased, the entry of the role the project's file does not release, as
+ *     Porelo's Start names it; absent where the file does not list the server, and with `server`.
  */
 public record PlanProblemParameters(
         @Nullable String project,
@@ -138,7 +154,17 @@ public record PlanProblemParameters(
         @Nullable Long rounds,
         @Nullable List<PlanDraftCheck> checks,
         @Nullable String analysis,
-        @Nullable List<String> functions)
+        @Nullable List<String> functions,
+        @Nullable String plan,
+        @Nullable String answer,
+        @Nullable String finding,
+        @Nullable String state,
+        @Nullable String maker,
+        @Nullable Long revision,
+        @Nullable String operation,
+        @Nullable String role,
+        @Nullable String server,
+        @Nullable String entry)
         implements WireRecord {
 
     /** How it is read. */
@@ -209,6 +235,16 @@ public record PlanProblemParameters(
                         final String analysis = members_.optional("analysis", Shapes.TEXT);
                         final List<String> functions =
                                 members_.optional("functions", Shapes.list(Shapes.TEXT));
+                        final String plan = members_.optional("plan", Shapes.TEXT);
+                        final String answer = members_.optional("answer", Shapes.TEXT);
+                        final String finding = members_.optional("finding", Shapes.TEXT);
+                        final String state = members_.optional("state", Shapes.TEXT);
+                        final String maker = members_.optional("maker", Shapes.TEXT);
+                        final Long revision = members_.optional("revision", Shapes.WHOLE);
+                        final String operation = members_.optional("operation", Shapes.TEXT);
+                        final String role = members_.optional("role", Shapes.TEXT);
+                        final String server = members_.optional("server", Shapes.TEXT);
+                        final String entry = members_.optional("entry", Shapes.TEXT);
                         if (!members_.sound()) {
                             return null;
                         }
@@ -264,7 +300,17 @@ public record PlanProblemParameters(
                                 rounds,
                                 checks,
                                 analysis,
-                                functions);
+                                functions,
+                                plan,
+                                answer,
+                                finding,
+                                state,
+                                maker,
+                                revision,
+                                operation,
+                                role,
+                                server,
+                                entry);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -451,6 +497,36 @@ public record PlanProblemParameters(
         if (this.functions != null) {
             document.put("functions", this.functions);
         }
+        if (this.plan != null) {
+            document.put("plan", this.plan);
+        }
+        if (this.answer != null) {
+            document.put("answer", this.answer);
+        }
+        if (this.finding != null) {
+            document.put("finding", this.finding);
+        }
+        if (this.state != null) {
+            document.put("state", this.state);
+        }
+        if (this.maker != null) {
+            document.put("maker", this.maker);
+        }
+        if (this.revision != null) {
+            document.put("revision", this.revision);
+        }
+        if (this.operation != null) {
+            document.put("operation", this.operation);
+        }
+        if (this.role != null) {
+            document.put("role", this.role);
+        }
+        if (this.server != null) {
+            document.put("server", this.server);
+        }
+        if (this.entry != null) {
+            document.put("entry", this.entry);
+        }
         return document;
     }
 
@@ -521,7 +597,17 @@ public record PlanProblemParameters(
                 .rounds(this.rounds)
                 .checks(this.checks)
                 .analysis(this.analysis)
-                .functions(this.functions);
+                .functions(this.functions)
+                .plan(this.plan)
+                .answer(this.answer)
+                .finding(this.finding)
+                .state(this.state)
+                .maker(this.maker)
+                .revision(this.revision)
+                .operation(this.operation)
+                .role(this.role)
+                .server(this.server)
+                .entry(this.entry);
     }
 
     /** Names the members, never a value. */
@@ -532,7 +618,8 @@ public record PlanProblemParameters(
                    + " field, from, to, read, total, since, retryAfter, nothingSaved, until,"
                    + " reason, issues, pushed, failed, detail, faults, part, fault, found, key,"
                    + " position, expected, view, views, column, columns, characters, most, oldest,"
-                   + " tasks, task, offer, event, rounds, checks, analysis, functions]";
+                   + " tasks, task, offer, event, rounds, checks, analysis, functions, plan,"
+                   + " answer, finding, state, maker, revision, operation, role, server, entry]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -639,6 +726,16 @@ public record PlanProblemParameters(
         private @Nullable List<PlanDraftCheck> checks;
         private @Nullable String analysis;
         private @Nullable List<String> functions;
+        private @Nullable String plan;
+        private @Nullable String answer;
+        private @Nullable String finding;
+        private @Nullable String state;
+        private @Nullable String maker;
+        private @Nullable Long revision;
+        private @Nullable String operation;
+        private @Nullable String role;
+        private @Nullable String server;
+        private @Nullable String entry;
 
         private Builder() {}
 
@@ -1215,6 +1312,116 @@ public record PlanProblemParameters(
         }
 
         /**
+         * Sets plan.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder plan(final @Nullable String value) {
+            this.plan = value;
+            return this;
+        }
+
+        /**
+         * Sets answer.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder answer(final @Nullable String value) {
+            this.answer = value;
+            return this;
+        }
+
+        /**
+         * Sets finding.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder finding(final @Nullable String value) {
+            this.finding = value;
+            return this;
+        }
+
+        /**
+         * Sets state.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder state(final @Nullable String value) {
+            this.state = value;
+            return this;
+        }
+
+        /**
+         * Sets maker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder maker(final @Nullable String value) {
+            this.maker = value;
+            return this;
+        }
+
+        /**
+         * Sets revision.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder revision(final @Nullable Long value) {
+            this.revision = value;
+            return this;
+        }
+
+        /**
+         * Sets operation.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder operation(final @Nullable String value) {
+            this.operation = value;
+            return this;
+        }
+
+        /**
+         * Sets role.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder role(final @Nullable String value) {
+            this.role = value;
+            return this;
+        }
+
+        /**
+         * Sets server.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder server(final @Nullable String value) {
+            this.server = value;
+            return this;
+        }
+
+        /**
+         * Sets entry.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder entry(final @Nullable String value) {
+            this.entry = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1273,7 +1480,17 @@ public record PlanProblemParameters(
                     this.rounds,
                     this.checks,
                     this.analysis,
-                    this.functions);
+                    this.functions,
+                    this.plan,
+                    this.answer,
+                    this.finding,
+                    this.state,
+                    this.maker,
+                    this.revision,
+                    this.operation,
+                    this.role,
+                    this.server,
+                    this.entry);
         }
     }
 }
