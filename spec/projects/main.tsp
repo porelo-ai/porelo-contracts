@@ -1459,8 +1459,8 @@ model FirstStartAnswer {
  * gets one line of advice about porelo.yml, once per checkout on this machine, remembered in state.
  * A note is not part of what a hash names.
  * Where a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a
- * connection: the lines it fetched are in found, each 'image line' whole, and in the file and its hash. proxy holds the
- * caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are
+ * connection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its hash.
+ * proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are
  * read, and only an adapter's process gets them. They never appear in an answer, a note or a log. Without proxy, an
  * adapter looks up with none.
  * fileName names the file a yes writes or approves: "porelo.yml" for a new repository draft in 'default',

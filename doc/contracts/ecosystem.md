@@ -27,7 +27,8 @@ is answered with
 ## What to know
 
 - **The project's own code is never run.**
-- **Only `Resolve` may open a connection**, and it is called when a project file is made, not at a start.
+- **Only `Resolve` may look something up over the network**, and it is called when a project file is made, not at a
+  start. In any call an adapter may also reach the telemetry's collector, and sends it telemetry alone.
 - **The adapter writes nothing itself**: it answers the files, and Porelo places them.
 - **`OfferedSecret` answers a secret**, and only after the person said yes. Never log its answer.
 - **`extension` belongs to the adapter alone**; Porelo passes it on unread.

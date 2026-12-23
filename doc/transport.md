@@ -30,8 +30,9 @@ directory.
   two digits after the dot; the names come in any order, each at most once, and one left out is 1.0. A line that cannot
   be read exits 64 with `--limits: <what is wrong>` before anything is done.
 - **The environment is chosen**: the search path, the account, its home, shell and temporary directory, its locale, time
-  zone, XDG directories and user bus, and nothing else of the caller's. Where the account sets none of `LANG`, `LC_ALL`
-  and `LC_CTYPE`, `LANG` is `C.UTF-8`.
+  zone, XDG directories and user bus, the telemetry settings `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_SDK_DISABLED`, and
+  nothing else of the caller's. Porelo adds `OTEL_SERVICE_NAME` and, while a trace runs, `TRACEPARENT`. Where the
+  account sets none of `LANG`, `LC_ALL` and `LC_CTYPE`, `LANG` is `C.UTF-8`.
 - **Standard output is one JSON object**, or nothing where the verb prints nothing.
 - **Standard error reaches a person**, line by line as it comes, without control characters and without the secrets that
   were handed over. A secret made while the verb runs, or one written in two pieces, must never be written there. The
@@ -115,7 +116,7 @@ An event the polling account sent itself is never handed over.
 | `members --project P --conversation N [--login L]` | settings, the account's and the conversation's secrets | `MembersAnswer` |
 | `close --project P --conversation N [--login L]` | settings and the account's secrets alone | `CloseAnswer` |
 | `clear --project P [--login L]` | settings and the account's secrets | `ClearAnswer` |
-| `settings` | settings alone; no secrets, no network | `SettingsAnswer` |
+| `settings` | settings alone; no secrets, no network but to the telemetry's collector | `SettingsAnswer` |
 
 - **`--conversation N`** stands right after `--project P`. A name is `[a-z][a-z0-9-]{0,47}`, and the same name in two
   projects is two conversations. `poll`, `send`, `read` and `receipt` take none, since the secrets they are handed say

@@ -55,8 +55,9 @@ public record EcosystemClient(HttpClient http) {
     /**
      * The credentials the tool's own settings hold for repositories and mirrors, asked when a
      * project file is made. It reads the files of the directory and the home, writes nothing, opens
-     * no connection and answers no secret. An adapter that does not serve offered-credentials
-     * answers NotSupported("offered-credentials") without calling its implementation.
+     * no connection but the telemetry's and answers no secret. An adapter that does not serve
+     * offered-credentials answers NotSupported("offered-credentials") without calling its
+     * implementation.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -108,12 +109,14 @@ public record EcosystemClient(HttpClient http) {
      * prefix alone: run.&lt;name&gt;, Containerfile lines for the image, RUN, ARG and ENV only and
      * a COPY from an image pinned by its digest, joined in the order of the names; and
      * env.&lt;NAME&gt;, a variable's value for the image. A name Porelo sets in every task, PATH
-     * among them, is refused. This is the one method that may open a connection: the adapter is
-     * started for it with HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the
-     * person has them set, and nothing else. It keeps each request within 5 seconds, and Porelo
-     * waits 20 seconds for the whole answer; a value it cannot look up in time is unknown. A proxy
-     * setting never goes into an answer. An adapter that does not serve resolve answers
-     * NotSupported("resolve") without calling its implementation.
+     * among them, is refused. This is the one method that may open a connection for its answer: the
+     * adapter is started for it with HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms
+     * where the person has them set, beside the telemetry settings it has for every call,
+     * OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_SDK_DISABLED where they are set, and nothing else. It
+     * keeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a
+     * value it cannot look up in time is unknown. A proxy setting never goes into an answer. An
+     * adapter that does not serve resolve answers NotSupported("resolve") without calling its
+     * implementation.
      *
      * @param request The request.
      * @param limits How long and how much.

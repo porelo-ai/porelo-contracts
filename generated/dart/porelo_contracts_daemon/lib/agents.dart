@@ -95,9 +95,9 @@ final class AgentsClient {
   /// The ecosystem adapters installed on this machine and, for a checkout, what each would place there at a first
   /// start, found as FirstStart finds them: the account's own directory first, then the packaged one, each asked Detect
   /// with the checkout's directory and the person's home. Nothing is looked up (no Resolve, so nothing reaches the
-  /// network), and nothing is written, in the checkout or on the machine. A checkout of 'default' or of a placed
-  /// project is asked alike. A checkout in no git repository, or not named by its absolute path, is FirstStartRefused
-  /// with NOT_A_CHECKOUT.
+  /// network but an adapter's telemetry), and nothing is written, in the checkout or on the machine. A checkout of
+  /// 'default' or of a placed project is asked alike. A checkout in no git repository, or not named by its absolute
+  /// path, is FirstStartRefused with NOT_A_CHECKOUT.
   Future<EcosystemsAnswer> ecosystems(EcosystemsRequest request) =>
       _caller.once(AgentsContract.name, 'Ecosystems', request.toJson(), EcosystemsAnswer.fromJson);
 

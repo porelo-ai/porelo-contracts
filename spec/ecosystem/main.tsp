@@ -7,12 +7,12 @@ using TypeSpec.OpenAPI;
 
 /**
  * What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that
- * asks,
- * and the settings files that tool needs in a task. An adapter opens a connection in Resolve alone and nowhere else,
- * never runs the project's code, and holds no credential.
- * Every field is required and of its declared type, an int being whole: an answer with one missing or of another type
- * is
- * refused, never read as empty or false.
+ * asks, and the settings files that tool needs in a task. An adapter looks something up over the network in Resolve
+ * alone and nowhere else, never runs the project's code, and holds no credential. The one other connection it may open,
+ * in any call, is to the telemetry's collector, the one its environment names or else the one on this machine: it sends
+ * telemetry there and nothing else, and that widens nothing of what it may look up. Every field is required and of its
+ * declared type, an int being whole: an answer with one missing or of another type is refused, never read as empty or
+ * false.
  *
  * The build-tool service is described by the contract Adapter's Describe.
  * detect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional.
@@ -139,11 +139,12 @@ model ResolveAnswer {
  * only
  * and a COPY from an image pinned by its digest, joined in the order of the names; and env.<NAME>, a variable's value
  * for the image. A name Porelo sets in every task,
- * PATH among them, is refused. This is the one method that may open a connection: the adapter is started for it with
- * HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the person has them set, and nothing else. It
- * keeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a value it cannot look up in
- * time is unknown. A proxy setting never goes into an answer. An adapter that does not serve resolve answers
- * NotSupported("resolve") without calling its implementation.
+ * PATH among them, is refused. This is the one method that may open a connection for its answer: the adapter is started
+ * for it with HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the person has them set, beside the
+ * telemetry settings it has for every call, OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_SDK_DISABLED where they are set, and
+ * nothing else. It keeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a value it
+ * cannot look up in time is unknown. A proxy setting never goes into an answer. An adapter that does not serve resolve
+ * answers NotSupported("resolve") without calling its implementation.
  */
 @post
 @route("/Ecosystem/Resolve")
@@ -276,9 +277,9 @@ model OfferedCredentialsAnswer {
 
 /**
  * The credentials the tool's own settings hold for repositories and mirrors, asked when a project file is made. It
- * reads
- * the files of the directory and the home, writes nothing, opens no connection and answers no secret. An adapter that
- * does not serve offered-credentials answers NotSupported("offered-credentials") without calling its implementation.
+ * reads the files of the directory and the home, writes nothing, opens no connection but the telemetry's and answers no
+ * secret. An adapter that does not serve offered-credentials answers NotSupported("offered-credentials") without
+ * calling its implementation.
  */
 @post
 @route("/Ecosystem/OfferedCredentials")

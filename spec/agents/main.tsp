@@ -238,8 +238,9 @@ model EcosystemsAnswer {
 /**
  * The ecosystem adapters installed on this machine and, for a checkout, what each would place there at a first start,
  * found as FirstStart finds them: the account's own directory first, then the packaged one, each asked Detect with the
- * checkout's directory and the person's home. Nothing is looked up (no Resolve, so nothing reaches the network), and
- * nothing is written, in the checkout or on the machine. A checkout of 'default' or of a placed project is asked alike.
+ * checkout's directory and the person's home. Nothing is looked up (no Resolve, so nothing reaches the network but an
+ * adapter's telemetry), and nothing is written, in the checkout or on the machine. A checkout of 'default' or of a
+ * placed project is asked alike.
  * A checkout in no git repository, or not named by its absolute path, is FirstStartRefused with NOT_A_CHECKOUT.
  */
 @post

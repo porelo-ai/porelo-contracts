@@ -1,0 +1,2 @@
+title: The contracts say that an adapter may send its telemetry to the collector in any call, and which telemetry settings it is started with. What it may look up stays as it was.
+type: changed

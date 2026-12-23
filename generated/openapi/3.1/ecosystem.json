@@ -3,7 +3,7 @@
   "info": {
     "title": "Ecosystem",
     "version": "5.0",
-    "description": "What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that\nasks,\nand the settings files that tool needs in a task. An adapter opens a connection in Resolve alone and nowhere else,\nnever runs the project's code, and holds no credential.\nEvery field is required and of its declared type, an int being whole: an answer with one missing or of another type\nis\nrefused, never read as empty or false.\n\nThe build-tool service is described by the contract Adapter's Describe.\ndetect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional."
+    "description": "What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that\nasks, and the settings files that tool needs in a task. An adapter looks something up over the network in Resolve\nalone and nowhere else, never runs the project's code, and holds no credential. The one other connection it may open,\nin any call, is to the telemetry's collector, the one its environment names or else the one on this machine: it sends\ntelemetry there and nothing else, and that widens nothing of what it may look up. Every field is required and of its\ndeclared type, an int being whole: an answer with one missing or of another type is refused, never read as empty or\nfalse.\n\nThe build-tool service is described by the contract Adapter's Describe.\ndetect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional."
   },
   "tags": [],
   "paths": {
@@ -184,7 +184,7 @@
     "/Ecosystem/OfferedCredentials": {
       "post": {
         "operationId": "OfferedCredentials",
-        "description": "The credentials the tool's own settings hold for repositories and mirrors, asked when a project file is made. It\nreads\nthe files of the directory and the home, writes nothing, opens no connection and answers no secret. An adapter that\ndoes not serve offered-credentials answers NotSupported(\"offered-credentials\") without calling its implementation.",
+        "description": "The credentials the tool's own settings hold for repositories and mirrors, asked when a project file is made. It\nreads the files of the directory and the home, writes nothing, opens no connection but the telemetry's and answers no\nsecret. An adapter that does not serve offered-credentials answers NotSupported(\"offered-credentials\") without\ncalling its implementation.",
         "parameters": [],
         "responses": {
           "200": {
@@ -358,7 +358,7 @@
     "/Ecosystem/Resolve": {
       "post": {
         "operationId": "Resolve",
-        "description": "Looks up, once, what Detect read: called only when a project file is made, never for a start with a file. findings\nare\nthis adapter's own Detect findings for the directory and home, and no other adapter's. The answer replaces them\nwhole.\nTwo kinds of key are placed by their prefix alone: run.<name>, Containerfile lines for the image, RUN, ARG and ENV\nonly\nand a COPY from an image pinned by its digest, joined in the order of the names; and env.<NAME>, a variable's value\nfor the image. A name Porelo sets in every task,\nPATH among them, is refused. This is the one method that may open a connection: the adapter is started for it with\nHTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the person has them set, and nothing else. It\nkeeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a value it cannot look up in\ntime is unknown. A proxy setting never goes into an answer. An adapter that does not serve resolve answers\nNotSupported(\"resolve\") without calling its implementation.",
+        "description": "Looks up, once, what Detect read: called only when a project file is made, never for a start with a file. findings\nare\nthis adapter's own Detect findings for the directory and home, and no other adapter's. The answer replaces them\nwhole.\nTwo kinds of key are placed by their prefix alone: run.<name>, Containerfile lines for the image, RUN, ARG and ENV\nonly\nand a COPY from an image pinned by its digest, joined in the order of the names; and env.<NAME>, a variable's value\nfor the image. A name Porelo sets in every task,\nPATH among them, is refused. This is the one method that may open a connection for its answer: the adapter is started\nfor it with HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms where the person has them set, beside the\ntelemetry settings it has for every call, OTEL_EXPORTER_OTLP_ENDPOINT and OTEL_SDK_DISABLED where they are set, and\nnothing else. It keeps each request within 5 seconds, and Porelo waits 20 seconds for the whole answer; a value it\ncannot look up in time is unknown. A proxy setting never goes into an answer. An adapter that does not serve resolve\nanswers NotSupported(\"resolve\") without calling its implementation.",
         "parameters": [],
         "responses": {
           "200": {
