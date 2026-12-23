@@ -30,6 +30,15 @@ public final class DirectoryRoutes {
                 guard,
                 operation ->
                         switch (operation) {
+                            case HOST_KEYS ->
+                                    OperationRoutes.Binding.of(
+                                            HostKeysRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.hostKeys(
+                                                                    call.as(
+                                                                            HostKeysRequest
+                                                                                    .class))));
                             case INSTALLATION ->
                                     OperationRoutes.Binding.of(
                                             InstallationRequest::read,

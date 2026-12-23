@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -63,7 +63,17 @@ alias Errors =
     | CursorRefused
     | IdReused
     | PushRefused
-    | CommitSignatureRefused;
+    | CommitSignatureRefused
+    | MergeConflict
+    | MergeTooLarge
+    | NotTheProjectsRepository
+    | NoAuthor
+    | MergeCredentialMissing
+    | NoSigningKey
+    | BranchMoved
+    | SigningFailed
+    | PreparationGone
+    | MergePushRefused;
 
 /** The request of PushToCentral. */
 model PushToCentralRequest {
@@ -899,13 +909,258 @@ model PendingBundleAnswer {
  * and pushes it: what is on the pending ref and on no branch in the mirror (the whole history when the mirror
  * has no branch; the commit alone when a branch already holds it). Fetch it with
  * 'git fetch <file> refs/porelo/incoming/<name>'. Refused as BundleTooLarge above the limit, rather than sent: a
- * reply is one message.
+ * reply is one message. The limit is that of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of
+ * 8 MiB.
  */
 @post
 @route("/Gate/PendingBundle")
 @extension("x-porelo-function", "Gate")
 @extension("x-mcp", "false the gate's work is the person's to move")
 op PendingBundle(@body request: PendingBundleRequest): PendingBundleAnswer | Errors;
+
+/** The request of SignedMergePrepare. */
+model SignedMergePrepareRequest {
+    /** The project the work belongs to, by the name the person's computer knows it by. */
+    project: string;
+    /** The push's name, as PendingBundle took it. */
+    name: string;
+    /**
+     * The full commit the person reviewed, as Review.commit answers it. The bundle must hold exactly it as its head,
+     * otherwise MovedSinceReview.
+     */
+    commit: string;
+    /**
+     * The bundle, base64, as PendingBundle of the machine that holds the work answered it. One that cannot be read, or
+     * that rests on a commit the repository does not hold, is refused as InvalidParameter naming bundle.
+     */
+    bundle: string;
+    /**
+     * The https address of the repository the merge goes to, without a user, query or fragment; any other form is
+     * refused as InvalidParameter before anything is asked.
+     */
+    address: string;
+    /**
+     * The branch to merge onto, by its name as git takes one, never a refspec, otherwise InvalidParameter. Absent: the
+     * repository's default branch. One the repository does not have is refused as UpstreamUnreadable NOT_FOUND.
+     */
+    branch?: string;
+}
+
+/** A key the person's ssh-agent serves that can sign the merge. */
+model SigningKey {
+    /** The algorithm, as ssh names it. */
+    type: string;
+    /** SHA256:... - the form ssh itself prints. */
+    fingerprint: string;
+    /** The key's comment, as the agent gives it; "" for none. Text for a person, never what a key is chosen by. */
+    comment: string;
+    /** True for the one the person's git is configured to sign with. */
+    configured: boolean;
+}
+
+/** The answer of SignedMergePrepare: everything the person signs, before it is made. */
+model SignedMergePrepareAnswer {
+    /** The preparation, for SignedMergeMake: for one use, and 30 minutes at most. */
+    preparation: string;
+    /** The repository the merge goes to, to be shown to the person always. */
+    address: string;
+    /** The branch it goes onto, the default branch by its name. */
+    branch: string;
+    /** The full commit the branch stands at: the merge's first parent. */
+    branchCommit: string;
+    /** The full commit that is merged: the merge's second parent. */
+    commit: string;
+    /** Every commit the merge brings onto the branch: those of commit that branchCommit does not hold. */
+    commits: ReviewCommit[];
+    /** Every file the merge changes against branchCommit, in the order of diff. */
+    files: ReviewFile[];
+    /**
+     * The whole unified diff from branchCommit to the merge as it will be made; never a part of it. What the work's own
+     * attributes say of a file hides nothing of it, and no difference in white space is left out. A file whose content
+     * is binary is named as binary without its content, as Review.diff names one.
+     */
+    diff: string;
+    /** The merge's message, as it will be signed. */
+    message: string;
+    /** The keys the merge can be signed with, at least one. */
+    keys: SigningKey[];
+}
+
+/**
+ * Prepares, on the person's own computer, the merge of work another machine holds, to be signed with a key that
+ * never leaves this one: fetches the branch with the person's own credential for the repository, checks that the
+ * bundle holds exactly the commit named, tries the merge and answers what it would be. Nothing is signed, pushed or
+ * written outside the daemon's own state. Nothing the bundle brings is run: no hook, no filter and no driver its
+ * attributes name. Where the person's organization names the project's repository, address must be it. A repository
+ * that cannot be reached or read is refused as UpstreamUnreadable, and work the branch already holds as
+ * AlreadyUpstream. A bundle or an answer that is too large is refused whole as MergeTooLarge; a bundle may have
+ * 6242304 bytes, the limit of PendingBundle.
+ */
+@post
+@route("/Gate/SignedMergePrepare")
+@extension("x-porelo-function", "Gate")
+@extension("x-porelo-since", 1)
+@extension("x-mcp", "false the person signs with their own key and sees what they sign")
+op SignedMergePrepare(@body request: SignedMergePrepareRequest): SignedMergePrepareAnswer | Errors;
+
+/** The request of SignedMergeMake: what the person was shown, and the key they chose. */
+model SignedMergeMakeRequest {
+    /** As SignedMergePrepare answered it. */
+    preparation: string;
+    /** SignedMergePrepareAnswer.commit, as shown to the person. */
+    commit: string;
+    /** SignedMergePrepareAnswer.branchCommit, as shown to the person. */
+    branchCommit: string;
+    /** The chosen key's fingerprint, one of those the preparation answered. */
+    fingerprint: string;
+}
+
+/** The answer of SignedMergeMake: the merge stands on the branch. */
+model SignedMergeMakeAnswer {
+    /** The full commit of the merge. */
+    merge: string;
+    branch: string;
+}
+
+/**
+ * Makes the prepared merge of exactly the two commits shown, signs it with the key chosen through the person's
+ * ssh-agent, checks the signature against that key alone and pushes it. It never forces: a branch that is no longer at
+ * branchCommit is refused as BranchMoved, before the merge is made or by the push. A commit, a branchCommit or a
+ * fingerprint that is not the preparation's is refused as InvalidParameter. A key that waits for a touch is waited for
+ * within a time limit of its own. The first call that names the preparation's own values uses it up, whatever it
+ * answers, so of two at the same time one is answered PreparationGone.
+ */
+@post
+@route("/Gate/SignedMergeMake")
+@extension("x-porelo-function", "Gate")
+@extension("x-porelo-since", 1)
+@extension("x-mcp", "false signs and pushes with the person's own key and credential")
+op SignedMergeMake(@body request: SignedMergeMakeRequest): SignedMergeMakeAnswer | Errors;
+
+/** The work does not merge onto the branch without a person's hand: nothing was made. files are those in conflict. */
+@error
+@extension("x-porelo-kind", "conflict")
+model MergeConflict {
+    @statusCode _: 409;
+    error: "MergeConflict";
+    parameters: {
+        files: string[];
+    };
+}
+
+/**
+ * The bundle, what it unpacks to, or what the person would have to see is larger than is taken, or preparing or
+ * making the merge took more memory or time than Porelo gives it: bytes is what was counted when the work was ended,
+ * and limit the most it may have; when time ended it, bytes can be below limit. A part of a diff is never answered,
+ * since nobody signs what they did not see. The way that is left is git: fetch the pending ref from the machine that
+ * holds the work, merge it by hand with a signature and push it.
+ */
+@error
+@extension("x-porelo-kind", "conflict")
+model MergeTooLarge {
+    @statusCode _: 409;
+    error: "MergeTooLarge";
+    parameters: {
+        bytes: int64;
+        limit: int64;
+    };
+}
+
+/** The person's organization names another repository for the project: expected. No credential was used. */
+@error
+@extension("x-porelo-kind", "refused")
+model NotTheProjectsRepository {
+    @statusCode _: 403;
+    error: "NotTheProjectsRepository";
+    parameters: {
+        address: string;
+        expected: string;
+    };
+}
+
+/** Neither git on this computer nor the person's card gives a name and an address for the merge's author. */
+@error
+@extension("x-porelo-kind", "conflict")
+model NoAuthor {
+    @statusCode _: 409;
+    error: "NoAuthor";
+    parameters: {};
+}
+
+/**
+ * No credential of the person answers the need of fetching from or pushing to the repository. outcome is as
+ * CredentialCheck answers it, any but READY and NOT_NEEDED; detail says what to do.
+ */
+@error
+@extension("x-porelo-kind", "conflict")
+model MergeCredentialMissing {
+    @statusCode _: 409;
+    error: "MergeCredentialMissing";
+    parameters: {
+        outcome: string;
+        detail: string;
+    };
+}
+
+/** No ssh-agent was reached, or it serves no key that can sign. detail says which, and what to do. */
+@error
+@extension("x-porelo-kind", "conflict")
+model NoSigningKey {
+    @statusCode _: 409;
+    error: "NoSigningKey";
+    parameters: {
+        detail: string;
+    };
+}
+
+/** The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare anew. */
+@error
+@extension("x-porelo-kind", "conflict")
+model BranchMoved {
+    @statusCode _: 409;
+    error: "BranchMoved";
+    parameters: {
+        now: string;
+    };
+}
+
+/**
+ * The merge was not signed, or not by the key chosen, or the key's touch or confirmation did not come in time: nothing
+ * was pushed. detail says which.
+ */
+@error
+@extension("x-porelo-kind", "failed")
+model SigningFailed {
+    @statusCode _: 500;
+    error: "SigningFailed";
+    parameters: {
+        detail: string;
+    };
+}
+
+/** The preparation is not known: it was used, its 30 minutes are over, or the daemon started anew. Prepare anew. */
+@error
+@extension("x-porelo-kind", "unknown")
+model PreparationGone {
+    @statusCode _: 404;
+    error: "PreparationGone";
+    parameters: {};
+}
+
+/**
+ * The repository did not take the merge, for another reason than a moved branch, such as a protected branch or a right
+ * the credential lacks, or whether it took it could not be read: detail then says so and names the merge's commit, and
+ * Landed tells whether it arrived. detail is in Porelo's own words, never the remote's output.
+ */
+@error
+@extension("x-porelo-kind", "refused")
+model MergePushRefused {
+    @statusCode _: 403;
+    error: "MergePushRefused";
+    parameters: {
+        detail: string;
+    };
+}
 
 /** The request of Landed. */
 model LandedRequest {
@@ -995,7 +1250,10 @@ model RejectAnswer {
 @extension("x-mcp", "false the person's own judgement")
 op Reject(@body request: RejectRequest): RejectAnswer | Errors;
 
-/** Reject was asked to discard a push the upstream already has, and was not given 'force': nothing was discarded. */
+/**
+ * Reject was asked to discard a push the upstream already has, and was not given 'force': nothing was discarded. Or
+ * SignedMergePrepare was given work the branch already holds: there is nothing to merge.
+ */
 @error
 @extension("x-porelo-kind", "conflict")
 model AlreadyUpstream {
@@ -1010,7 +1268,8 @@ model AlreadyUpstream {
  * Approve was given the commit the person reviewed, and the push has moved since - before the call, or
  * while a signed approval fetched the upstream: nothing was forwarded. Review it again (now is what it
  * holds) and approve that. Comment and Reply are refused the same way, and keep nothing; ReviewSummary
- * too, and counts nothing.
+ * too, and counts nothing. SignedMergePrepare answers it where the bundle's head is not the commit reviewed; now is
+ * the bundle's.
  */
 @error
 @extension("x-porelo-kind", "conflict")
@@ -1632,6 +1891,12 @@ model AdapterInstance {
     comments?: AdapterInstanceComments;
     /** Only where the review service serves sign-in: READY or NO_CLIENT_ID. Absent otherwise. */
     signIn?: string;
+    /**
+     * The name of the forge's product to show, as the adapter's describe gives it (displayName), and only where a git
+     * address of the adapter names the instance's host itself: an address form for any host says nothing about which
+     * product runs there. Absent otherwise; the host's name is then what can be shown.
+     */
+    forgeName?: string;
 }
 
 /** One adapter as it describes itself, or why it was refused. */

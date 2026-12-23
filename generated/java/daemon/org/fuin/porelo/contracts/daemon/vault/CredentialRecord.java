@@ -28,6 +28,7 @@ import org.jspecify.annotations.Nullable;
  *     [a-z][a-z0-9-]{0,62}.
  * @param instance Where a credential is used: one instance of an adapter, and optionally a part of
  *     it.
+ * @param forgeName As AdapterInstance.forgeName, for this instance's adapter.
  * @param exception The one service, and optionally the functions of it, a record is narrowed to.
  *     Absent on a record that serves every service of its instance.
  * @param holder Whose credential it is. A task's credential is never another task's, a project's
@@ -59,6 +60,7 @@ import org.jspecify.annotations.Nullable;
 public record CredentialRecord(
         String id,
         CredentialInstance instance,
+        @Nullable String forgeName,
         @Nullable CredentialException exception,
         CredentialHolder holder,
         @Nullable CredentialAccount account,
@@ -80,6 +82,7 @@ public record CredentialRecord(
                         final String id = members_.required("id", Shapes.TEXT);
                         final CredentialInstance instance =
                                 members_.required("instance", CredentialInstance.SHAPE);
+                        final String forgeName = members_.optional("forgeName", Shapes.TEXT);
                         final CredentialException exception =
                                 members_.optional("exception", CredentialException.SHAPE);
                         final CredentialHolder holder =
@@ -113,6 +116,7 @@ public record CredentialRecord(
                         return new CredentialRecord(
                                 id,
                                 instance,
+                                forgeName,
                                 exception,
                                 holder,
                                 account,
@@ -153,6 +157,9 @@ public record CredentialRecord(
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("id", this.id);
         document.put("instance", this.instance.toDocument());
+        if (this.forgeName != null) {
+            document.put("forgeName", this.forgeName);
+        }
         if (this.exception != null) {
             document.put("exception", this.exception.toDocument());
         }
@@ -194,6 +201,7 @@ public record CredentialRecord(
         return new Builder()
                 .id(this.id)
                 .instance(this.instance)
+                .forgeName(this.forgeName)
                 .exception(this.exception)
                 .holder(this.holder)
                 .account(this.account)
@@ -211,14 +219,16 @@ public record CredentialRecord(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "CredentialRecord[id, instance, exception, holder, account, kind, parameters,"
-                   + " carried, source, location, protected_, present, expires, confirmed]";
+        return "CredentialRecord[id, instance, forgeName, exception, holder, account, kind,"
+                   + " parameters, carried, source, location, protected_, present, expires,"
+                   + " confirmed]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String id;
         private @Nullable CredentialInstance instance;
+        private @Nullable String forgeName;
         private @Nullable CredentialException exception;
         private @Nullable CredentialHolder holder;
         private @Nullable CredentialAccount account;
@@ -253,6 +263,17 @@ public record CredentialRecord(
          */
         public Builder instance(final CredentialInstance value) {
             this.instance = value;
+            return this;
+        }
+
+        /**
+         * Sets forgeName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder forgeName(final @Nullable String value) {
+            this.forgeName = value;
             return this;
         }
 
@@ -398,6 +419,7 @@ public record CredentialRecord(
             return new CredentialRecord(
                     Objects.requireNonNull(this.id, "id"),
                     Objects.requireNonNull(this.instance, "instance"),
+                    this.forgeName,
                     this.exception,
                     Objects.requireNonNull(this.holder, "holder"),
                     this.account,

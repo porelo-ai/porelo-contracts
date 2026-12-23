@@ -44,6 +44,8 @@ is answered with
   Porelo does not know.
 - **An older minor of the same major is accepted**; a newer one than Porelo's is not.
 - **It answers `describe` on the command line too.**
+- **What only the forge's adapter knows stands here**: the pages for keys, the ref of a pull request, the user name git
+  sends with a token, and the name to show. A caller that misses one says so and never fills in that of another forge.
 
 Every call, member and error:
 [the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/adapter/main.tsp), generated as

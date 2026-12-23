@@ -1,4 +1,4 @@
-/// The contract Machine 1.0.
+/// The contract Machine 1.1.
 ///
 /// This machine: its checks, its limits, its installation and its folders.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MachineContract {
   static const name = 'Machine';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('AccountSettings', '/Machine/AccountSettings'),

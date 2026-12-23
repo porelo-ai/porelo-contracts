@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The projects of this machine and their repositories. */
 @service(#{ title: "Projects" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "projects",
     contract: "Projects",

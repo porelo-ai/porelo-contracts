@@ -29,8 +29,8 @@ import org.jspecify.annotations.Nullable;
  *     place of the save's id. The key stays with the planner and is written into no issue. The
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
- * @param title One line without control characters; the spaces around it are dropped. At most 256
- *     characters, as a forge takes an issue's title.
+ * @param title One line without control characters; the spaces around it are dropped. At most 1,000
+ *     characters; the tracker may take fewer.
  * @param covers The first paragraph, which says what the story covers and stands before every lead;
  *     one paragraph, never removed.
  * @param whatMustBeTrue What must be true, never removed: one paragraph is written after the lead

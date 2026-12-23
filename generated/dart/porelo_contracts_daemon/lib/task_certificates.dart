@@ -1,4 +1,4 @@
-/// The contract TaskCertificates 1.0.
+/// The contract TaskCertificates 1.1.
 ///
 /// The certificates of tasks, and what is signed and checked with them.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class TaskCertificatesContract {
   static const name = 'TaskCertificates';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Certify', '/TaskCertificates/Certify'),

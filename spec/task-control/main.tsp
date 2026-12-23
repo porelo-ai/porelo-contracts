@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -613,6 +613,11 @@ model Task {
      * works at the task's own gate push, which is then given here. Absent for a task without a gate.
      */
     place?: Place;
+    /**
+     * The number of the pull request place names, as its forge's adapter answered it. Absent for any other place, and
+     * where the adapter did not say it.
+     */
+    pullRequestNumber?: int64;
     /**
      * How many of the task's items, over its runs and places, wait for the owner account's decision. Absent
      * while the task's hold journal cannot be read; the daemon's log and `porelo doctor` name it.

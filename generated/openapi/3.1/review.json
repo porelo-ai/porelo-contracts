@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Review",
-    "version": "3.0",
+    "version": "3.1",
     "description": "The review service: what a forge adapter answers Porelo about one pull request's review: its facts,\nthe open pull request from a branch, its whole conversation one page at a time, a pull request opened, one released\nresult written, one thread resolved, an approval and a merge, a repository's pull requests one page at a time, one\nclosed and a repository forked. Nothing of a forge's own\nformat crosses: a conversation and a submission are review profile 2 documents. No method reaches a verdict; the\nadapter reads what the forge says and writes what Porelo released, and decides nothing.\nThe token comes with each call over the owner-only socket, lent for that call alone; an adapter keeps no secret of\nits own, never logs the token and never puts it in an error. An adapter names this service, its version and the\nfunctions it serves in the contract Adapter's Describe; this contract has no Describe of its own, and one\nadapter executable serves it beside the contract Build on one socket. Functions: read (PullRequest,\nPullRequestOf, Comments; mandatory), account (Account), sign-in (SignIn), open (OpenPullRequest), comment (Post\nanswering a thread), thread-open (Post\nopening a thread), thread-resolve (Resolve), approve (Approve), merge (Merge), list (PullRequests), close (Close)\nand fork (Fork), each optional. A call needing a\nfunction the adapter does not serve answers NotSupported, before any request to the forge.\napi is the instance's address as the credential names it (such as https://github.com/, or https://host/prefix/ for a\nforge below a path), never \"\"; the adapter derives its REST base from it (api.github.com for https://github.com/,\n/api/v3 for a GitHub Enterprise Server, /api/v1 for Forgejo), and a call whose api it cannot place answers Failed\nbefore any request, so a token never reaches a host other than its instance's. A call whose upstream lies on another\nhost than api's, or, where either is plain http, at another scheme or port, answers Failed before any request, for\nthe same reason. A review address (url, repository) is https, or plain http only on the machine's own forge at\nhttp://127.0.0.1:<port>, the literal address with a port of 1 to 65535 and no leading zero; localhost, [::1], no\nport, a user, a query or a fragment are refused as any address that is not https. Porelo binds eight calls,\nPullRequest, PullRequestOf, Comments, Post, Resolve, Approve, Merge and Close, to api's origin: an api that is\nneither https nor http://127.0.0.1:<port> is refused before the token goes out, a url asked or an address answered\nat another scheme, host or port is refused, and so is an upstream of PullRequestOf as above. The caller lends a token\nfor a loopback address only at the port the host's forge file names, while that forge is held. Fork stays https\nonly.\nWhere the adapter itself failed, it answers Failed, whose message says why, never the token."
   },
   "tags": [],
@@ -2287,6 +2287,11 @@
           },
           "opened": {
             "type": "boolean"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pull request's number, opened now or found open; absent from an adapter that serves an older minor."
           }
         },
         "description": "The answer of OpenPullRequest."
@@ -2422,6 +2427,11 @@
           },
           "openedAt": {
             "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pull request's number, as PullRequestRow has it; absent from an adapter that serves an older minor."
           }
         },
         "description": "The answer of PullRequest."
@@ -2431,6 +2441,11 @@
         "properties": {
           "url": {
             "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The pull request's number; absent where url is absent, and from an adapter that serves an older minor."
           }
         },
         "description": "The answer of PullRequestOf."

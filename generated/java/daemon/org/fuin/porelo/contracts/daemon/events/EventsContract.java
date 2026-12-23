@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Events 1.0. */
+/** The contract Events 1.1. */
 public final class EventsContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class EventsContract {
                     "events",
                     "Events",
                     1,
-                    0,
+                    1,
                     List.of(new Function("Events", true, 0, List.of("Events", "VerifyEvents"))));
 
     private EventsContract() {

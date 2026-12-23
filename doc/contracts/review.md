@@ -24,7 +24,7 @@ is answered with
 ## What it does
 
 - **`PullRequest`** answers the facts of one, **`PullRequestOf`** finds the open one of a branch, and **`PullRequests`**
-  lists them.
+  lists them. Each answers the number beside the address.
 - **`Comments`** reads the whole conversation, page by page.
 - **`OpenPullRequest`**, **`Post`** and **`Resolve`** take part in it.
 - **`Approve`**, **`Merge`** and **`Close`** finish it.

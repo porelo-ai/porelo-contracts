@@ -10,13 +10,26 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The most characters each text may have.
+ * The most the tracker takes: characters of each text, and how many of the rest. For an optional
+ * one left out the adapter names no limit, and the tracker's own refusal counts.
  *
  * @param title The member title.
  * @param body The member body.
  * @param comment The member comment.
+ * @param children The most issues below one parent.
+ * @param blockers The most blockers of one issue.
+ * @param labels The most labels of one issue.
+ * @param labelName The most characters of a label's name.
  */
-public record TextLimits(long title, long body, long comment) implements WireRecord {
+public record TextLimits(
+        long title,
+        long body,
+        long comment,
+        @Nullable Long children,
+        @Nullable Long blockers,
+        @Nullable Long labels,
+        @Nullable Long labelName)
+        implements WireRecord {
 
     /** How it is read. */
     public static final Shape<TextLimits> SHAPE =
@@ -25,10 +38,15 @@ public record TextLimits(long title, long body, long comment) implements WireRec
                         final Long title = members_.required("title", Shapes.WHOLE);
                         final Long body = members_.required("body", Shapes.WHOLE);
                         final Long comment = members_.required("comment", Shapes.WHOLE);
+                        final Long children = members_.optional("children", Shapes.WHOLE);
+                        final Long blockers = members_.optional("blockers", Shapes.WHOLE);
+                        final Long labels = members_.optional("labels", Shapes.WHOLE);
+                        final Long labelName = members_.optional("labelName", Shapes.WHOLE);
                         if (!members_.sound() || title == null || body == null || comment == null) {
                             return null;
                         }
-                        return new TextLimits(title, body, comment);
+                        return new TextLimits(
+                                title, body, comment, children, blockers, labels, labelName);
                     });
 
     /**
@@ -47,6 +65,18 @@ public record TextLimits(long title, long body, long comment) implements WireRec
         document.put("title", this.title);
         document.put("body", this.body);
         document.put("comment", this.comment);
+        if (this.children != null) {
+            document.put("children", this.children);
+        }
+        if (this.blockers != null) {
+            document.put("blockers", this.blockers);
+        }
+        if (this.labels != null) {
+            document.put("labels", this.labels);
+        }
+        if (this.labelName != null) {
+            document.put("labelName", this.labelName);
+        }
         return document;
     }
 
@@ -65,13 +95,20 @@ public record TextLimits(long title, long body, long comment) implements WireRec
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().title(this.title).body(this.body).comment(this.comment);
+        return new Builder()
+                .title(this.title)
+                .body(this.body)
+                .comment(this.comment)
+                .children(this.children)
+                .blockers(this.blockers)
+                .labels(this.labels)
+                .labelName(this.labelName);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "TextLimits[title, body, comment]";
+        return "TextLimits[title, body, comment, children, blockers, labels, labelName]";
     }
 
     /** Builds the record. */
@@ -79,6 +116,10 @@ public record TextLimits(long title, long body, long comment) implements WireRec
         private @Nullable Long title;
         private @Nullable Long body;
         private @Nullable Long comment;
+        private @Nullable Long children;
+        private @Nullable Long blockers;
+        private @Nullable Long labels;
+        private @Nullable Long labelName;
 
         private Builder() {}
 
@@ -116,6 +157,50 @@ public record TextLimits(long title, long body, long comment) implements WireRec
         }
 
         /**
+         * Sets children.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder children(final @Nullable Long value) {
+            this.children = value;
+            return this;
+        }
+
+        /**
+         * Sets blockers.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder blockers(final @Nullable Long value) {
+            this.blockers = value;
+            return this;
+        }
+
+        /**
+         * Sets labels.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder labels(final @Nullable Long value) {
+            this.labels = value;
+            return this;
+        }
+
+        /**
+         * Sets labelName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder labelName(final @Nullable Long value) {
+            this.labelName = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -125,7 +210,11 @@ public record TextLimits(long title, long body, long comment) implements WireRec
             return new TextLimits(
                     Objects.requireNonNull(this.title, "title"),
                     Objects.requireNonNull(this.body, "body"),
-                    Objects.requireNonNull(this.comment, "comment"));
+                    Objects.requireNonNull(this.comment, "comment"),
+                    this.children,
+                    this.blockers,
+                    this.labels,
+                    this.labelName);
         }
     }
 }

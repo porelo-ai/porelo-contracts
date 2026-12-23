@@ -16,7 +16,7 @@ using TypeSpec.OpenAPI;
  * major at a minor at most Porelo's is accepted: an older adapter goes on working.
  */
 @service(#{ title: "Adapter" })
-@info(#{ version: "2.0" })
+@info(#{ version: "2.1" })
 @extension("x-porelo-contract", #{ service: "adapter", contract: "Adapter", functions: #[] })
 namespace Porelo.Adapter;
 
@@ -70,6 +70,42 @@ model DescribeAnswer {
 
     /** The path below the forge's address where a person adds an SSH key ("user/settings/keys"). */
     keySettingsPage?: string;
+
+    /**
+     * The path below the forge's address where an account's public keys are read, "<login>.keys" with <login> for the
+     * account's login. Not keySettingsPage, where a person adds a key. A relative path without a leading "/", a scheme,
+     * a host or white space, any other refused by the caller. Absent where the forge has none, or the adapter does not
+     * say.
+     */
+    accountKeysPage?: string;
+
+    /**
+     * The path below the forge's address where a repository's deploy keys are kept, "<owner>/<repository>/settings/keys"
+     * with <owner> and <repository> for the repository's. A path of the form accountKeysPage has. Absent where the forge
+     * has none, or the adapter does not say.
+     */
+    deployKeysPage?: string;
+
+    /**
+     * The ref a pull request's head is fetched by from the repository it goes into, "refs/pull/<number>/head" with
+     * <number> for the pull request's. One full ref below "refs/" as git takes it, never a refspec: no ":", "+" or "*",
+     * any other refused by the caller. Absent where the forge has none, or the adapter does not say.
+     */
+    pullRequestRef?: string;
+
+    /**
+     * The user name git sends with a token whose credential states none: 1 to 256 printable ASCII characters without a
+     * space or ":", any other refused by the caller. Absent where the adapter does not say; the caller then has none to
+     * send.
+     */
+    gitUserName?: string;
+
+    /**
+     * The name of the forge's product to show to a person, such as "GitHub": one line of 1 to 64 characters without a
+     * control character. It says nothing about which hosts are of it. Absent where the adapter names none; the adapter's
+     * own name is then what can be shown.
+     */
+    displayName?: string;
 
     /** Hosts Porelo labels as this forge's in its egress report. */
     knownHosts?: KnownHost[];

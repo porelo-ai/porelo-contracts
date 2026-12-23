@@ -31,6 +31,8 @@ import org.jspecify.annotations.Nullable;
  * @param sourceOwner The member sourceOwner.
  * @param baseBranch The member baseBranch.
  * @param openedAt The member openedAt.
+ * @param number The pull request's number, as PullRequestRow has it; absent from an adapter that
+ *     serves an older minor.
  */
 public record PullRequestAnswer(
         String repository,
@@ -48,7 +50,8 @@ public record PullRequestAnswer(
         @Nullable String branch,
         @Nullable String sourceOwner,
         @Nullable String baseBranch,
-        @Nullable String openedAt)
+        @Nullable String openedAt,
+        @Nullable Long number)
         implements WireRecord {
 
     /** How it is read. */
@@ -73,6 +76,7 @@ public record PullRequestAnswer(
                         final String sourceOwner = members_.optional("sourceOwner", Shapes.TEXT);
                         final String baseBranch = members_.optional("baseBranch", Shapes.TEXT);
                         final String openedAt = members_.optional("openedAt", Shapes.TEXT);
+                        final Long number = members_.optional("number", Shapes.WHOLE);
                         if (!members_.sound()
                                 || repository == null
                                 || head == null
@@ -98,7 +102,8 @@ public record PullRequestAnswer(
                                 branch,
                                 sourceOwner,
                                 baseBranch,
-                                openedAt);
+                                openedAt,
+                                number);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -159,6 +164,9 @@ public record PullRequestAnswer(
         if (this.openedAt != null) {
             document.put("openedAt", this.openedAt);
         }
+        if (this.number != null) {
+            document.put("number", this.number);
+        }
         return document;
     }
 
@@ -193,7 +201,8 @@ public record PullRequestAnswer(
                 .branch(this.branch)
                 .sourceOwner(this.sourceOwner)
                 .baseBranch(this.baseBranch)
-                .openedAt(this.openedAt);
+                .openedAt(this.openedAt)
+                .number(this.number);
     }
 
     /** Names the members, never a value. */
@@ -201,7 +210,7 @@ public record PullRequestAnswer(
     public String toString() {
         return "PullRequestAnswer[repository, head, base, mergeBase, state, approved, mergeCommit,"
                    + " mergedHead, decidedAt, account, author, authorId, branch, sourceOwner,"
-                   + " baseBranch, openedAt]";
+                   + " baseBranch, openedAt, number]";
     }
 
     /** Builds the record. */
@@ -222,6 +231,7 @@ public record PullRequestAnswer(
         private @Nullable String sourceOwner;
         private @Nullable String baseBranch;
         private @Nullable String openedAt;
+        private @Nullable Long number;
 
         private Builder() {}
 
@@ -402,6 +412,17 @@ public record PullRequestAnswer(
         }
 
         /**
+         * Sets number.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder number(final @Nullable Long value) {
+            this.number = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -424,7 +445,8 @@ public record PullRequestAnswer(
                     this.branch,
                     this.sourceOwner,
                     this.baseBranch,
-                    this.openedAt);
+                    this.openedAt,
+                    this.number);
         }
     }
 }

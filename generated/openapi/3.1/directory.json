@@ -2,11 +2,122 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Directory",
-    "version": "2.0",
+    "version": "2.1",
     "description": "The directory service: what a forge adapter answers Porelo about the accounts, keys, organizations\nand repositories of one forge instance. It reads only and changes nothing, so no forge format, address or scope\nname is spelled in Porelo.\nAs in the contract Review: the token comes with each call over the owner-only socket, lent for that call alone,\nand never appears in an answer or an error; api is the instance's address as the credential names it, never \"\";\na call whose api the adapter cannot place answers Failed before any request. An adapter names this service, its\nversion and the functions it serves in the contract Adapter's Describe; this contract has no Describe of its\nown. Functions, each optional: profile (Profile), keys (Keys), membership (Membership), reach (Reach),\nrepositories (Repositories), installation (Installation), revision (Revision) and reachable\n(Reachable). A call needing a function the adapter does not serve answers NotSupported, before any request to the\nforge.\nWhere the adapter itself failed, it answers Failed, whose message says why, never the token."
   },
   "tags": [],
   "paths": {
+    "/Directory/HostKeys": {
+      "post": {
+        "operationId": "HostKeys",
+        "description": "The SSH host keys the forge publishes for the host its repositories are reached at over ssh, of every type, each as\n\"<type> <base64>\", such as \"ssh-ed25519 <base64>\". It takes no token, since a forge publishes them openly, and asks\nover https, never by ssh. An empty list means that the forge publishes none; keys that could not be read are an\nerror, never an empty list. An adapter whose forge publishes none leaves the function out.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostKeysAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The forge refused the token: expired, revoked, wrong, or without the scope it needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialRefused"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchAccount"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchOrganization"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchRepository"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidParameter"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          },
+          "501": {
+            "description": "The adapter does not serve the function the call needs; function names it as Describe spells it. Nothing was\nasked of the forge.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotSupported"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The forge limits how often it is asked; retryAfter is in seconds, 0 when it did not say.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/RateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Unreachable"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HostKeysRequest"
+              }
+            }
+          }
+        },
+        "x-porelo-since": 1,
+        "x-porelo-function": "host-keys"
+      }
+    },
     "/Directory/Installation": {
       "post": {
         "operationId": "Installation",
@@ -939,6 +1050,33 @@
         "x-porelo-kind": "failed",
         "x-porelo-common": true
       },
+      "HostKeysAnswer": {
+        "type": "object",
+        "required": [
+          "keys"
+        ],
+        "properties": {
+          "keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The answer of HostKeys."
+      },
+      "HostKeysRequest": {
+        "type": "object",
+        "required": [
+          "api"
+        ],
+        "properties": {
+          "api": {
+            "type": "string"
+          }
+        },
+        "description": "The request of HostKeys."
+      },
       "InstallationAnswer": {
         "type": "object",
         "required": [
@@ -1589,6 +1727,14 @@
         "since": 0,
         "calls": [
           "Reachable"
+        ]
+      },
+      {
+        "name": "host-keys",
+        "mandatory": false,
+        "since": 1,
+        "calls": [
+          "HostKeys"
         ]
       }
     ]

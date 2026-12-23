@@ -1,4 +1,4 @@
-/// The contract Messaging 1.0.
+/// The contract Messaging 1.1.
 ///
 /// The conversations of a project, and the messages held for a person.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MessagingContract {
   static const name = 'Messaging';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Held', '/Messaging/Held'),

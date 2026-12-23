@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Review
-  version: '3.0'
+  version: '3.1'
   description: |-
     The review service: what a forge adapter answers Porelo about one pull request's review: its facts,
     the open pull request from a branch, its whole conversation one page at a time, a pull request opened, one released
@@ -1475,6 +1475,10 @@ components:
           type: string
         opened:
           type: boolean
+        number:
+          type: integer
+          format: int64
+          description: The pull request's number, opened now or found open; absent from an adapter that serves an older minor.
       description: The answer of OpenPullRequest.
     OpenPullRequestRequest:
       type: object
@@ -1569,12 +1573,20 @@ components:
           type: string
         openedAt:
           type: string
+        number:
+          type: integer
+          format: int64
+          description: The pull request's number, as PullRequestRow has it; absent from an adapter that serves an older minor.
       description: The answer of PullRequest.
     PullRequestOfAnswer:
       type: object
       properties:
         url:
           type: string
+        number:
+          type: integer
+          format: int64
+          description: The pull request's number; absent where url is absent, and from an adapter that serves an older minor.
       description: The answer of PullRequestOf.
     PullRequestOfRequest:
       type: object

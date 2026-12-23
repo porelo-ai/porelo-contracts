@@ -252,6 +252,8 @@ import org.jspecify.annotations.Nullable;
  * @param place Where the task's current or last run works, as Start's place took it. A start that
  *     named none works at the task's own gate push, which is then given here. Absent for a task
  *     without a gate.
+ * @param pullRequestNumber The number of the pull request place names, as its forge's adapter
+ *     answered it. Absent for any other place, and where the adapter did not say it.
  * @param held How many of the task's items, over its runs and places, wait for the owner account's
  *     decision. Absent while the task's hold journal cannot be read; the daemon's log and `porelo
  *     doctor` name it.
@@ -338,6 +340,7 @@ public record Task(
         List<String> readLanded,
         boolean projectServices,
         @Nullable Place place,
+        @Nullable Long pullRequestNumber,
         @Nullable Long held,
         List<TaskSource> sources,
         @Nullable String built,
@@ -437,6 +440,8 @@ public record Task(
                         final Boolean projectServices =
                                 members_.required("projectServices", Shapes.TRUTH);
                         final Place place = members_.optional("place", Place.SHAPE);
+                        final Long pullRequestNumber =
+                                members_.optional("pullRequestNumber", Shapes.WHOLE);
                         final Long held = members_.optional("held", Shapes.WHOLE);
                         final List<TaskSource> sources =
                                 members_.required("sources", Shapes.list(TaskSource.SHAPE));
@@ -579,6 +584,7 @@ public record Task(
                                 readLanded,
                                 projectServices,
                                 place,
+                                pullRequestNumber,
                                 held,
                                 sources,
                                 built,
@@ -744,6 +750,9 @@ public record Task(
         if (this.place != null) {
             document.put("place", this.place.toDocument());
         }
+        if (this.pullRequestNumber != null) {
+            document.put("pullRequestNumber", this.pullRequestNumber);
+        }
         if (this.held != null) {
             document.put("held", this.held);
         }
@@ -844,6 +853,7 @@ public record Task(
                 .readLanded(this.readLanded)
                 .projectServices(this.projectServices)
                 .place(this.place)
+                .pullRequestNumber(this.pullRequestNumber)
                 .held(this.held)
                 .sources(this.sources)
                 .built(this.built)
@@ -863,7 +873,8 @@ public record Task(
                    + " screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session,"
                    + " sessionContinued, credentials, grants, parameters, run, handInLimit, files,"
                    + " builds, buildReader, buildProblem, buildsCredential, rights, readLanded,"
-                   + " projectServices, place, held, sources, built, checkoutMade]";
+                   + " projectServices, place, pullRequestNumber, held, sources, built,"
+                   + " checkoutMade]";
     }
 
     /** Builds the record. */
@@ -939,6 +950,7 @@ public record Task(
         private @Nullable List<String> readLanded;
         private @Nullable Boolean projectServices;
         private @Nullable Place place;
+        private @Nullable Long pullRequestNumber;
         private @Nullable Long held;
         private @Nullable List<TaskSource> sources;
         private @Nullable String built;
@@ -1728,6 +1740,17 @@ public record Task(
         }
 
         /**
+         * Sets pullRequestNumber.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder pullRequestNumber(final @Nullable Long value) {
+            this.pullRequestNumber = value;
+            return this;
+        }
+
+        /**
          * Sets held.
          *
          * @param value The value, or {@code null} for none.
@@ -1850,6 +1873,7 @@ public record Task(
                     Objects.requireNonNull(this.readLanded, "readLanded"),
                     Objects.requireNonNull(this.projectServices, "projectServices"),
                     this.place,
+                    this.pullRequestNumber,
                     this.held,
                     Objects.requireNonNull(this.sources, "sources"),
                     this.built,

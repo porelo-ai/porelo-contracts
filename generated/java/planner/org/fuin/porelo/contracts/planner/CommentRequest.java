@@ -24,7 +24,8 @@ import org.jspecify.annotations.Nullable;
  *     place of the save's id. The key stays with the planner and is written into no issue. The
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
- * @param text The person's text, as they wrote it; not blank, at most 65536 characters.
+ * @param text The person's text, as they wrote it; not blank, at most 262,144 characters; the
+ *     tracker may take fewer.
  */
 public record CommentRequest(@Nullable String requestKey, String text) implements WireRecord {
 

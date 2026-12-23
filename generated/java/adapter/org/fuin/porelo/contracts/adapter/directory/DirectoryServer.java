@@ -6,6 +6,19 @@ import org.fuin.porelo.contracts.http.Call;
 /** What serves Directory. */
 public interface DirectoryServer {
     /**
+     * The SSH host keys the forge publishes for the host its repositories are reached at over ssh,
+     * of every type, each as "&lt;type&gt; &lt;base64&gt;", such as "ssh-ed25519 &lt;base64&gt;".
+     * It takes no token, since a forge publishes them openly, and asks over https, never by ssh. An
+     * empty list means that the forge publishes none; keys that could not be read are an error,
+     * never an empty list. An adapter whose forge publishes none leaves the function out.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    HostKeysAnswer hostKeys(Call<HostKeysRequest> call) throws IOException;
+
+    /**
      * Whether an installation token sees at least one repository; GitHub only (a forge without
      * installations leaves the function out).
      *

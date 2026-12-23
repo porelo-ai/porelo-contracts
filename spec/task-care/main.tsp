@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** Looking after tasks: holds, the emergency stop, captions, images and what a task still holds. */
 @service(#{ title: "TaskCare" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "task-care",
     contract: "TaskCare",

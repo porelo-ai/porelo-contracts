@@ -50,6 +50,8 @@ import org.jspecify.annotations.Nullable;
  * @param pendingSaves Present when the pending saves changed, the whole list; as
  *     `Board.pendingSaves` says.
  * @param tracker Where the planner keeps a project's stories and issues.
+ * @param priorities The priorities as Board has them, present when they changed since the last
+ *     answer sent.
  * @param confirmedAt Present when the board's confirmedAt changed; as `Board.confirmedAt` says. A
  *     later time alone sends no event: the next change carries it. A board whose confirmedAt or
  *     lookFailure went away is sent whole as a board event instead, since a change cannot clear a
@@ -79,6 +81,7 @@ public record BoardDelta(
         @Nullable List<RuleBreach> rules,
         @Nullable List<PendingSave> pendingSaves,
         @Nullable Tracker tracker,
+        @Nullable List<Priority> priorities,
         @Nullable String confirmedAt,
         @Nullable LookFailure lookFailure)
         implements WireRecord {
@@ -123,6 +126,9 @@ public record BoardDelta(
                         final List<PendingSave> pendingSaves =
                                 members_.optional("pendingSaves", Shapes.list(PendingSave.SHAPE));
                         final Tracker tracker = members_.optional("tracker", Tracker.SHAPE);
+                        final List<Priority> priorities =
+                                members_.optional(
+                                        "priorities", Shapes.list(Shapes.word(Priority::of)));
                         final String confirmedAt = members_.optional("confirmedAt", Shapes.TEXT);
                         final LookFailure lookFailure =
                                 members_.optional("lookFailure", LookFailure.SHAPE);
@@ -159,6 +165,7 @@ public record BoardDelta(
                                 rules,
                                 pendingSaves,
                                 tracker,
+                                priorities,
                                 confirmedAt,
                                 lookFailure);
                     });
@@ -181,6 +188,7 @@ public record BoardDelta(
         unlisted = unlisted == null ? null : List.copyOf(unlisted);
         rules = rules == null ? null : List.copyOf(rules);
         pendingSaves = pendingSaves == null ? null : List.copyOf(pendingSaves);
+        priorities = priorities == null ? null : List.copyOf(priorities);
     }
 
     /**
@@ -246,6 +254,9 @@ public record BoardDelta(
         if (this.tracker != null) {
             document.put("tracker", this.tracker.toDocument());
         }
+        if (this.priorities != null) {
+            document.put("priorities", Shapes.each(this.priorities, each1 -> each1.text()));
+        }
         if (this.confirmedAt != null) {
             document.put("confirmedAt", this.confirmedAt);
         }
@@ -292,6 +303,7 @@ public record BoardDelta(
                 .rules(this.rules)
                 .pendingSaves(this.pendingSaves)
                 .tracker(this.tracker)
+                .priorities(this.priorities)
                 .confirmedAt(this.confirmedAt)
                 .lookFailure(this.lookFailure);
     }
@@ -302,7 +314,7 @@ public record BoardDelta(
         return "BoardDelta[frame, after, before, revision, stories, removedStories, vaultLocked,"
                    + " noStory, removedIssues, storyOrder, noStoryOrder, states, phases, faults,"
                    + " reasons, repositories, repositoryWarnings, unlisted, rules, pendingSaves,"
-                   + " tracker, confirmedAt, lookFailure]";
+                   + " tracker, priorities, confirmedAt, lookFailure]";
     }
 
     /** Builds the record. */
@@ -328,6 +340,7 @@ public record BoardDelta(
         private @Nullable List<RuleBreach> rules;
         private @Nullable List<PendingSave> pendingSaves;
         private @Nullable Tracker tracker;
+        private @Nullable List<Priority> priorities;
         private @Nullable String confirmedAt;
         private @Nullable LookFailure lookFailure;
 
@@ -565,6 +578,17 @@ public record BoardDelta(
         }
 
         /**
+         * Sets priorities.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder priorities(final @Nullable List<Priority> value) {
+            this.priorities = value;
+            return this;
+        }
+
+        /**
          * Sets confirmedAt.
          *
          * @param value The value, or {@code null} for none.
@@ -615,6 +639,7 @@ public record BoardDelta(
                     this.rules,
                     this.pendingSaves,
                     this.tracker,
+                    this.priorities,
                     this.confirmedAt,
                     this.lookFailure);
         }

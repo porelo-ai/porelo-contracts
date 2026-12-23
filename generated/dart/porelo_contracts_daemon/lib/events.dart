@@ -1,4 +1,4 @@
-/// The contract Events 1.0.
+/// The contract Events 1.1.
 ///
 /// The account's event log.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class EventsContract {
   static const name = 'Events';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [ContractCall('Events', '/Events/Events'), ContractCall('VerifyEvents', '/Events/VerifyEvents')];
 

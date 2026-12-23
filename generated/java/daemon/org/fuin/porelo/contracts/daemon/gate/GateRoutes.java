@@ -218,6 +218,24 @@ public final class GateRoutes {
                                                                     call.as(
                                                                             ReviewSummaryRequest
                                                                                     .class))));
+                            case SIGNED_MERGE_MAKE ->
+                                    OperationRoutes.Binding.of(
+                                            SignedMergeMakeRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.signedMergeMake(
+                                                                    call.as(
+                                                                            SignedMergeMakeRequest
+                                                                                    .class))));
+                            case SIGNED_MERGE_PREPARE ->
+                                    OperationRoutes.Binding.of(
+                                            SignedMergePrepareRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.signedMergePrepare(
+                                                                    call.as(
+                                                                            SignedMergePrepareRequest
+                                                                                    .class))));
                             case VERIFY_COMMIT_SIGNATURE ->
                                     OperationRoutes.Binding.of(
                                             VerifyCommitSignatureRequest::read,

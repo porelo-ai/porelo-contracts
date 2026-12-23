@@ -1,4 +1,4 @@
-/// The contract Gate 1.0.
+/// The contract Gate 1.1.
 ///
 /// The review of what tasks pushed, and the way of approved work to its forge.
 library;
@@ -25,7 +25,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -50,6 +50,8 @@ abstract final class GateContract {
     ContractCall('ReviewOpen', '/Gate/ReviewOpen'),
     ContractCall('ReviewPage', '/Gate/ReviewPage'),
     ContractCall('ReviewSummary', '/Gate/ReviewSummary'),
+    ContractCall('SignedMergeMake', '/Gate/SignedMergeMake'),
+    ContractCall('SignedMergePrepare', '/Gate/SignedMergePrepare'),
     ContractCall('VerifyCommitSignature', '/Gate/VerifyCommitSignature'),
     ContractCall('WatchPullRequests', '/Gate/WatchPullRequests', streams: Streams.asked),
   ];
@@ -59,6 +61,7 @@ abstract final class GateContract {
     ListedError('AlreadyUpstream', 409),
     ListedError('AnchorOutsideBlob', 422),
     ListedError('BranchExists', 409),
+    ListedError('BranchMoved', 409),
     ListedError('BranchRefused', 422),
     ListedError('BranchRequired', 422),
     ListedError('BundleTooLarge', 403),
@@ -83,13 +86,19 @@ abstract final class GateContract {
     ListedError('IdReused', 409),
     ListedError('InvalidParameter', 422),
     ListedError('Lapsed', 409),
+    ListedError('MergeConflict', 409),
+    ListedError('MergeCredentialMissing', 409),
+    ListedError('MergePushRefused', 403),
+    ListedError('MergeTooLarge', 409),
     ListedError('MethodNotFound', 404),
     ListedError('MissingCentralToken', 409),
     ListedError('MissingHostForgeToken', 409),
     ListedError('MovedSinceReview', 409),
     ListedError('NewerPushWaits', 409),
+    ListedError('NoAuthor', 409),
     ListedError('NoConversation', 404),
     ListedError('NoPullRequest', 404),
+    ListedError('NoSigningKey', 409),
     ListedError('NoSuchDestination', 404),
     ListedError('NoSuchItem', 404),
     ListedError('NoSuchLog', 404),
@@ -102,16 +111,19 @@ abstract final class GateContract {
     ListedError('NotARegularFile', 422),
     ListedError('NotAllowed', 403),
     ListedError('NotItsOwn', 403),
+    ListedError('NotTheProjectsRepository', 403),
     ListedError('NotTheTasksPush', 403),
     ListedError('NothingToPush', 409),
     ListedError('OldSideFix', 422),
     ListedError('PictureTooLarge', 422),
     ListedError('PlaceUnreadable', 503),
+    ListedError('PreparationGone', 404),
     ListedError('ProjectNotItsOwn', 403),
     ListedError('ProjectRequired', 422),
     ListedError('PullRequestsReadingGone', 404),
     ListedError('PushRefused', 403),
     ListedError('ReviewTooLarge', 403),
+    ListedError('SigningFailed', 500),
     ListedError('SourcePushRefused', 403),
     ListedError('StreamRequired', 422),
     ListedError('TextRefused', 422),
@@ -216,6 +228,7 @@ final class GateClient {
   /// pushes it: what is on the pending ref and on no branch in the mirror (the whole history when the mirror has no
   /// branch; the commit alone when a branch already holds it). Fetch it with 'git fetch <file>
   /// refs/porelo/incoming/<name>'. Refused as BundleTooLarge above the limit, rather than sent: a reply is one message.
+  /// The limit is that of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of 8 MiB.
   Future<PendingBundleAnswer> pendingBundle(PendingBundleRequest request) =>
       _caller.once(GateContract.name, 'PendingBundle', request.toJson(), PendingBundleAnswer.fromJson);
 
@@ -305,6 +318,26 @@ final class GateClient {
   /// offered through MCP. Refused only as NoSuchPush or MovedSinceReview.
   Future<ReviewSummaryAnswer> reviewSummary(ReviewSummaryRequest request) =>
       _caller.once(GateContract.name, 'ReviewSummary', request.toJson(), ReviewSummaryAnswer.fromJson);
+
+  /// Makes the prepared merge of exactly the two commits shown, signs it with the key chosen through the person's
+  /// ssh-agent, checks the signature against that key alone and pushes it. It never forces: a branch that is no longer
+  /// at branchCommit is refused as BranchMoved, before the merge is made or by the push. A commit, a branchCommit or a
+  /// fingerprint that is not the preparation's is refused as InvalidParameter. A key that waits for a touch is waited
+  /// for within a time limit of its own. The first call that names the preparation's own values uses it up, whatever it
+  /// answers, so of two at the same time one is answered PreparationGone.
+  Future<SignedMergeMakeAnswer> signedMergeMake(SignedMergeMakeRequest request) =>
+      _caller.once(GateContract.name, 'SignedMergeMake', request.toJson(), SignedMergeMakeAnswer.fromJson);
+
+  /// Prepares, on the person's own computer, the merge of work another machine holds, to be signed with a key that
+  /// never leaves this one: fetches the branch with the person's own credential for the repository, checks that the
+  /// bundle holds exactly the commit named, tries the merge and answers what it would be. Nothing is signed, pushed or
+  /// written outside the daemon's own state. Nothing the bundle brings is run: no hook, no filter and no driver its
+  /// attributes name. Where the person's organization names the project's repository, address must be it. A repository
+  /// that cannot be reached or read is refused as UpstreamUnreadable, and work the branch already holds as
+  /// AlreadyUpstream. A bundle or an answer that is too large is refused whole as MergeTooLarge; a bundle may have
+  /// 6242304 bytes, the limit of PendingBundle.
+  Future<SignedMergePrepareAnswer> signedMergePrepare(SignedMergePrepareRequest request) =>
+      _caller.once(GateContract.name, 'SignedMergePrepare', request.toJson(), SignedMergePrepareAnswer.fromJson);
 
   /// Whether a git commit carries a valid SSH signature by a signer its caller allows, for the window to judge a commit
   /// before it pushes it. commit is the raw commit object, as `git cat-file commit` prints it, base64 (base64url taken
@@ -401,6 +434,7 @@ final class AdapterInstance {
     required this.projects,
     this.comments,
     this.signIn,
+    this.forgeName,
   });
 
   factory AdapterInstance.fromJson(Object? document, [String place = '']) {
@@ -411,6 +445,7 @@ final class AdapterInstance {
       projects: members.required('projects', Members.listOf(Members.text)),
       comments: members.optional('comments', Members.text),
       signIn: members.optional('signIn', Members.text),
+      forgeName: members.optional('forgeName', Members.text),
     );
   }
 
@@ -431,16 +466,22 @@ final class AdapterInstance {
   /// Only where the review service serves sign-in: READY or NO_CLIENT_ID. Absent otherwise.
   final String? signIn;
 
+  /// The name of the forge's product to show, as the adapter's describe gives it (displayName), and only where a git
+  /// address of the adapter names the instance's host itself: an address form for any host says nothing about which
+  /// product runs there. Absent otherwise; the host's name is then what can be shown.
+  final String? forgeName;
+
   Map<String, Object?> toJson() => {
     'service': service,
     'address': address,
     'projects': projects,
     'comments': ?comments,
     'signIn': ?signIn,
+    'forgeName': ?forgeName,
   };
 
   @override
-  String toString() => 'AdapterInstance(service, address, projects, comments, signIn)';
+  String toString() => 'AdapterInstance(service, address, projects, comments, signIn, forgeName)';
 }
 
 /// The known words; a later version may add one.
@@ -3024,6 +3065,247 @@ final class ReviewSummaryRequest {
 
   @override
   String toString() => 'ReviewSummaryRequest(project, repository, name, commit)';
+}
+
+/// The answer of SignedMergeMake: the merge stands on the branch.
+final class SignedMergeMakeAnswer {
+  const SignedMergeMakeAnswer({required this.merge, required this.branch});
+
+  factory SignedMergeMakeAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return SignedMergeMakeAnswer(
+      merge: members.required('merge', Members.text),
+      branch: members.required('branch', Members.text),
+    );
+  }
+
+  /// The full commit of the merge.
+  final String merge;
+
+  final String branch;
+
+  Map<String, Object?> toJson() => {'merge': merge, 'branch': branch};
+
+  @override
+  String toString() => 'SignedMergeMakeAnswer(merge, branch)';
+}
+
+/// The request of SignedMergeMake: what the person was shown, and the key they chose.
+final class SignedMergeMakeRequest {
+  const SignedMergeMakeRequest({
+    required this.preparation,
+    required this.commit,
+    required this.branchCommit,
+    required this.fingerprint,
+  });
+
+  factory SignedMergeMakeRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return SignedMergeMakeRequest(
+      preparation: members.required('preparation', Members.text),
+      commit: members.required('commit', Members.text),
+      branchCommit: members.required('branchCommit', Members.text),
+      fingerprint: members.required('fingerprint', Members.text),
+    );
+  }
+
+  /// As SignedMergePrepare answered it.
+  final String preparation;
+
+  /// SignedMergePrepareAnswer.commit, as shown to the person.
+  final String commit;
+
+  /// SignedMergePrepareAnswer.branchCommit, as shown to the person.
+  final String branchCommit;
+
+  /// The chosen key's fingerprint, one of those the preparation answered.
+  final String fingerprint;
+
+  Map<String, Object?> toJson() => {
+    'preparation': preparation,
+    'commit': commit,
+    'branchCommit': branchCommit,
+    'fingerprint': fingerprint,
+  };
+
+  @override
+  String toString() => 'SignedMergeMakeRequest(preparation, commit, branchCommit, fingerprint)';
+}
+
+/// The answer of SignedMergePrepare: everything the person signs, before it is made.
+final class SignedMergePrepareAnswer {
+  const SignedMergePrepareAnswer({
+    required this.preparation,
+    required this.address,
+    required this.branch,
+    required this.branchCommit,
+    required this.commit,
+    required this.commits,
+    required this.files,
+    required this.diff,
+    required this.message,
+    required this.keys,
+  });
+
+  factory SignedMergePrepareAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return SignedMergePrepareAnswer(
+      preparation: members.required('preparation', Members.text),
+      address: members.required('address', Members.text),
+      branch: members.required('branch', Members.text),
+      branchCommit: members.required('branchCommit', Members.text),
+      commit: members.required('commit', Members.text),
+      commits: members.required('commits', Members.listOf(ReviewCommit.fromJson)),
+      files: members.required('files', Members.listOf(ReviewFile.fromJson)),
+      diff: members.required('diff', Members.text),
+      message: members.required('message', Members.text),
+      keys: members.required('keys', Members.listOf(SigningKey.fromJson)),
+    );
+  }
+
+  /// The preparation, for SignedMergeMake: for one use, and 30 minutes at most.
+  final String preparation;
+
+  /// The repository the merge goes to, to be shown to the person always.
+  final String address;
+
+  /// The branch it goes onto, the default branch by its name.
+  final String branch;
+
+  /// The full commit the branch stands at: the merge's first parent.
+  final String branchCommit;
+
+  /// The full commit that is merged: the merge's second parent.
+  final String commit;
+
+  /// Every commit the merge brings onto the branch: those of commit that branchCommit does not hold.
+  final List<ReviewCommit> commits;
+
+  /// Every file the merge changes against branchCommit, in the order of diff.
+  final List<ReviewFile> files;
+
+  /// The whole unified diff from branchCommit to the merge as it will be made; never a part of it. What the work's own
+  /// attributes say of a file hides nothing of it, and no difference in white space is left out. A file whose content
+  /// is binary is named as binary without its content, as Review.diff names one.
+  final String diff;
+
+  /// The merge's message, as it will be signed.
+  final String message;
+
+  /// The keys the merge can be signed with, at least one.
+  final List<SigningKey> keys;
+
+  Map<String, Object?> toJson() => {
+    'preparation': preparation,
+    'address': address,
+    'branch': branch,
+    'branchCommit': branchCommit,
+    'commit': commit,
+    'commits': [for (final e1 in commits) e1.toJson()],
+    'files': [for (final e1 in files) e1.toJson()],
+    'diff': diff,
+    'message': message,
+    'keys': [for (final e1 in keys) e1.toJson()],
+  };
+
+  @override
+  String toString() =>
+      'SignedMergePrepareAnswer(preparation, address, branch, branchCommit, commit, commits, files, diff, message, keys)';
+}
+
+/// The request of SignedMergePrepare.
+final class SignedMergePrepareRequest {
+  const SignedMergePrepareRequest({
+    required this.project,
+    required this.name,
+    required this.commit,
+    required this.bundle,
+    required this.address,
+    this.branch,
+  });
+
+  factory SignedMergePrepareRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return SignedMergePrepareRequest(
+      project: members.required('project', Members.text),
+      name: members.required('name', Members.text),
+      commit: members.required('commit', Members.text),
+      bundle: members.required('bundle', Members.text),
+      address: members.required('address', Members.text),
+      branch: members.optional('branch', Members.text),
+    );
+  }
+
+  /// The project the work belongs to, by the name the person's computer knows it by.
+  final String project;
+
+  /// The push's name, as PendingBundle took it.
+  final String name;
+
+  /// The full commit the person reviewed, as Review.commit answers it. The bundle must hold exactly it as its head,
+  /// otherwise MovedSinceReview.
+  final String commit;
+
+  /// The bundle, base64, as PendingBundle of the machine that holds the work answered it. One that cannot be read, or
+  /// that rests on a commit the repository does not hold, is refused as InvalidParameter naming bundle.
+  final String bundle;
+
+  /// The https address of the repository the merge goes to, without a user, query or fragment; any other form is
+  /// refused as InvalidParameter before anything is asked.
+  final String address;
+
+  /// The branch to merge onto, by its name as git takes one, never a refspec, otherwise InvalidParameter. Absent: the
+  /// repository's default branch. One the repository does not have is refused as UpstreamUnreadable NOT_FOUND.
+  final String? branch;
+
+  Map<String, Object?> toJson() => {
+    'project': project,
+    'name': name,
+    'commit': commit,
+    'bundle': bundle,
+    'address': address,
+    'branch': ?branch,
+  };
+
+  @override
+  String toString() => 'SignedMergePrepareRequest(project, name, commit, bundle, address, branch)';
+}
+
+/// A key the person's ssh-agent serves that can sign the merge.
+final class SigningKey {
+  const SigningKey({required this.type, required this.fingerprint, required this.comment, required this.configured});
+
+  factory SigningKey.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return SigningKey(
+      type: members.required('type', Members.text),
+      fingerprint: members.required('fingerprint', Members.text),
+      comment: members.required('comment', Members.text),
+      configured: members.required('configured', Members.flag),
+    );
+  }
+
+  /// The algorithm, as ssh names it.
+  final String type;
+
+  /// SHA256:... - the form ssh itself prints.
+  final String fingerprint;
+
+  /// The key's comment, as the agent gives it; "" for none. Text for a person, never what a key is chosen by.
+  final String comment;
+
+  /// True for the one the person's git is configured to sign with.
+  final bool configured;
+
+  Map<String, Object?> toJson() => {
+    'type': type,
+    'fingerprint': fingerprint,
+    'comment': comment,
+    'configured': configured,
+  };
+
+  @override
+  String toString() => 'SigningKey(type, fingerprint, comment, configured)';
 }
 
 /// The answer of VerifyCommitSignature.

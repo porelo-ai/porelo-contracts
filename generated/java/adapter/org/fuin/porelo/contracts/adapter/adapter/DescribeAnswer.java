@@ -26,6 +26,25 @@ import org.jspecify.annotations.Nullable;
  * @param revocationHints Where a person revokes an authorized token.
  * @param keySettingsPage The path below the forge's address where a person adds an SSH key
  *     ("user/settings/keys").
+ * @param accountKeysPage The path below the forge's address where an account's public keys are
+ *     read, "&lt;login&gt;.keys" with &lt;login&gt; for the account's login. Not keySettingsPage,
+ *     where a person adds a key. A relative path without a leading "/", a scheme, a host or white
+ *     space, any other refused by the caller. Absent where the forge has none, or the adapter does
+ *     not say.
+ * @param deployKeysPage The path below the forge's address where a repository's deploy keys are
+ *     kept, "&lt;owner&gt;/&lt;repository&gt;/settings/keys" with &lt;owner&gt; and
+ *     &lt;repository&gt; for the repository's. A path of the form accountKeysPage has. Absent where
+ *     the forge has none, or the adapter does not say.
+ * @param pullRequestRef The ref a pull request's head is fetched by from the repository it goes
+ *     into, "refs/pull/&lt;number&gt;/head" with &lt;number&gt; for the pull request's. One full
+ *     ref below "refs/" as git takes it, never a refspec: no ":", "+" or "*", any other refused by
+ *     the caller. Absent where the forge has none, or the adapter does not say.
+ * @param gitUserName The user name git sends with a token whose credential states none: 1 to 256
+ *     printable ASCII characters without a space or ":", any other refused by the caller. Absent
+ *     where the adapter does not say; the caller then has none to send.
+ * @param displayName The name of the forge's product to show to a person, such as "GitHub": one
+ *     line of 1 to 64 characters without a control character. It says nothing about which hosts are
+ *     of it. Absent where the adapter names none; the adapter's own name is then what can be shown.
  * @param knownHosts Hosts Porelo labels as this forge's in its egress report.
  */
 public record DescribeAnswer(
@@ -36,6 +55,11 @@ public record DescribeAnswer(
         @Nullable List<ApiAlias> apiAliases,
         @Nullable RevocationHints revocationHints,
         @Nullable String keySettingsPage,
+        @Nullable String accountKeysPage,
+        @Nullable String deployKeysPage,
+        @Nullable String pullRequestRef,
+        @Nullable String gitUserName,
+        @Nullable String displayName,
         @Nullable List<KnownHost> knownHosts)
         implements WireRecord {
 
@@ -55,6 +79,14 @@ public record DescribeAnswer(
                                 members_.optional("revocationHints", RevocationHints.SHAPE);
                         final String keySettingsPage =
                                 members_.optional("keySettingsPage", Shapes.TEXT);
+                        final String accountKeysPage =
+                                members_.optional("accountKeysPage", Shapes.TEXT);
+                        final String deployKeysPage =
+                                members_.optional("deployKeysPage", Shapes.TEXT);
+                        final String pullRequestRef =
+                                members_.optional("pullRequestRef", Shapes.TEXT);
+                        final String gitUserName = members_.optional("gitUserName", Shapes.TEXT);
+                        final String displayName = members_.optional("displayName", Shapes.TEXT);
                         final List<KnownHost> knownHosts =
                                 members_.optional("knownHosts", Shapes.list(KnownHost.SHAPE));
                         if (!members_.sound() || adapter == null || services == null) {
@@ -68,6 +100,11 @@ public record DescribeAnswer(
                                 apiAliases,
                                 revocationHints,
                                 keySettingsPage,
+                                accountKeysPage,
+                                deployKeysPage,
+                                pullRequestRef,
+                                gitUserName,
+                                displayName,
                                 knownHosts);
                     });
 
@@ -110,6 +147,21 @@ public record DescribeAnswer(
         if (this.keySettingsPage != null) {
             document.put("keySettingsPage", this.keySettingsPage);
         }
+        if (this.accountKeysPage != null) {
+            document.put("accountKeysPage", this.accountKeysPage);
+        }
+        if (this.deployKeysPage != null) {
+            document.put("deployKeysPage", this.deployKeysPage);
+        }
+        if (this.pullRequestRef != null) {
+            document.put("pullRequestRef", this.pullRequestRef);
+        }
+        if (this.gitUserName != null) {
+            document.put("gitUserName", this.gitUserName);
+        }
+        if (this.displayName != null) {
+            document.put("displayName", this.displayName);
+        }
         if (this.knownHosts != null) {
             document.put("knownHosts", Shapes.each(this.knownHosts, each1 -> each1.toDocument()));
         }
@@ -139,6 +191,11 @@ public record DescribeAnswer(
                 .apiAliases(this.apiAliases)
                 .revocationHints(this.revocationHints)
                 .keySettingsPage(this.keySettingsPage)
+                .accountKeysPage(this.accountKeysPage)
+                .deployKeysPage(this.deployKeysPage)
+                .pullRequestRef(this.pullRequestRef)
+                .gitUserName(this.gitUserName)
+                .displayName(this.displayName)
                 .knownHosts(this.knownHosts);
     }
 
@@ -146,7 +203,8 @@ public record DescribeAnswer(
     @Override
     public String toString() {
         return "DescribeAnswer[adapter, services, git, ciPaths, apiAliases, revocationHints,"
-                   + " keySettingsPage, knownHosts]";
+                   + " keySettingsPage, accountKeysPage, deployKeysPage, pullRequestRef,"
+                   + " gitUserName, displayName, knownHosts]";
     }
 
     /** Builds the record. */
@@ -158,6 +216,11 @@ public record DescribeAnswer(
         private @Nullable List<ApiAlias> apiAliases;
         private @Nullable RevocationHints revocationHints;
         private @Nullable String keySettingsPage;
+        private @Nullable String accountKeysPage;
+        private @Nullable String deployKeysPage;
+        private @Nullable String pullRequestRef;
+        private @Nullable String gitUserName;
+        private @Nullable String displayName;
         private @Nullable List<KnownHost> knownHosts;
 
         private Builder() {}
@@ -240,6 +303,61 @@ public record DescribeAnswer(
         }
 
         /**
+         * Sets accountKeysPage.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder accountKeysPage(final @Nullable String value) {
+            this.accountKeysPage = value;
+            return this;
+        }
+
+        /**
+         * Sets deployKeysPage.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder deployKeysPage(final @Nullable String value) {
+            this.deployKeysPage = value;
+            return this;
+        }
+
+        /**
+         * Sets pullRequestRef.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder pullRequestRef(final @Nullable String value) {
+            this.pullRequestRef = value;
+            return this;
+        }
+
+        /**
+         * Sets gitUserName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder gitUserName(final @Nullable String value) {
+            this.gitUserName = value;
+            return this;
+        }
+
+        /**
+         * Sets displayName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder displayName(final @Nullable String value) {
+            this.displayName = value;
+            return this;
+        }
+
+        /**
          * Sets knownHosts.
          *
          * @param value The value, or {@code null} for none.
@@ -265,6 +383,11 @@ public record DescribeAnswer(
                     this.apiAliases,
                     this.revocationHints,
                     this.keySettingsPage,
+                    this.accountKeysPage,
+                    this.deployKeysPage,
+                    this.pullRequestRef,
+                    this.gitUserName,
+                    this.displayName,
                     this.knownHosts);
         }
     }

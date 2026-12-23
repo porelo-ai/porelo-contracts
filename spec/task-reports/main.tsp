@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** What a task reports and shows to whoever started it. */
 @service(#{ title: "TaskReports" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "task-reports",
     contract: "TaskReports",

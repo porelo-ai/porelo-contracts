@@ -27,8 +27,8 @@ import org.jspecify.annotations.Nullable;
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
  * @param repository The name of a project or a repository.
- * @param title One line without control characters; the spaces around it are dropped. At most 256
- *     characters, as an issue's head holds its title.
+ * @param title One line without control characters; the spaces around it are dropped. At most 1,000
+ *     characters; the tracker may take fewer.
  * @param mustBeTrue The paragraph the issue's file opens with.
  * @param size The member size.
  * @param estimateMinutes The new issue's estimate in minutes, written with it; none when it is left
@@ -49,9 +49,9 @@ import org.jspecify.annotations.Nullable;
  *     refused, never taken as none.
  * @param priority The new issue's priority; Medium when it is left out.
  * @param story The story the new issue is hung into, last in its list; none when it is left out.
- * @param state The requested initial state, or the workflow's first state when left out. The GitHub
- *     store checks the placement before creating anything and writes it in the create's single
- *     save; closed states are refused. Other stores create in the first state and then move,
+ * @param state The requested initial state, or the workflow's first state when left out. A
+ *     tracker's store checks the placement before creating anything and writes it in the create's
+ *     single save; closed states are refused. Other stores create in the first state and then move,
  *     answering PartlySaved if that move fails.
  * @param confirm Whether the warnings of the move to state are confirmed, as a batch of moves
  *     confirms them, and the lines of the title and mustBeTrue that name who asked for them;

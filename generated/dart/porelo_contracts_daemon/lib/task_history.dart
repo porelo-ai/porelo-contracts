@@ -1,4 +1,4 @@
-/// The contract TaskHistory 1.0.
+/// The contract TaskHistory 1.1.
 ///
 /// What a task wrote and used: its logs, its usage and its work records.
 library;
@@ -42,7 +42,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskHistoryContract {
   static const name = 'TaskHistory';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('LogArchive', '/TaskHistory/LogArchive'),
@@ -643,6 +643,7 @@ final class TaskRecord {
     required this.readLanded,
     required this.projectServices,
     this.place,
+    this.pullRequestNumber,
     this.held,
     this.sources,
     this.built,
@@ -683,6 +684,7 @@ final class TaskRecord {
       readLanded: members.required('readLanded', Members.listOf(Members.text)),
       projectServices: members.required('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
+      pullRequestNumber: members.optional('pullRequestNumber', Members.whole),
       held: members.optional('held', Members.whole),
       sources: members.optional('sources', Members.listOf(TaskSource.fromJson)),
       built: members.optional('built', Members.text),
@@ -787,6 +789,9 @@ final class TaskRecord {
   /// As Task.place, for the record's last run; absent in older records.
   final Place? place;
 
+  /// As Task.pullRequestNumber; absent in older records.
+  final int? pullRequestNumber;
+
   /// As Task.held; absent in older records.
   final int? held;
 
@@ -830,6 +835,7 @@ final class TaskRecord {
     'readLanded': readLanded,
     'projectServices': projectServices,
     'place': ?place?.toJson(),
+    'pullRequestNumber': ?pullRequestNumber,
     'held': ?held,
     if (sources case final v1?) 'sources': [for (final e2 in v1) e2.toJson()],
     'built': ?built,
@@ -838,7 +844,7 @@ final class TaskRecord {
 
   @override
   String toString() =>
-      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, readLanded, projectServices, place, held, sources, built, checkoutMade)';
+      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// One tool call of a task's unattended run, in Porelo's own format: each agent maps its stream into it, and porelod

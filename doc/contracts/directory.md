@@ -23,12 +23,13 @@ is answered with
 - **`Repositories`** and **`Reachable`** list repositories, page by page; **`Revision`** answers the newest commit of
   one.
 - **`Reach`** and **`Installation`** say what a token may do.
+- **`HostKeys`** answers the SSH host keys the forge publishes, without a token.
 
 ## What to know
 
 - **Every function is optional.** Ask `Describe` of the [Adapter](adapter.md) first.
 - **Without `login`**, `Membership` answers for the account the token stands for.
-- **`Keys` answers Ed25519 keys alone.**
+- **`Keys` answers Ed25519 keys alone**, `HostKeys` every type the forge publishes.
 
 Every call, member and error:
 [the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/directory/main.tsp), generated as

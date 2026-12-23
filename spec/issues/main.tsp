@@ -30,7 +30,7 @@ using TypeSpec.SSE;
  * The errors are those of the reads: Execute answers them inside its results.
  */
 @service(#{ title: "Issues" })
-@info(#{ version: "2.0" })
+@info(#{ version: "2.1" })
 @extension("x-porelo-contract", #{
     service: "issues",
     contract: "Issues",
@@ -447,11 +447,44 @@ enum Capability {
     labelEdit,
 }
 
-/** The most characters each text may have. */
+/**
+ * The most the tracker takes: characters of each text, and how many of the rest. For an optional one left out the
+ * adapter names no limit, and the tracker's own refusal counts.
+ */
 model TextLimits {
     title: int64;
     body: int64;
     comment: int64;
+    /** The most issues below one parent. */
+    children?: int64;
+    /** The most blockers of one issue. */
+    blockers?: int64;
+    /** The most labels of one issue. */
+    labels?: int64;
+    /** The most characters of a label's name. */
+    labelName?: int64;
+}
+
+/**
+ * The option of the priority's field that stands for each word. Each names an option the field has. A word left out has
+ * none and cannot be set; an option that stands for no word is read as no priority.
+ */
+model PriorityOptions {
+    highest?: string;
+    high?: string;
+    medium?: string;
+    low?: string;
+    lowest?: string;
+}
+
+/**
+ * The field that holds an issue's priority, and what its options mean. The field's values pass as they are, by the
+ * option's name.
+ */
+model PriorityField {
+    /** The field's name. It need not stand in Schema.fields, since it may be the organization's and not the board's. */
+    field: string;
+    options: PriorityOptions;
 }
 
 /**
@@ -465,6 +498,13 @@ model Schema {
     scopes: string[];
     capabilities: Capability[];
     limits: TextLimits;
+    /**
+     * The names of all labels the forge gives a new repository; empty where it gives
+     * none, absent where the adapter does not say.
+     */
+    defaultLabels?: string[];
+    /** Absent where the board has no such field; the tracker then keeps no priority. */
+    priority?: PriorityField;
 }
 
 /**

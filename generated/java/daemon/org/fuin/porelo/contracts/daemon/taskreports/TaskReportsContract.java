@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract TaskReports 1.0. */
+/** The contract TaskReports 1.1. */
 public final class TaskReportsContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class TaskReportsContract {
                     "task-reports",
                     "TaskReports",
                     1,
-                    0,
+                    1,
                     List.of(
                             new Function(
                                     "TaskReports",

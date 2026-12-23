@@ -12,16 +12,17 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One issue of the board, judged as a draft that holds it alone would be. It is judged with the
- * first story of the board that lists it, or with none.
+ * first story of the board that lists it; a sub-issue no story lists, with the first that lists the
+ * issue it is directly a part of; else with none.
  *
  * @param issue The issue's id.
  * @param estimate The issue's estimate in minutes, which need not be whole; absent where it has
  *     none.
  * @param built Whether it stands in review or later, or is closed.
  * @param ready Whether a draft could release it together with the blockers its `reasons` name: true
- *     only where nothing else stands against it and each blocker a DEPENDENCY_OUTSIDE names is
- *     itself ready, followed through that blocker's own blockers. A missing field Plan is left out
- *     of account; `planField` says it.
+ *     only where nothing else stands against it and for each blocker a DEPENDENCY_OUTSIDE names,
+ *     the blocker or the issue it is a part of is itself ready, followed through that one's own
+ *     blockers. A missing field Plan is left out of account; `planField` says it.
  * @param reasons What stands against it, in the order of the kinds; empty when nothing does.
  */
 public record PlanCandidate(

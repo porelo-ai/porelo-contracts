@@ -13,6 +13,27 @@ import org.fuin.porelo.contracts.http.Limits;
 public record DirectoryClient(HttpClient http) {
 
     /**
+     * The SSH host keys the forge publishes for the host its repositories are reached at over ssh,
+     * of every type, each as "&lt;type&gt; &lt;base64&gt;", such as "ssh-ed25519 &lt;base64&gt;".
+     * It takes no token, since a forge publishes them openly, and asks over https, never by ssh. An
+     * empty list means that the forge publishes none; keys that could not be read are an error,
+     * never an empty list. An adapter whose forge publishes none leaves the function out.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public HostKeysAnswer hostKeys(final HostKeysRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(Operation.HOST_KEYS, request, HostKeysAnswer::read, limits).value();
+        } catch (final ContractException ex) {
+            throw DirectoryErrors.typed(ex);
+        }
+    }
+
+    /**
      * Whether an installation token sees at least one repository; GitHub only (a forge without
      * installations leaves the function out).
      *

@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** What a task may reach, and the questions about what it may not. */
 @service(#{ title: "Egress" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "egress",
     contract: "Egress",

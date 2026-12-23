@@ -14,14 +14,16 @@ import org.jspecify.annotations.Nullable;
  * What is wrong in one of the project's repositories itself, rather than in a story or an issue:
  * for TopicLabels, its labels differ from the topic labels every repository of a project carries -
  * documentation, security, tests, build, dependencies, performance, usability, windows and macos,
- * each with its color and description - or it still carries one of GitHub's eight default labels.
- * Its own labels, those of neither list, are no part of it. It holds back no item and no work.
+ * each with its color and description - or it still carries one of the labels the forge gives a new
+ * repository, as the tracker's adapter names them. Its own labels, those of neither list, are no
+ * part of it. It holds back no item and no work.
  *
  * @param repository The name of a project or a repository.
  * @param kind An open name of what is wrong; a window shows a kind it does not know with its
  *     repository alone. The known kind is TopicLabels.
  * @param missing The topic labels the repository lacks, in the topic labels' order.
- * @param defaults GitHub's default labels the repository still carries, in GitHub's order.
+ * @param defaults The labels the forge gives a new repository that it still carries, less the topic
+ *     labels, in the order the tracker's adapter names them; empty where it names none.
  * @param differing The topic labels the repository carries with another color or description, in
  *     the topic labels' order.
  * @param correction The change the store offers to set the repository right, a Labels with no

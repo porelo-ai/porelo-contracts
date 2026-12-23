@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Issues",
-    "version": "2.0",
+    "version": "2.1",
     "description": "The issues service: the commands-and-views interface. A caller reads views, each answered whole,\nand executes batches of commands, each checked on its expectations before its first write and answered with what\nbecame of every command. The token comes with each call over the owner-only socket, lent for that call alone; the\nadapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,\nas IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),\nunlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute); read is mandatory.\nThe adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one\nrate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,\nSchema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading\nfrom the tracker only an issue the cache does not hold or one an unclear write left. A change token holds a cache\ntime; the caller keeps it beside its board and passes it back, never judging it. A change token from before the\nlast hard refresh, or one the adapter never gave, is answered whole from the cache, never with an error.\n\nEvery call but Schema and Labels may be asked for as a stream and then answers in several events; each also answers\nonce without one. continues says that another event follows, and token is set in the last event only (continues\nfalse).\nThe errors are those of the reads: Execute answers them inside its results."
   },
   "tags": [],
@@ -2504,6 +2504,44 @@
         ],
         "description": "Where an issue is put; before and after name the other issue.\n\nOne of `first`, `last`, `before`, `after`."
       },
+      "PriorityField": {
+        "type": "object",
+        "required": [
+          "field",
+          "options"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The field's name. It need not stand in Schema.fields, since it may be the organization's and not the board's."
+          },
+          "options": {
+            "$ref": "#/components/schemas/PriorityOptions"
+          }
+        },
+        "description": "The field that holds an issue's priority, and what its options mean. The field's values pass as they are, by the\noption's name."
+      },
+      "PriorityOptions": {
+        "type": "object",
+        "properties": {
+          "highest": {
+            "type": "string"
+          },
+          "high": {
+            "type": "string"
+          },
+          "medium": {
+            "type": "string"
+          },
+          "low": {
+            "type": "string"
+          },
+          "lowest": {
+            "type": "string"
+          }
+        },
+        "description": "The option of the priority's field that stands for each word. Each names an option the field has. A word left out has\nnone and cannot be set; an option that stands for no word is read as no priority."
+      },
       "RateLimited": {
         "type": "object",
         "required": [
@@ -2675,6 +2713,17 @@
           },
           "limits": {
             "$ref": "#/components/schemas/TextLimits"
+          },
+          "defaultLabels": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of all labels the forge gives a new repository; empty where it gives\nnone, absent where the adapter does not say."
+          },
+          "priority": {
+            "$ref": "#/components/schemas/PriorityField",
+            "description": "Absent where the board has no such field; the tracker then keeps no priority."
           }
         },
         "description": "What the board holds: its columns, fields, issue types and scopes, what the tracker can do and how long a text may\nbe."
@@ -2737,9 +2786,29 @@
           "comment": {
             "type": "integer",
             "format": "int64"
+          },
+          "children": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The most issues below one parent."
+          },
+          "blockers": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The most blockers of one issue."
+          },
+          "labels": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The most labels of one issue."
+          },
+          "labelName": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The most characters of a label's name."
           }
         },
-        "description": "The most characters each text may have."
+        "description": "The most the tracker takes: characters of each text, and how many of the rest. For an optional one left out the\nadapter names no limit, and the tracker's own refusal counts."
       },
       "UnlistedAnswer": {
         "type": "object",

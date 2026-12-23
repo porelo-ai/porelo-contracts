@@ -9,6 +9,11 @@ import org.fuin.porelo.contracts.http.ContractOperation;
 /** The calls of Directory. */
 public enum Operation implements ContractOperation {
     /**
+     * The SSH host keys the forge publishes for the host its repositories are reached at over ssh,
+     * of every type, each as "&lt;type&gt; &lt;base64&gt;", such as "ssh-ed25519 &lt;base64&gt;".
+     */
+    HOST_KEYS("HostKeys", "host-keys", false, false, "api"),
+    /**
      * Whether an installation token sees at least one repository; GitHub only (a forge without
      * installations leaves the function out).
      */

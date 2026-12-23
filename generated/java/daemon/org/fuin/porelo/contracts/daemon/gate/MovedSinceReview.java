@@ -13,7 +13,8 @@ import org.jspecify.annotations.Nullable;
  * Approve was given the commit the person reviewed, and the push has moved since - before the call,
  * or while a signed approval fetched the upstream: nothing was forwarded. Review it again (now is
  * what it holds) and approve that. Comment and Reply are refused the same way, and keep nothing;
- * ReviewSummary too, and counts nothing.
+ * ReviewSummary too, and counts nothing. SignedMergePrepare answers it where the bundle's head is
+ * not the commit reviewed; now is the bundle's.
  */
 public final class MovedSinceReview extends ContractException {
 

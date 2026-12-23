@@ -32,9 +32,9 @@ import org.jspecify.annotations.Nullable;
  * @param author The login of the account that opened the issue, shown as plain text; left out when
  *     the tracker named none of a login's form, as for an account the tracker no longer holds; the
  *     window then shows no author.
- * @param authorAssociation How that account stands to the issue's repository, as the tracker names
- *     it, shown as plain text; left out when the tracker named none of these; the window then shows
- *     none.
+ * @param authorAssociation How that account stands to the issue's repository, in the words of the
+ *     Issues contract's Standing, whatever the tracker calls it, shown as plain text; left out when
+ *     the tracker told none; the window then shows none.
  */
 public record UnlistedIssue(
         String version,
@@ -153,29 +153,20 @@ public record UnlistedIssue(
 
     /** The words {@code authorAssociation} has today; a reader passes over one it does not know. */
     public static final class AuthorAssociationWords {
-        /** OWNER. */
-        public static final String OWNER = "OWNER";
+        /** owner. */
+        public static final String OWNER = "owner";
 
-        /** MEMBER. */
-        public static final String MEMBER = "MEMBER";
+        /** member. */
+        public static final String MEMBER = "member";
 
-        /** COLLABORATOR. */
-        public static final String COLLABORATOR = "COLLABORATOR";
+        /** collaborator. */
+        public static final String COLLABORATOR = "collaborator";
 
-        /** CONTRIBUTOR. */
-        public static final String CONTRIBUTOR = "CONTRIBUTOR";
+        /** contributor. */
+        public static final String CONTRIBUTOR = "contributor";
 
-        /** FIRST_TIME_CONTRIBUTOR. */
-        public static final String FIRST_TIME_CONTRIBUTOR = "FIRST_TIME_CONTRIBUTOR";
-
-        /** FIRST_TIMER. */
-        public static final String FIRST_TIMER = "FIRST_TIMER";
-
-        /** MANNEQUIN. */
-        public static final String MANNEQUIN = "MANNEQUIN";
-
-        /** NONE. */
-        public static final String NONE = "NONE";
+        /** none. */
+        public static final String NONE = "none";
 
         private AuthorAssociationWords() {
             throw new UnsupportedOperationException("Utility class");

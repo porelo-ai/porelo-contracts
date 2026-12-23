@@ -1,4 +1,4 @@
-/** Generated from the contract Adapter 2.0. */
+/** Generated from the contract Adapter 2.1. */
 @NullMarked
 package org.fuin.porelo.contracts.adapter.adapter;
 

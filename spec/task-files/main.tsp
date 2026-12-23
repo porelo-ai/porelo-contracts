@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** Files handed to a running task. */
 @service(#{ title: "TaskFiles" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "task-files",
     contract: "TaskFiles",

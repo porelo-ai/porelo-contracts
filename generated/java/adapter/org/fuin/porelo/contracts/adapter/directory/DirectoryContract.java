@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Directory 2.0. */
+/** The contract Directory 2.1. */
 public final class DirectoryContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class DirectoryContract {
                     "directory",
                     "Directory",
                     2,
-                    0,
+                    1,
                     List.of(
                             new Function("profile", false, 0, List.of("Profile")),
                             new Function("keys", false, 0, List.of("Keys")),
@@ -22,7 +22,8 @@ public final class DirectoryContract {
                             new Function("repositories", false, 0, List.of("Repositories")),
                             new Function("installation", false, 0, List.of("Installation")),
                             new Function("revision", false, 0, List.of("Revision")),
-                            new Function("reachable", false, 0, List.of("Reachable"))));
+                            new Function("reachable", false, 0, List.of("Reachable")),
+                            new Function("host-keys", false, 1, List.of("HostKeys"))));
 
     private DirectoryContract() {
         throw new UnsupportedOperationException("Utility class");

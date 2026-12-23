@@ -15,8 +15,16 @@ import org.jspecify.annotations.Nullable;
  * @param type The algorithm, as ssh names it.
  * @param fingerprint SHA256:... - the form ssh itself prints, and the form a person is told out of
  *     band.
+ * @param published Whether the forge at this very host publishes this key, asked over checked https
+ *     through its adapter: true where it is among the keys the forge publishes, false where the
+ *     forge publishes others, which may be another machine answering in its place. Absent where the
+ *     adapter was not or could not be asked over https, the forge publishes none, or what it
+ *     publishes is not for this port: nothing is known, and it is never read as true. True says
+ *     that host and key belong together, never that the host is the one the person means. It trusts
+ *     nothing by itself: trusting the key stays the person's act.
  */
-public record HostKey(String type, String fingerprint) implements WireRecord {
+public record HostKey(String type, String fingerprint, @Nullable Boolean published)
+        implements WireRecord {
 
     /** How it is read. */
     public static final Shape<HostKey> SHAPE =
@@ -24,10 +32,11 @@ public record HostKey(String type, String fingerprint) implements WireRecord {
                     members_ -> {
                         final String type = members_.required("type", Shapes.TEXT);
                         final String fingerprint = members_.required("fingerprint", Shapes.TEXT);
+                        final Boolean published = members_.optional("published", Shapes.TRUTH);
                         if (!members_.sound() || type == null || fingerprint == null) {
                             return null;
                         }
-                        return new HostKey(type, fingerprint);
+                        return new HostKey(type, fingerprint, published);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -51,6 +60,9 @@ public record HostKey(String type, String fingerprint) implements WireRecord {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("type", this.type);
         document.put("fingerprint", this.fingerprint);
+        if (this.published != null) {
+            document.put("published", this.published);
+        }
         return document;
     }
 
@@ -69,19 +81,23 @@ public record HostKey(String type, String fingerprint) implements WireRecord {
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().type(this.type).fingerprint(this.fingerprint);
+        return new Builder()
+                .type(this.type)
+                .fingerprint(this.fingerprint)
+                .published(this.published);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "HostKey[type, fingerprint]";
+        return "HostKey[type, fingerprint, published]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String type;
         private @Nullable String fingerprint;
+        private @Nullable Boolean published;
 
         private Builder() {}
 
@@ -108,6 +124,17 @@ public record HostKey(String type, String fingerprint) implements WireRecord {
         }
 
         /**
+         * Sets published.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder published(final @Nullable Boolean value) {
+            this.published = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -116,7 +143,8 @@ public record HostKey(String type, String fingerprint) implements WireRecord {
         public HostKey build() {
             return new HostKey(
                     Objects.requireNonNull(this.type, "type"),
-                    Objects.requireNonNull(this.fingerprint, "fingerprint"));
+                    Objects.requireNonNull(this.fingerprint, "fingerprint"),
+                    this.published);
         }
     }
 }

@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Issues
-  version: '2.0'
+  version: '2.1'
   description: |-
     The issues service: the commands-and-views interface. A caller reads views, each answered whole,
     and executes batches of commands, each checked on its expectations before its first write and answered with what
@@ -1813,6 +1813,36 @@ components:
         Where an issue is put; before and after name the other issue.
 
         One of `first`, `last`, `before`, `after`.
+    PriorityField:
+      type: object
+      required:
+        - field
+        - options
+      properties:
+        field:
+          type: string
+          description: The field's name. It need not stand in Schema.fields, since it may be the organization's and not the board's.
+        options:
+          $ref: '#/components/schemas/PriorityOptions'
+      description: |-
+        The field that holds an issue's priority, and what its options mean. The field's values pass as they are, by the
+        option's name.
+    PriorityOptions:
+      type: object
+      properties:
+        highest:
+          type: string
+        high:
+          type: string
+        medium:
+          type: string
+        low:
+          type: string
+        lowest:
+          type: string
+      description: |-
+        The option of the priority's field that stands for each word. Each names an option the field has. A word left out has
+        none and cannot be set; an option that stands for no word is read as no priority.
     RateLimited:
       type: object
       required:
@@ -1935,6 +1965,16 @@ components:
             $ref: '#/components/schemas/Capability'
         limits:
           $ref: '#/components/schemas/TextLimits'
+        defaultLabels:
+          type: array
+          items:
+            type: string
+          description: |-
+            The names of all labels the forge gives a new repository; empty where it gives
+            none, absent where the adapter does not say.
+        priority:
+          $ref: '#/components/schemas/PriorityField'
+          description: Absent where the board has no such field; the tracker then keeps no priority.
       description: |-
         What the board holds: its columns, fields, issue types and scopes, what the tracker can do and how long a text may
         be.
@@ -1985,7 +2025,25 @@ components:
         comment:
           type: integer
           format: int64
-      description: The most characters each text may have.
+        children:
+          type: integer
+          format: int64
+          description: The most issues below one parent.
+        blockers:
+          type: integer
+          format: int64
+          description: The most blockers of one issue.
+        labels:
+          type: integer
+          format: int64
+          description: The most labels of one issue.
+        labelName:
+          type: integer
+          format: int64
+          description: The most characters of a label's name.
+      description: |-
+        The most the tracker takes: characters of each text, and how many of the rest. For an optional one left out the
+        adapter names no limit, and the tracker's own refusal counts.
     UnlistedAnswer:
       type: object
       required:

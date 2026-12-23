@@ -1,4 +1,4 @@
-/// The contract Agents 1.0.
+/// The contract Agents 1.1.
 ///
 /// The model providers, models, agents and ecosystems of this machine.
 library;
@@ -14,7 +14,7 @@ export 'common.dart' show AdapterServiceDescribed, CheckImpossibleReason, Git, H
 /// The contract's name, version, calls and errors.
 abstract final class AgentsContract {
   static const name = 'Agents';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('AgentSignInStart', '/Agents/AgentSignInStart'),

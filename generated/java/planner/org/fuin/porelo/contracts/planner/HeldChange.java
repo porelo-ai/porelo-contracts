@@ -10,10 +10,10 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One field of one item a held save would change: the value it would write, and the value GitHub
- * held at the planner's last read of the board. `now` and `nowAt` are both absent when the item was
- * never read or the store tells no time of its read, and for a value the board does not hold, such
- * as an item's text; `nowUnset` and `nowAt` tell a value read and empty.
+ * One field of one item a held save would change: the value it would write, and the value the
+ * tracker held at the planner's last read of the board. `now` and `nowAt` are both absent when the
+ * item was never read or the store tells no time of its read, and for a value the board does not
+ * hold, such as an item's text; `nowUnset` and `nowAt` tell a value read and empty.
  *
  * @param target The issue or story the field belongs to, by its id.
  * @param field The field by the name its item carries it under on the board (state, worker,

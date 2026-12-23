@@ -1,4 +1,4 @@
-/// The contract Projects 1.0.
+/// The contract Projects 1.1.
 ///
 /// The projects of this machine and their repositories.
 library;
@@ -31,7 +31,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class ProjectsContract {
   static const name = 'Projects';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('AddToDefault', '/Projects/AddToDefault'),

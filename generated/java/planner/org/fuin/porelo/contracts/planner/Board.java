@@ -25,6 +25,8 @@ import org.jspecify.annotations.Nullable;
  *     confirmedAt says; the planner looks again by itself, for a rate limit not before retryAt.
  *     Absent after a look that answered.
  * @param tracker Where the planner keeps a project's stories and issues.
+ * @param priorities The priorities the tracker offers, the highest first; only these can be set.
+ *     Empty where it has none.
  * @param vaultLocked True while the Porelo-Vault the planner takes the forge token from is locked:
  *     the board is the one last read, held in memory, and a call that needs the tracker answers
  *     VaultLocked. Absent otherwise, which means false. The planner notices an unlock by itself and
@@ -34,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  *     names an issue of it.
  * @param repositoryWarnings What the store found wrong in the project's repositories themselves, at
  *     most one warning of a kind per repository, in the order of `repositories`; empty when
- *     nothing. The GitHub store compares each repository's labels with the topic labels at the
+ *     nothing. A tracker's store compares each repository's labels with the topic labels at the
  *     project's first read and at each Refresh, and one repository's again at the preview and the
  *     confirm of its correction, and keeps what it found between them, so a plain read of the board
  *     reads no repository's labels. Neither the first read nor a Refresh waits for the labels:
@@ -70,6 +72,7 @@ public record Board(
         @Nullable String confirmedAt,
         @Nullable LookFailure lookFailure,
         Tracker tracker,
+        List<Priority> priorities,
         @Nullable Boolean vaultLocked,
         List<String> repositories,
         List<RepositoryWarning> repositoryWarnings,
@@ -93,6 +96,9 @@ public record Board(
                         final LookFailure lookFailure =
                                 members_.optional("lookFailure", LookFailure.SHAPE);
                         final Tracker tracker = members_.required("tracker", Tracker.SHAPE);
+                        final List<Priority> priorities =
+                                members_.required(
+                                        "priorities", Shapes.list(Shapes.word(Priority::of)));
                         final Boolean vaultLocked = members_.optional("vaultLocked", Shapes.TRUTH);
                         final List<String> repositories =
                                 members_.required("repositories", Shapes.list(Shapes.TEXT));
@@ -119,6 +125,7 @@ public record Board(
                         if (!members_.sound()
                                 || revision == null
                                 || tracker == null
+                                || priorities == null
                                 || repositories == null
                                 || repositoryWarnings == null
                                 || states == null
@@ -135,6 +142,7 @@ public record Board(
                                 confirmedAt,
                                 lookFailure,
                                 tracker,
+                                priorities,
                                 vaultLocked,
                                 repositories,
                                 repositoryWarnings,
@@ -153,6 +161,7 @@ public record Board(
     public Board {
         Objects.requireNonNull(revision, "revision");
         Objects.requireNonNull(tracker, "tracker");
+        priorities = List.copyOf(priorities);
         repositories = List.copyOf(repositories);
         repositoryWarnings = List.copyOf(repositoryWarnings);
         states = List.copyOf(states);
@@ -184,6 +193,7 @@ public record Board(
             document.put("lookFailure", this.lookFailure.toDocument());
         }
         document.put("tracker", this.tracker.toDocument());
+        document.put("priorities", Shapes.each(this.priorities, each1 -> each1.text()));
         if (this.vaultLocked != null) {
             document.put("vaultLocked", this.vaultLocked);
         }
@@ -227,6 +237,7 @@ public record Board(
                 .confirmedAt(this.confirmedAt)
                 .lookFailure(this.lookFailure)
                 .tracker(this.tracker)
+                .priorities(this.priorities)
                 .vaultLocked(this.vaultLocked)
                 .repositories(this.repositories)
                 .repositoryWarnings(this.repositoryWarnings)
@@ -244,9 +255,9 @@ public record Board(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Board[revision, confirmedAt, lookFailure, tracker, vaultLocked, repositories,"
-                   + " repositoryWarnings, states, phases, faults, reasons, stories, unlisted,"
-                   + " rules, pendingSaves, noStory]";
+        return "Board[revision, confirmedAt, lookFailure, tracker, priorities, vaultLocked,"
+                   + " repositories, repositoryWarnings, states, phases, faults, reasons, stories,"
+                   + " unlisted, rules, pendingSaves, noStory]";
     }
 
     /** Builds the record. */
@@ -255,6 +266,7 @@ public record Board(
         private @Nullable String confirmedAt;
         private @Nullable LookFailure lookFailure;
         private @Nullable Tracker tracker;
+        private @Nullable List<Priority> priorities;
         private @Nullable Boolean vaultLocked;
         private @Nullable List<String> repositories;
         private @Nullable List<RepositoryWarning> repositoryWarnings;
@@ -311,6 +323,17 @@ public record Board(
          */
         public Builder tracker(final Tracker value) {
             this.tracker = value;
+            return this;
+        }
+
+        /**
+         * Sets priorities.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder priorities(final List<Priority> value) {
+            this.priorities = value;
             return this;
         }
 
@@ -458,6 +481,7 @@ public record Board(
                     this.confirmedAt,
                     this.lookFailure,
                     Objects.requireNonNull(this.tracker, "tracker"),
+                    Objects.requireNonNull(this.priorities, "priorities"),
                     this.vaultLocked,
                     Objects.requireNonNull(this.repositories, "repositories"),
                     Objects.requireNonNull(this.repositoryWarnings, "repositoryWarnings"),

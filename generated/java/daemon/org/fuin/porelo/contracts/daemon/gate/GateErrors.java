@@ -22,6 +22,7 @@ public final class GateErrors {
             case "AlreadyUpstream" -> AlreadyUpstream.typed(answered);
             case "AnchorOutsideBlob" -> AnchorOutsideBlob.typed(answered);
             case "BranchExists" -> BranchExists.typed(answered);
+            case "BranchMoved" -> BranchMoved.typed(answered);
             case "BranchRefused" -> BranchRefused.typed(answered);
             case "BranchRequired" -> BranchRequired.typed(answered);
             case "BundleTooLarge" -> BundleTooLarge.typed(answered);
@@ -49,14 +50,20 @@ public final class GateErrors {
             case "HostPushTokenUnavailable" -> HostPushTokenUnavailable.typed(answered);
             case "IdReused" -> IdReused.typed(answered);
             case "Lapsed" -> Lapsed.typed(answered);
+            case "MergeConflict" -> MergeConflict.typed(answered);
+            case "MergeCredentialMissing" -> MergeCredentialMissing.typed(answered);
+            case "MergePushRefused" -> MergePushRefused.typed(answered);
+            case "MergeTooLarge" -> MergeTooLarge.typed(answered);
             case "MissingCentralToken" -> MissingCentralToken.typed(answered);
             case "MissingHostForgeToken" -> MissingHostForgeToken.typed(answered);
             case "MovedSinceReview" -> MovedSinceReview.typed(answered);
             case "NewerPushWaits" -> NewerPushWaits.typed(answered);
+            case "NoAuthor" -> NoAuthor.typed(answered);
             case "NoConversation" ->
                     org.fuin.porelo.contracts.daemon.common.NoConversation.typed(answered);
             case "NoPullRequest" ->
                     org.fuin.porelo.contracts.daemon.common.NoPullRequest.typed(answered);
+            case "NoSigningKey" -> NoSigningKey.typed(answered);
             case "NoSuchDestination" ->
                     org.fuin.porelo.contracts.daemon.common.NoSuchDestination.typed(answered);
             case "NoSuchItem" -> NoSuchItem.typed(answered);
@@ -73,6 +80,7 @@ public final class GateErrors {
             case "NotARegularFile" -> NotARegularFile.typed(answered);
             case "NotAllowed" -> org.fuin.porelo.contracts.daemon.common.NotAllowed.typed(answered);
             case "NotItsOwn" -> org.fuin.porelo.contracts.daemon.common.NotItsOwn.typed(answered);
+            case "NotTheProjectsRepository" -> NotTheProjectsRepository.typed(answered);
             case "NotTheTasksPush" ->
                     org.fuin.porelo.contracts.daemon.common.NotTheTasksPush.typed(answered);
             case "NothingToPush" -> NothingToPush.typed(answered);
@@ -81,6 +89,7 @@ public final class GateErrors {
                     org.fuin.porelo.contracts.daemon.common.PictureTooLarge.typed(answered);
             case "PlaceUnreadable" ->
                     org.fuin.porelo.contracts.daemon.common.PlaceUnreadable.typed(answered);
+            case "PreparationGone" -> PreparationGone.typed(answered);
             case "ProjectNotItsOwn" ->
                     org.fuin.porelo.contracts.daemon.common.ProjectNotItsOwn.typed(answered);
             case "ProjectRequired" ->
@@ -88,6 +97,7 @@ public final class GateErrors {
             case "PullRequestsReadingGone" -> PullRequestsReadingGone.typed(answered);
             case "PushRefused" -> PushRefused.typed(answered);
             case "ReviewTooLarge" -> ReviewTooLarge.typed(answered);
+            case "SigningFailed" -> SigningFailed.typed(answered);
             case "SourcePushRefused" -> SourcePushRefused.typed(answered);
             case "TextRefused" -> TextRefused.typed(answered);
             case "TooLarge" -> TooLarge.typed(answered);

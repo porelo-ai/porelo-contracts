@@ -20,7 +20,7 @@ using TypeSpec.OpenAPI;
  * Where the adapter itself failed, it answers Failed, whose message says why, never the token.
  */
 @service(#{ title: "Directory" })
-@info(#{ version: "2.0" })
+@info(#{ version: "2.1" })
 @extension("x-porelo-contract", #{
     service: "directory",
     contract: "Directory",
@@ -33,6 +33,7 @@ using TypeSpec.OpenAPI;
         #{ name: "installation", mandatory: false, since: 0, calls: #["Installation"] },
         #{ name: "revision", mandatory: false, since: 0, calls: #["Revision"] },
         #{ name: "reachable", mandatory: false, since: 0, calls: #["Reachable"] },
+        #{ name: "host-keys", mandatory: false, since: 1, calls: #["HostKeys"] },
     ],
 })
 namespace Porelo.Directory;
@@ -109,6 +110,28 @@ model KeysAnswer {
 @route("/Directory/Keys")
 @extension("x-porelo-function", "keys")
 op Keys(@body request: KeysRequest): KeysAnswer | Errors;
+
+/** The request of HostKeys. */
+model HostKeysRequest {
+    api: string;
+}
+
+/** The answer of HostKeys. */
+model HostKeysAnswer {
+    keys: string[];
+}
+
+/**
+ * The SSH host keys the forge publishes for the host its repositories are reached at over ssh, of every type, each as
+ * "<type> <base64>", such as "ssh-ed25519 <base64>". It takes no token, since a forge publishes them openly, and asks
+ * over https, never by ssh. An empty list means that the forge publishes none; keys that could not be read are an
+ * error, never an empty list. An adapter whose forge publishes none leaves the function out.
+ */
+@post
+@route("/Directory/HostKeys")
+@extension("x-porelo-function", "host-keys")
+@extension("x-porelo-since", 1)
+op HostKeys(@body request: HostKeysRequest): HostKeysAnswer | Errors;
 
 /**
  * How a person stands in an organization.

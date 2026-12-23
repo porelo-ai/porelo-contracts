@@ -24,6 +24,8 @@ is answered with
 - **`Comment`**, **`Reply`**, **`ResolveThread`** and **`Comments`** hold the conversation about it.
 - **`HeldItems`** and **`DecideItem`** decide what a task wants to write at a pull request.
 - **`PullRequests`** lists the pull requests of a project at its forge, and **`WatchPullRequests`** follows them.
+- **`SignedMergePrepare`** and **`SignedMergeMake`** merge what another machine holds on the person's own computer,
+  signed with their key.
 - **`PushToCentral`** pushes what was approved on a host on to the central forge.
 
 ## What to know
@@ -32,6 +34,8 @@ is answered with
 - **`Approve` sends work out.** If the forge then refuses the pull request, `Failed` says so, and the push has happened.
   `PushToCentral` and `DecideItem` send something out too: approved work to the central forge, and a held comment to its
   pull request.
+- **A signed merge is seen whole before it is signed.** `SignedMergePrepare` answers the address, the two commits and the
+  whole diff; `SignedMergeMake` merges exactly those, and refuses as `BranchMoved` when the branch has moved.
 - **A gate belongs to one repository**; without `repository` it is the one the project file lies in.
 - **`Reject` keeps the work**: only the request is gone.
 - **A large review comes in pages**, which `ReviewPage` reads on.

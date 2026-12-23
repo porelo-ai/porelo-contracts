@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** The certificates of tasks, and what is signed and checked with them. */
 @service(#{ title: "TaskCertificates" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "task-certificates",
     contract: "TaskCertificates",

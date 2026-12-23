@@ -1,0 +1,2 @@
+title: The contracts carry what only a forge's adapter knows, such as its pages for keys, its host keys, limits, default labels, priorities and name to show, and the gate has calls to prepare and make a signed merge.
+type: added

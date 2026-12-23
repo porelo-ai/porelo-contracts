@@ -1,4 +1,4 @@
-/// The contract TaskCare 1.0.
+/// The contract TaskCare 1.1.
 ///
 /// Looking after tasks: holds, the emergency stop, captions, images and what a task still holds.
 library;
@@ -14,7 +14,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason,
 /// The contract's name, version, calls and errors.
 abstract final class TaskCareContract {
   static const name = 'TaskCare';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('ImageSettings', '/TaskCare/ImageSettings'),

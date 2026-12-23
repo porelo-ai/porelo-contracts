@@ -1,4 +1,4 @@
-/** Generated from the contract TaskReports 1.0. */
+/** Generated from the contract TaskReports 1.1. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.taskreports;
 

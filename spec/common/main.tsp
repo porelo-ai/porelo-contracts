@@ -27,6 +27,15 @@ model HostKey {
     type: string;
     /** SHA256:... - the form ssh itself prints, and the form a person is told out of band. */
     fingerprint: string;
+    /**
+     * Whether the forge at this very host publishes this key, asked over checked https through its adapter: true where
+     * it is among the keys the forge publishes, false where the forge publishes others, which may be another machine
+     * answering in its place. Absent where the adapter was not or could not be asked over https, the forge publishes
+     * none, or what it publishes is not for this port: nothing is known, and it is never read as true. True says that
+     * host and key belong together, never that the host is the one the person means. It trusts nothing by itself:
+     * trusting the key stays the person's act.
+     */
+    published?: boolean;
 }
 
 /** The project has no conversation: no peer is reached through a transport's own ('<scheme>:'). */

@@ -195,6 +195,36 @@ public enum Operation implements ContractOperation {
     REVIEW_SUMMARY(
             "ReviewSummary", "Gate", false, false, "project", "repository", "name", "commit"),
     /**
+     * Makes the prepared merge of exactly the two commits shown, signs it with the key chosen
+     * through the person's ssh-agent, checks the signature against that key alone and pushes it.
+     */
+    SIGNED_MERGE_MAKE(
+            "SignedMergeMake",
+            "Gate",
+            false,
+            false,
+            "preparation",
+            "commit",
+            "branchCommit",
+            "fingerprint"),
+    /**
+     * Prepares, on the person's own computer, the merge of work another machine holds, to be signed
+     * with a key that never leaves this one: fetches the branch with the person's own credential
+     * for the repository, checks that the bundle holds exactly the commit named, tries the merge
+     * and answers what it would be.
+     */
+    SIGNED_MERGE_PREPARE(
+            "SignedMergePrepare",
+            "Gate",
+            false,
+            false,
+            "project",
+            "name",
+            "commit",
+            "bundle",
+            "address",
+            "branch"),
+    /**
      * Whether a git commit carries a valid SSH signature by a signer its caller allows, for the
      * window to judge a commit before it pushes it.
      */

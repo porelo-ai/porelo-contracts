@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The credentials of this account, never their values. */
 @service(#{ title: "Vault" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "vault",
     contract: "Vault",
@@ -163,6 +163,8 @@ model CredentialRecord {
     /** The record's own name, given by the person and unique on this machine: [a-z][a-z0-9-]{0,62}. */
     id: string;
     instance: CredentialInstance;
+    /** As AdapterInstance.forgeName, for this instance's adapter. */
+    forgeName?: string;
     exception?: CredentialException;
     holder: CredentialHolder;
     /** Absent when nobody named the account and the instance was not asked. */

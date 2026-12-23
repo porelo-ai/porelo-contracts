@@ -162,7 +162,8 @@ public interface GateServer {
      * their own key - and pushes it: what is on the pending ref and on no branch in the mirror (the
      * whole history when the mirror has no branch; the commit alone when a branch already holds
      * it). Fetch it with 'git fetch &lt;file&gt; refs/porelo/incoming/&lt;name&gt;'. Refused as
-     * BundleTooLarge above the limit, rather than sent: a reply is one message.
+     * BundleTooLarge above the limit, rather than sent: a reply is one message. The limit is that
+     * of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of 8 MiB.
      *
      * @param call The call.
      * @return The answer.
@@ -314,6 +315,39 @@ public interface GateServer {
      * @throws IOException If it cannot be answered.
      */
     ReviewSummaryAnswer reviewSummary(Call<ReviewSummaryRequest> call) throws IOException;
+
+    /**
+     * Makes the prepared merge of exactly the two commits shown, signs it with the key chosen
+     * through the person's ssh-agent, checks the signature against that key alone and pushes it. It
+     * never forces: a branch that is no longer at branchCommit is refused as BranchMoved, before
+     * the merge is made or by the push. A commit, a branchCommit or a fingerprint that is not the
+     * preparation's is refused as InvalidParameter. A key that waits for a touch is waited for
+     * within a time limit of its own. The first call that names the preparation's own values uses
+     * it up, whatever it answers, so of two at the same time one is answered PreparationGone.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    SignedMergeMakeAnswer signedMergeMake(Call<SignedMergeMakeRequest> call) throws IOException;
+
+    /**
+     * Prepares, on the person's own computer, the merge of work another machine holds, to be signed
+     * with a key that never leaves this one: fetches the branch with the person's own credential
+     * for the repository, checks that the bundle holds exactly the commit named, tries the merge
+     * and answers what it would be. Nothing is signed, pushed or written outside the daemon's own
+     * state. Nothing the bundle brings is run: no hook, no filter and no driver its attributes
+     * name. Where the person's organization names the project's repository, address must be it. A
+     * repository that cannot be reached or read is refused as UpstreamUnreadable, and work the
+     * branch already holds as AlreadyUpstream. A bundle or an answer that is too large is refused
+     * whole as MergeTooLarge; a bundle may have 6242304 bytes, the limit of PendingBundle.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    SignedMergePrepareAnswer signedMergePrepare(Call<SignedMergePrepareRequest> call)
+            throws IOException;
 
     /**
      * Whether a git commit carries a valid SSH signature by a signer its caller allows, for the

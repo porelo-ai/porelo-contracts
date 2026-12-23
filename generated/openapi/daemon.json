@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.1",
+  "version": "1.2",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -23867,6 +23867,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -23917,6 +23923,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -23967,6 +23976,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -24046,6 +24073,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -24159,6 +24189,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -24209,6 +24245,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -24259,6 +24298,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -24338,6 +24395,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -24451,6 +24511,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -24501,6 +24567,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -24551,6 +24620,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -24630,6 +24717,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -24743,6 +24833,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -24793,6 +24889,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -24843,6 +24942,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -24922,6 +25039,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -25035,6 +25155,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -25085,6 +25211,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -25135,6 +25264,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -25214,6 +25361,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -25327,6 +25477,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -25377,6 +25533,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -25427,6 +25586,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -25506,6 +25683,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -25619,6 +25799,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -25669,6 +25855,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -25719,6 +25908,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -25798,6 +26005,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -25911,6 +26121,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -25961,6 +26177,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -26011,6 +26230,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -26090,6 +26327,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -26203,6 +26443,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -26253,6 +26499,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -26303,6 +26552,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -26382,6 +26649,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -26495,6 +26765,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -26545,6 +26821,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -26595,6 +26874,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -26674,6 +26971,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -26787,6 +27087,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -26837,6 +27143,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -26887,6 +27196,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -26966,6 +27293,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -27019,7 +27349,7 @@
   "/Gate/PendingBundle": {
    "post": {
     "operationId": "PendingBundle",
-    "description": "Pending work as a git bundle, for a person who merges it on their own computer - signed with their own key -\nand pushes it: what is on the pending ref and on no branch in the mirror (the whole history when the mirror\nhas no branch; the commit alone when a branch already holds it). Fetch it with\n'git fetch <file> refs/porelo/incoming/<name>'. Refused as BundleTooLarge above the limit, rather than sent: a\nreply is one message.",
+    "description": "Pending work as a git bundle, for a person who merges it on their own computer - signed with their own key -\nand pushes it: what is on the pending ref and on no branch in the mirror (the whole history when the mirror\nhas no branch; the commit alone when a branch already holds it). Fetch it with\n'git fetch <file> refs/porelo/incoming/<name>'. Refused as BundleTooLarge above the limit, rather than sent: a\nreply is one message. The limit is that of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of\n8 MiB.",
     "parameters": [],
     "responses": {
      "200": {
@@ -27079,6 +27409,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -27129,6 +27465,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -27179,6 +27518,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -27258,6 +27615,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -27371,6 +27731,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -27421,6 +27787,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -27471,6 +27840,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -27550,6 +27937,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -27663,6 +28053,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -27713,6 +28109,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -27763,6 +28162,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -27842,6 +28259,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -27960,6 +28380,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -28010,6 +28436,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -28060,6 +28489,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -28139,6 +28586,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -28253,6 +28703,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -28303,6 +28759,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -28353,6 +28812,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -28432,6 +28909,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -28545,6 +29025,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -28595,6 +29081,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -28645,6 +29134,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -28724,6 +29231,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -28837,6 +29347,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -28887,6 +29403,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -28937,6 +29456,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -29016,6 +29553,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -29129,6 +29669,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -29179,6 +29725,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -29229,6 +29778,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -29308,6 +29875,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -29421,6 +29991,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -29471,6 +30047,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -29521,6 +30100,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -29600,6 +30197,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -29713,6 +30313,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -29763,6 +30369,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -29813,6 +30422,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -29892,6 +30519,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -30005,6 +30635,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -30055,6 +30691,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -30105,6 +30744,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -30184,6 +30841,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -30231,6 +30891,652 @@
      }
     },
     "x-mcp": "false counts a review as the owner account",
+    "x-porelo-function": "Gate"
+   }
+  },
+  "/Gate/SignedMergeMake": {
+   "post": {
+    "operationId": "SignedMergeMake",
+    "description": "Makes the prepared merge of exactly the two commits shown, signs it with the key chosen through the person's\nssh-agent, checks the signature against that key alone and pushes it. It never forces: a branch that is no longer at\nbranchCommit is refused as BranchMoved, before the merge is made or by the push. A commit, a branchCommit or a\nfingerprint that is not the preparation's is refused as InvalidParameter. A key that waits for a touch is waited for\nwithin a time limit of its own. The first call that names the preparation's own values uses it up, whatever it\nanswers, so of two at the same time one is answered PreparationGone.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignedMergeMakeAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralTokenRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPullRequestsRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/SourcePushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/BundleTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestsReadingGone"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchItem"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPush"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/MissingCentralToken"
+          },
+          {
+           "$ref": "#/components/schemas/NothingToPush"
+          },
+          {
+           "$ref": "#/components/schemas/MissingHostForgeToken"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyUpstream"
+          },
+          {
+           "$ref": "#/components/schemas/MovedSinceReview"
+          },
+          {
+           "$ref": "#/components/schemas/NewerPushWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/HeadNotInGate"
+          },
+          {
+           "$ref": "#/components/schemas/DigestChanged"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyDecided"
+          },
+          {
+           "$ref": "#/components/schemas/Lapsed"
+          },
+          {
+           "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CommitNotNamed"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRequired"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AnchorOutsideBlob"
+          },
+          {
+           "$ref": "#/components/schemas/NotARegularFile"
+          },
+          {
+           "$ref": "#/components/schemas/FixOutsideAnchor"
+          },
+          {
+           "$ref": "#/components/schemas/OldSideFix"
+          },
+          {
+           "$ref": "#/components/schemas/TextRefused"
+          },
+          {
+           "$ref": "#/components/schemas/TooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CursorRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/CentralVaultShut"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushTokenUnavailable"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SignedMergeMakeRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false signs and pushes with the person's own key and credential",
+    "x-porelo-since": 1,
+    "x-porelo-function": "Gate"
+   }
+  },
+  "/Gate/SignedMergePrepare": {
+   "post": {
+    "operationId": "SignedMergePrepare",
+    "description": "Prepares, on the person's own computer, the merge of work another machine holds, to be signed with a key that\nnever leaves this one: fetches the branch with the person's own credential for the repository, checks that the\nbundle holds exactly the commit named, tries the merge and answers what it would be. Nothing is signed, pushed or\nwritten outside the daemon's own state. Nothing the bundle brings is run: no hook, no filter and no driver its\nattributes name. Where the person's organization names the project's repository, address must be it. A repository\nthat cannot be reached or read is refused as UpstreamUnreadable, and work the branch already holds as\nAlreadyUpstream. A bundle or an answer that is too large is refused whole as MergeTooLarge; a bundle may have\n6242304 bytes, the limit of PendingBundle.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SignedMergePrepareAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralTokenRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPullRequestsRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/SourcePushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/BundleTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestsReadingGone"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchItem"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPush"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/MissingCentralToken"
+          },
+          {
+           "$ref": "#/components/schemas/NothingToPush"
+          },
+          {
+           "$ref": "#/components/schemas/MissingHostForgeToken"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyUpstream"
+          },
+          {
+           "$ref": "#/components/schemas/MovedSinceReview"
+          },
+          {
+           "$ref": "#/components/schemas/NewerPushWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/HeadNotInGate"
+          },
+          {
+           "$ref": "#/components/schemas/DigestChanged"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyDecided"
+          },
+          {
+           "$ref": "#/components/schemas/Lapsed"
+          },
+          {
+           "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CommitNotNamed"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRequired"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AnchorOutsideBlob"
+          },
+          {
+           "$ref": "#/components/schemas/NotARegularFile"
+          },
+          {
+           "$ref": "#/components/schemas/FixOutsideAnchor"
+          },
+          {
+           "$ref": "#/components/schemas/OldSideFix"
+          },
+          {
+           "$ref": "#/components/schemas/TextRefused"
+          },
+          {
+           "$ref": "#/components/schemas/TooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CursorRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/CentralVaultShut"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushTokenUnavailable"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SignedMergePrepareRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false the person signs with their own key and sees what they sign",
+    "x-porelo-since": 1,
     "x-porelo-function": "Gate"
    }
   },
@@ -30297,6 +31603,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -30347,6 +31659,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -30397,6 +31712,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -30476,6 +31809,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -30594,6 +31930,12 @@
           },
           {
            "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
           }
          ]
         }
@@ -30644,6 +31986,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
           }
          ]
         }
@@ -30694,6 +32039,24 @@
           },
           {
            "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
           }
          ]
         }
@@ -30773,6 +32136,9 @@
           },
           {
            "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
           }
          ]
         }
@@ -38300,6 +39666,10 @@
      "fingerprint": {
       "type": "string",
       "description": "SHA256:... - the form ssh itself prints, and the form a person is told out of band."
+     },
+     "published": {
+      "type": "boolean",
+      "description": "Whether the forge at this very host publishes this key, asked over checked https through its adapter: true where\nit is among the keys the forge publishes, false where the forge publishes others, which may be another machine\nanswering in its place. Absent where the adapter was not or could not be asked over https, the forge publishes\nnone, or what it publishes is not for this port: nothing is known, and it is never read as true. True says that\nhost and key belong together, never that the host is the one the person means. It trusts nothing by itself:\ntrusting the key stays the person's act."
      }
     },
     "description": "One key a host offers, as this machine saw it.",
@@ -41427,6 +42797,11 @@
       "$ref": "#/components/schemas/Place",
       "description": "Where the task's current or last run works, as Start's place took it. A start that named none\nworks at the task's own gate push, which is then given here. Absent for a task without a gate."
      },
+     "pullRequestNumber": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The number of the pull request place names, as its forge's adapter answered it. Absent for any other place, and\nwhere the adapter did not say it."
+     },
      "held": {
       "type": "integer",
       "format": "int64",
@@ -42957,6 +44332,11 @@
      "place": {
       "$ref": "#/components/schemas/Place",
       "description": "As Task.place, for the record's last run; absent in older records."
+     },
+     "pullRequestNumber": {
+      "type": "integer",
+      "format": "int64",
+      "description": "As Task.pullRequestNumber; absent in older records."
      },
      "held": {
       "type": "integer",
@@ -47818,6 +49198,10 @@
      "instance": {
       "$ref": "#/components/schemas/CredentialInstance"
      },
+     "forgeName": {
+      "type": "string",
+      "description": "As AdapterInstance.forgeName, for this instance's adapter."
+     },
      "exception": {
       "$ref": "#/components/schemas/CredentialException"
      },
@@ -49243,6 +50627,10 @@
      "signIn": {
       "type": "string",
       "description": "Only where the review service serves sign-in: READY or NO_CLIENT_ID. Absent otherwise."
+     },
+     "forgeName": {
+      "type": "string",
+      "description": "The name of the forge's product to show, as the adapter's describe gives it (displayName), and only where a git\naddress of the adapter names the instance's host itself: an address form for any host says nothing about which\nproduct runs there. Absent otherwise; the host's name is then what can be shown."
      }
     },
     "description": "One instance of an adapter's service that a readable project file names."
@@ -49372,7 +50760,7 @@
       ]
      }
     },
-    "description": "Reject was asked to discard a push the upstream already has, and was not given 'force': nothing was discarded.",
+    "description": "Reject was asked to discard a push the upstream already has, and was not given 'force': nothing was discarded. Or\nSignedMergePrepare was given work the branch already holds: there is nothing to merge.",
     "x-porelo-kind": "conflict"
    },
    "AnchorOutsideBlob": {
@@ -49653,6 +51041,34 @@
      }
     },
     "description": "Approve's branch holds work the reviewed commit did not grow from - earlier work of a task whose name came back:\nnothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free\n'<branch>-2'; never a force over it, since it can be somebody's reviewed work.",
+    "x-porelo-kind": "conflict"
+   },
+   "BranchMoved": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "BranchMoved"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "now": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "now"
+      ]
+     }
+    },
+    "description": "The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare anew.",
     "x-porelo-kind": "conflict"
    },
    "BranchRefused": {
@@ -50814,6 +52230,131 @@
     "description": "A later run of its task began at its place, so it can no longer be decided.",
     "x-porelo-kind": "conflict"
    },
+   "MergeConflict": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "MergeConflict"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "files": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "required": [
+       "files"
+      ]
+     }
+    },
+    "description": "The work does not merge onto the branch without a person's hand: nothing was made. files are those in conflict.",
+    "x-porelo-kind": "conflict"
+   },
+   "MergeCredentialMissing": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "MergeCredentialMissing"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "outcome": {
+        "type": "string"
+       },
+       "detail": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "outcome",
+       "detail"
+      ]
+     }
+    },
+    "description": "No credential of the person answers the need of fetching from or pushing to the repository. outcome is as\nCredentialCheck answers it, any but READY and NOT_NEEDED; detail says what to do.",
+    "x-porelo-kind": "conflict"
+   },
+   "MergePushRefused": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "MergePushRefused"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "detail": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "detail"
+      ]
+     }
+    },
+    "description": "The repository did not take the merge, for another reason than a moved branch, such as a protected branch or a right\nthe credential lacks, or whether it took it could not be read: detail then says so and names the merge's commit, and\nLanded tells whether it arrived. detail is in Porelo's own words, never the remote's output.",
+    "x-porelo-kind": "refused"
+   },
+   "MergeTooLarge": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "MergeTooLarge"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "bytes": {
+        "type": "integer",
+        "format": "int64"
+       },
+       "limit": {
+        "type": "integer",
+        "format": "int64"
+       }
+      },
+      "required": [
+       "bytes",
+       "limit"
+      ]
+     }
+    },
+    "description": "The bundle, what it unpacks to, or what the person would have to see is larger than is taken, or preparing or\nmaking the merge took more memory or time than Porelo gives it: bytes is what was counted when the work was ended,\nand limit the most it may have; when time ended it, bytes can be below limit. A part of a diff is never answered,\nsince nobody signs what they did not see. The way that is left is git: fetch the pending ref from the machine that\nholds the work, merge it by hand with a signature and push it.",
+    "x-porelo-kind": "conflict"
+   },
    "MissingCentralToken": {
     "type": "object",
     "required": [
@@ -50923,7 +52464,7 @@
       ]
      }
     },
-    "description": "Approve was given the commit the person reviewed, and the push has moved since - before the call, or\nwhile a signed approval fetched the upstream: nothing was forwarded. Review it again (now is what it\nholds) and approve that. Comment and Reply are refused the same way, and keep nothing; ReviewSummary\ntoo, and counts nothing.",
+    "description": "Approve was given the commit the person reviewed, and the push has moved since - before the call, or\nwhile a signed approval fetched the upstream: nothing was forwarded. Review it again (now is what it\nholds) and approve that. Comment and Reply are refused the same way, and keep nothing; ReviewSummary\ntoo, and counts nothing. SignedMergePrepare answers it where the bundle's head is not the commit reviewed; now is\nthe bundle's.",
     "x-porelo-kind": "conflict"
    },
    "NewerPushWaits": {
@@ -50959,6 +52500,54 @@
      }
     },
     "description": "Reject was given the commit the person reviewed, and the push under name is no longer that commit:\nnothing was discarded, recorded or told. now is what waits, for its own review; absent when nothing\nwaits.",
+    "x-porelo-kind": "conflict"
+   },
+   "NoAuthor": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NoAuthor"
+      ]
+     },
+     "parameters": {
+      "type": "object"
+     }
+    },
+    "description": "Neither git on this computer nor the person's card gives a name and an address for the merge's author.",
+    "x-porelo-kind": "conflict"
+   },
+   "NoSigningKey": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NoSigningKey"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "detail": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "detail"
+      ]
+     }
+    },
+    "description": "No ssh-agent was reached, or it serves no key that can sign. detail says which, and what to do.",
     "x-porelo-kind": "conflict"
    },
    "NoSuchItem": {
@@ -51048,6 +52637,38 @@
     },
     "description": "The comment's path is no regular file on that side; a link or a submodule is never followed.",
     "x-porelo-kind": "invalid"
+   },
+   "NotTheProjectsRepository": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NotTheProjectsRepository"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "address": {
+        "type": "string"
+       },
+       "expected": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "address",
+       "expected"
+      ]
+     }
+    },
+    "description": "The person's organization names another repository for the project: expected. No credential was used.",
+    "x-porelo-kind": "refused"
    },
    "NothingToPush": {
     "type": "object",
@@ -51295,6 +52916,26 @@
      }
     },
     "description": "The request of Pending."
+   },
+   "PreparationGone": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "PreparationGone"
+      ]
+     },
+     "parameters": {
+      "type": "object"
+     }
+    },
+    "description": "The preparation is not known: it was used, its 30 minutes are over, or the daemon started anew. Prepare anew.",
+    "x-porelo-kind": "unknown"
    },
    "PullRequestsAnswer": {
     "type": "object",
@@ -52294,6 +53935,211 @@
     },
     "description": "Review's file list, commits and log alone do not fit one message: nothing is sent rather than a list a\nperson would take for the whole. bytes is what that reply would take; command prints the whole review\non the daemon's machine.",
     "x-porelo-kind": "refused"
+   },
+   "SignedMergeMakeAnswer": {
+    "type": "object",
+    "required": [
+     "merge",
+     "branch"
+    ],
+    "properties": {
+     "merge": {
+      "type": "string",
+      "description": "The full commit of the merge."
+     },
+     "branch": {
+      "type": "string"
+     }
+    },
+    "description": "The answer of SignedMergeMake: the merge stands on the branch."
+   },
+   "SignedMergeMakeRequest": {
+    "type": "object",
+    "required": [
+     "preparation",
+     "commit",
+     "branchCommit",
+     "fingerprint"
+    ],
+    "properties": {
+     "preparation": {
+      "type": "string",
+      "description": "As SignedMergePrepare answered it."
+     },
+     "commit": {
+      "type": "string",
+      "description": "SignedMergePrepareAnswer.commit, as shown to the person."
+     },
+     "branchCommit": {
+      "type": "string",
+      "description": "SignedMergePrepareAnswer.branchCommit, as shown to the person."
+     },
+     "fingerprint": {
+      "type": "string",
+      "description": "The chosen key's fingerprint, one of those the preparation answered."
+     }
+    },
+    "description": "The request of SignedMergeMake: what the person was shown, and the key they chose."
+   },
+   "SignedMergePrepareAnswer": {
+    "type": "object",
+    "required": [
+     "preparation",
+     "address",
+     "branch",
+     "branchCommit",
+     "commit",
+     "commits",
+     "files",
+     "diff",
+     "message",
+     "keys"
+    ],
+    "properties": {
+     "preparation": {
+      "type": "string",
+      "description": "The preparation, for SignedMergeMake: for one use, and 30 minutes at most."
+     },
+     "address": {
+      "type": "string",
+      "description": "The repository the merge goes to, to be shown to the person always."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch it goes onto, the default branch by its name."
+     },
+     "branchCommit": {
+      "type": "string",
+      "description": "The full commit the branch stands at: the merge's first parent."
+     },
+     "commit": {
+      "type": "string",
+      "description": "The full commit that is merged: the merge's second parent."
+     },
+     "commits": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ReviewCommit"
+      },
+      "description": "Every commit the merge brings onto the branch: those of commit that branchCommit does not hold."
+     },
+     "files": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/ReviewFile"
+      },
+      "description": "Every file the merge changes against branchCommit, in the order of diff."
+     },
+     "diff": {
+      "type": "string",
+      "description": "The whole unified diff from branchCommit to the merge as it will be made; never a part of it. What the work's own\nattributes say of a file hides nothing of it, and no difference in white space is left out. A file whose content\nis binary is named as binary without its content, as Review.diff names one."
+     },
+     "message": {
+      "type": "string",
+      "description": "The merge's message, as it will be signed."
+     },
+     "keys": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/SigningKey"
+      },
+      "description": "The keys the merge can be signed with, at least one."
+     }
+    },
+    "description": "The answer of SignedMergePrepare: everything the person signs, before it is made."
+   },
+   "SignedMergePrepareRequest": {
+    "type": "object",
+    "required": [
+     "project",
+     "name",
+     "commit",
+     "bundle",
+     "address"
+    ],
+    "properties": {
+     "project": {
+      "type": "string",
+      "description": "The project the work belongs to, by the name the person's computer knows it by."
+     },
+     "name": {
+      "type": "string",
+      "description": "The push's name, as PendingBundle took it."
+     },
+     "commit": {
+      "type": "string",
+      "description": "The full commit the person reviewed, as Review.commit answers it. The bundle must hold exactly it as its head,\notherwise MovedSinceReview."
+     },
+     "bundle": {
+      "type": "string",
+      "description": "The bundle, base64, as PendingBundle of the machine that holds the work answered it. One that cannot be read, or\nthat rests on a commit the repository does not hold, is refused as InvalidParameter naming bundle."
+     },
+     "address": {
+      "type": "string",
+      "description": "The https address of the repository the merge goes to, without a user, query or fragment; any other form is\nrefused as InvalidParameter before anything is asked."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch to merge onto, by its name as git takes one, never a refspec, otherwise InvalidParameter. Absent: the\nrepository's default branch. One the repository does not have is refused as UpstreamUnreadable NOT_FOUND."
+     }
+    },
+    "description": "The request of SignedMergePrepare."
+   },
+   "SigningFailed": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "SigningFailed"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "detail": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "detail"
+      ]
+     }
+    },
+    "description": "The merge was not signed, or not by the key chosen, or the key's touch or confirmation did not come in time: nothing\nwas pushed. detail says which.",
+    "x-porelo-kind": "failed"
+   },
+   "SigningKey": {
+    "type": "object",
+    "required": [
+     "type",
+     "fingerprint",
+     "comment",
+     "configured"
+    ],
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "The algorithm, as ssh names it."
+     },
+     "fingerprint": {
+      "type": "string",
+      "description": "SHA256:... - the form ssh itself prints."
+     },
+     "comment": {
+      "type": "string",
+      "description": "The key's comment, as the agent gives it; \"\" for none. Text for a person, never what a key is chosen by."
+     },
+     "configured": {
+      "type": "boolean",
+      "description": "True for the one the person's git is configured to sign with."
+     }
+    },
+    "description": "A key the person's ssh-agent serves that can sign the merge."
    },
    "SourcePushRefused": {
     "type": "object",
@@ -54893,7 +56739,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "task-files",
@@ -54905,7 +56751,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "task-reports",
@@ -54917,7 +56763,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "task-history",
@@ -54929,7 +56775,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "task-certificates",
@@ -54941,7 +56787,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "task-care",
@@ -54953,7 +56799,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "projects",
@@ -54965,7 +56811,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "egress",
@@ -54977,7 +56823,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "vault",
@@ -54989,7 +56835,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "gate",
@@ -55001,7 +56847,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "agents",
@@ -55013,7 +56859,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "messaging",
@@ -55025,7 +56871,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "machine",
@@ -55037,7 +56883,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   },
   {
    "service": "events",
@@ -55049,7 +56895,7 @@
      "since": 0
     }
    ],
-   "version": "1.0"
+   "version": "1.1"
   }
  ]
 }

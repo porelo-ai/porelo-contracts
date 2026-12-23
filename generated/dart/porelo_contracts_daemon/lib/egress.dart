@@ -1,4 +1,4 @@
-/// The contract Egress 1.0.
+/// The contract Egress 1.1.
 ///
 /// What a task may reach, and the questions about what it may not.
 library;
@@ -14,7 +14,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason,
 /// The contract's name, version, calls and errors.
 abstract final class EgressContract {
   static const name = 'Egress';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Decide', '/Egress/Decide'),

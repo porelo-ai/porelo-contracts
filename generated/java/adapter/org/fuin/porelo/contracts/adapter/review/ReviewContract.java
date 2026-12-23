@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Review 3.0. */
+/** The contract Review 3.1. */
 public final class ReviewContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class ReviewContract {
                     "review",
                     "Review",
                     3,
-                    0,
+                    1,
                     List.of(
                             new Function(
                                     "read",

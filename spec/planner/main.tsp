@@ -6,9 +6,9 @@ import "@typespec/json-schema";
 using Http;
 using OpenAPI;
 
-/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 267264 bytes, the longest title and body GitHub takes with their JSON, 1048576 bytes for POST /projects/{project}/stories and /projects/{project}/issues. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a GitHub store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
+/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "1.2" })
+@info(#{ version: "2.0" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -53,7 +53,7 @@ scalar Name extends string;
 @pattern("^(ST[0-9]{1,5}|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
 scalar StoryId extends string;
 
-/** The format a store writes its texts in, an open name: MARKDOWN for the GitHub and local directory stores, PLAIN, or a store's own. A reader shows a format it does not know as plain text. */
+/** The format a store writes its texts in, an open name: MARKDOWN for a tracker's and the local directory store, PLAIN, or a store's own. A reader shows a format it does not know as plain text. */
 @pattern("^[A-Z][A-Z0-9_]{0,31}$")
 scalar TextFormat extends string;
 
@@ -94,14 +94,14 @@ model Seen {
   ...Record<Version>;
 }
 
-/** A label's name as the tracker holds it: 1 to 50 characters, GitHub's own limit, without a control character, a character that hides or turns text - a format, zero-width or bidi character, a soft hyphen (U+00AD), a combining grapheme joiner (U+034F), the Mongolian vowel separator (U+180E) or a tag character (U+E0000 to U+E007F) -, or a line or paragraph separator. The pattern is read without the u flag, so a tag character stands in it as its UTF-16 surrogate pair. */
+/** A label's name as the tracker holds it: 1 to 1,000 characters, of which the tracker may take fewer, without a control character, a character that hides or turns text - a format, zero-width or bidi character, a soft hyphen (U+00AD), a combining grapheme joiner (U+034F), the Mongolian vowel separator (U+180E) or a tag character (U+E0000 to U+E007F) -, or a line or paragraph separator. The pattern is read without the u flag, so a tag character stands in it as its UTF-16 surrogate pair. */
 @minLength(1)
-@maxLength(50)
-@pattern("^(?:(?!\\uDB40[\\uDC00-\\uDC7F])[^\\x00-\\x1f\\x7f-\\x9f\\xad\\u034f\\u061c\\u180e\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ufeff\\u2028\\u2029]){1,50}$")
+@maxLength(1000)
+@pattern("^(?:(?!\\uDB40[\\uDC00-\\uDC7F])[^\\x00-\\x1f\\x7f-\\x9f\\xad\\u034f\\u061c\\u180e\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u2064\\u2066-\\u206f\\ufeff\\u2028\\u2029]){1,1000}$")
 scalar LabelName extends string;
 
 /** An item's labels on its tracker, in the store's order, each at most once: the topic labels and any label of the person's own, which the planner shows and keeps but never sets. A label the tracker holds whose name is no LabelName is left out here and stays on the tracker, never written. Empty where the store holds none. */
-@maxItems(100)
+@maxItems(1000)
 model Labels is LabelName[];
 
 /** One of the nine labels every repository of a project carries, the labels the planner sets: the seven topic labels and the two platform labels, windows (WSL included, which has no label of its own) and macos. Where this description speaks of the topic labels, it means all nine. */
@@ -313,13 +313,16 @@ model Board {
   lookFailure?: LookFailure;
   tracker: Tracker;
 
+  /** The priorities the tracker offers, the highest first; only these can be set. Empty where it has none. */
+  @maxItems(5) priorities: Priority[];
+
   /** True while the Porelo-Vault the planner takes the forge token from is locked: the board is the one last read, held in memory, and a call that needs the tracker answers VaultLocked. Absent otherwise, which means false. The planner notices an unlock by itself and reads the board again. */
   vaultLocked?: boolean;
 
   /** The project's repositories, its own first, the others in the order project.yml names them; a new issue may be added in each of them, whether or not a story names an issue of it. */
   repositories: Name[];
 
-  /** What the store found wrong in the project's repositories themselves, at most one warning of a kind per repository, in the order of `repositories`; empty when nothing. The GitHub store compares each repository's labels with the topic labels at the project's first read and at each Refresh, and one repository's again at the preview and the confirm of its correction, and keeps what it found between them, so a plain read of the board reads no repository's labels. Neither the first read nor a Refresh waits for the labels: until they are read the board carries the warnings last read, and then the board with the new ones follows on the stream. A store that holds no repository's labels, the Git and the local store, answers it empty. */
+  /** What the store found wrong in the project's repositories themselves, at most one warning of a kind per repository, in the order of `repositories`; empty when nothing. A tracker's store compares each repository's labels with the topic labels at the project's first read and at each Refresh, and one repository's again at the preview and the confirm of its correction, and keeps what it found between them, so a plain read of the board reads no repository's labels. Neither the first read nor a Refresh waits for the labels: until they are read the board carries the warnings last read, and then the board with the new ones follows on the stream. A store that holds no repository's labels, the Git and the local store, answers it empty. */
   @maxItems(100) repositoryWarnings: RepositoryWarning[];
 
   /** The states in workflow order. */
@@ -386,6 +389,9 @@ model BoardDelta {
   pendingSaves?: PendingSave[];
 
   tracker?: Tracker;
+
+  /** The priorities as Board has them, present when they changed since the last answer sent. */
+  @maxItems(5) priorities?: Priority[];
 
   /** Present when the board's confirmedAt changed; as `Board.confirmedAt` says. A later time alone sends no event: the next change carries it. A board whose confirmedAt or lookFailure went away is sent whole as a board event instead, since a change cannot clear a member. */
   @format("date-time") confirmedAt?: string;
@@ -459,14 +465,14 @@ model HeldSave {
   @minItems(1) @maxItems(200) commands: HeldCommand[];
 }
 
-/** One field of one item a held save would change: the value it would write, and the value GitHub held at the planner's last read of the board. `now` and `nowAt` are both absent when the item was never read or the store tells no time of its read, and for a value the board does not hold, such as an item's text; `nowUnset` and `nowAt` tell a value read and empty. */
+/** One field of one item a held save would change: the value it would write, and the value the tracker held at the planner's last read of the board. `now` and `nowAt` are both absent when the item was never read or the store tells no time of its read, and for a value the board does not hold, such as an item's text; `nowUnset` and `nowAt` tell a value read and empty. */
 model HeldChange {
   /** The issue or story the field belongs to, by its id. */
   @pattern("^((?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}|ST[0-9]{1,5}|[A-Z]{1,4}[0-9]{1,5}(\\.[0-9]{1,3})?|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
   target: string;
 
   /** The field by the name its item carries it under on the board (state, worker, priority, size, title, labels, blockedBy, issues, and plan, an issue's field Plan, which a save clears with no saved value), or for a value the board does not hold by its own name (reason, estimateMinutes, rank, and a text part such as whatMustBeTrue). An issue's or a story's own section is told as `section:` and its heading. A rename also gives `heading:` and its original heading, with the new heading in saved. A loose paragraph gives `paragraph:` and its exact original text, with its replacement in saved or no saved value for a removal. */
-  @pattern("^([a-z][A-Za-z]{0,63}|(section|heading):[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029#]{1,120}|paragraph:[\\s\\S]{1,65536})$")
+  @pattern("^([a-z][A-Za-z]{0,63}|(section|heading):[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029#]{1,120}|paragraph:[\\s\\S]{1,262144})$")
   field: string;
 
   /** The value at the planner's last read; a list joined by a comma and a blank. Absent when not known or read empty. */
@@ -610,7 +616,7 @@ model HeldCommand {
 /** What a held command that makes a new item makes: its title, the titles of the issues made with it, whether the tracker told how its last try ended, and the one item that already stands under its title. Every title is the person's own text, cleaned as a subject is, shown as plain text. */
 model HeldCreate {
   /** The new issue's or story's title. */
-  @minLength(1) @maxLength(256) title: string;
+  @minLength(1) @maxLength(1000) title: string;
 
   /** For CREATE_IDEA, the titles of the new issues made with the story, in their order; absent otherwise. */
   @maxItems(200) issues?: ItemTitle[];
@@ -627,7 +633,7 @@ model HeldStanding {
   /** The item's id, as the board names its issues and stories. */
   @maxLength(256) id: string;
 
-  @maxLength(256) title: string;
+  @maxLength(1000) title: string;
 
   /** The item on the tracker; absent for an item of a store that keeps no link, as a local directory. */
   @format("uri") link?: string;
@@ -650,19 +656,10 @@ model UnlistedIssue {
   @pattern("^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:\\[bot\\])?$")
   author?: string;
 
-  /** How that account stands to the issue's repository, as the tracker names it, shown as plain text; left out when the tracker named none of these; the window then shows none. */
+  /** How that account stands to the issue's repository, in the words of the Issues contract's Standing, whatever the tracker calls it, shown as plain text; left out when the tracker told none; the window then shows none. */
   @extension(
     "x-porelo-words",
-    #[
-      "OWNER",
-      "MEMBER",
-      "COLLABORATOR",
-      "CONTRIBUTOR",
-      "FIRST_TIME_CONTRIBUTOR",
-      "FIRST_TIMER",
-      "MANNEQUIN",
-      "NONE"
-    ]
+    #["owner", "member", "collaborator", "contributor", "none"]
   )
   authorAssociation?: string;
 }
@@ -825,8 +822,14 @@ model PendingSave {
 
 /** Where the planner keeps a project's stories and issues. */
 model Tracker {
-  /** `local` when the planner keeps them in a directory of this computer, which the person may choose; `github` when GitHub's tracker keeps them, as the mock mode answers too. */
-  @extension("x-porelo-words", #["github", "local"]) kind: string;
+  /** `local` when the planner keeps them in a directory of this computer, which the person may choose; `adapter` when a tracker keeps them that the planner reads and writes through an adapter, whatever forge it is. */
+  @extension("x-porelo-words", #["adapter", "local"]) kind: string;
+
+  /** Present only for `adapter`, and always then: the name of the adapter, as its executable is found. */
+  adapter?: string;
+
+  /** Present only for `adapter`: the name of the tracker's product to show to a person, such as GitHub, as the adapter names it; absent where it names none, and a window then shows `adapter`. */
+  displayName?: string;
 
   /** Present only for `local`: the directory the planner uses, the default included. It is named absolute, unlike a path in a refusal's reason, since it is the person's own choice, shown to them and offered as where a folder dialog opens, and the answer goes only over the person's socket. A kept or default directory that is no ItemsDirectory is never answered here: the project's reads are refused as ItemsDirectoryRefused instead. */
   items?: ItemsDirectory;
@@ -903,11 +906,11 @@ model NewIssueRequest {
   requestKey?: RequestKey;
   repository: Name;
 
-  /** One line without control characters; the spaces around it are dropped. At most 256 characters, as an issue's head holds its title. */
-  @minLength(1) @maxLength(256) title: string;
+  /** One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may take fewer. */
+  @minLength(1) @maxLength(1000) title: string;
 
   /** The paragraph the issue's file opens with. */
-  @minLength(1) @maxLength(65536) mustBeTrue: string;
+  @minLength(1) @maxLength(262144) mustBeTrue: string;
 
   size?: Size;
 
@@ -928,7 +931,7 @@ model NewIssueRequest {
   /** The story the new issue is hung into, last in its list; none when it is left out. */
   story?: StoryId;
 
-  /** The requested initial state, or the workflow's first state when left out. The GitHub store checks the placement before creating anything and writes it in the create's single save; closed states are refused. Other stores create in the first state and then move, answering PartlySaved if that move fails. */
+  /** The requested initial state, or the workflow's first state when left out. A tracker's store checks the placement before creating anything and writes it in the create's single save; closed states are refused. Other stores create in the first state and then move, answering PartlySaved if that move fails. */
   @minLength(1) @maxLength(100) state?: string;
 
   /** Whether the warnings of the move to state are confirmed, as a batch of moves confirms them, and the lines of the title and mustBeTrue that name who asked for them; without it such a line refuses the issue (TextNeedsConfirm). A dated line is refused either way (TextDated). */
@@ -962,7 +965,7 @@ model IdeaStory {
   ...Record<never>;
 
   /** One line. */
-  @minLength(1) @maxLength(256) title: string;
+  @minLength(1) @maxLength(1000) title: string;
 
   /** What a user gains, one line. */
   @minLength(1) @maxLength(400) gain: string;
@@ -982,10 +985,10 @@ model IdeaIssue {
   repository: Name;
 
   /** One line. */
-  @minLength(1) @maxLength(256) title: string;
+  @minLength(1) @maxLength(1000) title: string;
 
   /** The paragraph the issue's file opens with; not blank. */
-  @minLength(1) @maxLength(65536) mustBeTrue: string;
+  @minLength(1) @maxLength(262144) mustBeTrue: string;
 
   size?: Size;
 
@@ -1015,7 +1018,7 @@ model StoryFromIssuesRequest {
   /** The issues the story takes, in its order, each named once. */
   @JsonSchema.uniqueItems
   @minItems(1)
-  @maxItems(100)
+  @maxItems(1000)
   existing: IssueId[];
 
   seen: Seen;
@@ -1057,7 +1060,7 @@ model IssueFieldsRequest {
 model StoryIssuesRequest {
   ...Record<never>;
   requestKey?: RequestKey;
-  @maxItems(100) issues: IssueId[];
+  @maxItems(1000) issues: IssueId[];
   seen: Seen;
 }
 
@@ -1075,7 +1078,7 @@ model ListIssueRequest {
 model BlockedByRequest {
   ...Record<never>;
   requestKey?: RequestKey;
-  @maxItems(50) blockedBy: IssueId[];
+  @maxItems(1000) blockedBy: IssueId[];
   seen: Seen;
 }
 
@@ -1085,8 +1088,8 @@ model CommentRequest {
   ...Record<never>;
   requestKey?: RequestKey;
 
-  /** The person's text, as they wrote it; not blank, at most 65536 characters. */
-  @minLength(1) @maxLength(65536) text: string;
+  /** The person's text, as they wrote it; not blank, at most 262,144 characters; the tracker may take fewer. */
+  @minLength(1) @maxLength(262144) text: string;
 }
 
 /** An issue's title and named parts to write, with the versions seen; its target is the issue. A member left out stays as it is, null removes a part where the issue may be without it, and no other member is taken. */
@@ -1095,32 +1098,32 @@ model IssueTextRequest {
   ...Record<never>;
   requestKey?: RequestKey;
 
-  /** One line without control characters; the spaces around it are dropped. At most 256 characters, as a forge takes an issue's title. */
-  @minLength(1) @maxLength(256) title?: string;
+  /** One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may take fewer. */
+  @minLength(1) @maxLength(1000) title?: string;
 
   /** The first paragraph, which says what the issue covers; one paragraph, never removed. */
-  @minLength(1) @maxLength(65536) covers?: string;
+  @minLength(1) @maxLength(262144) covers?: string;
 
   /** The paragraph after the lead Why this size; one paragraph; null removes it. */
-  @minLength(1) @maxLength(65536) whyThisSize?: string | null;
+  @minLength(1) @maxLength(262144) whyThisSize?: string | null;
 
   /** What must be true, never removed: one paragraph is written after the lead What must be true, a text of several paragraphs as the section What must be true. */
-  @minLength(1) @maxLength(65536) whatMustBeTrue?: string;
+  @minLength(1) @maxLength(262144) whatMustBeTrue?: string;
 
   /** The section Plan; null removes it. */
-  @minLength(1) @maxLength(65536) plan?: string | null;
+  @minLength(1) @maxLength(262144) plan?: string | null;
 
   /** The section Acceptance; null removes it. */
-  @minLength(1) @maxLength(65536) acceptance?: string | null;
+  @minLength(1) @maxLength(262144) acceptance?: string | null;
 
   /** The section Open questions; null removes it. */
-  @minLength(1) @maxLength(65536) openQuestions?: string | null;
+  @minLength(1) @maxLength(262144) openQuestions?: string | null;
 
   /** The section To be checked; null removes it. */
-  @minLength(1) @maxLength(65536) toBeChecked?: string | null;
+  @minLength(1) @maxLength(262144) toBeChecked?: string | null;
 
   /** The section Findings; null removes it. */
-  @minLength(1) @maxLength(65536) findings?: string | null;
+  @minLength(1) @maxLength(262144) findings?: string | null;
 
   sections?: OwnSectionsEdit;
 
@@ -1140,32 +1143,32 @@ model StoryTextRequest {
   ...Record<never>;
   requestKey?: RequestKey;
 
-  /** One line without control characters; the spaces around it are dropped. At most 256 characters, as a forge takes an issue's title. */
-  @minLength(1) @maxLength(256) title?: string;
+  /** One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may take fewer. */
+  @minLength(1) @maxLength(1000) title?: string;
 
   /** The first paragraph, which says what the story covers and stands before every lead; one paragraph, never removed. */
-  @minLength(1) @maxLength(65536) covers?: string;
+  @minLength(1) @maxLength(262144) covers?: string;
 
   /** What must be true, never removed: one paragraph is written after the lead What must be true, before What a user gains and The test; a text of several paragraphs as the section What must be true, above every other section. */
-  @minLength(1) @maxLength(65536) whatMustBeTrue?: string;
+  @minLength(1) @maxLength(262144) whatMustBeTrue?: string;
 
   /** The paragraph after the lead What a user gains; one paragraph; null removes it. */
-  @minLength(1) @maxLength(65536) gain?: string | null;
+  @minLength(1) @maxLength(262144) gain?: string | null;
 
   /** The paragraph after the lead The test; one paragraph; null removes it. */
-  @minLength(1) @maxLength(65536) test?: string | null;
+  @minLength(1) @maxLength(262144) test?: string | null;
 
   /** The section Plan; null removes it. */
-  @minLength(1) @maxLength(65536) plan?: string | null;
+  @minLength(1) @maxLength(262144) plan?: string | null;
 
   /** The section Acceptance; null removes it. */
-  @minLength(1) @maxLength(65536) acceptance?: string | null;
+  @minLength(1) @maxLength(262144) acceptance?: string | null;
 
   /** The section Open questions; null removes it. */
-  @minLength(1) @maxLength(65536) openQuestions?: string | null;
+  @minLength(1) @maxLength(262144) openQuestions?: string | null;
 
   /** The section To be checked; null removes it. */
-  @minLength(1) @maxLength(65536) toBeChecked?: string | null;
+  @minLength(1) @maxLength(262144) toBeChecked?: string | null;
 
   sections?: OwnSectionsEdit;
   labels?: TopicLabels;
@@ -1356,7 +1359,7 @@ model Issue {
   warnings: ItemWarning[];
 }
 
-/** What is wrong in one of the project's repositories itself, rather than in a story or an issue: for TopicLabels, its labels differ from the topic labels every repository of a project carries - documentation, security, tests, build, dependencies, performance, usability, windows and macos, each with its color and description - or it still carries one of GitHub's eight default labels. Its own labels, those of neither list, are no part of it. It holds back no item and no work. */
+/** What is wrong in one of the project's repositories itself, rather than in a story or an issue: for TopicLabels, its labels differ from the topic labels every repository of a project carries - documentation, security, tests, build, dependencies, performance, usability, windows and macos, each with its color and description - or it still carries one of the labels the forge gives a new repository, as the tracker's adapter names them. Its own labels, those of neither list, are no part of it. It holds back no item and no work. */
 model RepositoryWarning {
   repository: Name;
 
@@ -1366,8 +1369,8 @@ model RepositoryWarning {
   /** The topic labels the repository lacks, in the topic labels' order. */
   @maxItems(9) missing: LabelName[];
 
-  /** GitHub's default labels the repository still carries, in GitHub's order. */
-  @maxItems(8) defaults: LabelName[];
+  /** The labels the forge gives a new repository that it still carries, less the topic labels, in the order the tracker's adapter names them; empty where it names none. */
+  @maxItems(1000) defaults: LabelName[];
 
   /** The topic labels the repository carries with another color or description, in the topic labels' order. */
   @maxItems(9) differing: LabelName[];
@@ -1402,7 +1405,7 @@ model ItemWarning {
   /** Whether the planner holds back the item's moves and edits for this warning: neither an edit nor a move names it, but for a move out of a state the workflow does not know. A warning that holds work but not change, ClosedUnderOpenState, leaves an edit and a move of its issue taken, and a move into the state it shows is the repair; OpenUnderClosedState holds neither. Since kinds are open, a window tells by this field which warning holds a change. */
   holdsChange: boolean;
 
-  /** The one change the store offers to set the warning right, or null when it offers none: the store decides it when it reads the board, and offers none while another warning holds the item back. The GitHub store offers a Move for an issue's StateOutsideWorkflow, and a Priority for a story's NoPriority and UnknownPriority with the priorities the organization's issue field Priority holds; none when the owner has no such field or it could not be read. */
+  /** The one change the store offers to set the warning right, or null when it offers none: the store decides it when it reads the board, and offers none while another warning holds the item back. A tracker's store offers a Move for an issue's StateOutsideWorkflow, and a Priority for a story's NoPriority and UnknownPriority with the priorities the board offers in `priorities`; none when that is empty. */
   correction: Correction | null;
 }
 
@@ -1472,7 +1475,7 @@ model CorrectionPreview {
   to: string;
 
   /** For a Labels, every call it makes on the repository's forge, in the order it makes them: each default label deleted, then each missing topic label created, then each differing one updated, each in its list's order; the repository's own labels are never named. Empty for every other kind. */
-  @maxItems(17) calls: LabelCall[];
+  @maxItems(1009) calls: LabelCall[];
 }
 
 /** The board's revision and the versions of the corrected targets after the save; a correction never writes a state, so it stops no run. */
@@ -3537,7 +3540,7 @@ model NewItem {
   ...Record<never>;
   key: ItemKey;
   repository: Name;
-  @minLength(1) @maxLength(256) title: string;
+  @minLength(1) @maxLength(1000) title: string;
 
   /** The text by parts; whatMustBeTrue is required. */
   parts: TextParts;
@@ -3551,7 +3554,7 @@ model NewItem {
   priority?: Priority;
   worker?: Worker;
   story?: ItemRef;
-  @maxItems(100) blockedBy?: ItemRef[];
+  @maxItems(1000) blockedBy?: ItemRef[];
 }
 
 /** Changes of one existing issue; a member left out stays as it is, a part null is removed as setIssueText removes it, and blockedBy is the whole new list. */
@@ -3559,7 +3562,7 @@ model NewItem {
 model ItemUpdate {
   ...Record<never>;
   issue: IssueId;
-  @minLength(1) @maxLength(256) title?: string;
+  @minLength(1) @maxLength(1000) title?: string;
   parts?: ItemUpdateParts;
   @pattern("^(XS|S|M|L|XL)$") size?: string | null;
 
@@ -3573,7 +3576,7 @@ model ItemUpdate {
   priority?: Priority;
   worker?: Worker;
   story?: ItemRef;
-  @maxItems(100) blockedBy?: ItemRef[];
+  @maxItems(1000) blockedBy?: ItemRef[];
 }
 
 /** An issue's text by its parts, each by the name setIssueText writes it under; a part the text does not hold is absent. */
@@ -3746,7 +3749,7 @@ model PlanPlacement {
   kind: string;
 
   /** The groups this one waits for, by their group; it starts once each has ended. An early delivery, such as an agreed contract, is a sub-issue of the delivering issue placed as a group of its own, so a group that needs only the contract names that sub-issue's group, never its parent's. Absent where it needs none. */
-  @maxItems(100) needs?: string[];
+  @maxItems(1000) needs?: string[];
 
   /** Whether the group is on the critical path: the chain from the plan's last end back through what each group waited for, the group before it on its lane or the need released last. */
   critical?: boolean;
@@ -4080,7 +4083,7 @@ model PlanCandidates {
   candidates: PlanCandidate[];
 }
 
-/** One issue of the board, judged as a draft that holds it alone would be. It is judged with the first story of the board that lists it, or with none. */
+/** One issue of the board, judged as a draft that holds it alone would be. It is judged with the first story of the board that lists it; a sub-issue no story lists, with the first that lists the issue it is directly a part of; else with none. */
 model PlanCandidate {
   /** The issue's id. */
   issue: string;
@@ -4091,7 +4094,7 @@ model PlanCandidate {
   /** Whether it stands in review or later, or is closed. */
   built: boolean;
 
-  /** Whether a draft could release it together with the blockers its `reasons` name: true only where nothing else stands against it and each blocker a DEPENDENCY_OUTSIDE names is itself ready, followed through that blocker's own blockers. A missing field Plan is left out of account; `planField` says it. */
+  /** Whether a draft could release it together with the blockers its `reasons` name: true only where nothing else stands against it and for each blocker a DEPENDENCY_OUTSIDE names, the blocker or the issue it is a part of is itself ready, followed through that one's own blockers. A missing field Plan is left out of account; `planField` says it. */
   ready: boolean;
 
   /** What stands against it, in the order of the kinds; empty when nothing does. */
@@ -4100,7 +4103,7 @@ model PlanCandidate {
 
 /** One thing that stands against an issue: a draft's check, without how it is settled in a draft. NO_PLAN_FIELD, NOT_IN_STORY and ANALYSIS_NOT_ACCEPTED never come here, since they are said of a draft. NOT_ON_BOARD comes for an id that two issues of the board share: it stands once among the candidates, without an estimate, neither built nor ready. */
 model PlanCandidateReason {
-  /** DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. It leaves the issue ready where the blocker is itself ready: picking the blocker, or the issue it is a part of, settles it. A blocker that cannot be planned makes the issue not ready, and its DEPENDENCY_OUTSIDE stays among the reasons. */
+  /** DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. Picking the blocker, or the issue it is a part of, settles it, so it leaves the issue ready where one of the two is itself ready. Where neither is, the issue is not ready, and its DEPENDENCY_OUTSIDE stays among the reasons. */
   kind: PlanDraftCheckKind;
 
   /** What the reason names besides, as `names` of PlanDraftCheck does for its kind; absent where that names nothing. */
@@ -4644,10 +4647,10 @@ model ParagraphEdit {
   ...Record<never>;
 
   /** The whole loose paragraph as getIssueParts gives it, without its final line ending. */
-  @minLength(1) @maxLength(65536) text: string;
+  @minLength(1) @maxLength(262144) text: string;
 
   /** One paragraph without a lead or heading, or null to remove it with its separating blank line. */
-  @minLength(1) @maxLength(65536) now: string | null;
+  @minLength(1) @maxLength(262144) now: string | null;
 }
 
 @extension("x-porelo-request", true)
@@ -4661,7 +4664,7 @@ model OwnSectionEdit {
   @minLength(1) @maxLength(120) as?: string;
 
   /** The section's text without its heading, or null to remove the section. */
-  @minLength(1) @maxLength(65536) text: string | null;
+  @minLength(1) @maxLength(262144) text: string | null;
 }
 
 model AnalysisChange {
@@ -4679,7 +4682,7 @@ model AnalysisChoice {
 }
 
 @minLength(1)
-@maxLength(256)
+@maxLength(1000)
 scalar ItemTitle extends string;
 
 @pattern("^[A-Za-z][A-Za-z0-9 _-]{0,63}$")
@@ -4886,10 +4889,10 @@ op getEvents(
   | Responses.TrackerUnavailable
   | Responses.Unreachable;
 
-/** Reads the project at once instead of waiting for the next poll. For a project kept in a local directory, the directory is read and a new revision reaches every stream of the project before this call answers. For a project GitHub's tracker keeps, it answers at once, before its first board too, and the read's board follows on the stream, with `load` events while the read runs and a failed `load` when it fails; the warnings of its repositories' labels follow once the labels are read. */
+/** Reads the project at once instead of waiting for the next poll. For a project kept in a local directory, the directory is read and a new revision reaches every stream of the project before this call answers. For a project a tracker keeps through an adapter, it answers at once, before its first board too, and the read's board follows on the stream, with `load` events while the read runs and a failed `load` when it fails; the warnings of its repositories' labels follow once the labels are read. */
 @tag("tracker")
 @extension("x-mcp", true)
-@returnsDoc("The revision after the read for a project kept in a local directory; the revision held when the read began for a project GitHub's tracker keeps, null while it holds no board yet.")
+@returnsDoc("The revision after the read for a project kept in a local directory; the revision held when the read began for a project a tracker keeps through an adapter, null while it holds no board yet.")
 @route("/projects/{project}/refresh")
 @post
 @summary("Read the repositories now")
@@ -4969,7 +4972,7 @@ op listStories(
   | Responses.TrackerUnavailable
   | Responses.Unreachable;
 
-/** Makes a story in the project's own repository in one of two ways, told apart by the body's members. A StoryRequest saves an idea a person, or an agent acting for them, wrote without a discussion: one story in the workflow's first state and an issue in that state in each repository the idea names, in one save, as a discussion's reported idea is saved; it changes no item that stands, so its `seen` may be empty and is not checked. The idea is checked against the idea format before anything is saved, and a malformed idea makes nothing (IdeaRefused). A save that stops after a part of it stands answers PartlySaved, naming the repositories that hold their part. A StoryFromIssuesRequest makes a story over issues that stand on the board: each must be an open issue of the workflow and no sub-issue of another issue, and is refused otherwise, each refused id named in the IdeaRefused answer; a story priority below the highest priority of those open issues is refused the same way, as a fault on `story.priority` naming the issue. An issue another story holds leaves that story in the same save, as setStoryIssues moves it, and the story it leaves stays, if need be without issues, while an issue another story holds only under Also needs in its body is refused, since this call never changes that body; work at the issue refuses nothing, as setStoryIssues says. The issues become the story's issues in the order named and keep their own fields, and the story's state follows theirs. Every issue named is a target: it is checked against the version `seen` holds for it, read again from the tracker where the store keeps one, before anything is written; an issue changed since is ItemChanged, one without a version BasisIncomplete, and one hung under another parent there is IssueInStory, with nothing made. The story's body ends in a hidden HTML comment marking the request, a digest of its title, gain, test and the issues named. A save that stops after the story was made answers PartlySaved; after reading the board again, the same story and issues sent with the versions the new board shows, the story the earlier attempt made among them, finish it: the story carrying that request's mark, made by the same person within a day and holding no issue but those named, is taken, never made twice, an issue it already holds is not linked again, and it keeps the priority it holds. A story a person made, or one another request made, is never taken. A store that makes no story from issues that stand answers NotOffered before the body is checked. A StoryRequest JSON body is at most 1048576 bytes; a StoryFromIssuesRequest body is at most 65536 bytes. The changes stream announces the new board as it does after any save. */
+/** Makes a story in the project's own repository in one of two ways, told apart by the body's members. A StoryRequest saves an idea a person, or an agent acting for them, wrote without a discussion: one story in the workflow's first state and an issue in that state in each repository the idea names, in one save, as a discussion's reported idea is saved; it changes no item that stands, so its `seen` may be empty and is not checked. The idea is checked against the idea format before anything is saved, and a malformed idea makes nothing (IdeaRefused). A save that stops after a part of it stands answers PartlySaved, naming the repositories that hold their part. A StoryFromIssuesRequest makes a story over issues that stand on the board: each must be an open issue of the workflow and no sub-issue of another issue, and is refused otherwise, each refused id named in the IdeaRefused answer; a story priority below the highest priority of those open issues is refused the same way, as a fault on `story.priority` naming the issue. An issue another story holds leaves that story in the same save, as setStoryIssues moves it, and the story it leaves stays, if need be without issues, while an issue another story holds only under Also needs in its body is refused, since this call never changes that body; work at the issue refuses nothing, as setStoryIssues says. The issues become the story's issues in the order named and keep their own fields, and the story's state follows theirs. Every issue named is a target: it is checked against the version `seen` holds for it, read again from the tracker where the store keeps one, before anything is written; an issue changed since is ItemChanged, one without a version BasisIncomplete, and one hung under another parent there is IssueInStory, with nothing made. The story's body ends in a hidden HTML comment marking the request, a digest of its title, gain, test and the issues named. A save that stops after the story was made answers PartlySaved; after reading the board again, the same story and issues sent with the versions the new board shows, the story the earlier attempt made among them, finish it: the story carrying that request's mark, made by the same person within a day and holding no issue but those named, is taken, never made twice, an issue it already holds is not linked again, and it keeps the priority it holds. A story a person made, or one another request made, is never taken. A store that makes no story from issues that stand answers NotOffered before the body is checked. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The story is saved, with its issues.")
@@ -5025,7 +5028,7 @@ op listStoryIssues(...Parameters.Project, ...Parameters.Story):
   | Responses.TrackerUnavailable
   | Responses.Unreachable;
 
-/** Writes the story's whole issue list, in its order, checked against the versions `seen` holds for the story and for every issue hung in or taken out, whose parent changes: an issue taken out is no longer the story's, an issue hung in becomes the story's, and the order is the one sent. Each issue is named once and is one of the board's; an issue that is a sub-issue of another issue is refused (EditNotAllowed). An issue hung in that another story holds moves: it leaves that story's list and joins this one in the same save, all or none, both stories checked against the versions `seen` holds for them; on GitHub the sub-issue moves from one parent to the other, and the story it leaves stays, if need be without issues. An issue another story holds only under Also needs in its body is refused, since this call never changes that body. A list is refused (EditNotAllowed) for a story the board shows only in part, since a list written whole would drop the issue not shown, and a list that hangs in or takes out an issue a warning holds back; one kept in the list may be reordered. Work at an issue refuses nothing: it may be taken out or hung into another story all the same. On GitHub an issue becomes the story's sub-issue, and one the story's body names under Also needs keeps its place after the sub-issues and is not taken out by this call. An issue hung in that has a higher priority than the story's raises the story to it in the same save, while the issue is open and before review; a story the planner cannot set refuses the call (MoveNotAllowed). A list equal to the story's saves nothing and answers the current revision. The JSON body is at most 65536 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the story's whole issue list, in its order, checked against the versions `seen` holds for the story and for every issue hung in or taken out, whose parent changes: an issue taken out is no longer the story's, an issue hung in becomes the story's, and the order is the one sent. Each issue is named once and is one of the board's; an issue that is a sub-issue of another issue is refused (EditNotAllowed). An issue hung in that another story holds moves: it leaves that story's list and joins this one in the same save, all or none, both stories checked against the versions `seen` holds for them; on GitHub the sub-issue moves from one parent to the other, and the story it leaves stays, if need be without issues. An issue another story holds only under Also needs in its body is refused, since this call never changes that body. A list is refused (EditNotAllowed) for a story the board shows only in part, since a list written whole would drop the issue not shown, and a list that hangs in or takes out an issue a warning holds back; one kept in the list may be reordered. Work at an issue refuses nothing: it may be taken out or hung into another story all the same. On GitHub an issue becomes the story's sub-issue, and one the story's body names under Also needs keeps its place after the sub-issues and is not taken out by this call. An issue hung in that has a higher priority than the story's raises the story to it in the same save, while the issue is open and before review; a story the planner cannot set refuses the call (MoveNotAllowed). A list equal to the story's saves nothing and answers the current revision. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The list is saved, or was the story's already.")
@@ -5048,7 +5051,7 @@ op setStoryIssues(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes the story's title and its parts, the first paragraph saying what it covers, What must be true, What a user gains, The test, Plan, Acceptance, Open questions and To be checked, and the sections under a heading of the person's own, every other byte of its text as it was. A member left out stays as it is; null removes the part with its lead or heading, and the title, what the story covers and What must be true are never removed. What the story covers stands first and What must be true of one paragraph after it, before What a user gains and The test; What must be true of several paragraphs stands as the section What must be true above every other section, after The test, and the form not written is taken out. The member sections names each section of the person's own by its heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its last line, in the order named. An optional as renames an existing section's heading in place; its new heading must not already stand in the body, conflict with another entry or be a part's heading or Also needs. Also needs (the story's issues, set through its issues), the other headings of a part and the fields are not written by this call; a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past the 65536 characters GitHub takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 267264 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the story's title and its parts, the first paragraph saying what it covers, What must be true, What a user gains, The test, Plan, Acceptance, Open questions and To be checked, and the sections under a heading of the person's own, every other byte of its text as it was. A member left out stays as it is; null removes the part with its lead or heading, and the title, what the story covers and What must be true are never removed. What the story covers stands first and What must be true of one paragraph after it, before What a user gains and The test; What must be true of several paragraphs stands as the section What must be true above every other section, after The test, and the form not written is taken out. The member sections names each section of the person's own by its heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its last line, in the order named. An optional as renames an existing section's heading in place; its new heading must not already stand in the body, conflict with another entry or be a part's heading or Also needs. Also needs (the story's issues, set through its issues), the other headings of a part and the fields are not written by this call; a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The text is saved, or held it already.")
@@ -5266,7 +5269,7 @@ op setIssueFields(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes the issue's whole list of blockers, checked against the version `seen` holds for the issue; whether the list leads back to the issue is judged on the blockers as they stand at the write: a blocker taken out no longer blocks it, one added does. Each blocker is named once, is one of the board's issues and is not the issue itself; a list that would make an issue wait on itself through its blockers, or that adds or takes out a blocker a warning holds back, is refused (EditNotAllowed) before anything is written. A list equal to the issue's saves nothing and answers the current revision. The JSON body is at most 65536 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the issue's whole list of blockers, checked against the version `seen` holds for the issue; whether the list leads back to the issue is judged on the blockers as they stand at the write: a blocker taken out no longer blocks it, one added does. Each blocker is named once, is one of the board's issues and is not the issue itself; a list that would make an issue wait on itself through its blockers, or that adds or takes out a blocker a warning holds back, is refused (EditNotAllowed) before anything is written. A list equal to the issue's saves nothing and answers the current revision. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The blockers are saved, or were the issue's already.")
@@ -5289,7 +5292,7 @@ op setBlockedBy(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was: what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and What must be true, whose null is refused, and the title, which is never removed. Also needs, the fields and the stage comments are not written by this call. The member sections writes or removes sections under the person's own second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their original text from getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past the 65536 characters GitHub takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 267264 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was: what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and What must be true, whose null is refused, and the title, which is never removed. Also needs, the fields and the stage comments are not written by this call. The member sections writes or removes sections under the person's own second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their original text from getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The text is saved, or held it already.")
@@ -5312,7 +5315,7 @@ op setIssueText(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes one comment of the person's text on the issue, with the person's own access. The board shows no comment, so the call carries no versions, the board is not read again and the changes stream announces nothing. A comment opening with the planner's own marker `<!-- porelo:` is refused, since the planner reads its own records from such comments. The JSON body is at most 267264 bytes. A comment the tracker took without answering is answered PartlySaved, so it is not written twice. A comment a task writes opens with the line `task:<project>:<task>` naming it, and an empty line, before its text; a task's text holding `<!--` anywhere is refused as EditNotAllowed, so it neither carries a line that reads as the planner's own record nor hides words from the person reading the tracker. */
+/** Writes one comment of the person's text on the issue, with the person's own access. The board shows no comment, so the call carries no versions, the board is not read again and the changes stream announces nothing. A comment opening with the planner's own marker `<!-- porelo:` is refused, since the planner reads its own records from such comments. The JSON body is at most 1056672 bytes. A comment the tracker took without answering is answered PartlySaved, so it is not written twice. A comment a task writes opens with the line `task:<project>:<task>` naming it, and an empty line, before its text; a task's text holding `<!--` anywhere is refused as EditNotAllowed, so it neither carries a line that reads as the planner's own record nor hides words from the person reading the tracker. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The comment is written.")
@@ -5466,7 +5469,7 @@ op listIssues(
   | Responses.TrackerUnavailable
   | Responses.Unreachable;
 
-/** Writes a new issue into the named repository of the project, saved as a move is saved; the story it is hung into, when one is named, is its one target, checked against the version `seen` holds for it, and `seen` is otherwise not checked. On every store, a state the workflow lacks is refused with StateNotAllowed (422) before anything is created, and is never repeated. For a GitHub store, the requested state and fields are written in the create's single save, with one revision, and the state is checked as a move is before anything is created: a closed state is refused with StateNotAllowed (422), and other move checks answer 422 with the move's refusal, never PartlySaved; the item parameter is empty because no issue exists yet. A store without creation in a state keeps the create followed by a move, whose failure is PartlySaved. The JSON body is at most 1048576 bytes. A composed GitHub issue body over 65536 characters is refused by the store, never cut. The new issue's topic labels (the seven topics and the platforms windows and macos), when named, are set as an edit sets them: on GitHub a label the issue read back does not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands without it). A new open issue made above its story's priority, before review, raises the story in the same save to the highest priority of its open issues, and the answer names it in `raised`; a story that cannot be set refuses the create instead (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with PersonOnly (403) before anything else is judged. The changes stream announces the new board as it does after any save. */
+/** Writes a new issue into the named repository of the project, saved as a move is saved; the story it is hung into, when one is named, is its one target, checked against the version `seen` holds for it, and `seen` is otherwise not checked. On every store, a state the workflow lacks is refused with StateNotAllowed (422) before anything is created, and is never repeated. For a tracker's store, the requested state and fields are written in the create's single save, with one revision, and the state is checked as a move is before anything is created: a closed state is refused with StateNotAllowed (422), and other move checks answer 422 with the move's refusal, never PartlySaved; the item parameter is empty because no issue exists yet. A store without creation in a state keeps the create followed by a move, whose failure is PartlySaved. The JSON body is at most 1056672 bytes. A composed body longer than the tracker takes is refused, never cut. The new issue's topic labels (the seven topics and the platforms windows and macos), when named, are set as an edit sets them: on GitHub a label the issue read back does not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands without it). A new open issue made above its story's priority, before review, raises the story in the same save to the highest priority of its open issues, and the answer names it in `raised`; a story that cannot be set refuses the create instead (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with PersonOnly (403) before anything else is judged. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("The issue and its placement are saved; the answer names the resulting board revision.")
@@ -5872,7 +5875,7 @@ op moveIssues(...Parameters.Project, @body body: StateMoves):
   | Responses.RequestKeyReused
   | Responses.Busy;
 
-/** Applies a board change in one call: new issues, each named by a key of the caller's, and changes of existing issues. Every item is judged by the rules the window's own calls keep (createIssue, setIssueText, setIssueFields, setWorker, setBlockedBy, setStoryIssues and moveIssues) against the board as it stands, before anything is written; then the new issues are made with their blockers. What an issue holds already is not written. The existing issues are read once before they are written, then each is written once, text, fields, worker and blockers together, and each story they join or raise once after them; the states follow. An issue changed since the board was read and before that read is refused with ItemChanged. GitHub has no conditional write: a size, estimate, priority, worker, blocker or story link that somebody else changes after that read is written over without an ItemChanged when the issue's write starts within 10 s of the read; an issue begun later is read again and refused. A text is read right before it is written. A blocker or story is named by an existing id or by a key of the same body, resolved to the id made for it. A key is never an id of the board and an issue is changed once in a body, else the whole body is refused (EditNotAllowed). Before anything is written every item is judged on what needs no write, by the rules of the calls named: each text part, each blocker (not the issue itself, an issue of the board or a new issue, none twice, none leading back through the board's blockers and the body's own), a story that is a story of the board, and a state of the workflow; the refusal is the one the call alone would give. An item refused never stops the others; an item whose blocker or story is a key of a refused item, one listed after it included, is refused naming that key (KeyRefused, item and key), and a key naming no item of the body is refused naming it (NoSuchKey, item and key). A refusal or failure of the store for one item never ends the call: the item is REFUSED with it, and once the store cannot be reached or is busy the items after it are refused with the same, untried. The call's time is 90 s times the planner's services limit factor from the call's start: no item starts once the call's time is spent, and an item started finishes all its steps; each item not started is REFUSED with CallTimeSpent (503, item, empty for a new issue; "Not started: the call's time was spent; send it again."), and the caller sends those items again. An item whose later step is refused after an earlier step of it was written is REFUSED as PartlySaved, `issues` naming it and the detail the steps that stand and the refusal of the next. The answer names every item once, new issues first in the order sent, each with its key, its id when it stands and SAVED, UNCHANGED or REFUSED with the refusal; SAVED is told by whether a step of the item wrote. A new open issue made above its story's priority, before review, raises the story in the same save, and the new issue's item names it in `raised`. Each item's title and parts are checked before anything is written, a new issue's whole, an existing issue's against the parts it holds: an item with a line that carries a date is REFUSED with TextDated, and one with a line naming who asked for it with TextNeedsConfirm unless the body carries `confirm: true`. A task's item, new or changed, whose state is a closed state of the workflow is REFUSED with PersonOnly (403, item and to) before it is judged, as is a task's existing issue moved out of a reading state (the state of each work rule whose role reads) to a later state (403, item, to and from, the reading state), and any task's existing issue moved while the project's work rules are not read; the others go on. The JSON body is at most 1048576 bytes. The changes stream announces the new board as it does after any save. */
+/** Applies a board change in one call: new issues, each named by a key of the caller's, and changes of existing issues. Every item is judged by the rules the window's own calls keep (createIssue, setIssueText, setIssueFields, setWorker, setBlockedBy, setStoryIssues and moveIssues) against the board as it stands, before anything is written; then the new issues are made with their blockers. What an issue holds already is not written. The existing issues are read once before they are written, then each is written once, text, fields, worker and blockers together, and each story they join or raise once after them; the states follow. An issue changed since the board was read and before that read is refused with ItemChanged. GitHub has no conditional write: a size, estimate, priority, worker, blocker or story link that somebody else changes after that read is written over without an ItemChanged when the issue's write starts within 10 s of the read; an issue begun later is read again and refused. A text is read right before it is written. A blocker or story is named by an existing id or by a key of the same body, resolved to the id made for it. A key is never an id of the board and an issue is changed once in a body, else the whole body is refused (EditNotAllowed). Before anything is written every item is judged on what needs no write, by the rules of the calls named: each text part, each blocker (not the issue itself, an issue of the board or a new issue, none twice, none leading back through the board's blockers and the body's own), a story that is a story of the board, and a state of the workflow; the refusal is the one the call alone would give. An item refused never stops the others; an item whose blocker or story is a key of a refused item, one listed after it included, is refused naming that key (KeyRefused, item and key), and a key naming no item of the body is refused naming it (NoSuchKey, item and key). A refusal or failure of the store for one item never ends the call: the item is REFUSED with it, and once the store cannot be reached or is busy the items after it are refused with the same, untried. The call's time is 90 s times the planner's services limit factor from the call's start: no item starts once the call's time is spent, and an item started finishes all its steps; each item not started is REFUSED with CallTimeSpent (503, item, empty for a new issue; "Not started: the call's time was spent; send it again."), and the caller sends those items again. An item whose later step is refused after an earlier step of it was written is REFUSED as PartlySaved, `issues` naming it and the detail the steps that stand and the refusal of the next. The answer names every item once, new issues first in the order sent, each with its key, its id when it stands and SAVED, UNCHANGED or REFUSED with the refusal; SAVED is told by whether a step of the item wrote. A new open issue made above its story's priority, before review, raises the story in the same save, and the new issue's item names it in `raised`. Each item's title and parts are checked before anything is written, a new issue's whole, an existing issue's against the parts it holds: an item with a line that carries a date is REFUSED with TextDated, and one with a line naming who asked for it with TextNeedsConfirm unless the body carries `confirm: true`. A task's item, new or changed, whose state is a closed state of the workflow is REFUSED with PersonOnly (403, item and to) before it is judged, as is a task's existing issue moved out of a reading state (the state of each work rule whose role reads) to a later state (403, item, to and from, the reading state), and any task's existing issue moved while the project's work rules are not read; the others go on. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @returnsDoc("What was saved and what refused, per item.")
@@ -6524,7 +6527,7 @@ namespace Responses {
   model AskedByThePerson {
     @statusCode statusCode: 404;
   }
-  /** A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 267264 bytes (1048576 bytes for POST on new stories and new issues); the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why. */
+  /** A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why. */
   model Unauthorized {
     @statusCode statusCode: 401;
 
@@ -6620,7 +6623,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** This planner's store saves no moves, adds no issues, saves no workers, saves no priorities, adds no stories, sets no issue's fields, story's issues, issue's blockers or item's title and text, writes no comment, adds no issue made outside the project, saves no stage's result, reads no single item anew (every store but the GitHub store, and the mock mode), cannot list completed stories with known close times, or offers no correction of the warning named, a repository's Labels by a store that holds no repository's labels among them; the mock mode previews and saves moves, saves workers, adds stories and takes the edits by hand, labels among them, into its in-memory board, but adds no issues, adds no issue made outside the project and saves no priorities (NotOffered). */
+  /** This planner's store saves no moves, adds no issues, saves no workers, saves no priorities, adds no stories, sets no issue's fields, story's issues, issue's blockers or item's title and text, writes no comment, adds no issue made outside the project, saves no stage's result, reads no single item anew (every store but a tracker's, and the mock mode), cannot list completed stories with known close times, or offers no correction of the warning named, a repository's Labels by a store that holds no repository's labels among them; the mock mode previews and saves moves, saves workers, adds stories and takes the edits by hand, labels among them, into its in-memory board, but adds no issues, adds no issue made outside the project and saves no priorities (NotOffered). */
   model NotOffered {
     @statusCode statusCode: 501;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6650,7 +6653,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** An idea is refused (IdeaRefused), with fixed words; what was sent is never repeated, but for a refused issue's repository: the first such fault names the project's repositories allowed and each later one refers to them, and each names the value sent only when it is a well-formed repository name (at most 100 of a-z, 0-9, '.', '_' and '-', starting with a letter or digit). The body is no new story - larger than 1048576 bytes (65536 for a story from existing issues), not JSON, not an object, a member missing or unknown, or seen no object of versions by item id - with one fault; or the idea breaks the idea format, at most 100 faults, each starting with the field it names (story, story.title, issues, issues[0].repository, existing, existing[0], counted from 0), an existing issue refused naming its id; or the store cannot write it, its words as the one fault, starting with the field that named the issue when it refuses one. A line of the story's or a new issue's title or text that carries a date is refused before anything is made (TextDated, item `new`, part, line and text, as the TextDated response says). */
+  /** An idea is refused (IdeaRefused), with fixed words; what was sent is never repeated, but for a refused issue's repository: the first such fault names the project's repositories allowed and each later one refers to them, and each names the value sent only when it is a well-formed repository name (at most 100 of a-z, 0-9, '.', '_' and '-', starting with a letter or digit). The body is no new story - larger than 1056672 bytes, not JSON, not an object, a member missing or unknown, or seen no object of versions by item id - with one fault; or the idea breaks the idea format, at most 100 faults, each starting with the field it names (story, story.title, issues, issues[0].repository, existing, existing[0], counted from 0), an existing issue refused naming its id; or the store cannot write it, its words as the one fault, starting with the field that named the issue when it refuses one. A line of the story's or a new issue's title or text that carries a date is refused before anything is made (TextDated, item `new`, part, line and text, as the TextDated response says). */
   model IdeaRefused {
     @statusCode statusCode: 422;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6788,7 +6791,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** A project name or story id was refused (InvalidName), or the body is no priority change (PriorityNotAllowed, naming the story): not one JSON object of at most 65536 bytes with exactly the members seen and priority, one of the five priorities. What was sent is never repeated. */
+  /** A project name or story id was refused (InvalidName), or the body is no priority change (PriorityNotAllowed, naming the story): not one JSON object of at most 65536 bytes with exactly the members seen and priority, one of the priorities the board offers. What was sent is never repeated. */
   model PriorityRefused {
     @statusCode statusCode: 400;
     @header("Content-Type") contentType: "application/problem+json";
@@ -6812,7 +6815,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** A new issue is refused (IssueNotAllowed): the body is no new issue or is larger than 1048576 bytes (field empty), or a field is out of bounds (field repository, title, mustBeTrue, size, worker, seen, proposedBy, priority, story, confirm or labels, a name outside the topic labels among them), or the store cannot write it in its repository, such as a repository whose issues give no prefix (field empty) or a body longer than GitHub takes (field mustBeTrue, final: the same text is refused again). A GitHub create's initial placement is refused before creation with StateNotAllowed for an unknown or closed state, or MoveNotAllowed for another move refusal; item is empty. A state the workflow lacks is refused with StateNotAllowed on every store before anything is created. What was sent is never repeated, but for a line of the title or mustBeTrue that carries a date, refused before anything is created (TextDated, item `new`, part, line and text, as the TextDated response says). */
+  /** A new issue is refused (IssueNotAllowed): the body is no new issue or is larger than 1056672 bytes (field empty), or a field is out of bounds (field repository, title, mustBeTrue, size, worker, seen, proposedBy, priority, story, confirm or labels, a name outside the topic labels among them), or the store cannot write it in its repository, such as a repository whose issues give no prefix (field empty) or a body longer than the tracker takes (field mustBeTrue, final: the same text is refused again). A GitHub create's initial placement is refused before creation with StateNotAllowed for an unknown or closed state, or MoveNotAllowed for another move refusal; item is empty. A state the workflow lacks is refused with StateNotAllowed on every store before anything is created. What was sent is never repeated, but for a line of the title or mustBeTrue that carries a date, refused before anything is created (TextDated, item `new`, part, line and text, as the TextDated response says). */
   model IssueRefused {
     @statusCode statusCode: 422;
     @header("Content-Type") contentType: "application/problem+json";

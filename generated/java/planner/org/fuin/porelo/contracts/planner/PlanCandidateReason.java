@@ -15,10 +15,10 @@ import org.jspecify.annotations.Nullable;
  * draft. NOT_ON_BOARD comes for an id that two issues of the board share: it stands once among the
  * candidates, without an estimate, neither built nor ready.
  *
- * @param kind DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. It
- *     leaves the issue ready where the blocker is itself ready: picking the blocker, or the issue
- *     it is a part of, settles it. A blocker that cannot be planned makes the issue not ready, and
- *     its DEPENDENCY_OUTSIDE stays among the reasons.
+ * @param kind DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. Picking
+ *     the blocker, or the issue it is a part of, settles it, so it leaves the issue ready where one
+ *     of the two is itself ready. Where neither is, the issue is not ready, and its
+ *     DEPENDENCY_OUTSIDE stays among the reasons.
  * @param names What the reason names besides, as `names` of PlanDraftCheck does for its kind;
  *     absent where that names nothing.
  */

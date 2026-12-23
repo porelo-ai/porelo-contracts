@@ -69,6 +69,8 @@ While it is `HELD`, `ending` says what to do:
 
 - **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
   the answer is `ItemChanged`; read again and ask the person.
+- **A length or a number of entries this contract bounds is only a technical limit.** The tracker may take less, and
+  what it takes less is refused by its name.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.

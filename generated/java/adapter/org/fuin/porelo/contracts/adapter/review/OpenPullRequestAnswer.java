@@ -14,8 +14,11 @@ import org.jspecify.annotations.Nullable;
  *
  * @param url The member url.
  * @param opened The member opened.
+ * @param number The pull request's number, opened now or found open; absent from an adapter that
+ *     serves an older minor.
  */
-public record OpenPullRequestAnswer(String url, boolean opened) implements WireRecord {
+public record OpenPullRequestAnswer(String url, boolean opened, @Nullable Long number)
+        implements WireRecord {
 
     /** How it is read. */
     public static final Shape<OpenPullRequestAnswer> SHAPE =
@@ -23,10 +26,11 @@ public record OpenPullRequestAnswer(String url, boolean opened) implements WireR
                     members_ -> {
                         final String url = members_.required("url", Shapes.TEXT);
                         final Boolean opened = members_.required("opened", Shapes.TRUTH);
+                        final Long number = members_.optional("number", Shapes.WHOLE);
                         if (!members_.sound() || url == null || opened == null) {
                             return null;
                         }
-                        return new OpenPullRequestAnswer(url, opened);
+                        return new OpenPullRequestAnswer(url, opened, number);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -49,6 +53,9 @@ public record OpenPullRequestAnswer(String url, boolean opened) implements WireR
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("url", this.url);
         document.put("opened", this.opened);
+        if (this.number != null) {
+            document.put("number", this.number);
+        }
         return document;
     }
 
@@ -67,19 +74,20 @@ public record OpenPullRequestAnswer(String url, boolean opened) implements WireR
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().url(this.url).opened(this.opened);
+        return new Builder().url(this.url).opened(this.opened).number(this.number);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "OpenPullRequestAnswer[url, opened]";
+        return "OpenPullRequestAnswer[url, opened, number]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String url;
         private @Nullable Boolean opened;
+        private @Nullable Long number;
 
         private Builder() {}
 
@@ -106,6 +114,17 @@ public record OpenPullRequestAnswer(String url, boolean opened) implements WireR
         }
 
         /**
+         * Sets number.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder number(final @Nullable Long value) {
+            this.number = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -114,7 +133,8 @@ public record OpenPullRequestAnswer(String url, boolean opened) implements WireR
         public OpenPullRequestAnswer build() {
             return new OpenPullRequestAnswer(
                     Objects.requireNonNull(this.url, "url"),
-                    Objects.requireNonNull(this.opened, "opened"));
+                    Objects.requireNonNull(this.opened, "opened"),
+                    this.number);
         }
     }
 }

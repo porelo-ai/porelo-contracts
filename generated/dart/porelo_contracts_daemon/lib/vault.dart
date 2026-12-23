@@ -1,4 +1,4 @@
-/// The contract Vault 1.0.
+/// The contract Vault 1.1.
 ///
 /// The credentials of this account, never their values.
 library;
@@ -24,7 +24,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class VaultContract {
   static const name = 'Vault';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = [
     ContractCall('Authorizations', '/Vault/Authorizations', streams: Streams.only),
@@ -974,6 +974,7 @@ final class CredentialRecord {
   const CredentialRecord({
     required this.id,
     required this.instance,
+    this.forgeName,
     this.exception,
     required this.holder,
     this.account,
@@ -993,6 +994,7 @@ final class CredentialRecord {
     return CredentialRecord(
       id: members.required('id', Members.text),
       instance: members.required('instance', CredentialInstance.fromJson),
+      forgeName: members.optional('forgeName', Members.text),
       exception: members.optional('exception', CredentialException.fromJson),
       holder: members.required('holder', CredentialHolder.fromJson),
       account: members.optional('account', CredentialAccount.fromJson),
@@ -1012,6 +1014,9 @@ final class CredentialRecord {
   final String id;
 
   final CredentialInstance instance;
+
+  /// As AdapterInstance.forgeName, for this instance's adapter.
+  final String? forgeName;
 
   final CredentialException? exception;
 
@@ -1061,6 +1066,7 @@ final class CredentialRecord {
   Map<String, Object?> toJson() => {
     'id': id,
     'instance': instance.toJson(),
+    'forgeName': ?forgeName,
     'exception': ?exception?.toJson(),
     'holder': holder.toJson(),
     'account': ?account?.toJson(),
@@ -1077,7 +1083,7 @@ final class CredentialRecord {
 
   @override
   String toString() =>
-      'CredentialRecord(id, instance, exception, holder, account, kind, parameters, carried, source, location, protected, present, expires, confirmed)';
+      'CredentialRecord(id, instance, forgeName, exception, holder, account, kind, parameters, carried, source, location, protected, present, expires, confirmed)';
 }
 
 /// The answer of CredentialRemove.

@@ -37,7 +37,7 @@ using TypeSpec.OpenAPI;
  * Where the adapter itself failed, it answers Failed, whose message says why, never the token.
  */
 @service(#{ title: "Review" })
-@info(#{ version: "3.0" })
+@info(#{ version: "3.1" })
 @extension("x-porelo-contract", #{
     service: "review",
     contract: "Review",
@@ -177,6 +177,8 @@ model PullRequestAnswer {
     sourceOwner?: string;
     baseBranch?: string;
     openedAt?: string;
+    /** The pull request's number, as PullRequestRow has it; absent from an adapter that serves an older minor. */
+    number?: int64;
 }
 
 /**
@@ -221,6 +223,8 @@ model PullRequestOfRequest {
 /** The answer of PullRequestOf. */
 model PullRequestOfAnswer {
     url?: string;
+    /** The pull request's number; absent where url is absent, and from an adapter that serves an older minor. */
+    number?: int64;
 }
 
 /**
@@ -248,6 +252,8 @@ model OpenPullRequestRequest {
 model OpenPullRequestAnswer {
     url: string;
     opened: boolean;
+    /** The pull request's number, opened now or found open; absent from an adapter that serves an older minor. */
+    number?: int64;
 }
 
 /**

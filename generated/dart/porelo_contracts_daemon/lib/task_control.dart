@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.1.
+/// The contract TaskControl 1.2.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -110,7 +110,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -3115,6 +3115,7 @@ final class Task {
     required this.readLanded,
     required this.projectServices,
     this.place,
+    this.pullRequestNumber,
     this.held,
     required this.sources,
     this.built,
@@ -3195,6 +3196,7 @@ final class Task {
       readLanded: members.required('readLanded', Members.listOf(Members.text)),
       projectServices: members.required('projectServices', Members.flag),
       place: members.optional('place', Place.fromJson),
+      pullRequestNumber: members.optional('pullRequestNumber', Members.whole),
       held: members.optional('held', Members.whole),
       sources: members.required('sources', Members.listOf(TaskSource.fromJson)),
       built: members.optional('built', Members.text),
@@ -3550,6 +3552,10 @@ final class Task {
   /// own gate push, which is then given here. Absent for a task without a gate.
   final Place? place;
 
+  /// The number of the pull request place names, as its forge's adapter answered it. Absent for any other place, and
+  /// where the adapter did not say it.
+  final int? pullRequestNumber;
+
   /// How many of the task's items, over its runs and places, wait for the owner account's decision. Absent while the
   /// task's hold journal cannot be read; the daemon's log and `porelo doctor` name it.
   final int? held;
@@ -3642,6 +3648,7 @@ final class Task {
     'readLanded': readLanded,
     'projectServices': projectServices,
     'place': ?place?.toJson(),
+    'pullRequestNumber': ?pullRequestNumber,
     'held': ?held,
     'sources': [for (final e1 in sources) e1.toJson()],
     'built': ?built,
@@ -3650,7 +3657,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, readLanded, projectServices, place, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// An agent's usage limit, reached for one of the account's credentials with a provider. agent and provider are their

@@ -56,9 +56,9 @@ import org.jspecify.annotations.Nullable;
  * @param warnings What the store could not read in the issue, which the board shows beside it;
  *     empty when nothing. The issue is never left out for it.
  * @param text The issue's text.
- * @param textFormat The format a store writes its texts in, an open name: MARKDOWN for the GitHub
- *     and local directory stores, PLAIN, or a store's own. A reader shows a format it does not know
- *     as plain text.
+ * @param textFormat The format a store writes its texts in, an open name: MARKDOWN for a tracker's
+ *     and the local directory store, PLAIN, or a store's own. A reader shows a format it does not
+ *     know as plain text.
  * @param subIssues The member subIssues.
  * @param whatMustBeTrue The issue's What must be true paragraph; absent when the text has none.
  */

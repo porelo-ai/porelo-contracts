@@ -80,6 +80,8 @@ on. Otherwise its result is `conflict`, and nothing of it is sent.
 - **`Reload` is for a person who asks for it**: it throws the adapter's copy away.
 - **`Execute` does not fail for what the tracker says**: read the result of each command. `unknown` means it may have
   been written.
+- **`Schema` names the tracker's own limits, the labels a new repository comes with, and which option stands for which
+  priority.** A limit it leaves out is the tracker's to refuse.
 - **`continues` says that more follows**; the last answer has it false.
 
 Every call, member and error:

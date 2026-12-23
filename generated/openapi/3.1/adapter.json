@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Adapter",
-    "version": "2.0",
+    "version": "2.1",
     "description": "What an adapter is: the services it offers, the functions of each it serves and the credential kinds each takes,\nand where its instances host git. Asked first, on the adapter's socket and by its `describe` mode; Porelo then\ncalls only the services and functions named here. An adapter is refused by name, before any call, when a service\nlacks a function its contract makes mandatory (AdapterLacksFunction), names a contract or major Porelo does not\nspeak (AdapterVersionUnknown), names Porelo's major at a higher minor than Porelo serves (AdapterTooNew), or names\na function its contract does not know at the minor it describes (AdapterFunctionUnknown). A service of the same\nmajor at a minor at most Porelo's is accepted: an older adapter goes on working."
   },
   "tags": [],
@@ -127,6 +127,26 @@
           "keySettingsPage": {
             "type": "string",
             "description": "The path below the forge's address where a person adds an SSH key (\"user/settings/keys\")."
+          },
+          "accountKeysPage": {
+            "type": "string",
+            "description": "The path below the forge's address where an account's public keys are read, \"<login>.keys\" with <login> for the\naccount's login. Not keySettingsPage, where a person adds a key. A relative path without a leading \"/\", a scheme,\na host or white space, any other refused by the caller. Absent where the forge has none, or the adapter does not\nsay."
+          },
+          "deployKeysPage": {
+            "type": "string",
+            "description": "The path below the forge's address where a repository's deploy keys are kept, \"<owner>/<repository>/settings/keys\"\nwith <owner> and <repository> for the repository's. A path of the form accountKeysPage has. Absent where the forge\nhas none, or the adapter does not say."
+          },
+          "pullRequestRef": {
+            "type": "string",
+            "description": "The ref a pull request's head is fetched by from the repository it goes into, \"refs/pull/<number>/head\" with\n<number> for the pull request's. One full ref below \"refs/\" as git takes it, never a refspec: no \":\", \"+\" or \"*\",\nany other refused by the caller. Absent where the forge has none, or the adapter does not say."
+          },
+          "gitUserName": {
+            "type": "string",
+            "description": "The user name git sends with a token whose credential states none: 1 to 256 printable ASCII characters without a\nspace or \":\", any other refused by the caller. Absent where the adapter does not say; the caller then has none to\nsend."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name of the forge's product to show to a person, such as \"GitHub\": one line of 1 to 64 characters without a\ncontrol character. It says nothing about which hosts are of it. Absent where the adapter names none; the adapter's\nown name is then what can be shown."
           },
           "knownHosts": {
             "type": "array",

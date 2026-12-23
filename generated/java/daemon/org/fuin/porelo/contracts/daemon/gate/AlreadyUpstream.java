@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Reject was asked to discard a push the upstream already has, and was not given 'force': nothing
- * was discarded.
+ * was discarded. Or SignedMergePrepare was given work the branch already holds: there is nothing to
+ * merge.
  */
 public final class AlreadyUpstream extends ContractException {
 

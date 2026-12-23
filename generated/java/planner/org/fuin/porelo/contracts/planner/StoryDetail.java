@@ -46,9 +46,9 @@ import org.jspecify.annotations.Nullable;
  * @param warnings What the store could not read in the story, which the board shows beside it;
  *     empty when nothing. The story is never left out for it.
  * @param description The story's text.
- * @param descriptionFormat The format a store writes its texts in, an open name: MARKDOWN for the
- *     GitHub and local directory stores, PLAIN, or a store's own. A reader shows a format it does
- *     not know as plain text.
+ * @param descriptionFormat The format a store writes its texts in, an open name: MARKDOWN for a
+ *     tracker's and the local directory store, PLAIN, or a store's own. A reader shows a format it
+ *     does not know as plain text.
  */
 public record StoryDetail(
         String version,

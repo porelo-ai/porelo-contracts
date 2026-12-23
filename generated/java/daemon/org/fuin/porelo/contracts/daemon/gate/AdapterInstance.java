@@ -19,13 +19,18 @@ import org.jspecify.annotations.Nullable;
  * @param comments How this project instance reads review comments; absent for another service.
  * @param signIn Only where the review service serves sign-in: READY or NO_CLIENT_ID. Absent
  *     otherwise.
+ * @param forgeName The name of the forge's product to show, as the adapter's describe gives it
+ *     (displayName), and only where a git address of the adapter names the instance's host itself:
+ *     an address form for any host says nothing about which product runs there. Absent otherwise;
+ *     the host's name is then what can be shown.
  */
 public record AdapterInstance(
         String service,
         String address,
         List<String> projects,
         @Nullable String comments,
-        @Nullable String signIn)
+        @Nullable String signIn,
+        @Nullable String forgeName)
         implements WireRecord {
 
     /** How it is read. */
@@ -38,13 +43,15 @@ public record AdapterInstance(
                                 members_.required("projects", Shapes.list(Shapes.TEXT));
                         final String comments = members_.optional("comments", Shapes.TEXT);
                         final String signIn = members_.optional("signIn", Shapes.TEXT);
+                        final String forgeName = members_.optional("forgeName", Shapes.TEXT);
                         if (!members_.sound()
                                 || service == null
                                 || address == null
                                 || projects == null) {
                             return null;
                         }
-                        return new AdapterInstance(service, address, projects, comments, signIn);
+                        return new AdapterInstance(
+                                service, address, projects, comments, signIn, forgeName);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -76,6 +83,9 @@ public record AdapterInstance(
         if (this.signIn != null) {
             document.put("signIn", this.signIn);
         }
+        if (this.forgeName != null) {
+            document.put("forgeName", this.forgeName);
+        }
         return document;
     }
 
@@ -99,13 +109,14 @@ public record AdapterInstance(
                 .address(this.address)
                 .projects(this.projects)
                 .comments(this.comments)
-                .signIn(this.signIn);
+                .signIn(this.signIn)
+                .forgeName(this.forgeName);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "AdapterInstance[service, address, projects, comments, signIn]";
+        return "AdapterInstance[service, address, projects, comments, signIn, forgeName]";
     }
 
     /** Builds the record. */
@@ -115,6 +126,7 @@ public record AdapterInstance(
         private @Nullable List<String> projects;
         private @Nullable String comments;
         private @Nullable String signIn;
+        private @Nullable String forgeName;
 
         private Builder() {}
 
@@ -174,6 +186,17 @@ public record AdapterInstance(
         }
 
         /**
+         * Sets forgeName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder forgeName(final @Nullable String value) {
+            this.forgeName = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -185,7 +208,8 @@ public record AdapterInstance(
                     Objects.requireNonNull(this.address, "address"),
                     Objects.requireNonNull(this.projects, "projects"),
                     this.comments,
-                    this.signIn);
+                    this.signIn,
+                    this.forgeName);
         }
     }
 }

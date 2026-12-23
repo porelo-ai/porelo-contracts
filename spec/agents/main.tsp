@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** The model providers, models, agents and ecosystems of this machine. */
 @service(#{ title: "Agents" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "agents",
     contract: "Agents",

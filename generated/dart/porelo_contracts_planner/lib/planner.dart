@@ -1,4 +1,4 @@
-/// The contract Planner 1.2.
+/// The contract Planner 2.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -7,40 +7,40 @@
 /// through, never by a header. planner.sock is the person's: every operation is served there, with no token and no
 /// signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature
 /// and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every
-/// other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 267264
-/// bytes, the longest title and body GitHub takes with their JSON, 1048576 bytes for POST /projects/{project}/stories
-/// and /projects/{project}/issues. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the
-/// task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC
-/// time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each
-/// taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and
-/// carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs
-/// the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in
-/// four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one,
-/// `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the
-/// body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the
-/// SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature
-/// to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A
-/// request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed
-/// or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one
-/// principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names
-/// none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or
-/// of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the
-/// signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person
-/// the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with
-/// Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls
-/// go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET
-/// /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names
-/// no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task
-/// calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts
-/// an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of
-/// each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work
-/// rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as
-/// that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call
-/// writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a GitHub store one
-/// comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!--
-/// porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it
-/// (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and
-/// holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem
+/// other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672
+/// bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call
+/// sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature:
+/// porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading
+/// zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature
+/// (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and
+/// signature are base64url without padding, in their one canonical form. It signs the ASCII label
+/// porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big
+/// endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw
+/// query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent
+/// (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32
+/// bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a
+/// signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two
+/// such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature
+/// answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is
+/// `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the
+/// project judged for. A signature without such a certificate, with not exactly one such principal, or of another
+/// project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that
+/// project over its socket (VerifySignature, service planner): the certificate issued by a person the organization
+/// lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and
+/// so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A
+/// task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other
+/// operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a
+/// task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one
+/// answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story
+/// into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose
+/// role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such
+/// an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal
+/// alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its
+/// caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write
+/// on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and
+/// naming the caller and what changed, a move from the state the item stood in right before it (a move into that same
+/// state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call
+/// that fails on a fault the planner answers by no other name answers 500 with the problem
 /// `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause.
 library;
 
@@ -53,7 +53,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 1, minor = 2;
+  static const major = 2, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -446,7 +446,7 @@ final class PlannerClient {
   /// (403, item and to) before it is judged, as is a task's existing issue moved out of a reading state (the state of
   /// each work rule whose role reads) to a later state (403, item, to and from, the reading state), and any task's
   /// existing issue moved while the project's work rules are not read; the others go on. The JSON body is at most
-  /// 1048576 bytes. The changes stream announces the new board as it does after any save.
+  /// 1056672 bytes. The changes stream announces the new board as it does after any save.
   Future<BatchSaved> applyBoardChange(String project, BoardChange request) => _caller.json(
     'applyBoardChange',
     'POST',
@@ -583,19 +583,18 @@ final class PlannerClient {
   /// Writes a new issue into the named repository of the project, saved as a move is saved; the story it is hung into,
   /// when one is named, is its one target, checked against the version `seen` holds for it, and `seen` is otherwise not
   /// checked. On every store, a state the workflow lacks is refused with StateNotAllowed (422) before anything is
-  /// created, and is never repeated. For a GitHub store, the requested state and fields are written in the create's
+  /// created, and is never repeated. For a tracker's store, the requested state and fields are written in the create's
   /// single save, with one revision, and the state is checked as a move is before anything is created: a closed state
   /// is refused with StateNotAllowed (422), and other move checks answer 422 with the move's refusal, never
   /// PartlySaved; the item parameter is empty because no issue exists yet. A store without creation in a state keeps
-  /// the create followed by a move, whose failure is PartlySaved. The JSON body is at most 1048576 bytes. A composed
-  /// GitHub issue body over 65536 characters is refused by the store, never cut. The new issue's topic labels (the
-  /// seven topics and the platforms windows and macos), when named, are set as an edit sets them: on GitHub a label the
-  /// issue read back does not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands
-  /// without it). A new open issue made above its story's priority, before review, raises the story in the same save to
-  /// the highest priority of its open issues, and the answer names it in `raised`; a story that cannot be set refuses
-  /// the create instead (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with
-  /// PersonOnly (403) before anything else is judged. The changes stream announces the new board as it does after any
-  /// save.
+  /// the create followed by a move, whose failure is PartlySaved. The JSON body is at most 1056672 bytes. A composed
+  /// body longer than the tracker takes is refused, never cut. The new issue's topic labels (the seven topics and the
+  /// platforms windows and macos), when named, are set as an edit sets them: on GitHub a label the issue read back does
+  /// not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands without it). A new open
+  /// issue made above its story's priority, before review, raises the story in the same save to the highest priority of
+  /// its open issues, and the answer names it in `raised`; a story that cannot be set refuses the create instead
+  /// (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with PersonOnly (403) before
+  /// anything else is judged. The changes stream announces the new board as it does after any save.
   Future<IssueAdded> createIssue(String project, NewIssueRequest request) => _caller.json(
     'createIssue',
     'POST',
@@ -620,8 +619,8 @@ final class PlannerClient {
   /// blocks it, one added does. Each blocker is named once, is one of the board's issues and is not the issue itself; a
   /// list that would make an issue wait on itself through its blockers, or that adds or takes out a blocker a warning
   /// holds back, is refused (EditNotAllowed) before anything is written. A list equal to the issue's saves nothing and
-  /// answers the current revision. The JSON body is at most 65536 bytes. The changes stream announces the new board as
-  /// it does after any save.
+  /// answers the current revision. The JSON body is at most 1056672 bytes. The changes stream announces the new board
+  /// as it does after any save.
   Future<EditSaved> setBlockedBy(String project, String issue, BlockedByRequest request) => _caller.json(
     'setBlockedBy',
     'PUT',
@@ -633,7 +632,7 @@ final class PlannerClient {
   /// Writes one comment of the person's text on the issue, with the person's own access. The board shows no comment, so
   /// the call carries no versions, the board is not read again and the changes stream announces nothing. A comment
   /// opening with the planner's own marker `<!-- porelo:` is refused, since the planner reads its own records from such
-  /// comments. The JSON body is at most 267264 bytes. A comment the tracker took without answering is answered
+  /// comments. The JSON body is at most 1056672 bytes. A comment the tracker took without answering is answered
   /// PartlySaved, so it is not written twice. A comment a task writes opens with the line `task:<project>:<task>`
   /// naming it, and an empty line, before its text; a task's text holding `<!--` anywhere is refused as EditNotAllowed,
   /// so it neither carries a line that reads as the planner's own record nor hides words from the person reading the
@@ -719,10 +718,10 @@ final class PlannerClient {
   /// issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays
   /// in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or
   /// second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre
-  /// or a details block left open, or a text that would grow the body past the 65536 characters GitHub takes, is
-  /// refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain,
-  /// with the first thing to repair. The JSON body is at most 267264 bytes. The changes stream announces the new board
-  /// as it does after any save.
+  /// or a details block left open, or a text that would grow the body past what the tracker takes, is refused
+  /// (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with
+  /// the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as
+  /// it does after any save.
   Future<EditSaved> setIssueText(String project, String issue, IssueTextRequest request) => _caller.json(
     'setIssueText',
     'PUT',
@@ -1313,9 +1312,9 @@ final class PlannerClient {
   );
 
   /// Reads the project at once instead of waiting for the next poll. For a project kept in a local directory, the
-  /// directory is read and a new revision reaches every stream of the project before this call answers. For a project
-  /// GitHub's tracker keeps, it answers at once, before its first board too, and the read's board follows on the
-  /// stream, with `load` events while the read runs and a failed `load` when it fails; the warnings of its
+  /// directory is read and a new revision reaches every stream of the project before this call answers. For a project a
+  /// tracker keeps through an adapter, it answers at once, before its first board too, and the read's board follows on
+  /// the stream, with `load` events while the read runs and a failed `load` when it fails; the warnings of its
   /// repositories' labels follow once the labels are read.
   Future<Refreshed> refreshProject(String project) => _caller.json(
     'refreshProject',
@@ -1482,9 +1481,8 @@ final class PlannerClient {
   /// earlier attempt made among them, finish it: the story carrying that request's mark, made by the same person within
   /// a day and holding no issue but those named, is taken, never made twice, an issue it already holds is not linked
   /// again, and it keeps the priority it holds. A story a person made, or one another request made, is never taken. A
-  /// store that makes no story from issues that stand answers NotOffered before the body is checked. A StoryRequest
-  /// JSON body is at most 1048576 bytes; a StoryFromIssuesRequest body is at most 65536 bytes. The changes stream
-  /// announces the new board as it does after any save.
+  /// store that makes no story from issues that stand answers NotOffered before the body is checked. The JSON body is
+  /// at most 1056672 bytes. The changes stream announces the new board as it does after any save.
   Future<StoryAdded> createStory(String project, CreateStoryRequest request) => _caller.json(
     'createStory',
     'POST',
@@ -1542,7 +1540,7 @@ final class PlannerClient {
   /// story's body names under Also needs keeps its place after the sub-issues and is not taken out by this call. An
   /// issue hung in that has a higher priority than the story's raises the story to it in the same save, while the issue
   /// is open and before review; a story the planner cannot set refuses the call (MoveNotAllowed). A list equal to the
-  /// story's saves nothing and answers the current revision. The JSON body is at most 65536 bytes. The changes stream
+  /// story's saves nothing and answers the current revision. The JSON body is at most 1056672 bytes. The changes stream
   /// announces the new board as it does after any save.
   Future<EditSaved> setStoryIssues(String project, String story, StoryIssuesRequest request) => _caller.json(
     'setStoryIssues',
@@ -1607,10 +1605,10 @@ final class PlannerClient {
   /// a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own
   /// history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a
   /// lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details
-  /// block left open, or a text that would grow the body past the 65536 characters GitHub takes, is refused
-  /// (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with
-  /// the first thing to repair. The JSON body is at most 267264 bytes. The changes stream announces the new board as it
-  /// does after any save.
+  /// block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed)
+  /// before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to
+  /// repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any
+  /// save.
   Future<EditSaved> setStoryText(String project, String story, StoryTextRequest request) => _caller.json(
     'setStoryText',
     'PUT',
@@ -2942,6 +2940,7 @@ final class Board {
     required this.confirmedAt,
     this.lookFailure,
     required this.tracker,
+    required this.priorities,
     this.vaultLocked,
     required this.repositories,
     required this.repositoryWarnings,
@@ -2963,6 +2962,7 @@ final class Board {
       confirmedAt: members.nullable('confirmedAt', Members.text),
       lookFailure: members.optional('lookFailure', LookFailure.fromJson),
       tracker: members.required('tracker', Tracker.fromJson),
+      priorities: members.required('priorities', Members.listOf(Members.text)),
       vaultLocked: members.optional('vaultLocked', Members.flag),
       repositories: members.required('repositories', Members.listOf(Members.text)),
       repositoryWarnings: members.required('repositoryWarnings', Members.listOf(RepositoryWarning.fromJson)),
@@ -2989,6 +2989,11 @@ final class Board {
 
   final Tracker tracker;
 
+  /// The priorities the tracker offers, the highest first; only these can be set. Empty where it has none.
+  ///
+  /// One of [Priority], or a word this code does not know.
+  final List<String> priorities;
+
   /// True while the Porelo-Vault the planner takes the forge token from is locked: the board is the one last read, held
   /// in memory, and a call that needs the tracker answers VaultLocked. Absent otherwise, which means false. The planner
   /// notices an unlock by itself and reads the board again.
@@ -2999,7 +3004,7 @@ final class Board {
   final List<String> repositories;
 
   /// What the store found wrong in the project's repositories themselves, at most one warning of a kind per repository,
-  /// in the order of `repositories`; empty when nothing. The GitHub store compares each repository's labels with the
+  /// in the order of `repositories`; empty when nothing. A tracker's store compares each repository's labels with the
   /// topic labels at the project's first read and at each Refresh, and one repository's again at the preview and the
   /// confirm of its correction, and keeps what it found between them, so a plain read of the board reads no
   /// repository's labels. Neither the first read nor a Refresh waits for the labels: until they are read the board
@@ -3049,6 +3054,7 @@ final class Board {
     'confirmedAt': confirmedAt,
     'lookFailure': ?lookFailure?.toJson(),
     'tracker': tracker.toJson(),
+    'priorities': priorities,
     'vaultLocked': ?vaultLocked,
     'repositories': repositories,
     'repositoryWarnings': [for (final e1 in repositoryWarnings) e1.toJson()],
@@ -3065,7 +3071,7 @@ final class Board {
 
   @override
   String toString() =>
-      'Board(revision, confirmedAt, lookFailure, tracker, vaultLocked, repositories, repositoryWarnings, states, phases, faults, reasons, stories, unlisted, rules, pendingSaves, noStory)';
+      'Board(revision, confirmedAt, lookFailure, tracker, priorities, vaultLocked, repositories, repositoryWarnings, states, phases, faults, reasons, stories, unlisted, rules, pendingSaves, noStory)';
 }
 
 /// New issues and changes of existing issues, applied in one call.
@@ -3134,6 +3140,7 @@ final class BoardDelta {
     this.rules,
     this.pendingSaves,
     this.tracker,
+    this.priorities,
     this.confirmedAt,
     this.lookFailure,
   });
@@ -3162,6 +3169,7 @@ final class BoardDelta {
       rules: members.optional('rules', Members.listOf(RuleBreach.fromJson)),
       pendingSaves: members.optional('pendingSaves', Members.listOf(PendingSave.fromJson)),
       tracker: members.optional('tracker', Tracker.fromJson),
+      priorities: members.optional('priorities', Members.listOf(Members.text)),
       confirmedAt: members.optional('confirmedAt', Members.text),
       lookFailure: members.optional('lookFailure', LookFailure.fromJson),
     );
@@ -3215,6 +3223,11 @@ final class BoardDelta {
 
   final Tracker? tracker;
 
+  /// The priorities as Board has them, present when they changed since the last answer sent.
+  ///
+  /// One of [Priority], or a word this code does not know.
+  final List<String>? priorities;
+
   /// Present when the board's confirmedAt changed; as `Board.confirmedAt` says. A later time alone sends no event: the
   /// next change carries it. A board whose confirmedAt or lookFailure went away is sent whole as a board event instead,
   /// since a change cannot clear a member.
@@ -3245,13 +3258,14 @@ final class BoardDelta {
     if (rules case final v1?) 'rules': [for (final e2 in v1) e2.toJson()],
     if (pendingSaves case final v1?) 'pendingSaves': [for (final e2 in v1) e2.toJson()],
     'tracker': ?tracker?.toJson(),
+    'priorities': ?priorities,
     'confirmedAt': ?confirmedAt,
     'lookFailure': ?lookFailure?.toJson(),
   };
 
   @override
   String toString() =>
-      'BoardDelta(frame, after, before, revision, stories, removedStories, vaultLocked, noStory, removedIssues, storyOrder, noStoryOrder, states, phases, faults, reasons, repositories, repositoryWarnings, unlisted, rules, pendingSaves, tracker, confirmedAt, lookFailure)';
+      'BoardDelta(frame, after, before, revision, stories, removedStories, vaultLocked, noStory, removedIssues, storyOrder, noStoryOrder, states, phases, faults, reasons, repositories, repositoryWarnings, unlisted, rules, pendingSaves, tracker, priorities, confirmedAt, lookFailure)';
 }
 
 /// One breach of a stories' rule, with the story it concerns and the issues it names.
@@ -3378,7 +3392,7 @@ final class CommentRequest {
 
   final String? requestKey;
 
-  /// The person's text, as they wrote it; not blank, at most 65536 characters.
+  /// The person's text, as they wrote it; not blank, at most 262,144 characters; the tracker may take fewer.
   final String text;
 
   Map<String, Object?> toJson() => {'requestKey': ?requestKey, 'text': text};
@@ -3851,10 +3865,10 @@ final class HeldAnswer {
   String toString() => 'HeldAnswer(status, text, requestId)';
 }
 
-/// One field of one item a held save would change: the value it would write, and the value GitHub held at the planner's
-/// last read of the board. `now` and `nowAt` are both absent when the item was never read or the store tells no time of
-/// its read, and for a value the board does not hold, such as an item's text; `nowUnset` and `nowAt` tell a value read
-/// and empty.
+/// One field of one item a held save would change: the value it would write, and the value the tracker held at the
+/// planner's last read of the board. `now` and `nowAt` are both absent when the item was never read or the store tells
+/// no time of its read, and for a value the board does not hold, such as an item's text; `nowUnset` and `nowAt` tell a
+/// value read and empty.
 final class HeldChange {
   const HeldChange({
     required this.target,
@@ -5308,8 +5322,8 @@ final class IssueTextRequest {
 
   final String? requestKey;
 
-  /// One line without control characters; the spaces around it are dropped. At most 256 characters, as a forge takes an
-  /// issue's title.
+  /// One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may
+  /// take fewer.
   final String? title;
 
   /// The first paragraph, which says what the issue covers; one paragraph, never removed.
@@ -5864,9 +5878,9 @@ final class ItemWarning {
   final bool holdsChange;
 
   /// The one change the store offers to set the warning right, or null when it offers none: the store decides it when
-  /// it reads the board, and offers none while another warning holds the item back. The GitHub store offers a Move for
+  /// it reads the board, and offers none while another warning holds the item back. A tracker's store offers a Move for
   /// an issue's StateOutsideWorkflow, and a Priority for a story's NoPriority and UnknownPriority with the priorities
-  /// the organization's issue field Priority holds; none when the owner has no such field or it could not be read.
+  /// the board offers in `priorities`; none when that is empty.
   final Correction? correction;
 
   Map<String, Object?> toJson() => {
@@ -6505,8 +6519,8 @@ final class NewIssueRequest {
 
   final String repository;
 
-  /// One line without control characters; the spaces around it are dropped. At most 256 characters, as an issue's head
-  /// holds its title.
+  /// One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may
+  /// take fewer.
   final String title;
 
   /// The paragraph the issue's file opens with.
@@ -6537,7 +6551,7 @@ final class NewIssueRequest {
   /// The story the new issue is hung into, last in its list; none when it is left out.
   final String? story;
 
-  /// The requested initial state, or the workflow's first state when left out. The GitHub store checks the placement
+  /// The requested initial state, or the workflow's first state when left out. A tracker's store checks the placement
   /// before creating anything and writes it in the create's single save; closed states are refused. Other stores create
   /// in the first state and then move, answering PartlySaved if that move fails.
   final String? state;
@@ -7242,7 +7256,8 @@ abstract final class PlanCalibrationSource {
 }
 
 /// One issue of the board, judged as a draft that holds it alone would be. It is judged with the first story of the
-/// board that lists it, or with none.
+/// board that lists it; a sub-issue no story lists, with the first that lists the issue it is directly a part of; else
+/// with none.
 final class PlanCandidate {
   const PlanCandidate({
     required this.issue,
@@ -7273,8 +7288,9 @@ final class PlanCandidate {
   final bool built;
 
   /// Whether a draft could release it together with the blockers its `reasons` name: true only where nothing else
-  /// stands against it and each blocker a DEPENDENCY_OUTSIDE names is itself ready, followed through that blocker's own
-  /// blockers. A missing field Plan is left out of account; `planField` says it.
+  /// stands against it and for each blocker a DEPENDENCY_OUTSIDE names, the blocker or the issue it is a part of is
+  /// itself ready, followed through that one's own blockers. A missing field Plan is left out of account; `planField`
+  /// says it.
   final bool ready;
 
   /// What stands against it, in the order of the kinds; empty when nothing does.
@@ -7307,9 +7323,9 @@ final class PlanCandidateReason {
     );
   }
 
-  /// DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. It leaves the issue ready where the
-  /// blocker is itself ready: picking the blocker, or the issue it is a part of, settles it. A blocker that cannot be
-  /// planned makes the issue not ready, and its DEPENDENCY_OUTSIDE stays among the reasons.
+  /// DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. Picking the blocker, or the issue it
+  /// is a part of, settles it, so it leaves the issue ready where one of the two is itself ready. Where neither is, the
+  /// issue is not ready, and its DEPENDENCY_OUTSIDE stays among the reasons.
   ///
   /// One of [PlanDraftCheckKind], or a word this code does not know.
   final String kind;
@@ -11541,8 +11557,8 @@ final class ReleaseRepository {
 /// What is wrong in one of the project's repositories itself, rather than in a story or an issue: for TopicLabels, its
 /// labels differ from the topic labels every repository of a project carries - documentation, security, tests, build,
 /// dependencies, performance, usability, windows and macos, each with its color and description - or it still carries
-/// one of GitHub's eight default labels. Its own labels, those of neither list, are no part of it. It holds back no
-/// item and no work.
+/// one of the labels the forge gives a new repository, as the tracker's adapter names them. Its own labels, those of
+/// neither list, are no part of it. It holds back no item and no work.
 final class RepositoryWarning {
   const RepositoryWarning({
     required this.repository,
@@ -11574,7 +11590,8 @@ final class RepositoryWarning {
   /// The topic labels the repository lacks, in the topic labels' order.
   final List<String> missing;
 
-  /// GitHub's default labels the repository still carries, in GitHub's order.
+  /// The labels the forge gives a new repository that it still carries, less the topic labels, in the order the
+  /// tracker's adapter names them; empty where it names none.
   final List<String> defaults;
 
   /// The topic labels the repository carries with another color or description, in the topic labels' order.
@@ -12854,8 +12871,8 @@ final class StoryTextRequest {
 
   final String? requestKey;
 
-  /// One line without control characters; the spaces around it are dropped. At most 256 characters, as a forge takes an
-  /// issue's title.
+  /// One line without control characters; the spaces around it are dropped. At most 1,000 characters; the tracker may
+  /// take fewer.
   final String? title;
 
   /// The first paragraph, which says what the story covers and stands before every lead; one paragraph, never removed.
@@ -13617,22 +13634,31 @@ abstract final class TopicLabel {
 
 /// Where the planner keeps a project's stories and issues.
 final class Tracker {
-  const Tracker({required this.kind, this.items, this.default_});
+  const Tracker({required this.kind, this.adapter, this.displayName, this.items, this.default_});
 
   factory Tracker.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return Tracker(
       kind: members.required('kind', Members.text),
+      adapter: members.optional('adapter', Members.text),
+      displayName: members.optional('displayName', Members.text),
       items: members.optional('items', Members.text),
       default_: members.optional('default', Members.text),
     );
   }
 
-  /// `local` when the planner keeps them in a directory of this computer, which the person may choose; `github` when
-  /// GitHub's tracker keeps them, as the mock mode answers too.
+  /// `local` when the planner keeps them in a directory of this computer, which the person may choose; `adapter` when a
+  /// tracker keeps them that the planner reads and writes through an adapter, whatever forge it is.
   ///
   /// One of [TrackerKind], or a word this code does not know.
   final String kind;
+
+  /// Present only for `adapter`, and always then: the name of the adapter, as its executable is found.
+  final String? adapter;
+
+  /// Present only for `adapter`: the name of the tracker's product to show to a person, such as GitHub, as the adapter
+  /// names it; absent where it names none, and a window then shows `adapter`.
+  final String? displayName;
 
   /// Present only for `local`: the directory the planner uses, the default included. It is named absolute, unlike a
   /// path in a refusal's reason, since it is the person's own choice, shown to them and offered as where a folder
@@ -13644,18 +13670,24 @@ final class Tracker {
   /// and which a PUT of `null` goes back to; a window offers going back to it only while `items` differs.
   final String? default_;
 
-  Map<String, Object?> toJson() => {'kind': kind, 'items': ?items, 'default': ?default_};
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'adapter': ?adapter,
+    'displayName': ?displayName,
+    'items': ?items,
+    'default': ?default_,
+  };
 
   @override
-  String toString() => 'Tracker(kind, items, default)';
+  String toString() => 'Tracker(kind, adapter, displayName, items, default)';
 }
 
 /// The known words; a later version may add one.
 abstract final class TrackerKind {
-  static const github = 'github';
+  static const adapter = 'adapter';
   static const local = 'local';
 
-  static const values = [github, local];
+  static const values = [adapter, local];
 }
 
 /// A refusal of the board: what it names is an item, a save, a text or the tracker.
@@ -14040,8 +14072,8 @@ final class UnlistedIssue {
   /// login's form, as for an account the tracker no longer holds; the window then shows no author.
   final String? author;
 
-  /// How that account stands to the issue's repository, as the tracker names it, shown as plain text; left out when the
-  /// tracker named none of these; the window then shows none.
+  /// How that account stands to the issue's repository, in the words of the Issues contract's Standing, whatever the
+  /// tracker calls it, shown as plain text; left out when the tracker told none; the window then shows none.
   ///
   /// One of [UnlistedIssueAuthorAssociation], or a word this code does not know.
   final String? authorAssociation;
@@ -14063,16 +14095,13 @@ final class UnlistedIssue {
 
 /// The known words; a later version may add one.
 abstract final class UnlistedIssueAuthorAssociation {
-  static const owner = 'OWNER';
-  static const member = 'MEMBER';
-  static const collaborator = 'COLLABORATOR';
-  static const contributor = 'CONTRIBUTOR';
-  static const firstTimeContributor = 'FIRST_TIME_CONTRIBUTOR';
-  static const firstTimer = 'FIRST_TIMER';
-  static const mannequin = 'MANNEQUIN';
-  static const none = 'NONE';
+  static const owner = 'owner';
+  static const member = 'member';
+  static const collaborator = 'collaborator';
+  static const contributor = 'contributor';
+  static const none = 'none';
 
-  static const values = [owner, member, collaborator, contributor, firstTimeContributor, firstTimer, mannequin, none];
+  static const values = [owner, member, collaborator, contributor, none];
 }
 
 /// An issue an issue of the board waits on that the board does not hold.

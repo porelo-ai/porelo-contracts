@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The conversations of a project, and the messages held for a person. */
 @service(#{ title: "Messaging" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "messaging",
     contract: "Messaging",

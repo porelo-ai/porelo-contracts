@@ -1,0 +1,345 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Adapter",
+    "version": "2.1",
+    "description": "What an adapter is: the services it offers, the functions of each it serves and the credential kinds each takes,\nand where its instances host git. Asked first, on the adapter's socket and by its `describe` mode; Porelo then\ncalls only the services and functions named here. An adapter is refused by name, before any call, when a service\nlacks a function its contract makes mandatory (AdapterLacksFunction), names a contract or major Porelo does not\nspeak (AdapterVersionUnknown), names Porelo's major at a higher minor than Porelo serves (AdapterTooNew), or names\na function its contract does not know at the minor it describes (AdapterFunctionUnknown). A service of the same\nmajor at a minor at most Porelo's is accepted: an older adapter goes on working."
+  },
+  "tags": [],
+  "paths": {
+    "/Adapter/Describe": {
+      "post": {
+        "operationId": "Describe",
+        "description": "What the adapter is: its services, their functions and credential kinds, and the facts of its forge.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescribeAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MethodNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvalidParameter"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failed"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescribeRequest"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiAlias": {
+        "type": "object",
+        "required": [
+          "web",
+          "api"
+        ],
+        "properties": {
+          "web": {
+            "type": "string"
+          },
+          "api": {
+            "type": "string"
+          }
+        },
+        "description": "A web host and the API host that answers for it, both lower-case DNS names."
+      },
+      "DescribeAnswer": {
+        "type": "object",
+        "required": [
+          "adapter",
+          "services"
+        ],
+        "properties": {
+          "adapter": {
+            "type": "string",
+            "description": "The adapter's name, as its executable is found."
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Service"
+            }
+          },
+          "git": {
+            "$ref": "#/components/schemas/Git",
+            "description": "Absent for an adapter whose instances host no git."
+          },
+          "ciPaths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where a repository holds CI definitions; an entry ending in \"/\" is a directory from the repository's root, any\nother entry a file name matched in every directory."
+          },
+          "apiAliases": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiAlias"
+            },
+            "description": "Web hosts whose API another host answers."
+          },
+          "revocationHints": {
+            "$ref": "#/components/schemas/RevocationHints",
+            "description": "Where a person revokes an authorized token."
+          },
+          "keySettingsPage": {
+            "type": "string",
+            "description": "The path below the forge's address where a person adds an SSH key (\"user/settings/keys\")."
+          },
+          "accountKeysPage": {
+            "type": "string",
+            "description": "The path below the forge's address where an account's public keys are read, \"<login>.keys\" with <login> for the\naccount's login. Not keySettingsPage, where a person adds a key. A relative path without a leading \"/\", a scheme,\na host or white space, any other refused by the caller. Absent where the forge has none, or the adapter does not\nsay."
+          },
+          "deployKeysPage": {
+            "type": "string",
+            "description": "The path below the forge's address where a repository's deploy keys are kept, \"<owner>/<repository>/settings/keys\"\nwith <owner> and <repository> for the repository's. A path of the form accountKeysPage has. Absent where the forge\nhas none, or the adapter does not say."
+          },
+          "pullRequestRef": {
+            "type": "string",
+            "description": "The ref a pull request's head is fetched by from the repository it goes into, \"refs/pull/<number>/head\" with\n<number> for the pull request's. One full ref below \"refs/\" as git takes it, never a refspec: no \":\", \"+\" or \"*\",\nany other refused by the caller. Absent where the forge has none, or the adapter does not say."
+          },
+          "gitUserName": {
+            "type": "string",
+            "description": "The user name git sends with a token whose credential states none: 1 to 256 printable ASCII characters without a\nspace or \":\", any other refused by the caller. Absent where the adapter does not say; the caller then has none to\nsend."
+          },
+          "displayName": {
+            "type": "string",
+            "description": "The name of the forge's product to show to a person, such as \"GitHub\": one line of 1 to 64 characters without a\ncontrol character. It says nothing about which hosts are of it. Absent where the adapter names none; the adapter's\nown name is then what can be shown."
+          },
+          "knownHosts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnownHost"
+            },
+            "description": "Hosts Porelo labels as this forge's in its egress report."
+          }
+        },
+        "description": "adapter is the adapter's name, as its executable is found; git is absent for an adapter whose instances host no\ngit. The forge facts are optional and static; an adapter leaving one out declares nothing for it."
+      },
+      "DescribeRequest": {
+        "type": "object"
+      },
+      "Failed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "Failed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "message"
+            ]
+          }
+        },
+        "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+        "x-porelo-kind": "failed",
+        "x-porelo-common": true
+      },
+      "Git": {
+        "type": "object",
+        "required": [
+          "addresses"
+        ],
+        "properties": {
+          "addresses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "The address forms under which the adapter's instances host git, each with scheme, host and port and ending in\n\"/\", as \"https://forge.example/\" and \"ssh://git@forge.example/\"; \"<host>\" stands for any instance's host.",
+        "x-porelo-common": true
+      },
+      "InvalidParameter": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "InvalidParameter"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "parameter": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "parameter"
+            ]
+          }
+        },
+        "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+        "x-porelo-kind": "invalid",
+        "x-porelo-common": true
+      },
+      "KnownHost": {
+        "type": "object",
+        "required": [
+          "host",
+          "label"
+        ],
+        "properties": {
+          "host": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "description": "A host of the forge beyond its git addresses (raw content, API) and the label Porelo shows for it."
+      },
+      "MethodNotFound": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "MethodNotFound"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "method"
+            ]
+          }
+        },
+        "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+        "x-porelo-kind": "unknown",
+        "x-porelo-common": true
+      },
+      "RevocationHints": {
+        "type": "object",
+        "properties": {
+          "byClientPrefix": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "default": {
+            "type": "string"
+          }
+        },
+        "description": "Where a person revokes a token this adapter's forge issued: a phrase chosen by the client id's prefix, and one\nfor any other client id. At least one of the two is given."
+      },
+      "Service": {
+        "type": "object",
+        "required": [
+          "name",
+          "contract",
+          "version",
+          "functions",
+          "credentialKinds"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "How Porelo and a credential name it: 1 to 64 letters, digits, dots, underscores and hyphens."
+          },
+          "contract": {
+            "type": "string",
+            "description": "The contract's name, of the same characters."
+          },
+          "version": {
+            "type": "string",
+            "description": "The contract's version, MAJOR.MINOR, as \"2.0\"."
+          },
+          "functions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every function the adapter serves of it, each once."
+          },
+          "credentialKinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every kind of credential the service takes, each once; empty when it takes none."
+          }
+        },
+        "description": "One service: name is how Porelo and a credential name it (\"review\", \"build\"); contract is the contract's name\n(\"Review\", \"Build\"), under which the service is served; version the contract's version the adapter was built for;\nfunctions every function of the contract the adapter serves, mandatory and optional, as the contract spells them;\ncredentialKinds every kind of credential the service takes (\"token\", \"ssh-key\", \"basic\", \"header\", ...). Porelo\nlends no credential of another kind to it.",
+        "x-porelo-common": true
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "adapter",
+    "contract": "Adapter",
+    "functions": []
+  }
+}

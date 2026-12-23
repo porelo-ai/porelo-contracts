@@ -581,13 +581,14 @@ abstract final class HeldRight {
 
 /// One key a host offers, as this machine saw it.
 final class HostKey {
-  const HostKey({required this.type, required this.fingerprint});
+  const HostKey({required this.type, required this.fingerprint, this.published});
 
   factory HostKey.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return HostKey(
       type: members.required('type', Members.text),
       fingerprint: members.required('fingerprint', Members.text),
+      published: members.optional('published', Members.flag),
     );
   }
 
@@ -597,10 +598,18 @@ final class HostKey {
   /// SHA256:... - the form ssh itself prints, and the form a person is told out of band.
   final String fingerprint;
 
-  Map<String, Object?> toJson() => {'type': type, 'fingerprint': fingerprint};
+  /// Whether the forge at this very host publishes this key, asked over checked https through its adapter: true where
+  /// it is among the keys the forge publishes, false where the forge publishes others, which may be another machine
+  /// answering in its place. Absent where the adapter was not or could not be asked over https, the forge publishes
+  /// none, or what it publishes is not for this port: nothing is known, and it is never read as true. True says that
+  /// host and key belong together, never that the host is the one the person means. It trusts nothing by itself:
+  /// trusting the key stays the person's act.
+  final bool? published;
+
+  Map<String, Object?> toJson() => {'type': type, 'fingerprint': fingerprint, 'published': ?published};
 
   @override
-  String toString() => 'HostKey(type, fingerprint)';
+  String toString() => 'HostKey(type, fingerprint, published)';
 }
 
 /// Where a task's reviewed work landed.

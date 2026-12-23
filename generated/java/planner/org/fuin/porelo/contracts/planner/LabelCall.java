@@ -15,12 +15,12 @@ import org.jspecify.annotations.Nullable;
  * Update a topic label's color and description to the topic labels'.
  *
  * @param action The member action.
- * @param label A label's name as the tracker holds it: 1 to 50 characters, GitHub's own limit,
- *     without a control character, a character that hides or turns text - a format, zero-width or
- *     bidi character, a soft hyphen (U+00AD), a combining grapheme joiner (U+034F), the Mongolian
- *     vowel separator (U+180E) or a tag character (U+E0000 to U+E007F) -, or a line or paragraph
- *     separator. The pattern is read without the u flag, so a tag character stands in it as its
- *     UTF-16 surrogate pair.
+ * @param label A label's name as the tracker holds it: 1 to 1,000 characters, of which the tracker
+ *     may take fewer, without a control character, a character that hides or turns text - a format,
+ *     zero-width or bidi character, a soft hyphen (U+00AD), a combining grapheme joiner (U+034F),
+ *     the Mongolian vowel separator (U+180E) or a tag character (U+E0000 to U+E007F) -, or a line
+ *     or paragraph separator. The pattern is read without the u flag, so a tag character stands in
+ *     it as its UTF-16 surrogate pair.
  * @param color The color it is written with, six lower-case hexadecimal digits; null for a Delete.
  * @param description The description it is written with, at most 100 characters; null for a Delete.
  */

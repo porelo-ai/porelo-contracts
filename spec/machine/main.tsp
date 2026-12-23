@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** This machine: its checks, its limits, its installation and its folders. */
 @service(#{ title: "Machine" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "machine",
     contract: "Machine",

@@ -50,10 +50,9 @@ import org.jspecify.annotations.Nullable;
  *     warning holds a change.
  * @param correction The one change the store offers to set the warning right, or null when it
  *     offers none: the store decides it when it reads the board, and offers none while another
- *     warning holds the item back. The GitHub store offers a Move for an issue's
+ *     warning holds the item back. A tracker's store offers a Move for an issue's
  *     StateOutsideWorkflow, and a Priority for a story's NoPriority and UnknownPriority with the
- *     priorities the organization's issue field Priority holds; none when the owner has no such
- *     field or it could not be read.
+ *     priorities the board offers in `priorities`; none when that is empty.
  */
 public record ItemWarning(
         String kind,

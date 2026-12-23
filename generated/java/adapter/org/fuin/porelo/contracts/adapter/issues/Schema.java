@@ -19,7 +19,11 @@ import org.jspecify.annotations.Nullable;
  * @param types The member types.
  * @param scopes The member scopes.
  * @param capabilities The member capabilities.
- * @param limits The most characters each text may have.
+ * @param limits The most the tracker takes: characters of each text, and how many of the rest. For
+ *     an optional one left out the adapter names no limit, and the tracker's own refusal counts.
+ * @param defaultLabels The names of all labels the forge gives a new repository; empty where it
+ *     gives none, absent where the adapter does not say.
+ * @param priority Absent where the board has no such field; the tracker then keeps no priority.
  */
 public record Schema(
         List<String> columns,
@@ -27,7 +31,9 @@ public record Schema(
         List<String> types,
         List<String> scopes,
         List<Capability> capabilities,
-        TextLimits limits)
+        TextLimits limits,
+        @Nullable List<String> defaultLabels,
+        @Nullable PriorityField priority)
         implements WireRecord {
 
     /** How it is read. */
@@ -46,6 +52,10 @@ public record Schema(
                                 members_.required(
                                         "capabilities", Shapes.list(Shapes.word(Capability::of)));
                         final TextLimits limits = members_.required("limits", TextLimits.SHAPE);
+                        final List<String> defaultLabels =
+                                members_.optional("defaultLabels", Shapes.list(Shapes.TEXT));
+                        final PriorityField priority =
+                                members_.optional("priority", PriorityField.SHAPE);
                         if (!members_.sound()
                                 || columns == null
                                 || fields == null
@@ -55,7 +65,15 @@ public record Schema(
                                 || limits == null) {
                             return null;
                         }
-                        return new Schema(columns, fields, types, scopes, capabilities, limits);
+                        return new Schema(
+                                columns,
+                                fields,
+                                types,
+                                scopes,
+                                capabilities,
+                                limits,
+                                defaultLabels,
+                                priority);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -66,6 +84,7 @@ public record Schema(
         scopes = List.copyOf(scopes);
         capabilities = List.copyOf(capabilities);
         Objects.requireNonNull(limits, "limits");
+        defaultLabels = defaultLabels == null ? null : List.copyOf(defaultLabels);
     }
 
     /**
@@ -87,6 +106,12 @@ public record Schema(
         document.put("scopes", this.scopes);
         document.put("capabilities", Shapes.each(this.capabilities, each1 -> each1.text()));
         document.put("limits", this.limits.toDocument());
+        if (this.defaultLabels != null) {
+            document.put("defaultLabels", this.defaultLabels);
+        }
+        if (this.priority != null) {
+            document.put("priority", this.priority.toDocument());
+        }
         return document;
     }
 
@@ -111,13 +136,16 @@ public record Schema(
                 .types(this.types)
                 .scopes(this.scopes)
                 .capabilities(this.capabilities)
-                .limits(this.limits);
+                .limits(this.limits)
+                .defaultLabels(this.defaultLabels)
+                .priority(this.priority);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Schema[columns, fields, types, scopes, capabilities, limits]";
+        return "Schema[columns, fields, types, scopes, capabilities, limits, defaultLabels,"
+                   + " priority]";
     }
 
     /** Builds the record. */
@@ -128,6 +156,8 @@ public record Schema(
         private @Nullable List<String> scopes;
         private @Nullable List<Capability> capabilities;
         private @Nullable TextLimits limits;
+        private @Nullable List<String> defaultLabels;
+        private @Nullable PriorityField priority;
 
         private Builder() {}
 
@@ -198,6 +228,28 @@ public record Schema(
         }
 
         /**
+         * Sets defaultLabels.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder defaultLabels(final @Nullable List<String> value) {
+            this.defaultLabels = value;
+            return this;
+        }
+
+        /**
+         * Sets priority.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder priority(final @Nullable PriorityField value) {
+            this.priority = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -210,7 +262,9 @@ public record Schema(
                     Objects.requireNonNull(this.types, "types"),
                     Objects.requireNonNull(this.scopes, "scopes"),
                     Objects.requireNonNull(this.capabilities, "capabilities"),
-                    Objects.requireNonNull(this.limits, "limits"));
+                    Objects.requireNonNull(this.limits, "limits"),
+                    this.defaultLabels,
+                    this.priority);
         }
     }
 }
