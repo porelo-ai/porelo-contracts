@@ -3,9 +3,11 @@ package org.fuin.porelo.contracts.planner;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One of Porelo's fixed words for what a task may do, as its Start takes them: the actions at its
- * place (push, reply, openThreads, resolveThreads), the rights of its own endpoint (start, stop,
- * done, report) and the one judgment, reject. What each allows is Porelo's to say.
+ * What a task may do. All but decide are Porelo's fixed words, as its Start takes them: the actions
+ * at its place (push, reply, openThreads, resolveThreads), the rights of its own endpoint (start,
+ * stop, done, report) and the one judgment, reject. What each of these allows is Porelo's to say.
+ * decide is the planner's own, the right of a plan's deputy: a task that holds it reads, answers
+ * and reports in its plan, as `x-needs-right` names it at an operation. Porelo is never sent it.
  */
 public enum Right {
     /** push. */
@@ -25,7 +27,9 @@ public enum Right {
     /** report. */
     REPORT("report"),
     /** reject. */
-    REJECT("reject");
+    REJECT("reject"),
+    /** decide. */
+    DECIDE("decide");
     private final String text;
 
     Right(final String text) {

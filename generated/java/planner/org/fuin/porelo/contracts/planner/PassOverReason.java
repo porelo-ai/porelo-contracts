@@ -11,7 +11,9 @@ public enum PassOverReason {
     /** STOPPED. */
     STOPPED("STOPPED"),
     /** FAILED. */
-    FAILED("FAILED");
+    FAILED("FAILED"),
+    /** STOPPED_ON_REPORT. */
+    STOPPED_ON_REPORT("STOPPED_ON_REPORT");
     private final String text;
 
     PassOverReason(final String text) {

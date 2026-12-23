@@ -3,6 +3,7 @@ package org.fuin.porelo.contracts.planner;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.fuin.porelo.contracts.base.Json;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -19,9 +20,9 @@ class DeputyFormsTest {
                 "",
                 ",\"answered\":{\"answer\":\"LEAVE\",\"plan\":\"p1\",\"at\":\"2026-05-04T09:41:10Z\","
                         + "\"reason\":\"r\",\"askedFor\":\"START_REFUSED\"}",
-                ",\"reported\":{\"finding\":\"STALLED\",\"measured\":61,\"bound\":60,\"reason\":\"r\","
+                ",\"reported\":{\"finding\":\"STALLED\",\"plan\":\"p1\",\"measured\":61,\"bound\":60,\"reason\":\"r\","
                         + "\"outcome\":\"STOPPED\"}",
-                ",\"reported\":{\"finding\":\"RULE_BROKEN\",\"rule\":\"tests\",\"reason\":\"r\","
+                ",\"reported\":{\"finding\":\"RULE_BROKEN\",\"plan\":\"p1\",\"rule\":\"tests\",\"reason\":\"r\","
                         + "\"outcome\":\"PERSON_ASKED\"}"
             })
     void anIssuesWorkKeepsWhatTheDeputyDid(final String more) {
@@ -56,5 +57,23 @@ class DeputyFormsTest {
                 .as("its deputy as sent")
                 .endsWith(more + "}")
                 .matches(text -> text.contains("\"deputy\"") == !more.isEmpty(), "none told");
+    }
+
+    @Test
+    void aStartMayPassOverATaskStoppedOnAReport() {
+        final String json = "{\"issue\":\"web#1\",\"reason\":\"STOPPED_ON_REPORT\",\"run\":\"r1\"}";
+        final PassOver passOver = PassOver.read(Json.parseExact(json)).orThrow();
+        assertThat(Json.write(passOver.toDocument())).as("the reason as sent").isEqualTo(json);
+    }
+
+    @Test
+    void aRoleMayHoldEveryRightTheDeputysAmongThem() {
+        final String json =
+                "{\"name\":\"Deputy\",\"endKind\":\"HANDS_BACK_RESULT\",\"workspace\":\"none\","
+                        + "\"readLanded\":false,\"projectServices\":false,\"rights\":[\"push\",\"reply\","
+                        + "\"openThreads\",\"resolveThreads\",\"start\",\"stop\",\"done\",\"report\","
+                        + "\"reject\",\"decide\"]}";
+        final TaskRole role = TaskRole.read(Json.parseExact(json)).orThrow();
+        assertThat(Json.write(role.toDocument())).as("the rights as sent").isEqualTo(json);
     }
 }

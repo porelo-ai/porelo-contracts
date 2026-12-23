@@ -1,4 +1,4 @@
-/// The contract Planner 2.1.
+/// The contract Planner 3.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -57,7 +57,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 2, minor = 1;
+  static const major = 3, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -1704,37 +1704,37 @@ final class PlannerClient {
   /// `replaces` it is refused with the conflict RunChanged, so a replayed Start never gets a second set of offers to
   /// launch. `replaces` naming any other run than the one standing, or a run where none stands, is refused the same
   /// way. A `passOver` answers one issue's reason with a new run in place of the old one: it names the run, the issue
-  /// and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED or FAILED) as the person saw them, and is refused
-  /// with RunChanged when the run, or that issue's reason, changed meanwhile, or when another issue of the run needs
-  /// attention for another reason. BLOCKED is never passed over, since a blocked task said it cannot go on unless
-  /// something changes. A `passOver` of any reason is refused with WorkNotAllowed while the last ended task of an issue
-  /// the run raised reports commits unpushed, which only that task can push, and one of FAILED while the failure
-  /// stopped a reading, which only a reading choice answers. A halted run takes a Start only with a `passOver` of its
-  /// SAVE_REFUSED, recorded stopped and replaced in one step. A Start without `passOver` over a run any of whose issues
-  /// holds a reason, a stopped run's STOPPED included, is refused with RunChanged whatever `replaces` names. The run
-  /// named in `replaces` or `passOver` is checked against the one standing before anything else about it. Work at work,
-  /// readings waiting for a choice, and lost working records refuse work; every added field is optional. An issue the
-  /// run of another story began before it joined this one, and goes on with, is left out and named in the proposal's
-  /// `held`; the story's other issues start, and a start that names it, or that finds no other issue, is refused with
-  /// WorkNotAllowed and the same words. A rework rule's start of issues standing outside the readings that name it,
-  /// such as in Review, needs `findings`, and without them is refused with the conflict ReworkNeedsFindings naming the
-  /// first such issue; `findings` on any other start is refused as InvalidSettings. The start is first judged as its
-  /// order judges it, its chosen `repositories` among them, writing nothing; then the findings are written as the
-  /// Findings section of each such issue its tasks take, one write per issue, one bullet a nonblank line, replacing
-  /// what stood there as a reading's findings do; then the order is judged again under the run's lock and recorded, and
-  /// its tasks' orders carry the findings. A write is refused as a text edit of the issue is: ItemChanged (409),
-  /// EditNotAllowed or TextDated (422), its store refusing the save (502) or busy (503). Findings already written stay
-  /// on their issues when a later write or the order is then refused; an issue whose state moved between the writes and
-  /// the order is refused as ItemChanged, as a version `seen` no longer holds. A Start on a story whose run a running
-  /// plan holds is refused with the conflict PlanRunning naming the `story` and the `plan` until that plan ends, unless
-  /// it names that run in `replaces` or `passOver`: it neither replaces nor joins the plan's run. An order drops the
-  /// story's runs of ended plans that hold no task started, no Start sent and no save in flight. A Start into a working
-  /// state whose rule's `result` is ANALYSIS or ESTIMATE starts no task: it makes an analysis of the story, as
-  /// makeAnalysis does, at the versions `seen` holds, and records each issue it orders waiting with ANALYSIS_WAITS
-  /// until the person accepts that analysis (acceptAnalysis), which moves them to the rule's done state. That analysis
-  /// is refused as makeAnalysis refuses it, and nothing is recorded: AnalysisNeedsChat (403) without the Matrix
-  /// homeserver, AnalysisChanged (409) naming each story or issue that changed in `parameters.reasons`, NoStory (404)
-  /// for a story the board no longer holds.
+  /// and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED, FAILED or STOPPED_ON_REPORT) as the person saw them,
+  /// and is refused with RunChanged when the run, or that issue's reason, changed meanwhile, or when another issue of
+  /// the run needs attention for another reason. BLOCKED is never passed over, since a blocked task said it cannot go
+  /// on unless something changes. A `passOver` of any reason is refused with WorkNotAllowed while the last ended task
+  /// of an issue the run raised reports commits unpushed, which only that task can push, and one of FAILED while the
+  /// failure stopped a reading, which only a reading choice answers. A halted run takes a Start only with a `passOver`
+  /// of its SAVE_REFUSED, recorded stopped and replaced in one step. A Start without `passOver` over a run any of whose
+  /// issues holds a reason, a stopped run's STOPPED included, is refused with RunChanged whatever `replaces` names. The
+  /// run named in `replaces` or `passOver` is checked against the one standing before anything else about it. Work at
+  /// work, readings waiting for a choice, and lost working records refuse work; every added field is optional. An issue
+  /// the run of another story began before it joined this one, and goes on with, is left out and named in the
+  /// proposal's `held`; the story's other issues start, and a start that names it, or that finds no other issue, is
+  /// refused with WorkNotAllowed and the same words. A rework rule's start of issues standing outside the readings that
+  /// name it, such as in Review, needs `findings`, and without them is refused with the conflict ReworkNeedsFindings
+  /// naming the first such issue; `findings` on any other start is refused as InvalidSettings. The start is first
+  /// judged as its order judges it, its chosen `repositories` among them, writing nothing; then the findings are
+  /// written as the Findings section of each such issue its tasks take, one write per issue, one bullet a nonblank
+  /// line, replacing what stood there as a reading's findings do; then the order is judged again under the run's lock
+  /// and recorded, and its tasks' orders carry the findings. A write is refused as a text edit of the issue is:
+  /// ItemChanged (409), EditNotAllowed or TextDated (422), its store refusing the save (502) or busy (503). Findings
+  /// already written stay on their issues when a later write or the order is then refused; an issue whose state moved
+  /// between the writes and the order is refused as ItemChanged, as a version `seen` no longer holds. A Start on a
+  /// story whose run a running plan holds is refused with the conflict PlanRunning naming the `story` and the `plan`
+  /// until that plan ends, unless it names that run in `replaces` or `passOver`: it neither replaces nor joins the
+  /// plan's run. An order drops the story's runs of ended plans that hold no task started, no Start sent and no save in
+  /// flight. A Start into a working state whose rule's `result` is ANALYSIS or ESTIMATE starts no task: it makes an
+  /// analysis of the story, as makeAnalysis does, at the versions `seen` holds, and records each issue it orders
+  /// waiting with ANALYSIS_WAITS until the person accepts that analysis (acceptAnalysis), which moves them to the
+  /// rule's done state. That analysis is refused as makeAnalysis refuses it, and nothing is recorded: AnalysisNeedsChat
+  /// (403) without the Matrix homeserver, AnalysisChanged (409) naming each story or issue that changed in
+  /// `parameters.reasons`, NoStory (404) for a story the board no longer holds.
   Future<StoryWorkOrder> orderStoryWork(String project, String story, StoryWorkRequest request) => _caller.json(
     'orderStoryWork',
     'POST',
@@ -5438,6 +5438,7 @@ final class IssueReply {
 final class IssueReported {
   const IssueReported({
     required this.finding,
+    required this.plan,
     this.measured,
     this.bound,
     this.rule,
@@ -5449,6 +5450,7 @@ final class IssueReported {
     final members = Members.of(document, place);
     return IssueReported(
       finding: members.required('finding', Members.text),
+      plan: members.required('plan', Members.text),
       measured: members.optional('measured', Members.whole),
       bound: members.optional('bound', Members.whole),
       rule: members.optional('rule', Members.text),
@@ -5459,6 +5461,9 @@ final class IssueReported {
 
   /// One of [ReportFindingWord], or a word this code does not know.
   final String finding;
+
+  /// The plan whose deputy reported.
+  final String plan;
 
   /// What the plan's watch had counted, in the unit WatchFinding gives; absent for RULE_BROKEN.
   final int? measured;
@@ -5477,6 +5482,7 @@ final class IssueReported {
 
   Map<String, Object?> toJson() => {
     'finding': finding,
+    'plan': plan,
     'measured': ?measured,
     'bound': ?bound,
     'rule': ?rule,
@@ -5485,7 +5491,7 @@ final class IssueReported {
   };
 
   @override
-  String toString() => 'IssueReported(finding, measured, bound, rule, reason, outcome)';
+  String toString() => 'IssueReported(finding, plan, measured, bound, rule, reason, outcome)';
 }
 
 /// An issue's title and named parts to write, with the versions seen; its target is the issue. A member left out stays
@@ -7170,8 +7176,9 @@ abstract final class PassOverReason {
   static const saveRefused = 'SAVE_REFUSED';
   static const stopped = 'STOPPED';
   static const failed = 'FAILED';
+  static const stoppedOnReport = 'STOPPED_ON_REPORT';
 
-  static const values = [nextStepUnavailable, saveRefused, stopped, failed];
+  static const values = [nextStepUnavailable, saveRefused, stopped, failed, stoppedOnReport];
 }
 
 /// A save of the project's queue not yet ended: QUEUED while it waits whole, SAVING while it is being written or a part
@@ -8050,14 +8057,16 @@ final class PlanDraftRelease {
   }
 
   /// The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one
-  /// task working an issue with its blockers counted once.
+  /// task working an issue with its blockers counted once, and the first start of the plan's deputy where the work
+  /// rules name one.
   final int firstTasks;
 
   /// The first tasks of its issues a blocker or a wait holds back until it is done.
   final int heldBack;
 
   /// The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones
-  /// included: one reading, and a rework and a reading for each further round.
+  /// included: one reading, and a rework and a reading for each further round; and the later starts of the plan's
+  /// deputy where the work rules name one.
   final int laterTasks;
 
   /// The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs;
@@ -12310,8 +12319,9 @@ abstract final class Right {
   static const done = 'done';
   static const report = 'report';
   static const reject = 'reject';
+  static const decide = 'decide';
 
-  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject];
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject, decide];
 }
 
 /// The known words; a later version may add one.

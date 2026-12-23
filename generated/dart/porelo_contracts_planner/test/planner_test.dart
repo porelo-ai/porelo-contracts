@@ -75,8 +75,21 @@ void main() {
       'reason': 'r',
       'askedFor': 'FAILED',
     };
-    const measured = {'finding': 'STALLED', 'measured': 61, 'bound': 60, 'reason': 'r', 'outcome': 'STOPPED'};
-    const byRule = {'finding': 'RULE_BROKEN', 'rule': 'tests', 'reason': 'r', 'outcome': 'PERSON_ASKED'};
+    const measured = {
+      'finding': 'STALLED',
+      'plan': 'p1',
+      'measured': 61,
+      'bound': 60,
+      'reason': 'r',
+      'outcome': 'STOPPED',
+    };
+    const byRule = {
+      'finding': 'RULE_BROKEN',
+      'plan': 'p1',
+      'rule': 'tests',
+      'reason': 'r',
+      'outcome': 'PERSON_ASKED',
+    };
     for (final more in const <Map<String, Object?>>[
       {},
       {'answered': answered},

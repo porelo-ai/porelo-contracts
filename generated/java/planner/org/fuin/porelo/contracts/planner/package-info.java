@@ -1,4 +1,4 @@
-/** Generated from the contract Planner 2.1. */
+/** Generated from the contract Planner 3.0. */
 @NullMarked
 package org.fuin.porelo.contracts.planner;
 

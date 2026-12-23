@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
  * A deputy's report of the task that works an issue.
  *
  * @param finding A ReportFinding as the planner's answers name it, or one a later planner adds.
+ * @param plan The plan whose deputy reported.
  * @param measured What the plan's watch had counted, in the unit WatchFinding gives; absent for
  *     RULE_BROKEN.
  * @param bound The bound it passed or reached, in the same unit; absent for RULE_BROKEN.
@@ -24,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  */
 public record IssueReported(
         String finding,
+        String plan,
         @Nullable Long measured,
         @Nullable Long bound,
         @Nullable String rule,
@@ -36,6 +38,7 @@ public record IssueReported(
             Shapes.object(
                     members_ -> {
                         final String finding = members_.required("finding", Shapes.TEXT);
+                        final String plan = members_.required("plan", Shapes.TEXT);
                         final Long measured = members_.optional("measured", Shapes.WHOLE);
                         final Long bound = members_.optional("bound", Shapes.WHOLE);
                         final String rule = members_.optional("rule", Shapes.TEXT);
@@ -43,16 +46,19 @@ public record IssueReported(
                         final String outcome = members_.required("outcome", Shapes.TEXT);
                         if (!members_.sound()
                                 || finding == null
+                                || plan == null
                                 || reason == null
                                 || outcome == null) {
                             return null;
                         }
-                        return new IssueReported(finding, measured, bound, rule, reason, outcome);
+                        return new IssueReported(
+                                finding, plan, measured, bound, rule, reason, outcome);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public IssueReported {
         Objects.requireNonNull(finding, "finding");
+        Objects.requireNonNull(plan, "plan");
         Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(outcome, "outcome");
     }
@@ -71,6 +77,7 @@ public record IssueReported(
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("finding", this.finding);
+        document.put("plan", this.plan);
         if (this.measured != null) {
             document.put("measured", this.measured);
         }
@@ -102,6 +109,7 @@ public record IssueReported(
     public Builder toBuilder() {
         return new Builder()
                 .finding(this.finding)
+                .plan(this.plan)
                 .measured(this.measured)
                 .bound(this.bound)
                 .rule(this.rule)
@@ -112,12 +120,13 @@ public record IssueReported(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "IssueReported[finding, measured, bound, rule, reason, outcome]";
+        return "IssueReported[finding, plan, measured, bound, rule, reason, outcome]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String finding;
+        private @Nullable String plan;
         private @Nullable Long measured;
         private @Nullable Long bound;
         private @Nullable String rule;
@@ -134,6 +143,17 @@ public record IssueReported(
          */
         public Builder finding(final String value) {
             this.finding = value;
+            return this;
+        }
+
+        /**
+         * Sets plan.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder plan(final String value) {
+            this.plan = value;
             return this;
         }
 
@@ -201,6 +221,7 @@ public record IssueReported(
         public IssueReported build() {
             return new IssueReported(
                     Objects.requireNonNull(this.finding, "finding"),
+                    Objects.requireNonNull(this.plan, "plan"),
                     this.measured,
                     this.bound,
                     this.rule,
