@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
  * @param name The draft's name as the person gave it; absent while it has none.
  * @param revision The revision of the draft's last event; putDraft, deleteDraft and releasePlan
  *     send it back as `seen`.
+ * @param made When the draft was made; a later change of it does not move it.
  * @param draftAnalysis The id of the draft's analysis, which getAnalysis answers; absent where the
  *     work rules ask for none, the draft holds no story, or none is made yet.
  * @param issues The draft's issues in the person's order.
@@ -43,6 +44,7 @@ public record PlanDraft(
         String id,
         @Nullable String name,
         long revision,
+        String made,
         @Nullable String draftAnalysis,
         List<PlanDraftIssue> issues,
         List<PlanDraftCheck> checks,
@@ -58,6 +60,7 @@ public record PlanDraft(
                         final String id = members_.required("id", Shapes.TEXT);
                         final String name = members_.optional("name", Shapes.TEXT);
                         final Long revision = members_.required("revision", Shapes.WHOLE);
+                        final String made = members_.required("made", Shapes.TEXT);
                         final String draftAnalysis =
                                 members_.optional("draftAnalysis", Shapes.TEXT);
                         final List<PlanDraftIssue> issues =
@@ -72,6 +75,7 @@ public record PlanDraft(
                         if (!members_.sound()
                                 || id == null
                                 || revision == null
+                                || made == null
                                 || issues == null
                                 || checks == null
                                 || modes == null
@@ -83,6 +87,7 @@ public record PlanDraft(
                                 id,
                                 name,
                                 revision,
+                                made,
                                 draftAnalysis,
                                 issues,
                                 checks,
@@ -94,6 +99,7 @@ public record PlanDraft(
     /** Refuses a missing member and copies the lists. */
     public PlanDraft {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(made, "made");
         issues = List.copyOf(issues);
         checks = List.copyOf(checks);
         modes = List.copyOf(modes);
@@ -119,6 +125,7 @@ public record PlanDraft(
             document.put("name", this.name);
         }
         document.put("revision", this.revision);
+        document.put("made", this.made);
         if (this.draftAnalysis != null) {
             document.put("draftAnalysis", this.draftAnalysis);
         }
@@ -149,6 +156,7 @@ public record PlanDraft(
                 .id(this.id)
                 .name(this.name)
                 .revision(this.revision)
+                .made(this.made)
                 .draftAnalysis(this.draftAnalysis)
                 .issues(this.issues)
                 .checks(this.checks)
@@ -160,7 +168,8 @@ public record PlanDraft(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanDraft[id, name, revision, draftAnalysis, issues, checks, modes, plan, release]";
+        return "PlanDraft[id, name, revision, made, draftAnalysis, issues, checks, modes, plan,"
+                   + " release]";
     }
 
     /** Builds the record. */
@@ -168,6 +177,7 @@ public record PlanDraft(
         private @Nullable String id;
         private @Nullable String name;
         private @Nullable Long revision;
+        private @Nullable String made;
         private @Nullable String draftAnalysis;
         private @Nullable List<PlanDraftIssue> issues;
         private @Nullable List<PlanDraftCheck> checks;
@@ -207,6 +217,17 @@ public record PlanDraft(
          */
         public Builder revision(final long value) {
             this.revision = value;
+            return this;
+        }
+
+        /**
+         * Sets made.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder made(final String value) {
+            this.made = value;
             return this;
         }
 
@@ -287,6 +308,7 @@ public record PlanDraft(
                     Objects.requireNonNull(this.id, "id"),
                     this.name,
                     Objects.requireNonNull(this.revision, "revision"),
+                    Objects.requireNonNull(this.made, "made"),
                     this.draftAnalysis,
                     Objects.requireNonNull(this.issues, "issues"),
                     Objects.requireNonNull(this.checks, "checks"),

@@ -8,7 +8,7 @@ using OpenAPI;
 
 /** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 267264 bytes, the longest title and body GitHub takes with their JSON, 1048576 bytes for POST /projects/{project}/stories and /projects/{project}/issues. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a GitHub store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -3840,6 +3840,9 @@ model PlanSummary {
 
   bounds: PlanSummaryBounds;
 
+  /** When the draft was made, for a draft alone; a later change of it does not move it. */
+  @format("date-time") made?: string;
+
   /** When the plan started; absent for a draft. */
   @format("date-time") started?: string;
 
@@ -4065,6 +4068,45 @@ model PlanDraftCheck {
   settles: PlanDraftSettle[];
 }
 
+/** What a draft could hold of the board, as planCandidates answers it. */
+model PlanCandidates {
+  /** The board's revision the answer was judged on. */
+  revision: Revision;
+
+  /** Whether the project's board has the text field Plan, which a released plan marks its issues in. Without it no draft of the project can be released, whatever `ready` says of an issue; a project kept in a local directory keeps no plans. */
+  planField: boolean;
+
+  /** The issues of the board, those of no story among them, in the board's order; with `text` only those it finds. */
+  candidates: PlanCandidate[];
+}
+
+/** One issue of the board, judged as a draft that holds it alone would be. It is judged with the first story of the board that lists it, or with none. */
+model PlanCandidate {
+  /** The issue's id. */
+  issue: string;
+
+  /** The issue's estimate in minutes, which need not be whole; absent where it has none. */
+  @minValue(0) estimate?: float64;
+
+  /** Whether it stands in review or later, or is closed. */
+  built: boolean;
+
+  /** Whether a draft could release it together with the blockers its `reasons` name: true only where nothing else stands against it and each blocker a DEPENDENCY_OUTSIDE names is itself ready, followed through that blocker's own blockers. A missing field Plan is left out of account; `planField` says it. */
+  ready: boolean;
+
+  /** What stands against it, in the order of the kinds; empty when nothing does. */
+  reasons: PlanCandidateReason[];
+}
+
+/** One thing that stands against an issue: a draft's check, without how it is settled in a draft. NO_PLAN_FIELD, NOT_IN_STORY and ANALYSIS_NOT_ACCEPTED never come here, since they are said of a draft. NOT_ON_BOARD comes for an id that two issues of the board share: it stands once among the candidates, without an estimate, neither built nor ready. */
+model PlanCandidateReason {
+  /** DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. It leaves the issue ready where the blocker is itself ready: picking the blocker, or the issue it is a part of, settles it. A blocker that cannot be planned makes the issue not ready, and its DEPENDENCY_OUTSIDE stays among the reasons. */
+  kind: PlanDraftCheckKind;
+
+  /** What the reason names besides, as `names` of PlanDraftCheck does for its kind; absent where that names nothing. */
+  names?: string;
+}
+
 /** A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it runs; it is not to be acted on until the person releases it. */
 model PlanDraft {
   @pattern("^[a-z0-9-]{1,64}$") id: string;
@@ -4074,6 +4116,9 @@ model PlanDraft {
 
   /** The revision of the draft's last event; putDraft, deleteDraft and releasePlan send it back as `seen`. */
   @minValue(1) revision: int64;
+
+  /** When the draft was made; a later change of it does not move it. */
+  @format("date-time") made: string;
 
   /** The id of the draft's analysis, which getAnalysis answers; absent where the work rules ask for none, the draft holds no story, or none is made yet. */
   draftAnalysis?: string;
@@ -5911,6 +5956,29 @@ op getProjectPlans(...Parameters.Project):
   | Responses.PlansNeedHomeserver
   | Responses.NoSuchProject
   | Responses.RecordUnavailable;
+
+/** Answers of each issue of the board the planner holds whether a draft can release it, and if not, why, by the rules getDraft checks a draft's issues by, so the person picks what can be planned. With `text` it answers only the issues in which every part of it is found, as a part of a word and without regard to case, anywhere in the story's number and title and the issue's number, title and text together, unlike searchItems, which finds whole words in one item; without it every issue of the board. The text is split at blanks; one of blanks alone is refused as InvalidName (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written. Without the Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read InstallationUnreadable (503), before its request is read. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
+@tag("plan")
+@extension("x-mcp", "false a plan is drafted by the person")
+@returnsDoc("Each issue of the board, with what stands against planning it.")
+@route("/projects/{project}/plan-candidates")
+@get
+@summary("Read which issues of the board a draft can release")
+op planCandidates(
+  ...Parameters.Project,
+
+  /** What to look for, split at blanks; left out, every issue is answered. */
+  @minLength(1) @maxLength(1000) @query(#{ explode: true }) text?: string,
+):
+  | PlanCandidates
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoSuchProject
+  | Responses.ItemsDirectoryRefused
+  | Responses.StoreRefused
+  | Responses.BoardLoadingOrUnavailable
+  | Responses.Unreachable;
 
 /** Makes a draft of a new plan from the issues the person chose, sub-issues included, of one story, several or none, and answers it under the id the planner made for it, as a plan's id is always made; the draft is then read, changed, deleted and released under `/projects/{project}/plans/{plan}`. A draft is a plan of its own in state DRAFT, kept in that plan's log across a restart, so a project holds several drafts beside its running plans. Its bounds are the work rules' `plan`, else the planner's defaults, as a plan started by a run takes them. The change is one DRAFT_CHANGED event of the person's; nothing runs, nothing is written on the board, and no store or tracker is asked beside the board as last read, on which the answer names the draft's open checks and places its plan as getDraft does. Where the work rules name a working state whose rule asks for an analysis or an estimate, the draft's stories are analyzed whole: the change makes an analysis of them in the analysis module, starting nothing, whose chat is the draft's `plan-<plan id>` and whose agents set the plan's order themselves; the person starts it from the analysis's page. A change of the draft's stories ends the analysis it had, its agents stopped, and makes a new one over the new stories, also after the old one was accepted; a draft of issues of no story alone has no analysis. A draft whose id gives no chat name Porelo takes is refused as InvalidSettings (400), writing nothing. An issue named twice, an id of no form, or more than 500 issues are refused as InvalidSettings (400). Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan (404). */
 @tag("plan")

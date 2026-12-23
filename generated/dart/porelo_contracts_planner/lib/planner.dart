@@ -1,4 +1,4 @@
-/// The contract Planner 1.1.
+/// The contract Planner 1.2.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -53,7 +53,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -98,6 +98,7 @@ abstract final class PlannerContract {
     ContractCall('saveMoves', '/projects/{project}/moves'),
     ContractCall('previewMoves', '/projects/{project}/moves/preview'),
     ContractCall('getOutline', '/projects/{project}/outline', method: 'GET'),
+    ContractCall('planCandidates', '/projects/{project}/plan-candidates', method: 'GET'),
     ContractCall('getProjectPlans', '/projects/{project}/plans', method: 'GET'),
     ContractCall('createDraft', '/projects/{project}/plans'),
     ContractCall('getPlan', '/projects/{project}/plans/{plan}', method: 'GET'),
@@ -876,6 +877,23 @@ final class PlannerClient {
       {'limit': limit, 'after': after, 'state': state, 'repository': repository, 'priority': priority},
     ),
     Outline.fromJson,
+  );
+
+  /// Answers of each issue of the board the planner holds whether a draft can release it, and if not, why, by the rules
+  /// getDraft checks a draft's issues by, so the person picks what can be planned. With `text` it answers only the
+  /// issues in which every part of it is found, as a part of a word and without regard to case, anywhere in the story's
+  /// number and title and the issue's number, title and text together, unlike searchItems, which finds whole words in
+  /// one item; without it every issue of the board. The text is split at blanks; one of blanks alone is refused as
+  /// InvalidName (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written.
+  /// Without the Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read. While the planner reads the board whole and holds none
+  /// to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after
+  /// those seconds.
+  Future<PlanCandidates> planCandidates(String project, {String? text}) => _caller.json(
+    'planCandidates',
+    'GET',
+    PlannerCaller.target(['projects', project, 'plan-candidates'], {'text': text}),
+    PlanCandidates.fromJson,
   );
 
   /// Lists every plan of the project, running or ended, in the order they started, the oldest first: each with its id,
@@ -7223,6 +7241,122 @@ abstract final class PlanCalibrationSource {
   static const values = [measured, none];
 }
 
+/// One issue of the board, judged as a draft that holds it alone would be. It is judged with the first story of the
+/// board that lists it, or with none.
+final class PlanCandidate {
+  const PlanCandidate({
+    required this.issue,
+    this.estimate,
+    required this.built,
+    required this.ready,
+    required this.reasons,
+  });
+
+  factory PlanCandidate.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanCandidate(
+      issue: members.required('issue', Members.text),
+      estimate: members.optional('estimate', Members.fraction),
+      built: members.required('built', Members.flag),
+      ready: members.required('ready', Members.flag),
+      reasons: members.required('reasons', Members.listOf(PlanCandidateReason.fromJson)),
+    );
+  }
+
+  /// The issue's id.
+  final String issue;
+
+  /// The issue's estimate in minutes, which need not be whole; absent where it has none.
+  final double? estimate;
+
+  /// Whether it stands in review or later, or is closed.
+  final bool built;
+
+  /// Whether a draft could release it together with the blockers its `reasons` name: true only where nothing else
+  /// stands against it and each blocker a DEPENDENCY_OUTSIDE names is itself ready, followed through that blocker's own
+  /// blockers. A missing field Plan is left out of account; `planField` says it.
+  final bool ready;
+
+  /// What stands against it, in the order of the kinds; empty when nothing does.
+  final List<PlanCandidateReason> reasons;
+
+  Map<String, Object?> toJson() => {
+    'issue': issue,
+    'estimate': ?estimate,
+    'built': built,
+    'ready': ready,
+    'reasons': [for (final e1 in reasons) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanCandidate(issue, estimate, built, ready, reasons)';
+}
+
+/// One thing that stands against an issue: a draft's check, without how it is settled in a draft. NO_PLAN_FIELD,
+/// NOT_IN_STORY and ANALYSIS_NOT_ACCEPTED never come here, since they are said of a draft. NOT_ON_BOARD comes for an id
+/// that two issues of the board share: it stands once among the candidates, without an estimate, neither built nor
+/// ready.
+final class PlanCandidateReason {
+  const PlanCandidateReason({required this.kind, this.names});
+
+  factory PlanCandidateReason.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanCandidateReason(
+      kind: members.required('kind', Members.text),
+      names: members.optional('names', Members.text),
+    );
+  }
+
+  /// DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. It leaves the issue ready where the
+  /// blocker is itself ready: picking the blocker, or the issue it is a part of, settles it. A blocker that cannot be
+  /// planned makes the issue not ready, and its DEPENDENCY_OUTSIDE stays among the reasons.
+  ///
+  /// One of [PlanDraftCheckKind], or a word this code does not know.
+  final String kind;
+
+  /// What the reason names besides, as `names` of PlanDraftCheck does for its kind; absent where that names nothing.
+  final String? names;
+
+  Map<String, Object?> toJson() => {'kind': kind, 'names': ?names};
+
+  @override
+  String toString() => 'PlanCandidateReason(kind, names)';
+}
+
+/// What a draft could hold of the board, as planCandidates answers it.
+final class PlanCandidates {
+  const PlanCandidates({required this.revision, required this.planField, required this.candidates});
+
+  factory PlanCandidates.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanCandidates(
+      revision: members.required('revision', Members.text),
+      planField: members.required('planField', Members.flag),
+      candidates: members.required('candidates', Members.listOf(PlanCandidate.fromJson)),
+    );
+  }
+
+  /// The board's revision the answer was judged on.
+  final String revision;
+
+  /// Whether the project's board has the text field Plan, which a released plan marks its issues in. Without it no
+  /// draft of the project can be released, whatever `ready` says of an issue; a project kept in a local directory keeps
+  /// no plans.
+  final bool planField;
+
+  /// The issues of the board, those of no story among them, in the board's order; with `text` only those it finds.
+  final List<PlanCandidate> candidates;
+
+  Map<String, Object?> toJson() => {
+    'revision': revision,
+    'planField': planField,
+    'candidates': [for (final e1 in candidates) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanCandidates(revision, planField, candidates)';
+}
+
 /// A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it
 /// runs; it is not to be acted on until the person releases it.
 final class PlanDraft {
@@ -7230,6 +7364,7 @@ final class PlanDraft {
     required this.id,
     this.name,
     required this.revision,
+    required this.made,
     this.draftAnalysis,
     required this.issues,
     required this.checks,
@@ -7244,6 +7379,7 @@ final class PlanDraft {
       id: members.required('id', Members.text),
       name: members.optional('name', Members.text),
       revision: members.required('revision', Members.whole),
+      made: members.required('made', Members.text),
       draftAnalysis: members.optional('draftAnalysis', Members.text),
       issues: members.required('issues', Members.listOf(PlanDraftIssue.fromJson)),
       checks: members.required('checks', Members.listOf(PlanDraftCheck.fromJson)),
@@ -7260,6 +7396,9 @@ final class PlanDraft {
 
   /// The revision of the draft's last event; putDraft, deleteDraft and releasePlan send it back as `seen`.
   final int revision;
+
+  /// When the draft was made; a later change of it does not move it.
+  final String made;
 
   /// The id of the draft's analysis, which getAnalysis answers; absent where the work rules ask for none, the draft
   /// holds no story, or none is made yet.
@@ -7290,6 +7429,7 @@ final class PlanDraft {
     'id': id,
     'name': ?name,
     'revision': revision,
+    'made': made,
     'draftAnalysis': ?draftAnalysis,
     'issues': [for (final e1 in issues) e1.toJson()],
     'checks': [for (final e1 in checks) e1.toJson()],
@@ -7299,7 +7439,7 @@ final class PlanDraft {
   };
 
   @override
-  String toString() => 'PlanDraft(id, name, revision, draftAnalysis, issues, checks, modes, plan, release)';
+  String toString() => 'PlanDraft(id, name, revision, made, draftAnalysis, issues, checks, modes, plan, release)';
 }
 
 /// One open check of a draft.
@@ -9441,6 +9581,7 @@ final class PlanSummary {
     required this.issues,
     this.built,
     required this.bounds,
+    this.made,
     this.started,
     this.ended,
     this.endedReason,
@@ -9463,6 +9604,7 @@ final class PlanSummary {
       issues: members.required('issues', Members.whole),
       built: members.optional('built', Members.whole),
       bounds: members.required('bounds', PlanSummaryBounds.fromJson),
+      made: members.optional('made', Members.text),
       started: members.optional('started', Members.text),
       ended: members.optional('ended', Members.text),
       endedReason: members.optional('endedReason', PlanReason.fromJson),
@@ -9497,6 +9639,9 @@ final class PlanSummary {
   final int? built;
 
   final PlanSummaryBounds bounds;
+
+  /// When the draft was made, for a draft alone; a later change of it does not move it.
+  final String? made;
 
   /// When the plan started; absent for a draft.
   final String? started;
@@ -9539,6 +9684,7 @@ final class PlanSummary {
     'issues': issues,
     'built': ?built,
     'bounds': bounds.toJson(),
+    'made': ?made,
     'started': ?started,
     'ended': ?ended,
     'endedReason': ?endedReason?.toJson(),
@@ -9551,7 +9697,7 @@ final class PlanSummary {
 
   @override
   String toString() =>
-      'PlanSummary(id, name, state, project, revision, stories, issues, built, bounds, started, ended, endedReason, timeUsed, tokensUsed, needsYou, lanes, checks)';
+      'PlanSummary(id, name, state, project, revision, stories, issues, built, bounds, made, started, ended, endedReason, timeUsed, tokensUsed, needsYou, lanes, checks)';
 }
 
 /// A plan's end and its usage bound in tokens; a draft's are those the work rules give now.

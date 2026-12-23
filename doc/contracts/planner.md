@@ -33,6 +33,7 @@ is answered with
 - **Changes**: `/moves` moves items to another state, `/changes` applies many changes at once, and an issue or a story
   has a path for each part a person edits.
 - **Plans**: `/plans` holds drafts and running plans, `/analyses` the agents that look at stories before the work.
+- **Picking**: `/plan-candidates` says of each issue of the board whether a draft can release it, and if not, why.
 - **Variants**: `/plans/{plan}/variants` keeps named inputs of a running plan with the ends they gave, and takes one
   over.
 - **Report**: `/plans/{plan}/report` tells what happened under a plan from a revision

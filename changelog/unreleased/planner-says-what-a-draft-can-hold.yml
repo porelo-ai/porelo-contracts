@@ -1,0 +1,2 @@
+title: The planner's contract has a call that says of each issue of the board whether a draft can release it, and a draft says when it was made.
+type: added

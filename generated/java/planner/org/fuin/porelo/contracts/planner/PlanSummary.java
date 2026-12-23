@@ -25,6 +25,7 @@ import org.jspecify.annotations.Nullable;
  *     holds; absent while it holds none.
  * @param bounds A plan's end and its usage bound in tokens; a draft's are those the work rules give
  *     now.
+ * @param made When the draft was made, for a draft alone; a later change of it does not move it.
  * @param started When the plan started; absent for a draft.
  * @param ended When the plan ended, for an ended plan alone: the time of the event that ended it,
  *     else its end, which passed.
@@ -56,6 +57,7 @@ public record PlanSummary(
         long issues,
         @Nullable Long built,
         PlanSummaryBounds bounds,
+        @Nullable String made,
         @Nullable String started,
         @Nullable String ended,
         @Nullable PlanReason endedReason,
@@ -81,6 +83,7 @@ public record PlanSummary(
                         final Long built = members_.optional("built", Shapes.WHOLE);
                         final PlanSummaryBounds bounds =
                                 members_.required("bounds", PlanSummaryBounds.SHAPE);
+                        final String made = members_.optional("made", Shapes.TEXT);
                         final String started = members_.optional("started", Shapes.TEXT);
                         final String ended = members_.optional("ended", Shapes.TEXT);
                         final PlanReason endedReason =
@@ -114,6 +117,7 @@ public record PlanSummary(
                                 issues,
                                 built,
                                 bounds,
+                                made,
                                 started,
                                 ended,
                                 endedReason,
@@ -161,6 +165,9 @@ public record PlanSummary(
             document.put("built", this.built);
         }
         document.put("bounds", this.bounds.toDocument());
+        if (this.made != null) {
+            document.put("made", this.made);
+        }
         if (this.started != null) {
             document.put("started", this.started);
         }
@@ -209,6 +216,7 @@ public record PlanSummary(
                 .issues(this.issues)
                 .built(this.built)
                 .bounds(this.bounds)
+                .made(this.made)
                 .started(this.started)
                 .ended(this.ended)
                 .endedReason(this.endedReason)
@@ -223,7 +231,8 @@ public record PlanSummary(
     @Override
     public String toString() {
         return "PlanSummary[id, name, state, project, revision, stories, issues, built, bounds,"
-                   + " started, ended, endedReason, timeUsed, tokensUsed, needsYou, lanes, checks]";
+                   + " made, started, ended, endedReason, timeUsed, tokensUsed, needsYou, lanes,"
+                   + " checks]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -253,6 +262,7 @@ public record PlanSummary(
         private @Nullable Long issues;
         private @Nullable Long built;
         private @Nullable PlanSummaryBounds bounds;
+        private @Nullable String made;
         private @Nullable String started;
         private @Nullable String ended;
         private @Nullable PlanReason endedReason;
@@ -364,6 +374,17 @@ public record PlanSummary(
         }
 
         /**
+         * Sets made.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder made(final @Nullable String value) {
+            this.made = value;
+            return this;
+        }
+
+        /**
          * Sets started.
          *
          * @param value The value, or {@code null} for none.
@@ -468,6 +489,7 @@ public record PlanSummary(
                     Objects.requireNonNull(this.issues, "issues"),
                     this.built,
                     Objects.requireNonNull(this.bounds, "bounds"),
+                    this.made,
                     this.started,
                     this.ended,
                     this.endedReason,
