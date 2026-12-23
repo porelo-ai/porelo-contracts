@@ -1,4 +1,4 @@
-/// The contract Gate 1.1.
+/// The contract Gate 1.2.
 ///
 /// The review of what tasks pushed, and the way of approved work to its forge.
 library;
@@ -25,7 +25,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -122,6 +122,7 @@ abstract final class GateContract {
     ListedError('ProjectRequired', 422),
     ListedError('PullRequestsReadingGone', 404),
     ListedError('PushRefused', 403),
+    ListedError('PushTooLarge', 403),
     ListedError('ReviewTooLarge', 403),
     ListedError('SigningFailed', 500),
     ListedError('SourcePushRefused', 403),

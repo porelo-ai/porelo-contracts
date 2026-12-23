@@ -19,7 +19,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`Projects`](contracts/projects.md) | 1.1 | The projects of this machine and their repositories |
 | [`Egress`](contracts/egress.md) | 1.1 | What a task may reach, and the questions about what it may not |
 | [`Vault`](contracts/vault.md) | 1.1 | The credentials of the account, never their values |
-| [`Gate`](contracts/gate.md) | 1.1 | The review of what tasks pushed, and the way of approved work to its forge |
+| [`Gate`](contracts/gate.md) | 1.2 | The review of what tasks pushed, and the way of approved work to its forge |
 | [`Agents`](contracts/agents.md) | 1.1 | The model providers, models, agents and ecosystems of this machine |
 | [`Messaging`](contracts/messaging.md) | 1.1 | The conversations of a project, and the messages held for a person |
 | [`Machine`](contracts/machine.md) | 1.1 | This machine: its checks, limits, installation and folders |

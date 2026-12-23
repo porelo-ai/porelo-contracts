@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Gate
-  version: '1.1'
+  version: '1.2'
   description: The review of what tasks pushed, and the way of approved work to its forge.
 tags: []
 paths:
@@ -39,6 +39,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -189,6 +190,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -342,6 +344,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -493,6 +496,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -640,6 +644,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -786,6 +791,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -932,6 +938,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1079,6 +1086,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1225,6 +1233,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1373,6 +1382,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1531,6 +1541,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1681,6 +1692,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1839,6 +1851,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -1986,6 +1999,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2149,6 +2163,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2303,6 +2318,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2447,6 +2463,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2593,6 +2610,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2737,6 +2755,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -2887,6 +2906,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3034,6 +3054,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3180,6 +3201,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3330,6 +3352,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3483,6 +3506,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3637,6 +3661,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -3800,6 +3825,7 @@ paths:
                   - $ref: '#/components/schemas/HostPushRefused'
                   - $ref: '#/components/schemas/HostPullRequestsRefused'
                   - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
                   - $ref: '#/components/schemas/SourcePushRefused'
                   - $ref: '#/components/schemas/BundleTooLarge'
                   - $ref: '#/components/schemas/PushRefused'
@@ -6610,6 +6636,36 @@ components:
           items:
             type: string
       description: The request of PushToCentral.
+    PushTooLarge:
+      type: object
+      required:
+        - error
+        - parameters
+      properties:
+        error:
+          type: string
+          enum:
+            - PushTooLarge
+        parameters:
+          type: object
+          properties:
+            name:
+              type: string
+            commit:
+              type: string
+            limit:
+              type: integer
+              format: int64
+          required:
+            - name
+            - commit
+            - limit
+      description: |-
+        What waits is larger than Porelo reads for a review, so no part of it is shown; ReviewTooLarge is a push that was
+        read, but whose file list, commits and log alone do not fit one message. Review, ReviewPage, Approve and PendingBundle
+        answer it, and the push still waits: Pending goes on listing it. name is the push, commit what waits under it, and
+        limit the most that is read, in bytes: for a person to read, never to compute with.
+      x-porelo-kind: refused
     RejectAnswer:
       type: object
       required:

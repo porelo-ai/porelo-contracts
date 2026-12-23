@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -38,6 +38,7 @@ alias Errors =
     | MissingHostForgeToken
     | HostPullRequestsRefused
     | ReviewTooLarge
+    | PushTooLarge
     | SourcePushRefused
     | BundleTooLarge
     | AlreadyUpstream
@@ -791,6 +792,24 @@ model ReviewTooLarge {
         bytes: int64;
         limit: int64;
         command: string[];
+    };
+}
+
+/**
+ * What waits is larger than Porelo reads for a review, so no part of it is shown; ReviewTooLarge is a push that was
+ * read, but whose file list, commits and log alone do not fit one message. Review, ReviewPage, Approve and PendingBundle
+ * answer it, and the push still waits: Pending goes on listing it. name is the push, commit what waits under it, and
+ * limit the most that is read, in bytes: for a person to read, never to compute with.
+ */
+@error
+@extension("x-porelo-kind", "refused")
+model PushTooLarge {
+    @statusCode _: 403;
+    error: "PushTooLarge";
+    parameters: {
+        name: string;
+        commit: string;
+        limit: int64;
     };
 }
 

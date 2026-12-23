@@ -38,7 +38,8 @@ is answered with
   whole diff; `SignedMergeMake` merges exactly those, and refuses as `BranchMoved` when the branch has moved.
 - **A gate belongs to one repository**; without `repository` it is the one the project file lies in.
 - **`Reject` keeps the work**: only the request is gone.
-- **A large review comes in pages**, which `ReviewPage` reads on.
+- **A large review comes in pages**, which `ReviewPage` reads on. `Review` and `Approve` refuse a push too large
+  to be read at all as `PushTooLarge`; the push goes on waiting.
 
 Every call, member and error: [the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/gate/main.tsp),
 generated as [OpenAPI 3.2](https://github.com/porelo-ai/porelo-contracts/blob/main/generated/openapi/3.2/gate.yaml) and

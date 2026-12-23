@@ -96,6 +96,7 @@ public final class GateErrors {
                     org.fuin.porelo.contracts.daemon.common.ProjectRequired.typed(answered);
             case "PullRequestsReadingGone" -> PullRequestsReadingGone.typed(answered);
             case "PushRefused" -> PushRefused.typed(answered);
+            case "PushTooLarge" -> PushTooLarge.typed(answered);
             case "ReviewTooLarge" -> ReviewTooLarge.typed(answered);
             case "SigningFailed" -> SigningFailed.typed(answered);
             case "SourcePushRefused" -> SourcePushRefused.typed(answered);
