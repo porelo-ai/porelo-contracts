@@ -22,8 +22,9 @@ import org.jspecify.annotations.Nullable;
  * @param answer A DeputyAnswer as the planner's answers name it, or one a later planner adds.
  * @param finding A ReportFinding as the planner's answers name it, or one a later planner adds.
  * @param outcome What became of a report. STOPPED: the task is stopped and its issues ask the
- *     person. PERSON_ASKED: the plan's stops of this hour are used up, so the task works on and its
- *     issues ask the person.
+ *     person. PERSON_ASKED: this answer stops no task, either because the plan's stops of this hour
+ *     are used up and the task works on, or because its stop is still pending or held; its issues
+ *     ask the person.
  */
 public record PlanDeputyAct(
         String at,

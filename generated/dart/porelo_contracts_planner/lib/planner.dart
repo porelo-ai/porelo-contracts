@@ -1242,7 +1242,8 @@ final class PlannerClient {
 
   /// Reports a task of the plan that stalls or breaks a rule. STALLED and ROUNDS_EXCEEDED have to stand in the plan's
   /// watch at this moment. The task is stopped through Porelo and its issues ask the person with STOPPED_ON_REPORT;
-  /// once the plan's stops of the hour are used up, the task works on and its issues ask the person all the same.
+  /// once the plan's stops of the hour are used up, the task works on, and while Porelo has not confirmed the stop or
+  /// holds it, the stop is pending or held; its issues ask the person all the same, and the answer is PERSON_ASKED.
   /// `seen` is the task's mark of getPlanWatch; one that moved since is refused as ItemMoved. The same report of the
   /// same caller on the same mark counts once. Only a task calls it: over planner.sock it answers 404 with an empty
   /// body, since the person stops a task in the window. The task needs the right `decide` and has to belong to the

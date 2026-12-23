@@ -14,8 +14,9 @@ import org.jspecify.annotations.Nullable;
  *
  * @param task The member task.
  * @param outcome What became of a report. STOPPED: the task is stopped and its issues ask the
- *     person. PERSON_ASKED: the plan's stops of this hour are used up, so the task works on and its
- *     issues ask the person.
+ *     person. PERSON_ASKED: this answer stops no task, either because the plan's stops of this hour
+ *     are used up and the task works on, or because its stop is still pending or held; its issues
+ *     ask the person.
  * @param revision The plan's revision that holds it; the same one for the same report sent again.
  */
 public record TaskReported(String task, String outcome, long revision) implements WireRecord {
