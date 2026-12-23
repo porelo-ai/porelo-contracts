@@ -4016,7 +4016,7 @@ paths:
     post:
       operationId: answerNeedsYou
       summary: Answer an item that asks the person
-      description: Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither.
+      description: Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. From a task, RETRY_START, OFFER_REWORK and RETURN_TO_WORKING are each taken as often for an issue in the plan as the work rules allow (`deputy.retries`), then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A plan over a usage bound of its own takes LEAVE alone; every other answer is refused as PlanNotRunning with the state HELD. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither.
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Plan'
@@ -4061,7 +4061,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '409':
-          description: 'PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`.'
+          description: "PlanNotRunning(plan,state): the plan is HELD or ENDED; HELD also for every answer but LEAVE while the plan is over a usage bound of its own. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`. WorkRunning(story): a save of the issue's run or story is under way, so nothing is written; the same answer may be sent again once it ended."
           content:
             application/problem+json:
               schema:
@@ -4073,7 +4073,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '503':
-          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; at a task's answerNeedsYou and at reportTask, Busy(repository) too while the planner has not yet looked at the project's plans after its start and so cannot tell whether the plan is held, `repository` being the project's name, and the same call may be sent again; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
           headers:
             Retry-After:
               required: false
@@ -4562,7 +4562,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '503':
-          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; at a task's answerNeedsYou and at reportTask, Busy(repository) too while the planner has not yet looked at the project's plans after its start and so cannot tell whether the plan is held, `repository` being the project's name, and the same call may be sent again; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
           headers:
             Retry-After:
               required: false
@@ -4922,7 +4922,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '503':
-          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; at a task's answerNeedsYou and at reportTask, Busy(repository) too while the planner has not yet looked at the project's plans after its start and so cannot tell whether the plan is held, `repository` being the project's name, and the same call may be sent again; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
           headers:
             Retry-After:
               required: false
@@ -4988,7 +4988,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '503':
-          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
+          description: "As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; at a task's answerNeedsYou and at reportTask, Busy(repository) too while the planner has not yet looked at the project's plans after its start and so cannot tell whether the plan is held, `repository` being the project's name, and the same call may be sent again; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again."
           headers:
             Retry-After:
               required: false
@@ -8662,7 +8662,7 @@ components:
         - OFFER_REWORK
         - RETURN_TO_WORKING
         - LEAVE
-      description: 'What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to its last working state. LEAVE: the item is left to the person. A request holds it, so it is a closed list here.'
+      description: 'What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again; after ROUND_LIMIT it grants exactly one more reading. RETURN_TO_WORKING: the issue stands in its last working state still, and its work there is offered again; after UNPUSHED the same task goes on with the work it left, with every issue it worked, and after FAILED too the same task goes on where it left commits. LEAVE: the item is left to the person. A request holds it, so it is a closed list here.'
     DeputyAnswerWord:
       type: string
       description: A DeputyAnswer as the planner's answers name it, or one a later planner adds.

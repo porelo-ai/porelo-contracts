@@ -4,9 +4,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * What a deputy may answer an item with. RETRY_START: the refused start is tried again.
- * OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to its last
- * working state. LEAVE: the item is left to the person. A request holds it, so it is a closed list
- * here.
+ * OFFER_REWORK: the rework is offered again; after ROUND_LIMIT it grants exactly one more reading.
+ * RETURN_TO_WORKING: the issue stands in its last working state still, and its work there is
+ * offered again; after UNPUSHED the same task goes on with the work it left, with every issue it
+ * worked, and after FAILED too the same task goes on where it left commits. LEAVE: the item is left
+ * to the person. A request holds it, so it is a closed list here.
  */
 public enum DeputyAnswer {
     /** RETRY_START. */

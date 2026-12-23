@@ -1100,10 +1100,12 @@ final class PlannerClient {
   /// Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an
   /// item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with
   /// its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the
-  /// same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK
-  /// are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone.
-  /// LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to
-  /// the plan; the person's call is judged for neither.
+  /// same caller on the same versions counts once and answers the revision of the first. From a task, RETRY_START,
+  /// OFFER_REWORK and RETURN_TO_WORKING are each taken as often for an issue in the plan as the work rules allow
+  /// (`deputy.retries`), then the item is the person's alone. LEAVE leaves the item to the person, and it goes on
+  /// asking. A plan over a usage bound of its own takes LEAVE alone; every other answer is refused as PlanNotRunning
+  /// with the state HELD. A task needs the right `decide` and has to belong to the plan; the person's call is judged
+  /// for neither.
   Future<NeedAnswered> answerNeedsYou(String project, String plan, String issue, NeedAnswerRequest request) =>
       _caller.json(
         'answerNeedsYou',

@@ -4850,7 +4850,7 @@ scalar SearchWord extends string;
 @maxLength(128)
 scalar DeputyMark extends string;
 
-/** What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to its last working state. LEAVE: the item is left to the person. A request holds it, so it is a closed list here. */
+/** What a deputy may answer an item with. RETRY_START: the refused start is tried again. OFFER_REWORK: the rework is offered again; after ROUND_LIMIT it grants exactly one more reading. RETURN_TO_WORKING: the issue stands in its last working state still, and its work there is offered again; after UNPUSHED the same task goes on with the work it left, with every issue it worked, and after FAILED too the same task goes on where it left commits. LEAVE: the item is left to the person. A request holds it, so it is a closed list here. */
 enum DeputyAnswer {
   RETRY_START,
   OFFER_REWORK,
@@ -6480,7 +6480,7 @@ op getPlanWatch(
   | Responses.NotOfThisPlan
   | Responses.DeputyUnavailable;
 
-/** Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. RETRY_START and OFFER_REWORK are each taken as often for an issue in the plan as the work rules allow, then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither. */
+/** Answers an item of the plan's own issue in place of the person. `seen` names the versions getPlanWork gave; an item that moved since is refused as ItemMoved, and nothing is written. The answer is one event of the plan, with its maker and reason; it starts nothing by itself, the plan places the issue's work anew. The same answer of the same caller on the same versions counts once and answers the revision of the first. From a task, RETRY_START, OFFER_REWORK and RETURN_TO_WORKING are each taken as often for an issue in the plan as the work rules allow (`deputy.retries`), then the item is the person's alone. LEAVE leaves the item to the person, and it goes on asking. A plan over a usage bound of its own takes LEAVE alone; every other answer is refused as PlanNotRunning with the state HELD. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither. */
 @tag("plan")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "write")
@@ -7385,7 +7385,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** PlanNotRunning(plan,state): the plan is HELD or ENDED. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`. */
+  /** PlanNotRunning(plan,state): the plan is HELD or ENDED; HELD also for every answer but LEAVE while the plan is over a usage bound of its own. ItemMoved(issue,state,maker,revision): `seen` is no longer how it stands; read again and decide anew. DeputyLimit(issue,answer,most): the answer was given for this issue in this plan as often as it may be, `most`. WorkRunning(story): a save of the issue's run or story is under way, so nothing is written; the same answer may be sent again once it ended. */
   model NeedConflict {
     @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";
@@ -7397,7 +7397,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again. */
+  /** As the response RecordUnavailable says; at getPlanWork and answerNeedsYou, which need the board, also BoardLoading, as the response BoardLoading says, with a Retry-After header in seconds; at a task's answerNeedsYou and at reportTask, Busy(repository) too while the planner has not yet looked at the project's plans after its start and so cannot tell whether the plan is held, `repository` being the project's name, and the same call may be sent again; or TasksUnreadable: Porelo's list of tasks could not be read, so the planner cannot tell which task calls. It names no parameter, nothing is written, and the call may be sent again. */
   model DeputyUnavailable {
     @statusCode statusCode: 503;
 

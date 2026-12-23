@@ -14,9 +14,11 @@ import org.jspecify.annotations.Nullable;
  * An answer to one item.
  *
  * @param answer What a deputy may answer an item with. RETRY_START: the refused start is tried
- *     again. OFFER_REWORK: the rework is offered again. RETURN_TO_WORKING: the issue goes back to
- *     its last working state. LEAVE: the item is left to the person. A request holds it, so it is a
- *     closed list here.
+ *     again. OFFER_REWORK: the rework is offered again; after ROUND_LIMIT it grants exactly one
+ *     more reading. RETURN_TO_WORKING: the issue stands in its last working state still, and its
+ *     work there is offered again; after UNPUSHED the same task goes on with the work it left, with
+ *     every issue it worked, and after FAILED too the same task goes on where it left commits.
+ *     LEAVE: the item is left to the person. A request holds it, so it is a closed list here.
  * @param reason Why, one line of words, kept in the plan's events.
  * @param seen The versions an answer is checked against, as getPlanWork gave them.
  */
