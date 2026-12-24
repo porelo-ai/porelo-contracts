@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.6" })
+@info(#{ version: "1.7" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -221,8 +221,9 @@ scalar TaskEndedBy extends string;
  * - `repository`: Lends the credentials of the package repositories; its relay counts as this helper.
  * - `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.
  * - `mcp`: Serves the task's MCP tools.
+ * - `egress`: Answers the task's name lookups and carries its web connections; without it the task reaches no name.
  */
-@extension("x-porelo-words", #["gate", "broker", "repository", "clearance", "mcp"])
+@extension("x-porelo-words", #["gate", "broker", "repository", "clearance", "mcp", "egress"])
 scalar HelperName extends string;
 
 /**

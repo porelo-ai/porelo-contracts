@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TaskControl
-  version: '1.6'
+  version: '1.7'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -3318,12 +3318,14 @@ components:
         - `repository`: Lends the credentials of the package repositories; its relay counts as this helper.
         - `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.
         - `mcp`: Serves the task's MCP tools.
+        - `egress`: Answers the task's name lookups and carries its web connections; without it the task reaches no name.
       x-porelo-words:
         - gate
         - broker
         - repository
         - clearance
         - mcp
+        - egress
     HostKey:
       type: object
       required:

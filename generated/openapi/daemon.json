@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.6",
+  "version": "1.7",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -40202,13 +40202,14 @@
    },
    "HelperName": {
     "type": "string",
-    "description": "Which helper of a task an entry is about. See HelperEnded.name.\n\n- `gate`: Takes the task's pushes; without it nothing can be pushed.\n- `broker`: Lends the agent its provider's credentials; its relay counts as this helper.\n- `repository`: Lends the credentials of the package repositories; its relay counts as this helper.\n- `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.\n- `mcp`: Serves the task's MCP tools.",
+    "description": "Which helper of a task an entry is about. See HelperEnded.name.\n\n- `gate`: Takes the task's pushes; without it nothing can be pushed.\n- `broker`: Lends the agent its provider's credentials; its relay counts as this helper.\n- `repository`: Lends the credentials of the package repositories; its relay counts as this helper.\n- `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.\n- `mcp`: Serves the task's MCP tools.\n- `egress`: Answers the task's name lookups and carries its web connections; without it the task reaches no name.",
     "x-porelo-words": [
      "gate",
      "broker",
      "repository",
      "clearance",
-     "mcp"
+     "mcp",
+     "egress"
     ]
    },
    "HostKey": {
@@ -57620,7 +57621,7 @@
      "since": 0
     }
    ],
-   "version": "1.6"
+   "version": "1.7"
   },
   {
    "service": "task-files",

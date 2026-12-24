@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  *     credentials; its relay counts as this helper. - `repository`: Lends the credentials of the
  *     package repositories; its relay counts as this helper. - `clearance`: Watches the connections
  *     the task's network block stops, and asks a person where it is set to. - `mcp`: Serves the
- *     task's MCP tools.
+ *     task's MCP tools. - `egress`: Answers the task's name lookups and carries its web
+ *     connections; without it the task reaches no name.
  * @param endedBy Which memory was short when a helper ended. See HelperEnded.endedBy. -
  *     `helper_memory_limit`: The helper reached the bound Porelo sets for it. -
  *     `person_memory_limit`: The person's work together reached the memory bound the host sets for

@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.6.
+/// The contract TaskControl 1.7.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -113,7 +113,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 6;
+  static const major = 1, minor = 7;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -1274,8 +1274,9 @@ abstract final class HelperName {
   static const repository = 'repository';
   static const clearance = 'clearance';
   static const mcp = 'mcp';
+  static const egress = 'egress';
 
-  static const values = [gate, broker, repository, clearance, mcp];
+  static const values = [gate, broker, repository, clearance, mcp, egress];
 }
 
 /// The answer of Info.
