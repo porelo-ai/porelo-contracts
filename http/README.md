@@ -6,6 +6,8 @@ on a Unix socket only its owner can reach. It is no general HTTP library, and it
 - It must never depend on a module that holds a contract, nor on any library but `porelo-contracts-base` and JSpecify.
 - `HttpServer` checks the socket's directory before it serves and gives each connection a thread; `HttpClient` gives
   each call a time limit.
+- `HttpClient.upload` and `download` pass a file through as a stream, one small piece in memory at a time; a transfer
+  gets a client of its own, since one client runs one call at a time.
 - A call can carry a trace: a `ClientTracer` given to `HttpClient.of` gives it for each call of a contract, and
   `Call.trace()` hands it to the handler. The library knows the two headers of the W3C Trace Context and no tracing
   system.

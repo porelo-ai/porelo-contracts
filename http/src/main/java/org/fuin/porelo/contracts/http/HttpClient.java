@@ -2,7 +2,9 @@ package org.fuin.porelo.contracts.http;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InterruptedIOException;
+import java.io.OutputStream;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
@@ -38,10 +40,14 @@ import org.jspecify.annotations.Nullable;
  * the call's limits. A connection found closed before a call is opened anew; after a broken call, a
  * limit, an unreadable answer or a consumer that threw, it is never used again.
  *
- * <p>What a consumer throws leaves {@link #stream} and {@link #plainStream} unchanged. An answer is
- * held to the framing a server holds a request to, and every bound holds while the bytes arrive: of
- * the status line, the headers, a chunk's line, the trailer, and of an event that never ends. A
- * thread interrupted during a call has its connection closed and the call end as {@link
+ * <p>A server that answers while a request is still being sent, and has no room for more of it, is
+ * heard: sending ends, its answer is read, and the connection is never used again.
+ *
+ * <p>What a consumer throws leaves {@link #stream} and {@link #plainStream} unchanged, and so does
+ * what an upload's stream or a download's sink throws. An answer is held to the framing a server
+ * holds a request to, and every bound holds while the bytes arrive: of the status line, the
+ * headers, a chunk's line, the trailer, and of an event that never ends. A thread interrupted
+ * during a call has its connection closed and the call end as {@link
  * CallFailedException.Why#CLOSED}. A client called again from its own stream's consumer refuses
  * with {@link IllegalStateException}, since that call would wait for its own end.
  */
@@ -67,6 +73,9 @@ public final class HttpClient implements AutoCloseable {
         private final Deadline deadline;
 
         private long written;
+
+        /** What cut the writing off, if anything did. */
+        private @Nullable IOException cut;
 
         private @Nullable Integer status;
 
@@ -283,9 +292,104 @@ public final class HttpClient implements AutoCloseable {
         final Attempt attempt = new Attempt(limits);
         return exchange(
                 attempt,
-                given(request),
+                new Outgoing(given(request)),
                 request.method().equals("HEAD"),
                 (from, head, body) -> plainAnswer(attempt, head, body, limits));
+    }
+
+    /**
+     * Sends a request with a body read from a stream, of which only one small piece is held at a
+     * time; otherwise as {@link #plain}. The client serves one call at a time, so a transfer gets a
+     * client of its own.
+     *
+     * <p>Exactly the length named is sent and no byte beyond it read. A stream that ends before it
+     * breaks the call and its connection, as {@link CallFailedException.Why#BROKEN_OFF}, and so
+     * does a server that answers a success without having taken the whole body. What the stream
+     * throws leaves this method unchanged, never as a {@link CallFailedException}. The stream is
+     * not closed. No limit and no {@link #close()} ends a read of the stream itself; each is seen
+     * after it. {@link #close()} from another thread ends the call as {@link
+     * CallFailedException.Why#CLOSED}.
+     *
+     * @param request The request, without a body.
+     * @param body Its body.
+     * @param limits How long, and how much of an answer.
+     * @return The answer, whatever its status; a refusal given before the body was sent whole too.
+     * @throws CallFailedException If no whole answer came.
+     * @throws IOException What the stream throws.
+     * @throws IllegalArgumentException If the request holds a body, is no HTTP, or names its own
+     *     host or length.
+     */
+    public PlainAnswer upload(final PlainRequest request, final Upload body, final Limits limits)
+            throws IOException {
+        if (request.body() != null) {
+            throw new IllegalArgumentException("The request of an upload holds a body of its own");
+        }
+        final Attempt attempt = new Attempt(limits);
+        final Outgoing outgoing =
+                new Outgoing(
+                        given(request, body.length()),
+                        (into, most) -> piece(attempt, body, into, most),
+                        body.length());
+        return exchange(
+                attempt,
+                outgoing,
+                request.method().equals("HEAD"),
+                (from, head, answer) -> {
+                    if (attempt.succeeded() && !outgoing.whole()) {
+                        throw attempt.failed(
+                                Why.BROKEN_OFF,
+                                "The server answered a success before the upload was sent whole",
+                                null);
+                    }
+                    return plainAnswer(attempt, head, answer, limits);
+                });
+    }
+
+    /**
+     * Sends a request as {@link #plain} does and writes a successful answer's body to a sink as it
+     * comes, with only one small piece of it held at a time. The client serves one call at a time,
+     * so a transfer gets a client of its own.
+     *
+     * <p>The sink is asked for only when the status is 2xx and the length the server names, if it
+     * names one, is within the bound. Any other answer is read whole within {@link
+     * Limits#largestAnswer()} and never reaches the sink. When the call fails, the sink may hold a
+     * part of the body: at a body that turns out longer than the bound, never more than the bound.
+     * The sink is neither flushed nor closed; that is the caller's, however the call ends.
+     *
+     * <p>What {@code to} or its sink throws leaves this method unchanged, never as a {@link
+     * CallFailedException}. No limit and no {@link #close()} ends a write to the sink itself; each
+     * is seen after it. {@link #close()} from another thread ends the call as {@link
+     * CallFailedException.Why#CLOSED}.
+     *
+     * @param request The request.
+     * @param most The most bytes a successful answer's body may have.
+     * @param to Says where that body goes.
+     * @param limits How long, and how much of any other answer.
+     * @return The answer, whatever its status, with an empty body when it went to the sink.
+     * @throws CallFailedException If no whole answer came, as {@link
+     *     CallFailedException.Why#TOO_LARGE} when it is over a bound.
+     * @throws IOException What {@code to} or its sink throws.
+     * @throws IllegalArgumentException If the request is no HTTP, or names its own host or length.
+     */
+    public PlainAnswer download(
+            final PlainRequest request, final long most, final Download to, final Limits limits)
+            throws IOException {
+        final Attempt attempt = new Attempt(limits);
+        return exchange(
+                attempt,
+                new Outgoing(given(request)),
+                request.method().equals("HEAD"),
+                (from, head, body) -> {
+                    if (!attempt.succeeded()) {
+                        return plainAnswer(attempt, head, body, limits);
+                    }
+                    if (body.saysMoreThan(most)) {
+                        throw new WireFault(WireFault.Kind.BODY_TOO_LARGE);
+                    }
+                    hand(attempt, from, head, body, most, to);
+                    attempt.whole = keeps(head, body);
+                    return new PlainAnswer(attempt.answered(), head.headers(), new byte[0]);
+                });
     }
 
     /**
@@ -306,7 +410,7 @@ public final class HttpClient implements AutoCloseable {
         final Attempt attempt = new Attempt(limits);
         return this.<Optional<PlainAnswer>>exchange(
                         attempt,
-                        given(request),
+                        new Outgoing(given(request)),
                         request.method().equals("HEAD"),
                         (from, head, body) -> {
                             if (!head.names("Content-Type", EVENTS)) {
@@ -374,7 +478,10 @@ public final class HttpClient implements AutoCloseable {
         final String head =
                 "POST "
                         + operation.path()
-                        + " HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nAccept: "
+                        + " HTTP/1.1\r\n"
+                        + "Host: localhost\r\n"
+                        + "Content-Type: application/json\r\n"
+                        + "Accept: "
                         + accept
                         + headers(trace)
                         + "\r\nContent-Length: "
@@ -395,8 +502,20 @@ public final class HttpClient implements AutoCloseable {
         return state == null ? parent : parent + "\r\ntracestate: " + state;
     }
 
-    /** Writes a request as it was given; what is wrong with it is said without its values. */
+    /** Writes a request as it was given, its body included. */
     private static byte[] given(final PlainRequest request) {
+        final byte[] body = request.body();
+        if (body == null) {
+            return given(request, null);
+        }
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        bytes.writeBytes(given(request, (long) body.length));
+        bytes.writeBytes(body);
+        return bytes.toByteArray();
+    }
+
+    /** Writes a request's head; what is wrong with it is said without its values. */
+    private static byte[] given(final PlainRequest request, final @Nullable Long length) {
         if (!Head.token(request.method()) || !Head.target(request.target())) {
             throw new IllegalArgumentException("The method or the target is no HTTP");
         }
@@ -415,17 +534,74 @@ public final class HttpClient implements AutoCloseable {
             }
             head.append(name).append(": ").append(header.value()).append("\r\n");
         }
-        final byte[] body = request.body();
-        if (body != null) {
-            head.append("Content-Length: ").append(body.length).append("\r\n");
+        if (length != null) {
+            head.append("Content-Length: ").append(length).append("\r\n");
         }
         head.append("\r\n");
-        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        bytes.writeBytes(head.toString().getBytes(StandardCharsets.ISO_8859_1));
-        if (body != null) {
-            bytes.writeBytes(body);
+        return head.toString().getBytes(StandardCharsets.ISO_8859_1);
+    }
+
+    /** Reads an upload's next bytes; what its stream throws goes on as it is. */
+    private static int piece(
+            final Attempt attempt, final Upload body, final byte[] into, final int most)
+            throws IOException {
+        final int read;
+        try {
+            read = body.content().read(into, 0, most);
+        } catch (final Throwable ex) {
+            attempt.thrown = ex;
+            throw ex;
         }
-        return bytes.toByteArray();
+        if (read < 1) {
+            throw attempt.failed(
+                    Why.BROKEN_OFF,
+                    "The upload's stream ended before its " + body.length() + " bytes",
+                    null);
+        }
+        return read;
+    }
+
+    /** Writes a body to the caller's sink; what the caller's own code throws goes on as it is. */
+    private void hand(
+            final Attempt attempt,
+            final ClientConnection from,
+            final Head head,
+            final Body body,
+            final long most,
+            final Download to)
+            throws IOException {
+        final OutputStream sink;
+        try {
+            sink = to.into(attempt.answered(), head.headers());
+        } catch (final Throwable ex) {
+            attempt.thrown = ex;
+            throw ex;
+        }
+        final byte[] part = new byte[16 * 1024];
+        long left = most;
+        while (true) {
+            if (closed) {
+                throw attempt.failed(Why.CLOSED, "The client was closed", null);
+            }
+            if (!body.ended()) {
+                // Also when the next bytes are there already: a body never quiet has an end too.
+                from.checkTheTime();
+            }
+            final int read = body.read(part, true);
+            if (read < 0) {
+                return;
+            }
+            if (read > left) {
+                throw new WireFault(WireFault.Kind.BODY_TOO_LARGE);
+            }
+            left -= read;
+            try {
+                sink.write(part, 0, read);
+            } catch (final Throwable ex) {
+                attempt.thrown = ex;
+                throw ex;
+            }
+        }
     }
 
     /** Waits for the turn, within the call's limits. */
@@ -611,13 +787,14 @@ public final class HttpClient implements AutoCloseable {
             final Answer<T> answer)
             throws CallFailedException {
         if (tracer == null) {
-            return exchange(attempt, asked(operation, request, accept, null), false, answer);
+            final byte[] bytes = asked(operation, request, accept, null);
+            return exchange(attempt, new Outgoing(bytes), false, answer);
         }
         final ClientCall call = tracer.begin(operation);
         final T answered;
         try {
             final byte[] bytes = asked(operation, request, accept, call.trace());
-            answered = exchange(attempt, bytes, false, answer);
+            answered = exchange(attempt, new Outgoing(bytes), false, answer);
         } catch (final Throwable ex) {
             try {
                 call.ended(reason(attempt, ex));
@@ -653,7 +830,7 @@ public final class HttpClient implements AutoCloseable {
      */
     private <T> T exchange(
             final Attempt attempt,
-            final byte[] request,
+            final Outgoing request,
             final boolean bodyless,
             final Answer<T> answer)
             throws CallFailedException {
@@ -661,10 +838,9 @@ public final class HttpClient implements AutoCloseable {
         ClientConnection used = null;
         try {
             used = kept(attempt);
-            IOException cut = null;
             if (used != null) {
-                cut = write(attempt, used, request);
-                if (cut != null && attempt.written == 0 && !closed) {
+                write(attempt, used, request);
+                if (attempt.cut != null && attempt.written == 0 && !closed) {
                     // The server closed it between the look and the first byte: nothing was sent.
                     drop(used);
                     used = null;
@@ -672,18 +848,18 @@ public final class HttpClient implements AutoCloseable {
             }
             if (used == null) {
                 used = open(attempt);
-                cut = write(attempt, used, request);
+                write(attempt, used, request);
             }
             try {
                 // Also after a write that was cut off: a server that refuses a request it did not
                 // read to its end has said why.
-                final Head head = head(attempt, used);
+                final Head head = head(attempt, used, request);
                 final int status = attempt.answered();
                 final boolean none = bodyless || status == 204 || status == 304;
                 return answer.read(used, head, head.body(used, true, none));
             } catch (final IOException ex) {
-                if (cut != null && ex != attempt.thrown) {
-                    ex.addSuppressed(cut);
+                if (attempt.cut != null && ex != attempt.thrown) {
+                    ex.addSuppressed(attempt.cut);
                 }
                 throw ex;
             }
@@ -695,25 +871,31 @@ public final class HttpClient implements AutoCloseable {
             }
             throw failure(attempt, ex);
         } finally {
-            if (used != null && !attempt.whole) {
+            if (used != null && !(attempt.whole && request.whole())) {
                 drop(used);
             }
             release();
         }
     }
 
-    /** Writes the request, and gives what cut the writing off, if anything did. */
-    private static @Nullable IOException write(
-            final Attempt attempt, final ClientConnection to, final byte[] request)
+    /** Writes the request as far as the server takes it, and keeps what cut the writing off. */
+    private static void write(
+            final Attempt attempt, final ClientConnection to, final Outgoing request)
             throws IOException {
+        attempt.cut = null;
         to.within(attempt.deadline);
         try {
             to.write(request, part -> attempt.written += part);
-            return null;
-        } catch (final Deadline.Passed | InterruptedIOException | ClosedByInterruptException ex) {
+        } catch (final Deadline.Passed
+                | InterruptedIOException
+                | ClosedByInterruptException
+                | CallFailedException ex) {
             throw ex;
         } catch (final IOException ex) {
-            return ex;
+            if (ex == attempt.thrown) {
+                throw ex;
+            }
+            attempt.cut = ex;
         }
     }
 
@@ -746,7 +928,8 @@ public final class HttpClient implements AutoCloseable {
     }
 
     /** Reads the head of the answer that counts, those of status 1xx before it passed over. */
-    private static Head head(final Attempt attempt, final ClientConnection from)
+    private static Head head(
+            final Attempt attempt, final ClientConnection from, final Outgoing request)
             throws IOException {
         for (int i = 0; i <= MOST_INTERIM; i++) {
             attempt.status = null;
@@ -759,6 +942,11 @@ public final class HttpClient implements AutoCloseable {
             }
             if (attempt.answered() >= 200) {
                 return head;
+            }
+            if (!request.whole()) {
+                // One of status 1xx stopped the sending, and the server still waits for the rest.
+                attempt.status = null;
+                write(attempt, from, request);
             }
         }
         throw new WireFault(WireFault.Kind.MALFORMED);
@@ -954,6 +1142,44 @@ public final class HttpClient implements AutoCloseable {
         public String toString() {
             return "PlainRequest[" + method + "]";
         }
+    }
+
+    /**
+     * The body of an upload.
+     *
+     * @param length How many bytes are sent.
+     * @param content Where they are read from; the caller closes it.
+     */
+    public record Upload(long length, InputStream content) {
+
+        /** Refuses a length below zero. */
+        public Upload {
+            if (length < 0) {
+                throw new IllegalArgumentException("The length of an upload is below zero");
+            }
+        }
+
+        /** Names no content. */
+        @Override
+        public String toString() {
+            return "Upload[" + length + "]";
+        }
+    }
+
+    /** Says where the body of a download goes. */
+    @FunctionalInterface
+    public interface Download {
+
+        /**
+         * Asked once, when the status and the headers of a successful answer are there and before a
+         * byte of its body was read.
+         *
+         * @param status The status, a 2xx.
+         * @param headers The headers.
+         * @return Where the body goes; the caller closes it.
+         * @throws IOException If there is no place for it, which ends the call.
+         */
+        OutputStream into(int status, List<Header> headers) throws IOException;
     }
 
     /**

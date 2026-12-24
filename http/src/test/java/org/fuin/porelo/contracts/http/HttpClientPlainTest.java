@@ -50,8 +50,13 @@ class HttpClientPlainTest {
                     .containsExactly(
                             "GET /a%2Fb/../c?x=%20&y HTTP/1.1\r\nHost: localhost\r\n\r\n",
                             "DELETE /d HTTP/1.1\r\nHost: localhost\r\n\r\n",
-                            "PATCH /e HTTP/1.1\r\nHost: localhost\r\nx-B: 2\r\nX-a: 1  1\r\nx-B: \r\n"
-                                    + "Content-Length: 4\r\n\r\n {}\n",
+                            "PATCH /e HTTP/1.1\r\n"
+                                    + "Host: localhost\r\n"
+                                    + "x-B: 2\r\n"
+                                    + "X-a: 1  1\r\n"
+                                    + "x-B: \r\n"
+                                    + "Content-Length: 4\r\n\r\n"
+                                    + " {}\n",
                             "POST /f HTTP/1.1\r\nHost: localhost\r\nContent-Length: 0\r\n\r\n");
         }
     }
@@ -69,7 +74,10 @@ class HttpClientPlainTest {
                                         line.say(
                                                 "HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 "
                                                         + status
-                                                        + " \r\nLocation: /elsewhere\r\nA: 1\r\nA: 2\r\n"
+                                                        + " \r\n"
+                                                        + "Location: /elsewhere\r\n"
+                                                        + "A: 1\r\n"
+                                                        + "A: 2\r\n"
                                                         + (none
                                                                 ? "\r\n"
                                                                 : "Content-Length: 2\r\n\r\nhi"));
@@ -136,6 +144,27 @@ class HttpClientPlainTest {
                         .message()
                         .doesNotContain(secret);
             }
+        }
+    }
+
+    @Test
+    void anAnswerToARequestTheServerReadsNoFurtherIsHeard(@TempDir final Path dir)
+            throws Exception {
+        try (RawServer server =
+                        new RawServer(
+                                dir,
+                                line -> {
+                                    line.head();
+                                    line.say("HTTP/1.1 413 \r\nContent-Length: 4\r\n\r\nlong");
+                                    Thread.sleep(Duration.ofMinutes(1));
+                                });
+                HttpClient client = server.client()) {
+            final var answer =
+                    client.plain(
+                            new PlainRequest("POST", "/", List.of(), new byte[4_000_000]),
+                            Limits.within(Duration.ofSeconds(3)));
+            assertThat(answer.status()).as("the refusal, not a passed limit").isEqualTo(413);
+            assertThat(answer.body()).asString(StandardCharsets.UTF_8).isEqualTo("long");
         }
     }
 

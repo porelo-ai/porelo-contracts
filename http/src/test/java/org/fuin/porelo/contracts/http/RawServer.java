@@ -65,6 +65,29 @@ final class RawServer implements AutoCloseable {
             return request.toString();
         }
 
+        /** Reads a request's head alone, so what follows it stays unread. */
+        String head() throws IOException {
+            final StringBuilder head = new StringBuilder();
+            while (head.indexOf("\r\n\r\n") < 0) {
+                final int each = in.read();
+                if (each < 0) {
+                    throw new IOException("The caller ended");
+                }
+                head.append((char) each);
+            }
+            return head.toString();
+        }
+
+        /** Gives what the caller sends from here on. */
+        InputStream in() {
+            return in;
+        }
+
+        /** Gives the way to the caller, for more than a text. */
+        OutputStream out() {
+            return out;
+        }
+
         void say(final String text) throws IOException {
             out.write(text.getBytes(StandardCharsets.UTF_8));
         }

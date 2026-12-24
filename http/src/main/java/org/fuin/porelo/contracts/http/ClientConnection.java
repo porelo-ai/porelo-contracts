@@ -20,9 +20,6 @@ import org.jspecify.annotations.Nullable;
  */
 final class ClientConnection extends Incoming implements AutoCloseable {
 
-    /** The most bytes handed to the kernel at once, which the JDK copies outside the heap. */
-    private static final int PIECE = 128 * 1024;
-
     private final SocketChannel channel;
 
     private final Selector selector;
@@ -32,6 +29,9 @@ final class ClientConnection extends Incoming implements AutoCloseable {
     private final ByteBuffer reading = ByteBuffer.allocate(16 * 1024);
 
     private @Nullable Deadline deadline;
+
+    /** Whether the last request was not sent whole, so the server may have closed on the rest. */
+    private boolean unsent;
 
     /** What may still come of the last answer, behind the event that ended it. */
     private @Nullable EventReader unfinished;
@@ -78,24 +78,31 @@ final class ClientConnection extends Incoming implements AutoCloseable {
     }
 
     /**
-     * Writes a request.
+     * Writes a request to its end, or until the server says something, or ends, while there is no
+     * room for more: it may have refused the request and read no further.
      *
-     * @param bytes The request.
+     * @param request The request, which knows whether it was sent whole.
      * @param written Told how much the kernel took, part by part.
      * @throws IOException If it cannot be written, or not in time.
      */
-    void write(final byte[] bytes, final IntConsumer written) throws IOException {
-        int at = 0;
-        while (at < bytes.length) {
-            final int part =
-                    channel.write(ByteBuffer.wrap(bytes, at, Math.min(PIECE, bytes.length - at)));
-            if (part == 0) {
-                await(SelectionKey.OP_WRITE);
-            } else {
-                at += part;
+    void write(final Outgoing request, final IntConsumer written) throws IOException {
+        unsent = true;
+        while (!request.whole()) {
+            final int part = channel.write(request.next());
+            if (part > 0) {
                 written.accept(part);
+                if (!request.whole()) {
+                    // Also when there is always room: an upload never quiet has an end too.
+                    checkTheTime();
+                }
+            } else {
+                if (buffer().size() > 0 || fill(false) != 0) {
+                    return;
+                }
+                await(SelectionKey.OP_WRITE | SelectionKey.OP_READ);
             }
         }
+        unsent = false;
     }
 
     @Override
@@ -104,7 +111,7 @@ final class ClientConnection extends Incoming implements AutoCloseable {
             // What is there is read before the clock is looked at, so an answer that came in time
             // is never refused because this thread was scheduled late.
             reading.clear();
-            final int read = channel.read(reading);
+            final int read = received();
             if (read > 0) {
                 buffer().append(reading.array(), 0, read);
             }
@@ -115,29 +122,51 @@ final class ClientConnection extends Incoming implements AutoCloseable {
         }
     }
 
-    /** Ends a call whose limits are over, for a peer that sends without end what is no answer. */
+    /**
+     * Reads what is there. A server that closed on a request it did not read to its end resets the
+     * connection, which here ends what it said as a close does.
+     */
+    private int received() throws IOException {
+        try {
+            return channel.read(reading);
+        } catch (final IOException ex) {
+            if (unsent && channel.isOpen()) {
+                return -1;
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * Ends a call that never has to wait, once its limits are over or its thread is interrupted.
+     */
     void checkTheTime() throws IOException {
+        uninterrupted();
         final Deadline limits = deadline;
         if (limits != null) {
             limits.left();
         }
     }
 
-    private void await(final int operation) throws IOException {
+    private void await(final int operations) throws IOException {
         final Deadline limits = deadline;
         final long left = limits == null ? Deadline.LONGEST : limits.left();
-        if (Thread.currentThread().isInterrupted()) {
-            // A select returns at once for an interrupted thread: it would spin until the limit.
-            throw new InterruptedIOException("Interrupted while waiting for the server");
-        }
+        // A select returns at once for an interrupted thread: it would spin until the limit.
+        uninterrupted();
         try {
-            key.interestOps(operation);
+            key.interestOps(operations);
             selector.select(Math.max(1, TimeUnit.NANOSECONDS.toMillis(left + 999_999)));
             selector.selectedKeys().clear();
         } catch (final ClosedSelectorException | CancelledKeyException ex) {
             final ClosedChannelException closed = new ClosedChannelException();
             closed.initCause(ex);
             throw closed;
+        }
+    }
+
+    private static void uninterrupted() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) {
+            throw new InterruptedIOException("Interrupted during the call");
         }
     }
 

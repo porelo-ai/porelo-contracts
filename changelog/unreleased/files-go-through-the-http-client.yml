@@ -1,0 +1,2 @@
+title: The HTTP client sends and receives a file as a stream without holding it in memory, and reads an answer the server gives before a request was sent whole.
+type: added

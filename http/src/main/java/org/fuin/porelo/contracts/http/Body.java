@@ -164,6 +164,16 @@ final class Body {
         return size;
     }
 
+    /** Tells whether the peer says a length over a bound, before a byte is read. */
+    boolean saysMoreThan(final long most) {
+        return next == Next.DATA && !untilTheEnd && left > most;
+    }
+
+    /** Tells whether its end was read. */
+    boolean ended() {
+        return next == Next.NOTHING;
+    }
+
     /**
      * Reads the whole body.
      *
@@ -173,7 +183,7 @@ final class Body {
      * @throws IOException If it cannot be read.
      */
     byte[] whole(final int most) throws IOException {
-        if (next == Next.DATA && !untilTheEnd && left > most) {
+        if (saysMoreThan(most)) {
             throw new WireFault(WireFault.Kind.BODY_TOO_LARGE);
         }
         // Grown by what came, never by the length the peer claims.
