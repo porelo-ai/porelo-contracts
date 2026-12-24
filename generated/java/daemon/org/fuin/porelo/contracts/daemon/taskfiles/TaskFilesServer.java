@@ -22,7 +22,8 @@ public interface TaskFilesServer {
      * refused as PartOutOfOrder, which says where to go on: a client resumes there after a lost
      * connection. A hand-in nobody continues for 10 minutes is dropped, and the record says nothing
      * of it - it never reached the task. A second hand-in of the same name with other bytes or
-     * sha256 while one is in flight is refused as HandInInProgress.
+     * sha256 while one is in flight is refused as HandInInProgress. A file HandInFetched is handing
+     * in never holds this call back, whatever its name.
      *
      * <p>A name already in /porelo/files is replaced, and the record says so. The task must be
      * running. Nothing comes back out of a task through this or any other method here.
@@ -32,6 +33,28 @@ public interface TaskFilesServer {
      * @throws IOException If it cannot be answered.
      */
     HandInAnswer handIn(Call<HandInRequest> call) throws IOException;
+
+    /**
+     * Hands a file a task's porelo-mcp fetched into that task, and says from which address. Served
+     * only on a task's own socket, and only for that task, which is the socket's and never a
+     * parameter; any other socket answers MethodNotFound and its description lacks the call.
+     *
+     * <p>The file appears, its parts are sent and resumed, and a call is refused as HandIn says.
+     * Every part repeats from too. One fetched file at a time is handed into a task: while one is
+     * unfinished, a part of another name, or of the same name with other bytes, sha256 or from, is
+     * refused as HandInInProgress, which names the unfinished one. One nobody continues for 10
+     * minutes is dropped, as with HandIn. from is kept and shown as porelo-mcp said it, never
+     * checked against what was fetched.
+     *
+     * <p>A fetched file replaces only a fetched one: a name that holds a person's or Porelo's file
+     * is refused as FileNameRefused, also with the last part when that file came while the parts
+     * were sent.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    HandInFetchedAnswer handInFetched(Call<HandInFetchedRequest> call) throws IOException;
 
     /**
      * Every hand-in, replacement and removal under a task's name, oldest first: of every run that

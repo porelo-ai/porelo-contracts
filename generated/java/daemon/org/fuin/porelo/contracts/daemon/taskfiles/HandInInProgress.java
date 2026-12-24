@@ -9,7 +9,11 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** Another file of that name is being handed in: 'received' of its 'bytes' are here. */
+/**
+ * Another file is being handed in: 'received' of its 'bytes' are here. For HandIn it has the name
+ * asked; for HandInFetched it is the task's one unfinished fetched file, whatever its name, and
+ * 'name' is that file's.
+ */
 public final class HandInInProgress extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

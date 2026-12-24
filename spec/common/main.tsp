@@ -434,6 +434,11 @@ model HandedFile {
     by: string;
     /** The task's run it went to: Task.run then. */
     run: string;
+    /**
+     * The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a
+     * person or Porelo handed in, never empty.
+     */
+    from?: string;
 }
 
 /**

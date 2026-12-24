@@ -17,8 +17,11 @@ import org.jspecify.annotations.Nullable;
  * @param by Who delivered it: an account, or "porelo".
  * @param at When, UTC.
  * @param sha256 The delivered content's sha256, hex.
+ * @param from The https address a fetched file came from, as the task's porelo-mcp said it, never
+ *     checked. Absent for a file a person or Porelo handed in, never empty.
  */
-public record DeliveredOrigin(String kind, String name, String by, String at, String sha256)
+public record DeliveredOrigin(
+        String kind, String name, String by, String at, String sha256, @Nullable String from)
         implements WireRecord {
 
     /** How it is read. */
@@ -30,6 +33,7 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
                         final String by = members_.required("by", Shapes.TEXT);
                         final String at = members_.required("at", Shapes.TEXT);
                         final String sha256 = members_.required("sha256", Shapes.TEXT);
+                        final String from = members_.optional("from", Shapes.TEXT);
                         if (!members_.sound()
                                 || kind == null
                                 || name == null
@@ -38,7 +42,7 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
                                 || sha256 == null) {
                             return null;
                         }
-                        return new DeliveredOrigin(kind, name, by, at, sha256);
+                        return new DeliveredOrigin(kind, name, by, at, sha256, from);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -68,6 +72,9 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
         document.put("by", this.by);
         document.put("at", this.at);
         document.put("sha256", this.sha256);
+        if (this.from != null) {
+            document.put("from", this.from);
+        }
         return document;
     }
 
@@ -91,13 +98,14 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
                 .name(this.name)
                 .by(this.by)
                 .at(this.at)
-                .sha256(this.sha256);
+                .sha256(this.sha256)
+                .from(this.from);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "DeliveredOrigin[kind, name, by, at, sha256]";
+        return "DeliveredOrigin[kind, name, by, at, sha256, from]";
     }
 
     /** Builds the record. */
@@ -107,6 +115,7 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
         private @Nullable String by;
         private @Nullable String at;
         private @Nullable String sha256;
+        private @Nullable String from;
 
         private Builder() {}
 
@@ -166,6 +175,17 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
         }
 
         /**
+         * Sets from.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder from(final @Nullable String value) {
+            this.from = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -177,7 +197,8 @@ public record DeliveredOrigin(String kind, String name, String by, String at, St
                     Objects.requireNonNull(this.name, "name"),
                     Objects.requireNonNull(this.by, "by"),
                     Objects.requireNonNull(this.at, "at"),
-                    Objects.requireNonNull(this.sha256, "sha256"));
+                    Objects.requireNonNull(this.sha256, "sha256"),
+                    this.from);
         }
     }
 }

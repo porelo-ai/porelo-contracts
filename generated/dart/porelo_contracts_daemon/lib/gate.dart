@@ -1,4 +1,4 @@
-/// The contract Gate 1.2.
+/// The contract Gate 1.3.
 ///
 /// The review of what tasks pushed, and the way of approved work to its forge.
 library;
@@ -25,7 +25,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -1193,6 +1193,7 @@ final class DeliveredOrigin {
     required this.by,
     required this.at,
     required this.sha256,
+    this.from,
   });
 
   factory DeliveredOrigin.fromJson(Object? document, [String place = '']) {
@@ -1203,6 +1204,7 @@ final class DeliveredOrigin {
       by: members.required('by', Members.text),
       at: members.required('at', Members.text),
       sha256: members.required('sha256', Members.text),
+      from: members.optional('from', Members.text),
     );
   }
 
@@ -1221,10 +1223,14 @@ final class DeliveredOrigin {
   /// The delivered content's sha256, hex.
   final String sha256;
 
-  Map<String, Object?> toJson() => {'kind': kind, 'name': name, 'by': by, 'at': at, 'sha256': sha256};
+  /// The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a
+  /// person or Porelo handed in, never empty.
+  final String? from;
+
+  Map<String, Object?> toJson() => {'kind': kind, 'name': name, 'by': by, 'at': at, 'sha256': sha256, 'from': ?from};
 
   @override
-  String toString() => 'DeliveredOrigin(kind, name, by, at, sha256)';
+  String toString() => 'DeliveredOrigin(kind, name, by, at, sha256, from)';
 }
 
 /// One review item held for the owner account's decision. Outgoing items come from a task's run and go to its place

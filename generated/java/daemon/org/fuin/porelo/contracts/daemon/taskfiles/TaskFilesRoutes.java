@@ -37,6 +37,15 @@ public final class TaskFilesRoutes {
                                                     answers.last(
                                                             server.handIn(
                                                                     call.as(HandInRequest.class))));
+                            case HAND_IN_FETCHED ->
+                                    OperationRoutes.Binding.of(
+                                            HandInFetchedRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.handInFetched(
+                                                                    call.as(
+                                                                            HandInFetchedRequest
+                                                                                    .class))));
                             case HAND_INS ->
                                     OperationRoutes.Binding.of(
                                             HandInsRequest::read,

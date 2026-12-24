@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.4",
+  "version": "1.5",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -503,7 +503,7 @@
   "/TaskControl/Describe": {
    "post": {
     "operationId": "Describe",
-    "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor, which only a task's own socket carries, is not\ncounted. A name says the methods are there, never that a call of them succeeds. A client that needs one method\nrelies on its function's name and asks nothing else.\n\nprotections names each protection this daemon keeps for a task that runs here now, as one of these words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last three are Porelo's own. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row; a task started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
+    "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket\ncarries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs\none method relies on its function's name and asks nothing else.\n\nprotections names each protection this daemon keeps for a task that runs here now, as one of these words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last three are Porelo's own. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row; a task started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
     "parameters": [],
     "responses": {
      "200": {
@@ -3506,7 +3506,7 @@
   "/TaskFiles/HandIn": {
    "post": {
     "operationId": "HandIn",
-    "description": "Hands a file to a running task. It appears in the container as /porelo/files/<name>, owned by root and\nreadable by the agent, which cannot change or remove it, and it appears whole or not at all: nothing reaches\nthe task until the last part has arrived and the content's sha256 is what the caller said.\n\nIn parts, because a reply is one message: a whole request, the JSON around 'part' included, may be at most\n8 MiB (8 388 608 bytes), so a part's base64 stays below about 8 000 000 characters. Any part from 1 byte up\nis accepted; parts of at most 2 MiB decoded are recommended, and a client on a slow link sends smaller ones.\nEvery part repeats name, bytes and sha256, and 'offset' is where it starts. A client on another machine\ncarries bytes over this, never a path, so the same call works from anywhere the socket reaches.\n\nA part whose offset is not what the daemon holds for that name, bytes and sha256 is refused as\nPartOutOfOrder, which says where to go on: a client resumes there after a lost connection. A hand-in nobody\ncontinues for 10 minutes is dropped, and the record says nothing of it - it never reached the task. A second\nhand-in of the same name with other bytes or sha256 while one is in flight is refused as HandInInProgress.\n\nA name already in /porelo/files is replaced, and the record says so. The task must be running. Nothing comes\nback out of a task through this or any other method here.",
+    "description": "Hands a file to a running task. It appears in the container as /porelo/files/<name>, owned by root and\nreadable by the agent, which cannot change or remove it, and it appears whole or not at all: nothing reaches\nthe task until the last part has arrived and the content's sha256 is what the caller said.\n\nIn parts, because a reply is one message: a whole request, the JSON around 'part' included, may be at most\n8 MiB (8 388 608 bytes), so a part's base64 stays below about 8 000 000 characters. Any part from 1 byte up\nis accepted; parts of at most 2 MiB decoded are recommended, and a client on a slow link sends smaller ones.\nEvery part repeats name, bytes and sha256, and 'offset' is where it starts. A client on another machine\ncarries bytes over this, never a path, so the same call works from anywhere the socket reaches.\n\nA part whose offset is not what the daemon holds for that name, bytes and sha256 is refused as\nPartOutOfOrder, which says where to go on: a client resumes there after a lost connection. A hand-in nobody\ncontinues for 10 minutes is dropped, and the record says nothing of it - it never reached the task. A second\nhand-in of the same name with other bytes or sha256 while one is in flight is refused as HandInInProgress. A file\nHandInFetched is handing in never holds this call back, whatever its name.\n\nA name already in /porelo/files is replaced, and the record says so. The task must be running. Nothing comes\nback out of a task through this or any other method here.",
     "parameters": [],
     "responses": {
      "200": {
@@ -3696,6 +3696,203 @@
      }
     },
     "x-mcp": "false what a person hands into a task",
+    "x-porelo-function": "TaskFiles"
+   }
+  },
+  "/TaskFiles/HandInFetched": {
+   "post": {
+    "operationId": "HandInFetched",
+    "description": "Hands a file a task's porelo-mcp fetched into that task, and says from which address. Served only on a task's own\nsocket, and only for that task, which is the socket's and never a parameter; any other socket answers MethodNotFound\nand its description lacks the call.\n\nThe file appears, its parts are sent and resumed, and a call is refused as HandIn says. Every part repeats from too.\nOne fetched file at a time is handed into a task: while one is unfinished, a part of another name, or of the same\nname with other bytes, sha256 or from, is refused as HandInInProgress, which names the unfinished one. One nobody\ncontinues for 10 minutes is dropped, as with HandIn. from is kept and shown as porelo-mcp said it, never checked\nagainst what was fetched.\n\nA fetched file replaces only a fetched one: a name that holds a person's or Porelo's file is refused as\nFileNameRefused, also with the last part when that file came while the parts were sent.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HandInFetchedAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchFile"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotRunning"
+          },
+          {
+           "$ref": "#/components/schemas/PartOutOfOrder"
+          },
+          {
+           "$ref": "#/components/schemas/HandInInProgress"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileDiffers"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/HandInFetchedRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false porelo-mcp's own call to hand in what it fetched, never an agent's tool",
+    "x-porelo-since": 2,
     "x-porelo-function": "TaskFiles"
    }
   },
@@ -39952,6 +40149,10 @@
      "run": {
       "type": "string",
       "description": "The task's run it went to: Task.run then."
+     },
+     "from": {
+      "type": "string",
+      "description": "The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a\nperson or Porelo handed in, never empty."
      }
     },
     "description": "One file handed to a running task, as the record holds it.",
@@ -43650,6 +43851,64 @@
     },
     "description": "The answer of HandIn."
    },
+   "HandInFetchedAnswer": {
+    "type": "object",
+    "required": [
+     "received"
+    ],
+    "properties": {
+     "received": {
+      "type": "integer",
+      "format": "int64",
+      "description": "Bytes the daemon holds for this file."
+     },
+     "file": {
+      "$ref": "#/components/schemas/HandedFile",
+      "description": "Set once the last part made it complete and it is in the task."
+     }
+    },
+    "description": "The answer of HandInFetched."
+   },
+   "HandInFetchedRequest": {
+    "type": "object",
+    "required": [
+     "name",
+     "bytes",
+     "sha256",
+     "offset",
+     "part",
+     "from"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "As HandIn takes it, and without a format character or a line or paragraph separator (Unicode Cf, Zl and Zp),\nwhich are InvalidParameter naming name."
+     },
+     "bytes": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The whole file's size."
+     },
+     "sha256": {
+      "type": "string",
+      "description": "The whole file's sha256, lower-case hex."
+     },
+     "offset": {
+      "type": "integer",
+      "format": "int64",
+      "description": "Where this part starts."
+     },
+     "part": {
+      "type": "string",
+      "description": "The part, base64."
+     },
+     "from": {
+      "type": "string",
+      "description": "The address the file was fetched from: https, without a user, a query, a fragment or a control character, at most\n2048 characters. Anything else, an empty one too, is InvalidParameter naming from."
+     }
+    },
+    "description": "The request of HandInFetched."
+   },
    "HandInInProgress": {
     "type": "object",
     "required": [
@@ -43685,7 +43944,7 @@
       ]
      }
     },
-    "description": "Another file of that name is being handed in: 'received' of its 'bytes' are here.",
+    "description": "Another file is being handed in: 'received' of its 'bytes' are here. For HandIn it has the name asked; for\nHandInFetched it is the task's one unfinished fetched file, whatever its name, and 'name' is that file's.",
     "x-porelo-kind": "conflict"
    },
    "HandInRequest": {
@@ -52183,6 +52442,10 @@
      "sha256": {
       "type": "string",
       "description": "The delivered content's sha256, hex."
+     },
+     "from": {
+      "type": "string",
+      "description": "The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a\nperson or Porelo handed in, never empty."
      }
     },
     "description": "Where a pushed file came from, when Porelo delivered its content into the task."
@@ -57276,7 +57539,7 @@
      "since": 0
     }
    ],
-   "version": "1.4"
+   "version": "1.5"
   },
   {
    "service": "task-files",
@@ -57288,7 +57551,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "task-reports",
@@ -57384,7 +57647,7 @@
      "since": 0
     }
    ],
-   "version": "1.2"
+   "version": "1.3"
   },
   {
    "service": "agents",

@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -583,6 +583,11 @@ model DeliveredOrigin {
     at: string;
     /** The delivered content's sha256, hex. */
     sha256: string;
+    /**
+     * The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a
+     * person or Porelo handed in, never empty.
+     */
+    from?: string;
 }
 
 /** The request of Pending. */

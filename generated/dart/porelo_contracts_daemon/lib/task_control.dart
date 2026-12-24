@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.4.
+/// The contract TaskControl 1.5.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -113,7 +113,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 4;
+  static const major = 1, minor = 5;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -214,9 +214,9 @@ final class TaskControlClient {
   /// answers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.
   ///
   /// functions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every
-  /// method this daemon answers on the person's own socket: SignFor, which only a task's own socket carries, is not
-  /// counted. A name says the methods are there, never that a call of them succeeds. A client that needs one method
-  /// relies on its function's name and asks nothing else.
+  /// method this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket
+  /// carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that
+  /// needs one method relies on its function's name and asks nothing else.
   ///
   /// protections names each protection this daemon keeps for a task that runs here now, as one of these words:
   /// "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it wrote inside its

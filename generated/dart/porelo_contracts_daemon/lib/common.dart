@@ -550,6 +550,7 @@ final class HandedFile {
     required this.at,
     required this.by,
     required this.run,
+    this.from,
   });
 
   factory HandedFile.fromJson(Object? document, [String place = '']) {
@@ -561,6 +562,7 @@ final class HandedFile {
       at: members.required('at', Members.text),
       by: members.required('by', Members.text),
       run: members.required('run', Members.text),
+      from: members.optional('from', Members.text),
     );
   }
 
@@ -582,10 +584,22 @@ final class HandedFile {
   /// The task's run it went to: Task.run then.
   final String run;
 
-  Map<String, Object?> toJson() => {'name': name, 'bytes': bytes, 'sha256': sha256, 'at': at, 'by': by, 'run': run};
+  /// The https address a fetched file came from, as the task's porelo-mcp said it, never checked. Absent for a file a
+  /// person or Porelo handed in, never empty.
+  final String? from;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'bytes': bytes,
+    'sha256': sha256,
+    'at': at,
+    'by': by,
+    'run': run,
+    'from': ?from,
+  };
 
   @override
-  String toString() => 'HandedFile(name, bytes, sha256, at, by, run)';
+  String toString() => 'HandedFile(name, bytes, sha256, at, by, run, from)';
 }
 
 /// The known words; a later version may add one.

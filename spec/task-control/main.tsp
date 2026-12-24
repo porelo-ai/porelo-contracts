@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.4" })
+@info(#{ version: "1.5" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -2812,9 +2812,9 @@ scalar Protection extends string;
  * answers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.
  *
  * functions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every
- * method this daemon answers on the person's own socket: SignFor, which only a task's own socket carries, is not
- * counted. A name says the methods are there, never that a call of them succeeds. A client that needs one method
- * relies on its function's name and asks nothing else.
+ * method this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket
+ * carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs
+ * one method relies on its function's name and asks nothing else.
  *
  * protections names each protection this daemon keeps for a task that runs here now, as one of these words:
  *   "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it wrote inside its

@@ -1,0 +1,2 @@
+title: A task's MCP server hands a file it fetched into its own task, and the task's files and a push's origin name the address it came from.
+type: added

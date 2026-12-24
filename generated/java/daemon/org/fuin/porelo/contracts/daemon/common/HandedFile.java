@@ -20,8 +20,17 @@ import org.jspecify.annotations.Nullable;
  *     itself (a build's verdict and log). A client compares against "porelo", never guesses from
  *     the file's name.
  * @param run The task's run it went to: Task.run then.
+ * @param from The https address a fetched file came from, as the task's porelo-mcp said it, never
+ *     checked. Absent for a file a person or Porelo handed in, never empty.
  */
-public record HandedFile(String name, long bytes, String sha256, String at, String by, String run)
+public record HandedFile(
+        String name,
+        long bytes,
+        String sha256,
+        String at,
+        String by,
+        String run,
+        @Nullable String from)
         implements WireRecord {
 
     /** How it is read. */
@@ -34,6 +43,7 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
                         final String at = members_.required("at", Shapes.TEXT);
                         final String by = members_.required("by", Shapes.TEXT);
                         final String run = members_.required("run", Shapes.TEXT);
+                        final String from = members_.optional("from", Shapes.TEXT);
                         if (!members_.sound()
                                 || name == null
                                 || bytes == null
@@ -43,7 +53,7 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
                                 || run == null) {
                             return null;
                         }
-                        return new HandedFile(name, bytes, sha256, at, by, run);
+                        return new HandedFile(name, bytes, sha256, at, by, run, from);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -74,6 +84,9 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
         document.put("at", this.at);
         document.put("by", this.by);
         document.put("run", this.run);
+        if (this.from != null) {
+            document.put("from", this.from);
+        }
         return document;
     }
 
@@ -98,13 +111,14 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
                 .sha256(this.sha256)
                 .at(this.at)
                 .by(this.by)
-                .run(this.run);
+                .run(this.run)
+                .from(this.from);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "HandedFile[name, bytes, sha256, at, by, run]";
+        return "HandedFile[name, bytes, sha256, at, by, run, from]";
     }
 
     /** Builds the record. */
@@ -115,6 +129,7 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
         private @Nullable String at;
         private @Nullable String by;
         private @Nullable String run;
+        private @Nullable String from;
 
         private Builder() {}
 
@@ -185,6 +200,17 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
         }
 
         /**
+         * Sets from.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder from(final @Nullable String value) {
+            this.from = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -197,7 +223,8 @@ public record HandedFile(String name, long bytes, String sha256, String at, Stri
                     Objects.requireNonNull(this.sha256, "sha256"),
                     Objects.requireNonNull(this.at, "at"),
                     Objects.requireNonNull(this.by, "by"),
-                    Objects.requireNonNull(this.run, "run"));
+                    Objects.requireNonNull(this.run, "run"),
+                    this.from);
         }
     }
 }

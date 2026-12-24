@@ -1,4 +1,4 @@
-/// The contract TaskFiles 1.1.
+/// The contract TaskFiles 1.2.
 ///
 /// Files handed to a running task.
 library;
@@ -14,10 +14,11 @@ export 'common.dart' show CheckImpossibleReason, HandedFile, HostKey, PlaceUnrea
 /// The contract's name, version, calls and errors.
 abstract final class TaskFilesContract {
   static const name = 'TaskFiles';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('HandIn', '/TaskFiles/HandIn'),
+    ContractCall('HandInFetched', '/TaskFiles/HandInFetched'),
     ContractCall('HandIns', '/TaskFiles/HandIns'),
     ContractCall('TakeBack', '/TaskFiles/TakeBack'),
   ];
@@ -78,12 +79,28 @@ final class TaskFilesClient {
   /// A part whose offset is not what the daemon holds for that name, bytes and sha256 is refused as PartOutOfOrder,
   /// which says where to go on: a client resumes there after a lost connection. A hand-in nobody continues for 10
   /// minutes is dropped, and the record says nothing of it - it never reached the task. A second hand-in of the same
-  /// name with other bytes or sha256 while one is in flight is refused as HandInInProgress.
+  /// name with other bytes or sha256 while one is in flight is refused as HandInInProgress. A file HandInFetched is
+  /// handing in never holds this call back, whatever its name.
   ///
   /// A name already in /porelo/files is replaced, and the record says so. The task must be running. Nothing comes back
   /// out of a task through this or any other method here.
   Future<HandInAnswer> handIn(HandInRequest request) =>
       _caller.once(TaskFilesContract.name, 'HandIn', request.toJson(), HandInAnswer.fromJson);
+
+  /// Hands a file a task's porelo-mcp fetched into that task, and says from which address. Served only on a task's own
+  /// socket, and only for that task, which is the socket's and never a parameter; any other socket answers
+  /// MethodNotFound and its description lacks the call.
+  ///
+  /// The file appears, its parts are sent and resumed, and a call is refused as HandIn says. Every part repeats from
+  /// too. One fetched file at a time is handed into a task: while one is unfinished, a part of another name, or of the
+  /// same name with other bytes, sha256 or from, is refused as HandInInProgress, which names the unfinished one. One
+  /// nobody continues for 10 minutes is dropped, as with HandIn. from is kept and shown as porelo-mcp said it, never
+  /// checked against what was fetched.
+  ///
+  /// A fetched file replaces only a fetched one: a name that holds a person's or Porelo's file is refused as
+  /// FileNameRefused, also with the last part when that file came while the parts were sent.
+  Future<HandInFetchedAnswer> handInFetched(HandInFetchedRequest request) =>
+      _caller.once(TaskFilesContract.name, 'HandInFetched', request.toJson(), HandInFetchedAnswer.fromJson);
 
   /// Every hand-in, replacement and removal under a task's name, oldest first: of every run that carried the name, told
   /// apart by 'run' - and also after the task is gone, since the record is kept in the state directory. It names the
@@ -139,6 +156,86 @@ final class HandInAnswer {
 
   @override
   String toString() => 'HandInAnswer(received, file)';
+}
+
+/// The answer of HandInFetched.
+final class HandInFetchedAnswer {
+  const HandInFetchedAnswer({required this.received, this.file});
+
+  factory HandInFetchedAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HandInFetchedAnswer(
+      received: members.required('received', Members.whole),
+      file: members.optional('file', HandedFile.fromJson),
+    );
+  }
+
+  /// Bytes the daemon holds for this file.
+  final int received;
+
+  /// Set once the last part made it complete and it is in the task.
+  final HandedFile? file;
+
+  Map<String, Object?> toJson() => {'received': received, 'file': ?file?.toJson()};
+
+  @override
+  String toString() => 'HandInFetchedAnswer(received, file)';
+}
+
+/// The request of HandInFetched.
+final class HandInFetchedRequest {
+  const HandInFetchedRequest({
+    required this.name,
+    required this.bytes,
+    required this.sha256,
+    required this.offset,
+    required this.part,
+    required this.from,
+  });
+
+  factory HandInFetchedRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HandInFetchedRequest(
+      name: members.required('name', Members.text),
+      bytes: members.required('bytes', Members.whole),
+      sha256: members.required('sha256', Members.text),
+      offset: members.required('offset', Members.whole),
+      part: members.required('part', Members.text),
+      from: members.required('from', Members.text),
+    );
+  }
+
+  /// As HandIn takes it, and without a format character or a line or paragraph separator (Unicode Cf, Zl and Zp), which
+  /// are InvalidParameter naming name.
+  final String name;
+
+  /// The whole file's size.
+  final int bytes;
+
+  /// The whole file's sha256, lower-case hex.
+  final String sha256;
+
+  /// Where this part starts.
+  final int offset;
+
+  /// The part, base64.
+  final String part;
+
+  /// The address the file was fetched from: https, without a user, a query, a fragment or a control character, at most
+  /// 2048 characters. Anything else, an empty one too, is InvalidParameter naming from.
+  final String from;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'bytes': bytes,
+    'sha256': sha256,
+    'offset': offset,
+    'part': part,
+    'from': from,
+  };
+
+  @override
+  String toString() => 'HandInFetchedRequest(name, bytes, sha256, offset, part, from)';
 }
 
 /// The request of HandIn.

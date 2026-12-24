@@ -20,6 +20,18 @@ public enum Operation implements ContractOperation {
             "sha256",
             "offset",
             "part"),
+    /** Hands a file a task's porelo-mcp fetched into that task, and says from which address. */
+    HAND_IN_FETCHED(
+            "HandInFetched",
+            "TaskFiles",
+            false,
+            false,
+            "name",
+            "bytes",
+            "sha256",
+            "offset",
+            "part",
+            "from"),
     /**
      * Every hand-in, replacement and removal under a task's name, oldest first: of every run that
      * carried the name, told apart by 'run' - and also after the task is gone, since the record is

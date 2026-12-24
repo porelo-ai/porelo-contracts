@@ -1,7 +1,7 @@
 # TaskFiles
 
-Files a person gives to a task while it runs. The agent reads them under `/porelo/files/` and can neither change nor
-remove them.
+Files given to a task while it runs, by a person, by Porelo or by the task's own `porelo-mcp`. The agent reads them
+under `/porelo/files/` and can neither change nor remove them.
 
 **Served by** `porelod`. **Called by** [the daemon's clients](../contracts.md#what-the-daemon-serves).
 
@@ -30,6 +30,8 @@ is answered with
 
 - **`HandIn`** gives a file, in parts.
 - **`HandIns`** lists what was given, replaced and taken back, also after the task is gone.
+- **`HandInFetched`** gives a file the task's own `porelo-mcp` fetched, and names the address it came from. Only the
+  task's own socket has it, one file at a time, and it never holds a `HandIn` back.
 - **`TakeBack`** takes a file out of the task again.
 
 ## What to know
@@ -38,6 +40,8 @@ is answered with
 - **Keep a part at 2 MiB or less**; a whole request may have 8 MiB.
 - **After a lost connection, go on where the daemon stands**: `PartOutOfOrder` names the place. A file nobody continues
   for ten minutes is dropped.
+- **`from` is what `porelo-mcp` said**: nobody checked that the file came from that address. A file a person or Porelo
+  gave has none.
 - **The task must be running** for a file to be given or taken back.
 
 Every call, member and error:
