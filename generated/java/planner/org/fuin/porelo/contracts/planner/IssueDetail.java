@@ -61,6 +61,9 @@ import org.jspecify.annotations.Nullable;
  *     know as plain text.
  * @param subIssues The member subIssues.
  * @param whatMustBeTrue The issue's What must be true paragraph; absent when the text has none.
+ * @param attachments The files attached to the issue, those of its section Attachments first and
+ *     then those linked elsewhere in its text, each in the text's order; empty when there are none,
+ *     and on a board that takes no attachments.
  */
 public record IssueDetail(
         String version,
@@ -82,7 +85,8 @@ public record IssueDetail(
         String text,
         String textFormat,
         List<String> subIssues,
-        @Nullable String whatMustBeTrue)
+        @Nullable String whatMustBeTrue,
+        List<Attachment> attachments)
         implements WireRecord {
 
     /** How it is read. */
@@ -115,6 +119,8 @@ public record IssueDetail(
                                 members_.required("subIssues", Shapes.list(Shapes.TEXT));
                         final String whatMustBeTrue =
                                 members_.optional("whatMustBeTrue", Shapes.TEXT);
+                        final List<Attachment> attachments =
+                                members_.required("attachments", Shapes.list(Attachment.SHAPE));
                         if (!members_.sound()
                                 || version == null
                                 || id == null
@@ -128,7 +134,8 @@ public record IssueDetail(
                                 || warnings == null
                                 || text == null
                                 || textFormat == null
-                                || subIssues == null) {
+                                || subIssues == null
+                                || attachments == null) {
                             return null;
                         }
                         return new IssueDetail(
@@ -151,7 +158,8 @@ public record IssueDetail(
                                 text,
                                 textFormat,
                                 subIssues,
-                                whatMustBeTrue);
+                                whatMustBeTrue,
+                                attachments);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -169,6 +177,7 @@ public record IssueDetail(
         Objects.requireNonNull(text, "text");
         Objects.requireNonNull(textFormat, "textFormat");
         subIssues = List.copyOf(subIssues);
+        attachments = List.copyOf(attachments);
     }
 
     /**
@@ -208,6 +217,7 @@ public record IssueDetail(
         if (this.whatMustBeTrue != null) {
             document.put("whatMustBeTrue", this.whatMustBeTrue);
         }
+        document.put("attachments", Shapes.each(this.attachments, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -246,7 +256,8 @@ public record IssueDetail(
                 .text(this.text)
                 .textFormat(this.textFormat)
                 .subIssues(this.subIssues)
-                .whatMustBeTrue(this.whatMustBeTrue);
+                .whatMustBeTrue(this.whatMustBeTrue)
+                .attachments(this.attachments);
     }
 
     /** Names the members, never a value. */
@@ -254,7 +265,7 @@ public record IssueDetail(
     public String toString() {
         return "IssueDetail[version, id, repository, title, state, stateSince, size, priority,"
                    + " labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings,"
-                   + " text, textFormat, subIssues, whatMustBeTrue]";
+                   + " text, textFormat, subIssues, whatMustBeTrue, attachments]";
     }
 
     /** The words {@code worker} has today; a reader passes over one it does not know. */
@@ -292,6 +303,7 @@ public record IssueDetail(
         private @Nullable String textFormat;
         private @Nullable List<String> subIssues;
         private @Nullable String whatMustBeTrue;
+        private @Nullable List<Attachment> attachments;
 
         private Builder() {}
 
@@ -516,6 +528,17 @@ public record IssueDetail(
         }
 
         /**
+         * Sets attachments.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder attachments(final List<Attachment> value) {
+            this.attachments = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -542,7 +565,8 @@ public record IssueDetail(
                     Objects.requireNonNull(this.text, "text"),
                     Objects.requireNonNull(this.textFormat, "textFormat"),
                     Objects.requireNonNull(this.subIssues, "subIssues"),
-                    this.whatMustBeTrue);
+                    this.whatMustBeTrue,
+                    Objects.requireNonNull(this.attachments, "attachments"));
         }
     }
 }

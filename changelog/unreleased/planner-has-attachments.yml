@@ -1,0 +1,2 @@
+title: The planner's contract has the attachments of an issue and a story, with calls to attach a file, fetch one and take one out, and a board says which types and sizes it takes.
+type: added

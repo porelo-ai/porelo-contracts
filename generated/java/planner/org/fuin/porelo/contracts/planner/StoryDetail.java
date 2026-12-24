@@ -49,6 +49,9 @@ import org.jspecify.annotations.Nullable;
  * @param descriptionFormat The format a store writes its texts in, an open name: MARKDOWN for a
  *     tracker's and the local directory store, PLAIN, or a store's own. A reader shows a format it
  *     does not know as plain text.
+ * @param attachments The files attached to the story, those of its section Attachments first and
+ *     then those linked elsewhere in its text, each in the text's order; empty when there are none,
+ *     and on a board that takes no attachments.
  */
 public record StoryDetail(
         String version,
@@ -64,7 +67,8 @@ public record StoryDetail(
         List<Issue> issues,
         List<ItemWarning> warnings,
         String description,
-        String descriptionFormat)
+        String descriptionFormat,
+        List<Attachment> attachments)
         implements WireRecord {
 
     /** How it is read. */
@@ -90,6 +94,8 @@ public record StoryDetail(
                         final String description = members_.required("description", Shapes.TEXT);
                         final String descriptionFormat =
                                 members_.required("descriptionFormat", Shapes.TEXT);
+                        final List<Attachment> attachments =
+                                members_.required("attachments", Shapes.list(Attachment.SHAPE));
                         if (!members_.sound()
                                 || version == null
                                 || id == null
@@ -100,7 +106,8 @@ public record StoryDetail(
                                 || issues == null
                                 || warnings == null
                                 || description == null
-                                || descriptionFormat == null) {
+                                || descriptionFormat == null
+                                || attachments == null) {
                             return null;
                         }
                         return new StoryDetail(
@@ -117,7 +124,8 @@ public record StoryDetail(
                                 issues,
                                 warnings,
                                 description,
-                                descriptionFormat);
+                                descriptionFormat,
+                                attachments);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -132,6 +140,7 @@ public record StoryDetail(
         warnings = List.copyOf(warnings);
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(descriptionFormat, "descriptionFormat");
+        attachments = List.copyOf(attachments);
     }
 
     /**
@@ -161,6 +170,7 @@ public record StoryDetail(
         document.put("warnings", Shapes.each(this.warnings, each1 -> each1.toDocument()));
         document.put("description", this.description);
         document.put("descriptionFormat", this.descriptionFormat);
+        document.put("attachments", Shapes.each(this.attachments, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -193,14 +203,16 @@ public record StoryDetail(
                 .issues(this.issues)
                 .warnings(this.warnings)
                 .description(this.description)
-                .descriptionFormat(this.descriptionFormat);
+                .descriptionFormat(this.descriptionFormat)
+                .attachments(this.attachments);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "StoryDetail[version, id, title, state, closedAt, priority, leastPriority, size,"
-                   + " labels, link, issues, warnings, description, descriptionFormat]";
+                   + " labels, link, issues, warnings, description, descriptionFormat,"
+                   + " attachments]";
     }
 
     /** Builds the record. */
@@ -219,6 +231,7 @@ public record StoryDetail(
         private @Nullable List<ItemWarning> warnings;
         private @Nullable String description;
         private @Nullable String descriptionFormat;
+        private @Nullable List<Attachment> attachments;
 
         private Builder() {}
 
@@ -377,6 +390,17 @@ public record StoryDetail(
         }
 
         /**
+         * Sets attachments.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder attachments(final List<Attachment> value) {
+            this.attachments = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -397,7 +421,8 @@ public record StoryDetail(
                     Objects.requireNonNull(this.issues, "issues"),
                     Objects.requireNonNull(this.warnings, "warnings"),
                     Objects.requireNonNull(this.description, "description"),
-                    Objects.requireNonNull(this.descriptionFormat, "descriptionFormat"));
+                    Objects.requireNonNull(this.descriptionFormat, "descriptionFormat"),
+                    Objects.requireNonNull(this.attachments, "attachments"));
         }
     }
 }

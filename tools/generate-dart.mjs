@@ -7,6 +7,7 @@ import { join } from "node:path";
 const WIDTH = 120;
 const PROBLEM = "application/problem+json";
 const JSON_TYPE = "application/json";
+const BYTES = "application/octet-stream";
 const METHODS = ["get", "post", "put", "patch", "delete"];
 
 // Words no identifier may be, and the members every Dart object or generated model already has.
@@ -310,7 +311,13 @@ class Contract {
             each.$ref ? this.document.components.parameters[each.$ref.split("/").at(-1)] : each,
         );
         const body = operation.requestBody?.content?.[JSON_TYPE]?.schema;
-        if (operation.requestBody && !body) fail(place, "a body that is no JSON");
+        const sent = operation.requestBody?.content ?? {};
+        if (this.planner && this.isFile(sent[BYTES]) && Object.keys(sent).length === 1) {
+            if (operation.requestBody.required !== true) fail(place, "a file that may be left out");
+            call.file = true;
+        } else if (operation.requestBody && !body) {
+            fail(place, "a body that is no JSON");
+        }
         if (body) {
             call.request = this.type(body, place, this.own, `${upper(name)}Request`);
             call.bodyRequired = operation.requestBody.required === true;
@@ -334,8 +341,10 @@ class Contract {
         const named = `${upper(call.name)}Answer`;
         if (content[JSON_TYPE]) {
             call.answer = this.type(content[JSON_TYPE].schema, call.place, this.own, named);
-        } else if (content["application/octet-stream"]) {
+        } else if (content[BYTES]) {
             call.answer = { kind: "bytes" };
+        } else if (this.planner && this.isFile(content["*/*"]) && Object.keys(content).length === 1) {
+            call.answer = { kind: "file" };
         } else if (call.streams === "only" && !this.planner) {
             call.answer = this.type({ $ref: `#/components/schemas/${named}` }, call.place, this.own, named);
         } else if (call.streams === "only") {
@@ -350,6 +359,12 @@ class Contract {
             this.add("models", this.own, named, { members: [] }, call.place);
             call.answer = { kind: "model", name: named };
         }
+    }
+
+    /** Whether a content is a file's bytes: a text of the format binary. */
+    isFile(content) {
+        const schema = content?.schema?.$ref ? this.schema(content.schema.$ref)[1] : content?.schema;
+        return schema?.type === "string" && schema.format === "binary";
     }
 
     listErrors(answer, status, place) {
@@ -578,6 +593,12 @@ function plannerCallText(call) {
         parameters.push(`${bare(call.request)}${optional ? "?" : ""} request`);
         body = `, body: ${written({ ...call.request, nullable: optional }, "request")}`;
     }
+    if (call.answer.kind === "file" && call.request) fail(call.place, "a body before an answer that is a file");
+    if (call.file) {
+        if (inPath.has("file") || !["nothing", "model"].includes(call.answer.kind)) fail(call.place, "a file sent so");
+        parameters.push("Uint8List file");
+        body = ", file: file";
+    }
     if (named.length > 0) parameters.push(`{${named.join(", ")}}`);
     const plain = inPath.size === 0 && query.length === 0;
     const target = plain
@@ -587,6 +608,7 @@ function plannerCallText(call) {
     const how = {
         nothing: () => ["void", `nothing(${start}${body})`],
         bytes: () => ["Uint8List", `bytes(${start})`],
+        file: () => ["WireResponse", `file(${start})`],
     }[call.answer.kind];
     const [answer, made] = how
         ? how()
@@ -638,7 +660,7 @@ function main([folder, ...files]) {
         const clash = contract.own.names().filter((name) => contract.reached.has(name));
         if (clash.length > 0) fail(contract.file, `${clash} are models of its own and of Common`);
         const shown = [...contract.reached].sort().join(", ");
-        const bytes = contract.calls.some((call) => call.answer?.kind === "bytes") ? "import 'dart:typed_data';\n\n" : "";
+        const bytes = contract.calls.some((call) => call.file || call.answer?.kind === "bytes") ? "import 'dart:typed_data';\n\n" : "";
         const parts = [contractText(contract), clientText(contract), ...libraryText(contract.own)];
         const code = parts.join("").replace(/^ *\/\/.*$/gm, "");
         const used = [...contract.reached].some((name) => new RegExp(`\\b${name}\\b`).test(code));

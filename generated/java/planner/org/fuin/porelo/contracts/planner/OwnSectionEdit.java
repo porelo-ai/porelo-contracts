@@ -14,10 +14,10 @@ import org.jspecify.annotations.Nullable;
  * The record OwnSectionEdit.
  *
  * @param heading The heading's text after the two hashes: one line without control characters or #,
- *     with no space at either end. It is none of a part's, nor Also needs.
+ *     with no space at either end. It is none of a part's, nor Also needs, nor Attachments.
  * @param as A new heading for this existing section, renamed in place. It must be absent from the
- *     body and from the other section entries, and must not be a part's heading or Also needs.
- *     Requires a non-null text. Its text follows the same one-line rules as heading.
+ *     body and from the other section entries, and must not be a part's heading, Also needs or
+ *     Attachments. Requires a non-null text. Its text follows the same one-line rules as heading.
  * @param text The section's text without its heading, or null to remove the section.
  */
 public record OwnSectionEdit(String heading, @Nullable String as, @Nullable String text)

@@ -170,7 +170,7 @@ op Pause(@body request: PauseRequest): PauseAnswer | Errors;
 | `x-porelo-function` | a member of the requests of `Start` and `CanStart` | The function it belongs to; without the mark, `TaskControl` |
 | `x-porelo-since` | a call added later | The minor that added it |
 | `x-porelo-unreadable`, `"leave-out"` | a member | A reader leaves it out when it cannot read it |
-| `x-porelo-task`, `"false <reason>"` | a member | A task is not offered it |
+| `x-porelo-task`, `"false <reason>"` | a member, or a call of the planner with `x-mcp: true` | A task is not offered it, and the planner refuses a task's call of it |
 | `x-mcp`, `true` or `"false <reason>"` | every call of the daemon and of the planner | Whether an agent may call it as a tool |
 | `x-mcp-access`, `"read"` or `"write"` | every call of the planner with `x-mcp: true`, exactly once | Whether it writes to the tracker or to a plan; a grant by access is judged by it, and a `GET` is never `write` |
 | `x-needs-right` | a call of the planner | The right of the planner's own that a task's role has to hold, such as `decide` |

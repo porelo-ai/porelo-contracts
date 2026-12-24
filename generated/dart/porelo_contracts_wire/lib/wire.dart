@@ -467,13 +467,19 @@ final class PlannerCaller {
     return pairs.isEmpty ? path : '$path?${pairs.join('&')}';
   }
 
-  /// A call that answers JSON.
-  Future<A> json<A>(String call, String method, String target, Reader<A> read, {Object? body}) async =>
-      read(_json(await _success(await _send(call, method, target, body))), '');
+  /// A call that answers JSON; it sends [body] as JSON, or [file] as its bytes.
+  Future<A> json<A>(
+    String call,
+    String method,
+    String target,
+    Reader<A> read, {
+    Object? body,
+    Uint8List? file,
+  }) async => read(_json(await _success(await _send(call, method, target, body, file: file))), '');
 
-  /// A call that answers nothing.
-  Future<void> nothing(String call, String method, String target, {Object? body}) async {
-    final response = await _send(call, method, target, body);
+  /// A call that answers nothing; it sends [body] as JSON, or [file] as its bytes.
+  Future<void> nothing(String call, String method, String target, {Object? body, Uint8List? file}) async {
+    final response = await _send(call, method, target, body, file: file);
     await _success(response);
     if (response.status != 204) throw const BrokenAnswer(NoAnswer.notTheContract);
   }
@@ -481,6 +487,13 @@ final class PlannerCaller {
   /// A call that answers bytes.
   Future<Uint8List> bytes(String call, String method, String target) async =>
       _success(await _send(call, method, target, null, accept: 'application/octet-stream'));
+
+  /// A call that answers a file: a success as it comes, its headers and its body for the caller to read.
+  Future<WireResponse> file(String call, String method, String target) async {
+    final response = await _send(call, method, target, null, accept: '*/*');
+    if (!_isSuccess(response)) throw _refusal(response, await _whole(response));
+    return response;
+  }
 
   /// A call whose answer has a tag; [seen] is the tag of the answer the caller holds.
   Future<Tagged<A>> tagged<A>(String call, String method, String target, Reader<A> read, {String? seen}) async {
@@ -498,6 +511,7 @@ final class PlannerCaller {
     String method,
     String target,
     Object? body, {
+    Uint8List? file,
     String accept = 'application/json',
     Map<String, String> headers = const {},
   }) => transport.send(
@@ -508,10 +522,13 @@ final class PlannerCaller {
       target: target,
       headers: {
         'accept': '$accept, application/problem+json',
-        if (body != null) 'content-type': 'application/json',
+        if (file != null)
+          'content-type': 'application/octet-stream'
+        else if (body != null)
+          'content-type': 'application/json',
         ...headers,
       },
-      body: body == null ? null : utf8.encode(jsonEncode(body)),
+      body: file ?? (body == null ? null : utf8.encode(jsonEncode(body))),
       streaming: false,
       left: Completer<void>().future,
     ),
@@ -519,9 +536,11 @@ final class PlannerCaller {
 
   static Future<Uint8List> _success(WireResponse response) async {
     final bytes = await _whole(response);
-    if (response.status >= 200 && response.status < 300) return bytes;
+    if (_isSuccess(response)) return bytes;
     throw _refusal(response, bytes);
   }
+
+  static bool _isSuccess(WireResponse response) => response.status >= 200 && response.status < 300;
 
   static const _type = 'urn:porelo-planner:';
 

@@ -36,10 +36,10 @@ import org.jspecify.annotations.Nullable;
  * @param blockedBy The member blockedBy.
  * @param parts The text's parts, or null when its sections cannot be told apart for certain.
  * @param sections Sections under the person's own second-level headings, by heading without the two
- *     hashes; no named part or Also needs is included. Only ATX headings (`## Heading`) are listed:
- *     a heading underlined with dashes, or one a text edit cannot name (such as one holding `#`, or
- *     over 120 characters), is left out and stays as written. Null when the text cannot be split
- *     unambiguously.
+ *     hashes; no named part, Also needs or Attachments is included. Only ATX headings (`##
+ *     Heading`) are listed: a heading underlined with dashes, or one a text edit cannot name (such
+ *     as one holding `#`, or over 120 characters), is left out and stays as written. Null when the
+ *     text cannot be split unambiguously.
  * @param paragraphs The loose paragraphs in body order, above the first heading of the first or
  *     second level, without a lead and excluding covers; text after a first-level heading is not
  *     among them. Each is the exact text to name in setIssueText, keeping the body's own line
@@ -47,6 +47,8 @@ import org.jspecify.annotations.Nullable;
  *     cannot be split unambiguously.
  * @param text The whole text, given only when its parts are null.
  * @param fault The first thing to repair, given only when the parts are null.
+ * @param attachments The files attached to the issue, as getIssue answers them, also when the parts
+ *     are null.
  */
 public record IssueParts(
         String revision,
@@ -64,7 +66,8 @@ public record IssueParts(
         @Nullable Map<String, String> sections,
         @Nullable List<String> paragraphs,
         @Nullable String text,
-        @Nullable String fault)
+        @Nullable String fault,
+        List<Attachment> attachments)
         implements WireRecord {
 
     /** How it is read. */
@@ -90,6 +93,8 @@ public record IssueParts(
                                 members_.nullable("paragraphs", Shapes.list(Shapes.TEXT));
                         final String text = members_.optional("text", Shapes.TEXT);
                         final String fault = members_.optional("fault", Shapes.TEXT);
+                        final List<Attachment> attachments =
+                                members_.required("attachments", Shapes.list(Attachment.SHAPE));
                         if (!members_.sound()
                                 || revision == null
                                 || version == null
@@ -98,7 +103,8 @@ public record IssueParts(
                                 || title == null
                                 || state == null
                                 || worker == null
-                                || blockedBy == null) {
+                                || blockedBy == null
+                                || attachments == null) {
                             return null;
                         }
                         return new IssueParts(
@@ -117,7 +123,8 @@ public record IssueParts(
                                 sections,
                                 paragraphs,
                                 text,
-                                fault);
+                                fault,
+                                attachments);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -132,6 +139,7 @@ public record IssueParts(
         blockedBy = List.copyOf(blockedBy);
         sections = sections == null ? null : Shapes.copy(sections);
         paragraphs = paragraphs == null ? null : List.copyOf(paragraphs);
+        attachments = List.copyOf(attachments);
     }
 
     /**
@@ -167,6 +175,7 @@ public record IssueParts(
         if (this.fault != null) {
             document.put("fault", this.fault);
         }
+        document.put("attachments", Shapes.each(this.attachments, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -201,14 +210,15 @@ public record IssueParts(
                 .sections(this.sections)
                 .paragraphs(this.paragraphs)
                 .text(this.text)
-                .fault(this.fault);
+                .fault(this.fault)
+                .attachments(this.attachments);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "IssueParts[revision, version, id, repository, title, state, size, priority, worker,"
-                   + " story, blockedBy, parts, sections, paragraphs, text, fault]";
+                   + " story, blockedBy, parts, sections, paragraphs, text, fault, attachments]";
     }
 
     /** Builds the record. */
@@ -229,6 +239,7 @@ public record IssueParts(
         private @Nullable List<String> paragraphs;
         private @Nullable String text;
         private @Nullable String fault;
+        private @Nullable List<Attachment> attachments;
 
         private Builder() {}
 
@@ -409,6 +420,17 @@ public record IssueParts(
         }
 
         /**
+         * Sets attachments.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder attachments(final List<Attachment> value) {
+            this.attachments = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -431,7 +453,8 @@ public record IssueParts(
                     this.sections,
                     this.paragraphs,
                     this.text,
-                    this.fault);
+                    this.fault,
+                    Objects.requireNonNull(this.attachments, "attachments"));
         }
     }
 }

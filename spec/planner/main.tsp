@@ -6,9 +6,9 @@ import "@typespec/json-schema";
 using Http;
 using OpenAPI;
 
-/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
+/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "3.3" })
+@info(#{ version: "3.4" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -315,6 +315,9 @@ model Board {
 
   /** The priorities the tracker offers, the highest first; only these can be set. Empty where it has none. */
   @maxItems(5) priorities: Priority[];
+
+  /** What the board takes as attachments, or null where it takes none: a project kept in a local directory, the mock mode, and a tracker that keeps no files. While it is null attachFile, fetchAttachment and removeAttachment answer NotOffered. A change of it sends the board whole. */
+  attachments: AttachmentLimits | null;
 
   /** True while the Porelo-Vault the planner takes the forge token from is locked: the board is the one last read, held in memory, and a call that needs the tracker answers VaultLocked. Absent otherwise, which means false. The planner notices an unlock by itself and reads the board again. */
   vaultLocked?: boolean;
@@ -1182,6 +1185,70 @@ model StoryTextRequest {
 @maxItems(50)
 model OwnSectionsEdit is OwnSectionEdit[];
 
+/** A file as its bytes, never inside JSON. */
+@format("binary")
+scalar FileBytes extends string;
+
+/** An attachment's id, opaque. It holds only for the version of the item it was read with: read the item again after any write to it. */
+@minLength(1)
+@maxLength(200)
+scalar AttachmentId extends string;
+
+/** One file attached to an issue or a story, as its text links it. */
+model Attachment {
+  id: AttachmentId;
+
+  /** The link's words, without control characters and marks of the writing direction; the id when nothing else is left. */
+  name: string;
+
+  /** The file's address at the tracker, as the text holds it. */
+  @format("uri") url: string;
+
+  /** Whether the text shows it as an image, or its type is one of the board's `images`. */
+  image: boolean;
+
+  /** The media type told from the name's ending, or null when it tells none; fetchAttachment answers the file's own. */
+  contentType: string | null;
+
+  /** The size in bytes as the text names it, so rounded as it is written there, or null when it names none. */
+  @minValue(0) size: int64 | null;
+
+  /** ATTACHMENTS for an entry of the item's section Attachments, of one line or of two parts, TEXT for a link elsewhere in its text, which removeAttachment does not take out. A caller takes a word it does not know as TEXT. */
+  @extension("x-porelo-words", #["ATTACHMENTS", "TEXT"]) place: string;
+}
+
+/** What a board takes as attachments; every size is in bytes. */
+model AttachmentLimits {
+  /** Each media type attachFile takes, with the largest file of it. */
+  attach: Record<int64>;
+
+  /** The largest image fetchAttachment answers. */
+  @minValue(0) image: int64;
+
+  /** The largest file fetchAttachment answers that is no image. */
+  @minValue(0) file: int64;
+
+  /** The media types that count as images. */
+  images: string[];
+
+  /** The tracker's own words to show a person before they remove an attachment, plain text such as that the file stays at the tracker; absent where it has none. */
+  removalNote?: string;
+}
+
+/** The answer to an attached file: the save, and the attachment as the item now holds it, its id holding for the version in `versions`. */
+model AttachmentSaved {
+  ...EditSaved;
+  attachment: Attachment;
+}
+
+/** The answer to a removed attachment: the save, and that the file stays. */
+model AttachmentRemoved {
+  ...EditSaved;
+
+  /** Always true: the file stays at the tracker for whoever has its address and may read it; only the text no longer links it. */
+  fileStays: boolean;
+}
+
 /** The board's revision after the save and the new versions of what it changed. */
 model EditSaved {
   revision: Revision;
@@ -1291,6 +1358,9 @@ model StoryDetail {
   description: string;
 
   descriptionFormat: TextFormat;
+
+  /** The files attached to the story, those of its section Attachments first and then those linked elsewhere in its text, each in the text's order; empty when there are none, and on a board that takes no attachments. */
+  attachments: Attachment[];
 }
 
 /** Issues at one revision: a whole story's with next null, or a page of those in no story. */
@@ -1562,6 +1632,9 @@ model IssueDetail {
 
   /** The issue's What must be true paragraph; absent when the text has none. */
   whatMustBeTrue?: string;
+
+  /** The files attached to the issue, those of its section Attachments first and then those linked elsewhere in its text, each in the text's order; empty when there are none, and on a board that takes no attachments. */
+  attachments: Attachment[];
 }
 
 @extension("x-porelo-request", true)
@@ -2755,6 +2828,21 @@ model TrackerProblemParameters {
 
   item?: string;
 
+  /** The attachment a NoSuchAttachment or AttachmentInText refusal names, as the call named it. */
+  attachment?: string;
+
+  /** The media type an AttachmentTooLarge or AttachmentTypeRefused refusal is about; absent when it could not be told. */
+  contentType?: string;
+
+  /** The media types attachFile takes on this board, for AttachmentTypeRefused. */
+  allowed?: string[];
+
+  /** The largest file taken, in bytes, for AttachmentTooLarge. */
+  @minValue(0) limit?: int64;
+
+  /** The address of a file the tracker took before attachFile was refused: the file stands there and no text links it. Absent when none was uploaded. */
+  @format("uri") uploaded?: string;
+
   /** The number of the line a TextDated refusal names in the text sent, counted from 1. */
   @minValue(1) line?: int64;
 
@@ -3467,7 +3555,7 @@ model IssueParts {
   /** The text's parts, or null when its sections cannot be told apart for certain. */
   parts: TextParts | null;
 
-  /** Sections under the person's own second-level headings, by heading without the two hashes; no named part or Also needs is included. Only ATX headings (`## Heading`) are listed: a heading underlined with dashes, or one a text edit cannot name (such as one holding `#`, or over 120 characters), is left out and stays as written. Null when the text cannot be split unambiguously. */
+  /** Sections under the person's own second-level headings, by heading without the two hashes; no named part, Also needs or Attachments is included. Only ATX headings (`## Heading`) are listed: a heading underlined with dashes, or one a text edit cannot name (such as one holding `#`, or over 120 characters), is left out and stays as written. Null when the text cannot be split unambiguously. */
   sections: Record<string> | null;
 
   /** The loose paragraphs in body order, above the first heading of the first or second level, without a lead and excluding covers; text after a first-level heading is not among them. Each is the exact text to name in setIssueText, keeping the body's own line endings inside it (CRLF in a CRLF body), without its final line ending. Null when the text cannot be split unambiguously. */
@@ -3478,6 +3566,9 @@ model IssueParts {
 
   /** The first thing to repair, given only when the parts are null. */
   fault?: string;
+
+  /** The files attached to the issue, as getIssue answers them, also when the parts are null. */
+  attachments: Attachment[];
 }
 
 /** A question of the planner's language and, to follow an answer's pages, the cursor; no other member is taken. */
@@ -4788,10 +4879,10 @@ model ParagraphEdit {
 model OwnSectionEdit {
   ...Record<never>;
 
-  /** The heading's text after the two hashes: one line without control characters or #, with no space at either end. It is none of a part's, nor Also needs. */
+  /** The heading's text after the two hashes: one line without control characters or #, with no space at either end. It is none of a part's, nor Also needs, nor Attachments. */
   @minLength(1) @maxLength(120) heading: string;
 
-  /** A new heading for this existing section, renamed in place. It must be absent from the body and from the other section entries, and must not be a part's heading or Also needs. Requires a non-null text. Its text follows the same one-line rules as heading. */
+  /** A new heading for this existing section, renamed in place. It must be absent from the body and from the other section entries, and must not be a part's heading, Also needs or Attachments. Requires a non-null text. Its text follows the same one-line rules as heading. */
   @minLength(1) @maxLength(120) as?: string;
 
   /** The section's text without its heading, or null to remove the section. */
@@ -5360,7 +5451,7 @@ op setStoryIssues(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes the story's title and its parts, the first paragraph saying what it covers, What must be true, What a user gains, The test, Plan, Acceptance, Open questions and To be checked, and the sections under a heading of the person's own, every other byte of its text as it was. A member left out stays as it is; null removes the part with its lead or heading, and the title, what the story covers and What must be true are never removed. What the story covers stands first and What must be true of one paragraph after it, before What a user gains and The test; What must be true of several paragraphs stands as the section What must be true above every other section, after The test, and the form not written is taken out. The member sections names each section of the person's own by its heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its last line, in the order named. An optional as renames an existing section's heading in place; its new heading must not already stand in the body, conflict with another entry or be a part's heading or Also needs. Also needs (the story's issues, set through its issues), the other headings of a part and the fields are not written by this call; a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the story's title and its parts, the first paragraph saying what it covers, What must be true, What a user gains, The test, Plan, Acceptance, Open questions and To be checked, and the sections under a heading of the person's own, every other byte of its text as it was. A member left out stays as it is; null removes the part with its lead or heading, and the title, what the story covers and What must be true are never removed. What the story covers stands first and What must be true of one paragraph after it, before What a user gains and The test; What must be true of several paragraphs stands as the section What must be true above every other section, after The test, and the form not written is taken out. The member sections names each section of the person's own by its heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its last line, in the order named. An optional as renames an existing section's heading in place; its new heading must not already stand in the body, conflict with another entry or be a part's heading, Also needs or Attachments. Also needs (the story's issues, set through its issues), Attachments (changed through attachFile and removeAttachment), the other headings of a part and the fields are not written by this call; a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "write")
@@ -5621,7 +5712,7 @@ op setBlockedBy(
   | Responses.Busy
   | Responses.Unreachable;
 
-/** Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was: what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and What must be true, whose null is refused, and the title, which is never removed. Also needs, the fields and the stage comments are not written by this call. The member sections writes or removes sections under the person's own second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their original text from getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
+/** Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was: what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and What must be true, whose null is refused, and the title, which is never removed. Also needs, Attachments (changed through attachFile and removeAttachment), the fields and the stage comments are not written by this call; a member of sections that names one of those two headings is refused. The member sections writes or removes sections under the person's own second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their original text from getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an account that may not set them; labels it carries other than every label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any save. */
 @tag("tracker")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "write")
@@ -6109,6 +6200,108 @@ op getOutline(
   | Responses.PageTooLarge
   | Responses.StoreRefused
   | Responses.TrackerUnavailable
+  | Responses.Unreachable;
+
+/** Attaches a file to an issue or a story: the planner uploads it to the tracker with the person's own access and adds one entry to the section Attachments of the item's text, made at the text's end when it is missing. An image is one line, `![name](address)`. Any other file is an entry of two parts: a list line with its name and size, then, after an empty line and indented by two spaces, `[name](address)` alone in a paragraph, since a tracker may give out a file only where its page shows the link alone. An entry a person wrote on one line, the link beside its size, is read too. The body is the file's bytes alone, and Content-Length is required. The board's `attachments` names the types taken, each with its largest size, and no file is larger than 25000000 bytes. A refusal given before the body was read (401, 403, 404, 411, 413 or 415) carries `Connection: close` and the planner closes the connection after it, so a caller reads the answer even when its sending breaks. `version` is compared before anything is uploaded (ItemChanged), and again when the entry is written. When the entry cannot be saved after the upload, the refusal names the address in `uploaded`: the file then stands at the tracker and no text links it. The entry is never put off by the planner itself, so a Busy of this call carries no `until`. Two cases are no refusal: when the tracker's answer to the write is lost and the text read again does not show the entry, the save is held for the person, as any text save is; and when the planner is stopped between taking the save and writing it, the caller gets no answer and the next start may still write the entry. An item the board does not hold, a story too, answers NoSuchIssue. The call takes no `requestKey`: one sent again after a lost answer may attach the file twice, so the caller reads the item first. The changes stream announces the new board as it does after any save. */
+@tag("tracker")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "write")
+@extension(
+  "x-porelo-task",
+  "false a task sends no file out of its container through the person's access to the tracker"
+)
+@returnsDoc("The file is attached.")
+@route("/projects/{project}/items/{item}/attachments")
+@post
+@summary("Attach a file to an issue or a story")
+op attachFile(
+  ...Parameters.Project,
+  ...Parameters.Item,
+
+  /** The file's name, which becomes the link's words: at most 255 bytes in UTF-8, not starting with a dot, without `/`, `\`, a control character, a line or paragraph separator or a mark of the writing direction. Another one is refused (AttachmentRefused, reason `name`). */
+  @minLength(1) @maxLength(255) @query(#{ explode: true }) name: string,
+
+  /** The file's media type as `type/subtype`, without parameters; absent, the name's ending tells it. */
+  @maxLength(255) @query(#{ explode: true }) type?: string,
+
+  ...Parameters.ItemVersion,
+  @header contentType: "application/octet-stream",
+  @body file: FileBytes,
+):
+  | AttachmentSaved
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.NotForAgents
+  | Responses.NoSuchIssue
+  | Responses.EditConflict
+  | Responses.AttachmentLengthMissing
+  | Responses.AttachmentTooLarge
+  | Responses.AttachmentTypeRefused
+  | Responses.AttachmentRefused
+  | Responses.NotOffered
+  | Responses.SaveRefused
+  | Responses.Busy
+  | Responses.Unreachable;
+
+/** Answers one attached file as its bytes, read from the tracker with the person's own access. Only an attachment the item holds is fetched, never an address a caller names. The answer always carries Content-Length, and its Content-Type is the file's own, or application/octet-stream when the tracker names none. A file larger than the board's `attachments` allow, `image` for an image and `file` for any other, is not answered (AttachmentTooLarge). */
+@tag("tracker")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "read")
+@returnsDoc("The file's bytes.")
+@route("/projects/{project}/items/{item}/attachments/{attachment}")
+@get
+@summary("Fetch an attached file")
+op fetchAttachment(
+  ...Parameters.Project,
+  ...Parameters.Item,
+  ...Parameters.Attachment,
+):
+  | {
+      @header contentType: "*/*";
+
+      /** `attachment` with the file's name, as `filename` in ASCII and as `filename*` in UTF-8. */
+      @header("Content-Disposition") contentDisposition: string;
+
+      /** The file's address at the tracker, without a query and without a fragment. */
+      @header("Content-Location") contentLocation: string;
+
+      @body body: FileBytes;
+    }
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
+  | Responses.NoSuchAttachment
+  | Responses.AttachmentTooLarge
+  | Responses.AttachmentNotGiven
+  | Responses.NotOffered
+  | Responses.StoreRefused
+  | Responses.TrackerUnavailable
+  | Responses.Unreachable;
+
+/** Takes an attachment's entry, with every line of it, out of the section Attachments of an issue's or a story's text, and the heading with its last entry. The file itself stays at the tracker, as `fileStays` says; the board's `attachments` may hold a `removalNote` to show the person before the call. A link elsewhere in the text is not taken out (AttachmentInText). The changes stream announces the new board as it does after any save. */
+@tag("tracker")
+@extension("x-mcp", true)
+@extension("x-mcp-access", "write")
+@returnsDoc("The entry is taken out; the file stays at the tracker.")
+@route("/projects/{project}/items/{item}/attachments/{attachment}")
+@delete
+@summary("Take an attachment out of an issue or a story")
+op removeAttachment(
+  ...Parameters.Project,
+  ...Parameters.Item,
+  ...Parameters.Attachment,
+  ...Parameters.ItemVersion,
+):
+  | AttachmentRemoved
+  | Responses.InvalidName
+  | Responses.Unauthorized
+  | Responses.BoardOperationNotGranted
+  | Responses.NoSuchAttachment
+  | Responses.EditConflict
+  | Responses.AttachmentInText
+  | Responses.NotOffered
+  | Responses.SaveRefused
+  | Responses.Busy
   | Responses.Unreachable;
 
 /** Answers one issue of the board the planner holds with its fields and its text split into the parts setIssueText writes, each by the same name; a part the text does not hold is absent. Its own sections are answered by heading in sections, and its loose leading paragraphs as exact target texts in paragraphs. A text whose sections cannot be told apart for certain answers parts, sections and paragraphs as null and the whole text in `text`, with the first thing to repair in `fault`. An id two issues share answers NoSuchIssue. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
@@ -6990,7 +7183,7 @@ namespace Responses {
   model AskedByThePerson {
     @statusCode statusCode: 404;
   }
-  /** A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why. */
+  /** A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes, but attachFile's, which answers AttachmentTooLarge; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why. */
   model Unauthorized {
     @statusCode statusCode: 401;
 
@@ -7001,7 +7194,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** A task's call of an operation not marked `x-mcp: true`, or marked so with a path that names no project (NotForAgents), answered before its body is read or its signature judged; only the person calls it. */
+  /** A task's call of an operation not marked `x-mcp: true`, or marked so with a path that names no project (NotForAgents), or marked `x-porelo-task` with `false`, answered before its body is read or its signature judged; only the person calls it. */
   model NotForAgents {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
@@ -7098,7 +7291,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** This planner's store saves no moves, adds no issues, saves no workers, saves no priorities, adds no stories, sets no issue's fields, story's issues, issue's blockers or item's title and text, writes no comment, adds no issue made outside the project, saves no stage's result, reads no single item anew (every store but a tracker's, and the mock mode), cannot list completed stories with known close times, or offers no correction of the warning named, a repository's Labels by a store that holds no repository's labels among them; the mock mode previews and saves moves, saves workers, adds stories and takes the edits by hand, labels among them, into its in-memory board, but adds no issues, adds no issue made outside the project and saves no priorities (NotOffered). */
+  /** This planner's store saves no moves, adds no issues, saves no workers, saves no priorities, adds no stories, sets no issue's fields, story's issues, issue's blockers or item's title and text, writes no comment, takes no attachments, adds no issue made outside the project, saves no stage's result, reads no single item anew (every store but a tracker's, and the mock mode), cannot list completed stories with known close times, or offers no correction of the warning named, a repository's Labels by a store that holds no repository's labels among them; the mock mode previews and saves moves, saves workers, adds stories and takes the edits by hand, labels among them, into its in-memory board, but adds no issues, adds no issue made outside the project and saves no priorities (NotOffered). */
   model NotOffered {
     @statusCode statusCode: 501;
     @header("Content-Type") contentType: "application/problem+json";
@@ -7153,6 +7346,48 @@ namespace Responses {
   /** The project is not known (NoSuchProject) or has no such story (NoSuchStory). */
   model NoSuchStory {
     @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** NoSuchProject(project), NoSuchIssue(issue) for an item the board does not hold, a story too, or NoSuchAttachment(item, attachment) when the item holds no attachment of that id, or the tracker no longer has the file. */
+  model NoSuchAttachment {
+    @statusCode statusCode: 404;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentRefused(reason): the call says no length, as it has no Content-Length or its body comes in chunks; the reason is `length`. Nothing was read or sent on. */
+  model AttachmentLengthMissing {
+    @statusCode statusCode: 411;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentTooLarge(contentType, limit): the file is larger than the board takes of its type, or than 25000000 bytes whatever its type, and nothing was sent to the tracker; or a file to fetch is larger than the board answers. */
+  model AttachmentTooLarge {
+    @statusCode statusCode: 413;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentTypeRefused(contentType, allowed): the board does not take the file's type, or it can be told neither from `type` nor from the name's ending; `allowed` names every type it takes. Nothing was sent to the tracker. */
+  model AttachmentTypeRefused {
+    @statusCode statusCode: 415;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentRefused(reason), the reason `name` or `type` for a name or a type out of its rules, or `tracker` when the tracker refuses the file, its words in `detail`; or EditNotAllowed(item, field, reason, part, problem) when the text cannot take the entry: it would grow past what the tracker takes, its sections cannot be told apart for certain, or it holds two sections Attachments. */
+  model AttachmentRefused {
+    @statusCode statusCode: 422;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentRefused(reason), the reason `tracker`: the tracker refuses to give the file, its words in `detail`. */
+  model AttachmentNotGiven {
+    @statusCode statusCode: 422;
+    @header("Content-Type") contentType: "application/problem+json";
+    @body body: TrackerProblem;
+  }
+  /** AttachmentInText(item, attachment) for an attachment whose `place` is TEXT, which stands in the person's own words: they take it out by editing the text; or EditNotAllowed(item, field, reason, part, problem) when the text's sections cannot be told apart for certain or it holds two sections Attachments. Nothing was written. */
+  model AttachmentInText {
+    @statusCode statusCode: 422;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
@@ -7554,6 +7789,14 @@ namespace Parameters {
   model Item {
     /** An issue's or a story's identifier, in the forms IssueId takes. The `#` of a tracker reference is percent-encoded in the path, `%23`; the planner decodes the segment before it checks the id. */
     @path item: IssueId;
+  }
+  model Attachment {
+    /** The attachment's id, as the item names it. */
+    @path attachment: AttachmentId;
+  }
+  model ItemVersion {
+    /** The version of the item the caller saw, as getIssue, getStory or a write answered it; the item is the call's one target, so it stands here in place of a `seen`. */
+    @query(#{ explode: true }) version: Version;
   }
   model Save {
     /** The id of a save, as a queued move's answer, the board's `pendingSaves` or `GET /projects/{project}/saves` name it. */

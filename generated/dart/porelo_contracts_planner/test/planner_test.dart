@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:porelo_contracts_planner/planner.dart';
 import 'package:test/test.dart';
@@ -139,6 +140,54 @@ void main() {
     }
   });
 
+  test('a file is sent as its bytes, and its name and version in the query', () async {
+    final transport = _Transport(
+      200,
+      jsonEncode({
+        'revision': 'r2',
+        'versions': {'web#12': _version},
+        'attachment': {
+          'id': 'a1',
+          'name': 'a b.png',
+          'url': 'https://files.example.org/a1',
+          'image': true,
+          'contentType': 'image/png',
+          'size': null,
+          'place': 'ATTACHMENTS',
+        },
+      }),
+    );
+    final file = Uint8List.fromList([0, 255, 123, 10]);
+    final saved = await PlannerClient(transport).attachFile('p', 'web#12', file, name: 'a b.png', version: _version);
+    final sent = transport.sent!;
+    expect((sent.method, sent.call), ('POST', 'attachFile'));
+    expect(sent.target, '/projects/p/items/web%2312/attachments?name=a%20b.png&version=$_version');
+    expect(sent.body, [0, 255, 123, 10]);
+    expect(sent.headers['content-type'], 'application/octet-stream');
+    expect((saved.attachment.name, saved.attachment.place), ('a b.png', 'ATTACHMENTS'));
+  });
+
+  test('a file answered comes with its headers, and a refusal of one as every other', () async {
+    final transport = _Transport(200, 'bytes', type: 'image/png', headers: {'content-location': 'https://a.example/1'});
+    final answer = await PlannerClient(transport).fetchAttachment('p', 'web#12', 'a1');
+    expect(transport.sent!.target, '/projects/p/items/web%2312/attachments/a1');
+    expect(transport.sent!.headers['accept'], '*/*, application/problem+json');
+    expect((answer.headers['content-type'], answer.headers['content-location']), ('image/png', 'https://a.example/1'));
+    expect(utf8.decode(await answer.body.expand((each) => each).toList()), 'bytes');
+
+    const refusal =
+        '{"type":"urn:porelo-planner:AttachmentTypeRefused","title":"t","status":415,"detail":"Not taken.",'
+        '"parameters":{"contentType":"application/zip","allowed":["image/png"]}}';
+    PlannerClient refusing(int status) => PlannerClient(_Transport(status, refusal, type: 'application/problem+json'));
+    final refused = throwsA(
+      isA<PlannerRefusal>()
+          .having((error) => error.name, 'name', 'AttachmentTypeRefused')
+          .having((error) => error.parameters['allowed'], 'allowed', ['image/png']),
+    );
+    await expectLater(refusing(415).attachFile('p', 'web#12', Uint8List(1), name: 'a.zip', version: _version), refused);
+    await expectLater(refusing(415).fetchAttachment('p', 'web#12', 'a1'), refused);
+  });
+
   test('an issue\'s text request keeps a plan left out apart from one cleared', () {
     final cleared = IssueTextRequest.fromJson(_text({'plan': null}));
     expect(cleared.plan, isNotNull);
@@ -146,6 +195,8 @@ void main() {
     expect(IssueTextRequest.fromJson(_text({})).toJson(), isNot(contains('plan')));
   });
 }
+
+const _version = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
 const _story = {'title': 't', 'gain': 'g', 'test': 'w', 'priority': 'High'};
 

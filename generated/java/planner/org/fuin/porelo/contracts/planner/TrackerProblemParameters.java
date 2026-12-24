@@ -24,6 +24,14 @@ import org.jspecify.annotations.Nullable;
  * @param directory The directory an ItemsDirectoryRefused refusal names, absolute: the person's own
  *     choice, named to them over the person's socket, unlike a path in a refusal's reason.
  * @param item The member item.
+ * @param attachment The attachment a NoSuchAttachment or AttachmentInText refusal names, as the
+ *     call named it.
+ * @param contentType The media type an AttachmentTooLarge or AttachmentTypeRefused refusal is
+ *     about; absent when it could not be told.
+ * @param allowed The media types attachFile takes on this board, for AttachmentTypeRefused.
+ * @param limit The largest file taken, in bytes, for AttachmentTooLarge.
+ * @param uploaded The address of a file the tracker took before attachFile was refused: the file
+ *     stands there and no text links it. Absent when none was uploaded.
  * @param line The number of the line a TextDated refusal names in the text sent, counted from 1.
  * @param text The line a TextDated refusal names, as sent.
  * @param warnings Each line a TextNeedsConfirm refusal names as naming who asked for it, as
@@ -87,6 +95,11 @@ public record TrackerProblemParameters(
         @Nullable String right,
         @Nullable String directory,
         @Nullable String item,
+        @Nullable String attachment,
+        @Nullable String contentType,
+        @Nullable List<String> allowed,
+        @Nullable Long limit,
+        @Nullable String uploaded,
         @Nullable Long line,
         @Nullable String text,
         @Nullable List<String> warnings,
@@ -137,6 +150,12 @@ public record TrackerProblemParameters(
                         final String right = members_.optional("right", Shapes.TEXT);
                         final String directory = members_.optional("directory", Shapes.TEXT);
                         final String item = members_.optional("item", Shapes.TEXT);
+                        final String attachment = members_.optional("attachment", Shapes.TEXT);
+                        final String contentType = members_.optional("contentType", Shapes.TEXT);
+                        final List<String> allowed =
+                                members_.optional("allowed", Shapes.list(Shapes.TEXT));
+                        final Long limit = members_.optional("limit", Shapes.WHOLE);
+                        final String uploaded = members_.optional("uploaded", Shapes.TEXT);
                         final Long line = members_.optional("line", Shapes.WHOLE);
                         final String text = members_.optional("text", Shapes.TEXT);
                         final List<String> warnings =
@@ -194,6 +213,11 @@ public record TrackerProblemParameters(
                                 right,
                                 directory,
                                 item,
+                                attachment,
+                                contentType,
+                                allowed,
+                                limit,
+                                uploaded,
                                 line,
                                 text,
                                 warnings,
@@ -232,6 +256,7 @@ public record TrackerProblemParameters(
 
     /** Refuses a missing member and copies the lists. */
     public TrackerProblemParameters {
+        allowed = allowed == null ? null : List.copyOf(allowed);
         warnings = warnings == null ? null : List.copyOf(warnings);
         changed = changed == null ? null : List.copyOf(changed);
         items = items == null ? null : List.copyOf(items);
@@ -284,6 +309,21 @@ public record TrackerProblemParameters(
         }
         if (this.item != null) {
             document.put("item", this.item);
+        }
+        if (this.attachment != null) {
+            document.put("attachment", this.attachment);
+        }
+        if (this.contentType != null) {
+            document.put("contentType", this.contentType);
+        }
+        if (this.allowed != null) {
+            document.put("allowed", this.allowed);
+        }
+        if (this.limit != null) {
+            document.put("limit", this.limit);
+        }
+        if (this.uploaded != null) {
+            document.put("uploaded", this.uploaded);
         }
         if (this.line != null) {
             document.put("line", this.line);
@@ -416,6 +456,11 @@ public record TrackerProblemParameters(
                 .right(this.right)
                 .directory(this.directory)
                 .item(this.item)
+                .attachment(this.attachment)
+                .contentType(this.contentType)
+                .allowed(this.allowed)
+                .limit(this.limit)
+                .uploaded(this.uploaded)
                 .line(this.line)
                 .text(this.text)
                 .warnings(this.warnings)
@@ -456,11 +501,11 @@ public record TrackerProblemParameters(
     @Override
     public String toString() {
         return "TrackerProblemParameters[project, story, issue, repository, branch, save, address,"
-                   + " right, directory, item, line, text, warnings, changed, items, missing,"
-                   + " field, from, to, read, total, since, retryAfter, nothingSaved, until,"
-                   + " reason, issues, pushed, failed, detail, faults, part, fault, found, key,"
-                   + " position, expected, view, views, column, columns, characters, most,"
-                   + " operation]";
+                   + " right, directory, item, attachment, contentType, allowed, limit, uploaded,"
+                   + " line, text, warnings, changed, items, missing, field, from, to, read, total,"
+                   + " since, retryAfter, nothingSaved, until, reason, issues, pushed, failed,"
+                   + " detail, faults, part, fault, found, key, position, expected, view, views,"
+                   + " column, columns, characters, most, operation]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -506,6 +551,11 @@ public record TrackerProblemParameters(
         private @Nullable String right;
         private @Nullable String directory;
         private @Nullable String item;
+        private @Nullable String attachment;
+        private @Nullable String contentType;
+        private @Nullable List<String> allowed;
+        private @Nullable Long limit;
+        private @Nullable String uploaded;
         private @Nullable Long line;
         private @Nullable String text;
         private @Nullable List<String> warnings;
@@ -650,6 +700,61 @@ public record TrackerProblemParameters(
          */
         public Builder item(final @Nullable String value) {
             this.item = value;
+            return this;
+        }
+
+        /**
+         * Sets attachment.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder attachment(final @Nullable String value) {
+            this.attachment = value;
+            return this;
+        }
+
+        /**
+         * Sets contentType.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder contentType(final @Nullable String value) {
+            this.contentType = value;
+            return this;
+        }
+
+        /**
+         * Sets allowed.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder allowed(final @Nullable List<String> value) {
+            this.allowed = value;
+            return this;
+        }
+
+        /**
+         * Sets limit.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder limit(final @Nullable Long value) {
+            this.limit = value;
+            return this;
+        }
+
+        /**
+         * Sets uploaded.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder uploaded(final @Nullable String value) {
+            this.uploaded = value;
             return this;
         }
 
@@ -1045,6 +1150,11 @@ public record TrackerProblemParameters(
                     this.right,
                     this.directory,
                     this.item,
+                    this.attachment,
+                    this.contentType,
+                    this.allowed,
+                    this.limit,
+                    this.uploaded,
                     this.line,
                     this.text,
                     this.warnings,

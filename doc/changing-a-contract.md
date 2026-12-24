@@ -56,6 +56,9 @@ reaches it.
 | A new mandatory function | major | major |
 | `x-mcp-access` or `x-needs-right` named at a call that had none | minor | minor |
 | `x-mcp-access` or `x-needs-right` changed or taken away | major | major |
+| `x-porelo-task` put on a call that had none | major | major |
+| `x-porelo-task` taken off a call | minor | minor |
+| Another reason in a call's `x-porelo-task` | neither | neither |
 | Descriptions, summaries, tags, examples and `x-mcp` | neither | neither |
 | Anything else | major | major |
 

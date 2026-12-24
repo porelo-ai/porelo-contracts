@@ -12,6 +12,8 @@ function faults(paths) {
     const found = [];
     for (const [method, operation] of Object.values(paths).flatMap((item) => Object.entries(item))) {
         const [open, access] = [operation["x-mcp"] === true, operation["x-mcp-access"]];
+        const task = operation["x-porelo-task"];
+        if (task !== undefined && !(open && /^false \S/.test(task))) found.push(`${operation.operationId}: no such mark for tasks`);
         if (open && !["read", "write"].includes(access)) found.push(`${operation.operationId}: no access`);
         if (!open && access !== undefined) found.push(`${operation.operationId}: an access and closed to tasks`);
         if (method === "get" && access === "write") found.push(`${operation.operationId}: a GET that writes`);
@@ -36,6 +38,17 @@ test("an operation without an access, a GET that writes and an access of a close
     assert.deepEqual(faults({ "/one": { post: operation({ "x-mcp-access": "other" }) } }), ["one: no access"]);
     assert.deepEqual(faults({ "/one": { get: operation({ "x-mcp-access": "write" }) } }), ["one: a GET that writes"]);
     assert.deepEqual(faults({ "/one": { get: operation({ "x-mcp": "false" }) } }), ["one: an access and closed to tasks"]);
+});
+
+test("attachFile alone is kept from a task, and a mark of another form or at a closed operation is told", () => {
+    const kept = open(document.paths).filter((one) => one["x-porelo-task"] !== undefined);
+    assert.deepEqual(kept.map((one) => one.operationId), ["attachFile"]);
+    const one = (more) => faults({ "/one": { get: { operationId: "one", "x-mcp": true, "x-mcp-access": "read", ...more } } });
+    assert.deepEqual(one({ "x-porelo-task": "false so" }), []);
+    const told = ["one: no such mark for tasks"];
+    assert.deepEqual(one({ "x-porelo-task": "true" }), told);
+    assert.deepEqual(one({ "x-porelo-task": "false " }), told);
+    assert.deepEqual(one({ "x-mcp": "false so", "x-mcp-access": undefined, "x-porelo-task": "false so" }), told);
 });
 
 test("a second access at an operation is counted", () => {

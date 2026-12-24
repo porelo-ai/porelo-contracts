@@ -22,6 +22,8 @@ const SCHEMAS = "#/components/schemas/";
 const WORDS = new Set(["description", "summary", "title", "tags", "examples", "example", "x-mcp"]);
 /** What a call says of itself for whoever grants it: its access, and the right it needs. */
 const CALL_MARKS = ["x-mcp-access", "x-needs-right"];
+/** What closes a call to tasks, with the reason in words. */
+const CLOSED = "x-porelo-task";
 /** A bound, and whether a greater value takes more. */
 const BOUNDS = { minimum: false, minLength: false, minItems: false, minProperties: false,
     maximum: true, maxLength: true, maxItems: true, maxProperties: true };
@@ -235,7 +237,10 @@ function compare(before, after) {
         // Whoever knows no such mark goes on as before; one changed or gone is told by `rest`.
         const marks = CALL_MARKS.filter((name) => old[name] === undefined && now[name] !== undefined);
         for (const name of marks) tell(place, `${name} is named`, MINOR);
-        rest(place, old, now, ["operationId", "parameters", "requestBody", "responses", ...marks]);
+        const closed = [old, now].map((one) => String(one[CLOSED] ?? "").startsWith("false "));
+        if (closed[0] !== closed[1]) tell(place, `${CLOSED} is ${closed[1] ? "named" : "taken away"}`, closed[1] ? MAJOR : MINOR);
+        const known = [old, now].every((one, at) => one[CLOSED] === undefined || closed[at]) ? [CLOSED] : [];
+        rest(place, old, now, ["operationId", "parameters", "requestBody", "responses", ...marks, ...known]);
     }
 
     each(before.paths, after.paths, {

@@ -21,7 +21,8 @@ function run(change) {
             [join(here, "..", "generate-dart.mjs"), join(folder, "lib"), join(folder, "sample.json")],
             { encoding: "utf8" },
         );
-        return { status, stderr, written: existsSync(join(folder, "lib")) };
+        const [lib, made] = [join(folder, "lib"), join(folder, "lib", "planner.dart")];
+        return { status, stderr, written: existsSync(lib), planner: existsSync(made) ? readFileSync(made, "utf8") : "" };
     } finally {
         rmSync(folder, { recursive: true });
     }
@@ -29,7 +30,44 @@ function run(change) {
 
 test("the sample itself is generated", () => assert.equal(run(() => {}).status, 0));
 
+/** Makes the sample a planner whose one path takes `sent` and answers `answered`. */
+const planner = (sent, answered) => (document) => {
+    document["x-porelo-contract"].contract = "Planner";
+    document.components.schemas = { Bytes: { type: "string", format: "binary" } };
+    const bytes = { schema: { $ref: "#/components/schemas/Bytes" } };
+    const item = { name: "item", in: "path", required: true, schema: { type: "string" } };
+    document.paths = {
+        "/items/{item}/files": {
+            parameters: [item],
+            post: {
+                operationId: "sendFile",
+                parameters: [{ name: "name", in: "query", required: true, schema: { type: "string" } }],
+                requestBody: { required: true, content: { [sent]: bytes } },
+                responses: { 204: { description: "Taken." } },
+            },
+            get: { operationId: "readFile", responses: { 200: { description: "The file.", content: { [answered]: bytes } } } },
+        },
+    };
+};
+
+test("a file is sent as its bytes and answered as it comes", () => {
+    const { status, stderr, planner: text } = run(planner("application/octet-stream", "*/*"));
+    assert.equal(status, 0, stderr);
+    assert.match(text, /Future<void> sendFile\(String item, Uint8List file, \{required String name\}\)/);
+    assert.match(text, /Future<WireResponse> readFile\(String item\)/);
+});
+
 const refused = {
+    "a body of another media type": [planner("text/plain", "*/*"), /Planner\.sendFile: a body that is no JSON/],
+    "a JSON body before an answer that is a file": [
+        (document) => {
+            planner("application/octet-stream", "*/*")(document);
+            const body = { required: true, content: { "application/json": { schema: { type: "object" } } } };
+            document.paths["/items/{item}/files"].get.requestBody = body;
+        },
+        /Planner\.readFile: a body before an answer that is a file/,
+    ],
+    "an answer of another media type": [planner("application/octet-stream", "text/plain"), /Planner\.readFile: an answer of text\/plain/],
     "a choice between a text and a number": [
         (_, schemas) => (schemas.Fault.properties.place = { anyOf: [{ type: "string" }, { type: "integer" }] }),
         /Fault\.place/,

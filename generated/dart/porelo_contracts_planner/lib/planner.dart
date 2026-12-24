@@ -1,4 +1,4 @@
-/// The contract Planner 3.3.
+/// The contract Planner 3.4.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -6,46 +6,51 @@
 /// and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came
 /// through, never by a header. planner.sock is the person's: every operation is served there, with no token and no
 /// signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature
-/// and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every
-/// other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672
-/// bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call
-/// sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature:
-/// porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading
-/// zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature
-/// (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and
-/// signature are base64url without padding, in their one canonical form. It signs the ASCII label
-/// porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big
-/// endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw
-/// query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent
-/// (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32
-/// bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a
-/// signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two
-/// such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature
-/// answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is
-/// `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the
-/// project judged for. A signature without such a certificate, with not exactly one such principal, or of another
-/// project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that
-/// project over its socket (VerifySignature, service planner): the certificate issued by a person the organization
-/// lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and
-/// so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A
-/// task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other
-/// operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a
-/// task's certificate to and would read every project's plans. Of the operations a task may call, it is served those
-/// its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to
-/// the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the
-/// operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted.
-/// GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls,
-/// a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an
-/// issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each
-/// work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are
-/// not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that
-/// item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call
-/// writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one
-/// comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!--
-/// porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it
-/// (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and
-/// holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem
-/// `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause.
+/// and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked
+/// `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other
+/// operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its
+/// body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take
+/// fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413
+/// AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form:
+/// `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in
+/// seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken
+/// once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and
+/// carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs
+/// the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in
+/// four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one,
+/// `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the
+/// body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the
+/// SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature
+/// to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A
+/// request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed
+/// or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one
+/// principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names
+/// none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or
+/// of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the
+/// signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person
+/// the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with
+/// Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls
+/// go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET
+/// /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names
+/// no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task`
+/// with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the
+/// person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp
+/// offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow:
+/// each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may
+/// have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with
+/// each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense
+/// and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at
+/// once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the
+/// workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as
+/// Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403
+/// PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other
+/// items going on, in createIssue as the call's answer. What a task's call writes names its caller
+/// `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on
+/// each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming
+/// the caller and what changed, a move from the state the item stood in right before it (a move into that same state is
+/// named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails
+/// on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and
+/// fixed words, the same for every such fault; the planner's log names the cause.
 library;
 
 import 'dart:typed_data';
@@ -57,7 +62,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 3, minor = 3;
+  static const major = 3, minor = 4;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -98,6 +103,9 @@ abstract final class PlannerContract {
     ContractCall('getIssueWork', '/projects/{project}/issues/{issue}/work', method: 'GET'),
     ContractCall('setWorker', '/projects/{project}/issues/{issue}/worker', method: 'PUT'),
     ContractCall('addUnlistedIssue', '/projects/{project}/items'),
+    ContractCall('attachFile', '/projects/{project}/items/{item}/attachments'),
+    ContractCall('fetchAttachment', '/projects/{project}/items/{item}/attachments/{attachment}', method: 'GET'),
+    ContractCall('removeAttachment', '/projects/{project}/items/{item}/attachments/{attachment}', method: 'DELETE'),
     ContractCall('refreshItem', '/projects/{project}/items/{item}/refresh'),
     ContractCall('saveMoves', '/projects/{project}/moves'),
     ContractCall('previewMoves', '/projects/{project}/moves/preview'),
@@ -704,32 +712,33 @@ final class PlannerClient {
   /// Writes the issue's title and the named parts of its text the body names, every other byte of the text as it was:
   /// what it covers, Why this size, What must be true, Plan, Acceptance, Open questions, To be checked and Findings. A
   /// member left out stays as it is; null removes the part with its lead or heading, except what the issue covers and
-  /// What must be true, whose null is refused, and the title, which is never removed. Also needs, the fields and the
-  /// stage comments are not written by this call. The member sections writes or removes sections under the person's own
-  /// second-level headings; an optional as renames an existing heading in place. A reserved or repeated source heading
-  /// or an existing rename destination is refused. The member paragraphs rewrites or removes loose paragraphs above the
-  /// first section, excluding covers and named leads, by an exact unique match with their original text from
-  /// getIssueParts. All paragraph targets and renames are checked against the body read before any replacement. An
-  /// unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the item's topic
-  /// labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that the item
-  /// carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub the item
-  /// is read back after the write, since GitHub drops labels without an error for an account that may not set them;
-  /// labels it carries other than every label sent - the topic labels asked and those of the person's own it carried -
-  /// are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what else the edit
-  /// wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a label it carries
-  /// as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never sent beside
-  /// tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a description
-  /// and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels correction sets it
-  /// right. A text and labels equal to the item's save nothing and answer the current revision. The edit is checked
-  /// against the version `seen` holds for the item, and on GitHub the item is read again right before the write and the
-  /// edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an
-  /// issue's update, so a change made in the one round trip between that read and the write is overwritten, and stays
-  /// in GitHub's own history of the item. A part whose text holds a line Markdown reads as a heading of the first or
-  /// second level, a lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre
-  /// or a details block left open, or a text that would grow the body past what the tracker takes, is refused
-  /// (EditNotAllowed) before anything is written; so is a body whose sections cannot be told apart for certain, with
-  /// the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as
-  /// it does after any save.
+  /// What must be true, whose null is refused, and the title, which is never removed. Also needs, Attachments (changed
+  /// through attachFile and removeAttachment), the fields and the stage comments are not written by this call; a member
+  /// of sections that names one of those two headings is refused. The member sections writes or removes sections under
+  /// the person's own second-level headings; an optional as renames an existing heading in place. A reserved or
+  /// repeated source heading or an existing rename destination is refused. The member paragraphs rewrites or removes
+  /// loose paragraphs above the first section, excluding covers and named leads, by an exact unique match with their
+  /// original text from getIssueParts. All paragraph targets and renames are checked against the body read before any
+  /// replacement. An unknown member or a body naming nothing is refused (EditNotAllowed). The member labels sets the
+  /// item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label outside them that
+  /// the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is written. On GitHub
+  /// the item is read back after the write, since GitHub drops labels without an error for an account that may not set
+  /// them; labels it carries other than every label sent - the topic labels asked and those of the person's own it
+  /// carried - are refused (LabelsNotKept, naming the repository and the item), never answered as saved, while what
+  /// else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in any case, so a
+  /// label it carries as Tests is the topic label tests: it counts as carried, is taken off when left out, and is never
+  /// sent beside tests. A topic label the repository lacks is created by GitHub for the write in its own grey without a
+  /// description and stays so: the next Refresh shows it as differing in the repository's warning, whose Labels
+  /// correction sets it right. A text and labels equal to the item's save nothing and answer the current revision. The
+  /// edit is checked against the version `seen` holds for the item, and on GitHub the item is read again right before
+  /// the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub takes no
+  /// condition on an issue's update, so a change made in the one round trip between that read and the write is
+  /// overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a
+  /// heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code
+  /// block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the
+  /// tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told
+  /// apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream
+  /// announces the new board as it does after any save.
   Future<EditSaved> setIssueText(String project, String issue, IssueTextRequest request) => _caller.json(
     'setIssueText',
     'PUT',
@@ -785,6 +794,67 @@ final class PlannerClient {
     PlannerCaller.target(['projects', project, 'items']),
     EditSaved.fromJson,
     body: request.toJson(),
+  );
+
+  /// Attaches a file to an issue or a story: the planner uploads it to the tracker with the person's own access and
+  /// adds one entry to the section Attachments of the item's text, made at the text's end when it is missing. An image
+  /// is one line, `![name](address)`. Any other file is an entry of two parts: a list line with its name and size,
+  /// then, after an empty line and indented by two spaces, `[name](address)` alone in a paragraph, since a tracker may
+  /// give out a file only where its page shows the link alone. An entry a person wrote on one line, the link beside its
+  /// size, is read too. The body is the file's bytes alone, and Content-Length is required. The board's `attachments`
+  /// names the types taken, each with its largest size, and no file is larger than 25000000 bytes. A refusal given
+  /// before the body was read (401, 403, 404, 411, 413 or 415) carries `Connection: close` and the planner closes the
+  /// connection after it, so a caller reads the answer even when its sending breaks. `version` is compared before
+  /// anything is uploaded (ItemChanged), and again when the entry is written. When the entry cannot be saved after the
+  /// upload, the refusal names the address in `uploaded`: the file then stands at the tracker and no text links it. The
+  /// entry is never put off by the planner itself, so a Busy of this call carries no `until`. Two cases are no refusal:
+  /// when the tracker's answer to the write is lost and the text read again does not show the entry, the save is held
+  /// for the person, as any text save is; and when the planner is stopped between taking the save and writing it, the
+  /// caller gets no answer and the next start may still write the entry. An item the board does not hold, a story too,
+  /// answers NoSuchIssue. The call takes no `requestKey`: one sent again after a lost answer may attach the file twice,
+  /// so the caller reads the item first. The changes stream announces the new board as it does after any save.
+  Future<AttachmentSaved> attachFile(
+    String project,
+    String item,
+    Uint8List file, {
+    required String name,
+    String? type,
+    required String version,
+  }) => _caller.json(
+    'attachFile',
+    'POST',
+    PlannerCaller.target(
+      ['projects', project, 'items', item, 'attachments'],
+      {'name': name, 'type': type, 'version': version},
+    ),
+    AttachmentSaved.fromJson,
+    file: file,
+  );
+
+  /// Answers one attached file as its bytes, read from the tracker with the person's own access. Only an attachment the
+  /// item holds is fetched, never an address a caller names. The answer always carries Content-Length, and its
+  /// Content-Type is the file's own, or application/octet-stream when the tracker names none. A file larger than the
+  /// board's `attachments` allow, `image` for an image and `file` for any other, is not answered (AttachmentTooLarge).
+  Future<WireResponse> fetchAttachment(String project, String item, String attachment) => _caller.file(
+    'fetchAttachment',
+    'GET',
+    PlannerCaller.target(['projects', project, 'items', item, 'attachments', attachment]),
+  );
+
+  /// Takes an attachment's entry, with every line of it, out of the section Attachments of an issue's or a story's
+  /// text, and the heading with its last entry. The file itself stays at the tracker, as `fileStays` says; the board's
+  /// `attachments` may hold a `removalNote` to show the person before the call. A link elsewhere in the text is not
+  /// taken out (AttachmentInText). The changes stream announces the new board as it does after any save.
+  Future<AttachmentRemoved> removeAttachment(
+    String project,
+    String item,
+    String attachment, {
+    required String version,
+  }) => _caller.json(
+    'removeAttachment',
+    'DELETE',
+    PlannerCaller.target(['projects', project, 'items', item, 'attachments', attachment], {'version': version}),
+    AttachmentRemoved.fromJson,
   );
 
   /// Reads one issue, or one story with its issues, from the tracker before it answers, so a change made there by hand
@@ -1649,30 +1719,30 @@ final class PlannerClient {
   /// test, and the form not written is taken out. The member sections names each section of the person's own by its
   /// heading: a text replaces it, null removes it with its heading, and a heading the story lacks is added after its
   /// last line, in the order named. An optional as renames an existing section's heading in place; its new heading must
-  /// not already stand in the body, conflict with another entry or be a part's heading or Also needs. Also needs (the
-  /// story's issues, set through its issues), the other headings of a part and the fields are not written by this call;
-  /// a member naming them, or a section whose heading is one of a part's, is refused (EditNotAllowed), and a body
-  /// naming nothing is refused. A heading that stands twice in the story is refused when a section names it, with its
-  /// lines, and nothing is written. The member labels sets the item's topic labels (TopicLabels, the seven topics and
-  /// the platforms windows and macos): a label outside them that the item carries stays, and a name outside them is
-  /// refused (LabelNotAllowed) before anything is written. On GitHub the item is read back after the write, since
-  /// GitHub drops labels without an error for an account that may not set them; labels it carries other than every
-  /// label sent - the topic labels asked and those of the person's own it carried - are refused (LabelsNotKept, naming
-  /// the repository and the item), never answered as saved, while what else the edit wrote stands and the changes
-  /// stream announces it. GitHub matches a label's name in any case, so a label it carries as Tests is the topic label
-  /// tests: it counts as carried, is taken off when left out, and is never sent beside tests. A topic label the
-  /// repository lacks is created by GitHub for the write in its own grey without a description and stays so: the next
-  /// Refresh shows it as differing in the repository's warning, whose Labels correction sets it right. A text and
-  /// labels equal to the item's save nothing and answer the current revision. The edit is checked against the version
-  /// `seen` holds for the item, and on GitHub the item is read again right before the write and the edit refused
-  /// (ItemChanged, naming the item) when a person changed it since; GitHub takes no condition on an issue's update, so
-  /// a change made in the one round trip between that read and the write is overwritten, and stays in GitHub's own
-  /// history of the item. A part whose text holds a line Markdown reads as a heading of the first or second level, a
-  /// lead of another leading part, a blank line in a leading part, a code block, an HTML comment, a pre or a details
-  /// block left open, or a text that would grow the body past what the tracker takes, is refused (EditNotAllowed)
-  /// before anything is written; so is a body whose sections cannot be told apart for certain, with the first thing to
-  /// repair. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does after any
-  /// save.
+  /// not already stand in the body, conflict with another entry or be a part's heading, Also needs or Attachments. Also
+  /// needs (the story's issues, set through its issues), Attachments (changed through attachFile and removeAttachment),
+  /// the other headings of a part and the fields are not written by this call; a member naming them, or a section whose
+  /// heading is one of a part's, is refused (EditNotAllowed), and a body naming nothing is refused. A heading that
+  /// stands twice in the story is refused when a section names it, with its lines, and nothing is written. The member
+  /// labels sets the item's topic labels (TopicLabels, the seven topics and the platforms windows and macos): a label
+  /// outside them that the item carries stays, and a name outside them is refused (LabelNotAllowed) before anything is
+  /// written. On GitHub the item is read back after the write, since GitHub drops labels without an error for an
+  /// account that may not set them; labels it carries other than every label sent - the topic labels asked and those of
+  /// the person's own it carried - are refused (LabelsNotKept, naming the repository and the item), never answered as
+  /// saved, while what else the edit wrote stands and the changes stream announces it. GitHub matches a label's name in
+  /// any case, so a label it carries as Tests is the topic label tests: it counts as carried, is taken off when left
+  /// out, and is never sent beside tests. A topic label the repository lacks is created by GitHub for the write in its
+  /// own grey without a description and stays so: the next Refresh shows it as differing in the repository's warning,
+  /// whose Labels correction sets it right. A text and labels equal to the item's save nothing and answer the current
+  /// revision. The edit is checked against the version `seen` holds for the item, and on GitHub the item is read again
+  /// right before the write and the edit refused (ItemChanged, naming the item) when a person changed it since; GitHub
+  /// takes no condition on an issue's update, so a change made in the one round trip between that read and the write is
+  /// overwritten, and stays in GitHub's own history of the item. A part whose text holds a line Markdown reads as a
+  /// heading of the first or second level, a lead of another leading part, a blank line in a leading part, a code
+  /// block, an HTML comment, a pre or a details block left open, or a text that would grow the body past what the
+  /// tracker takes, is refused (EditNotAllowed) before anything is written; so is a body whose sections cannot be told
+  /// apart for certain, with the first thing to repair. The JSON body is at most 1056672 bytes. The changes stream
+  /// announces the new board as it does after any save.
   Future<EditSaved> setStoryText(String project, String story, StoryTextRequest request) => _caller.json(
     'setStoryText',
     'PUT',
@@ -2976,6 +3046,178 @@ final class AnalysisTask {
   String toString() => 'AnalysisTask(machine, project, name)';
 }
 
+/// One file attached to an issue or a story, as its text links it.
+final class Attachment {
+  const Attachment({
+    required this.id,
+    required this.name,
+    required this.url,
+    required this.image,
+    required this.contentType,
+    required this.size,
+    required this.place,
+  });
+
+  factory Attachment.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return Attachment(
+      id: members.required('id', Members.text),
+      name: members.required('name', Members.text),
+      url: members.required('url', Members.text),
+      image: members.required('image', Members.flag),
+      contentType: members.nullable('contentType', Members.text),
+      size: members.nullable('size', Members.whole),
+      place: members.required('place', Members.text),
+    );
+  }
+
+  final String id;
+
+  /// The link's words, without control characters and marks of the writing direction; the id when nothing else is left.
+  final String name;
+
+  /// The file's address at the tracker, as the text holds it.
+  final String url;
+
+  /// Whether the text shows it as an image, or its type is one of the board's `images`.
+  final bool image;
+
+  /// The media type told from the name's ending, or null when it tells none; fetchAttachment answers the file's own.
+  final String? contentType;
+
+  /// The size in bytes as the text names it, so rounded as it is written there, or null when it names none.
+  final int? size;
+
+  /// ATTACHMENTS for an entry of the item's section Attachments, of one line or of two parts, TEXT for a link elsewhere
+  /// in its text, which removeAttachment does not take out. A caller takes a word it does not know as TEXT.
+  ///
+  /// One of [AttachmentPlace], or a word this code does not know.
+  final String place;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'name': name,
+    'url': url,
+    'image': image,
+    'contentType': contentType,
+    'size': size,
+    'place': place,
+  };
+
+  @override
+  String toString() => 'Attachment(id, name, url, image, contentType, size, place)';
+}
+
+/// What a board takes as attachments; every size is in bytes.
+final class AttachmentLimits {
+  const AttachmentLimits({
+    required this.attach,
+    required this.image,
+    required this.file,
+    required this.images,
+    this.removalNote,
+  });
+
+  factory AttachmentLimits.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AttachmentLimits(
+      attach: members.required('attach', Members.mapOf(Members.whole)),
+      image: members.required('image', Members.whole),
+      file: members.required('file', Members.whole),
+      images: members.required('images', Members.listOf(Members.text)),
+      removalNote: members.optional('removalNote', Members.text),
+    );
+  }
+
+  /// Each media type attachFile takes, with the largest file of it.
+  final Map<String, int> attach;
+
+  /// The largest image fetchAttachment answers.
+  final int image;
+
+  /// The largest file fetchAttachment answers that is no image.
+  final int file;
+
+  /// The media types that count as images.
+  final List<String> images;
+
+  /// The tracker's own words to show a person before they remove an attachment, plain text such as that the file stays
+  /// at the tracker; absent where it has none.
+  final String? removalNote;
+
+  Map<String, Object?> toJson() => {
+    'attach': attach,
+    'image': image,
+    'file': file,
+    'images': images,
+    'removalNote': ?removalNote,
+  };
+
+  @override
+  String toString() => 'AttachmentLimits(attach, image, file, images, removalNote)';
+}
+
+/// The known words; a later version may add one.
+abstract final class AttachmentPlace {
+  static const attachments = 'ATTACHMENTS';
+  static const text = 'TEXT';
+
+  static const values = [attachments, text];
+}
+
+/// The answer to a removed attachment: the save, and that the file stays.
+final class AttachmentRemoved {
+  const AttachmentRemoved({required this.revision, required this.versions, required this.fileStays});
+
+  factory AttachmentRemoved.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AttachmentRemoved(
+      revision: members.required('revision', Members.text),
+      versions: members.required('versions', Members.mapOf(Members.text)),
+      fileStays: members.required('fileStays', Members.flag),
+    );
+  }
+
+  final String revision;
+
+  final Map<String, String> versions;
+
+  /// Always true: the file stays at the tracker for whoever has its address and may read it; only the text no longer
+  /// links it.
+  final bool fileStays;
+
+  Map<String, Object?> toJson() => {'revision': revision, 'versions': versions, 'fileStays': fileStays};
+
+  @override
+  String toString() => 'AttachmentRemoved(revision, versions, fileStays)';
+}
+
+/// The answer to an attached file: the save, and the attachment as the item now holds it, its id holding for the
+/// version in `versions`.
+final class AttachmentSaved {
+  const AttachmentSaved({required this.revision, required this.versions, required this.attachment});
+
+  factory AttachmentSaved.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AttachmentSaved(
+      revision: members.required('revision', Members.text),
+      versions: members.required('versions', Members.mapOf(Members.text)),
+      attachment: members.required('attachment', Attachment.fromJson),
+    );
+  }
+
+  final String revision;
+
+  final Map<String, String> versions;
+
+  final Attachment attachment;
+
+  Map<String, Object?> toJson() => {'revision': revision, 'versions': versions, 'attachment': attachment.toJson()};
+
+  @override
+  String toString() => 'AttachmentSaved(revision, versions, attachment)';
+}
+
 /// What a batch saved and refused, per item, the revision after it and the new versions of what it changed.
 final class BatchSaved {
   const BatchSaved({required this.revision, required this.results, required this.versions});
@@ -3039,6 +3281,7 @@ final class Board {
     this.lookFailure,
     required this.tracker,
     required this.priorities,
+    required this.attachments,
     this.vaultLocked,
     required this.repositories,
     required this.repositoryWarnings,
@@ -3061,6 +3304,7 @@ final class Board {
       lookFailure: members.optional('lookFailure', LookFailure.fromJson),
       tracker: members.required('tracker', Tracker.fromJson),
       priorities: members.required('priorities', Members.listOf(Members.text)),
+      attachments: members.nullable('attachments', AttachmentLimits.fromJson),
       vaultLocked: members.optional('vaultLocked', Members.flag),
       repositories: members.required('repositories', Members.listOf(Members.text)),
       repositoryWarnings: members.required('repositoryWarnings', Members.listOf(RepositoryWarning.fromJson)),
@@ -3091,6 +3335,11 @@ final class Board {
   ///
   /// One of [Priority], or a word this code does not know.
   final List<String> priorities;
+
+  /// What the board takes as attachments, or null where it takes none: a project kept in a local directory, the mock
+  /// mode, and a tracker that keeps no files. While it is null attachFile, fetchAttachment and removeAttachment answer
+  /// NotOffered. A change of it sends the board whole.
+  final AttachmentLimits? attachments;
 
   /// True while the Porelo-Vault the planner takes the forge token from is locked: the board is the one last read, held
   /// in memory, and a call that needs the tracker answers VaultLocked. Absent otherwise, which means false. The planner
@@ -3153,6 +3402,7 @@ final class Board {
     'lookFailure': ?lookFailure?.toJson(),
     'tracker': tracker.toJson(),
     'priorities': priorities,
+    'attachments': attachments?.toJson(),
     'vaultLocked': ?vaultLocked,
     'repositories': repositories,
     'repositoryWarnings': [for (final e1 in repositoryWarnings) e1.toJson()],
@@ -3169,7 +3419,7 @@ final class Board {
 
   @override
   String toString() =>
-      'Board(revision, confirmedAt, lookFailure, tracker, priorities, vaultLocked, repositories, repositoryWarnings, states, phases, faults, reasons, stories, unlisted, rules, pendingSaves, noStory)';
+      'Board(revision, confirmedAt, lookFailure, tracker, priorities, attachments, vaultLocked, repositories, repositoryWarnings, states, phases, faults, reasons, stories, unlisted, rules, pendingSaves, noStory)';
 }
 
 /// New issues and changes of existing issues, applied in one call.
@@ -5036,6 +5286,7 @@ final class IssueDetail {
     required this.textFormat,
     required this.subIssues,
     this.whatMustBeTrue,
+    required this.attachments,
   });
 
   factory IssueDetail.fromJson(Object? document, [String place = '']) {
@@ -5061,6 +5312,7 @@ final class IssueDetail {
       textFormat: members.required('textFormat', Members.text),
       subIssues: members.required('subIssues', Members.listOf(Members.text)),
       whatMustBeTrue: members.optional('whatMustBeTrue', Members.text),
+      attachments: members.required('attachments', Members.listOf(Attachment.fromJson)),
     );
   }
 
@@ -5130,6 +5382,10 @@ final class IssueDetail {
   /// The issue's What must be true paragraph; absent when the text has none.
   final String? whatMustBeTrue;
 
+  /// The files attached to the issue, those of its section Attachments first and then those linked elsewhere in its
+  /// text, each in the text's order; empty when there are none, and on a board that takes no attachments.
+  final List<Attachment> attachments;
+
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
@@ -5151,11 +5407,12 @@ final class IssueDetail {
     'textFormat': textFormat,
     'subIssues': subIssues,
     'whatMustBeTrue': ?whatMustBeTrue,
+    'attachments': [for (final e1 in attachments) e1.toJson()],
   };
 
   @override
   String toString() =>
-      'IssueDetail(version, id, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings, text, textFormat, subIssues, whatMustBeTrue)';
+      'IssueDetail(version, id, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings, text, textFormat, subIssues, whatMustBeTrue, attachments)';
 }
 
 /// The known words; a later version may add one.
@@ -5302,6 +5559,7 @@ final class IssueParts {
     required this.paragraphs,
     this.text,
     this.fault,
+    required this.attachments,
   });
 
   factory IssueParts.fromJson(Object? document, [String place = '']) {
@@ -5323,6 +5581,7 @@ final class IssueParts {
       paragraphs: members.nullable('paragraphs', Members.listOf(Members.text)),
       text: members.optional('text', Members.text),
       fault: members.optional('fault', Members.text),
+      attachments: members.required('attachments', Members.listOf(Attachment.fromJson)),
     );
   }
 
@@ -5352,10 +5611,10 @@ final class IssueParts {
   /// The text's parts, or null when its sections cannot be told apart for certain.
   final TextParts? parts;
 
-  /// Sections under the person's own second-level headings, by heading without the two hashes; no named part or Also
-  /// needs is included. Only ATX headings (`## Heading`) are listed: a heading underlined with dashes, or one a text
-  /// edit cannot name (such as one holding `#`, or over 120 characters), is left out and stays as written. Null when
-  /// the text cannot be split unambiguously.
+  /// Sections under the person's own second-level headings, by heading without the two hashes; no named part, Also
+  /// needs or Attachments is included. Only ATX headings (`## Heading`) are listed: a heading underlined with dashes,
+  /// or one a text edit cannot name (such as one holding `#`, or over 120 characters), is left out and stays as
+  /// written. Null when the text cannot be split unambiguously.
   final Map<String, String>? sections;
 
   /// The loose paragraphs in body order, above the first heading of the first or second level, without a lead and
@@ -5369,6 +5628,9 @@ final class IssueParts {
 
   /// The first thing to repair, given only when the parts are null.
   final String? fault;
+
+  /// The files attached to the issue, as getIssue answers them, also when the parts are null.
+  final List<Attachment> attachments;
 
   Map<String, Object?> toJson() => {
     'revision': revision,
@@ -5387,11 +5649,12 @@ final class IssueParts {
     'paragraphs': paragraphs,
     'text': ?text,
     'fault': ?fault,
+    'attachments': [for (final e1 in attachments) e1.toJson()],
   };
 
   @override
   String toString() =>
-      'IssueParts(revision, version, id, repository, title, state, size, priority, worker, story, blockedBy, parts, sections, paragraphs, text, fault)';
+      'IssueParts(revision, version, id, repository, title, state, size, priority, worker, story, blockedBy, parts, sections, paragraphs, text, fault, attachments)';
 }
 
 final class IssueReadingRounds {
@@ -7110,12 +7373,12 @@ final class OwnSectionEdit {
   }
 
   /// The heading's text after the two hashes: one line without control characters or #, with no space at either end. It
-  /// is none of a part's, nor Also needs.
+  /// is none of a part's, nor Also needs, nor Attachments.
   final String heading;
 
   /// A new heading for this existing section, renamed in place. It must be absent from the body and from the other
-  /// section entries, and must not be a part's heading or Also needs. Requires a non-null text. Its text follows the
-  /// same one-line rules as heading.
+  /// section entries, and must not be a part's heading, Also needs or Attachments. Requires a non-null text. Its text
+  /// follows the same one-line rules as heading.
   final String? as;
 
   /// The section's text without its heading, or null to remove the section.
@@ -13263,6 +13526,7 @@ final class StoryDetail {
     required this.warnings,
     required this.description,
     required this.descriptionFormat,
+    required this.attachments,
   });
 
   factory StoryDetail.fromJson(Object? document, [String place = '']) {
@@ -13282,6 +13546,7 @@ final class StoryDetail {
       warnings: members.required('warnings', Members.listOf(ItemWarning.fromJson)),
       description: members.required('description', Members.text),
       descriptionFormat: members.required('descriptionFormat', Members.text),
+      attachments: members.required('attachments', Members.listOf(Attachment.fromJson)),
     );
   }
 
@@ -13329,6 +13594,10 @@ final class StoryDetail {
 
   final String descriptionFormat;
 
+  /// The files attached to the story, those of its section Attachments first and then those linked elsewhere in its
+  /// text, each in the text's order; empty when there are none, and on a board that takes no attachments.
+  final List<Attachment> attachments;
+
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
@@ -13344,11 +13613,12 @@ final class StoryDetail {
     'warnings': [for (final e1 in warnings) e1.toJson()],
     'description': description,
     'descriptionFormat': descriptionFormat,
+    'attachments': [for (final e1 in attachments) e1.toJson()],
   };
 
   @override
   String toString() =>
-      'StoryDetail(version, id, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings, description, descriptionFormat)';
+      'StoryDetail(version, id, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings, description, descriptionFormat, attachments)';
 }
 
 /// The known words; a later version may add one.
@@ -14522,6 +14792,11 @@ final class TrackerProblemParameters {
     this.right,
     this.directory,
     this.item,
+    this.attachment,
+    this.contentType,
+    this.allowed,
+    this.limit,
+    this.uploaded,
     this.line,
     this.text,
     this.warnings,
@@ -14571,6 +14846,11 @@ final class TrackerProblemParameters {
       right: members.optional('right', Members.text),
       directory: members.optional('directory', Members.text),
       item: members.optional('item', Members.text),
+      attachment: members.optional('attachment', Members.text),
+      contentType: members.optional('contentType', Members.text),
+      allowed: members.optional('allowed', Members.listOf(Members.text)),
+      limit: members.optional('limit', Members.whole),
+      uploaded: members.optional('uploaded', Members.text),
       line: members.optional('line', Members.whole),
       text: members.optional('text', Members.text),
       warnings: members.optional('warnings', Members.listOf(Members.text)),
@@ -14633,6 +14913,22 @@ final class TrackerProblemParameters {
   final String? directory;
 
   final String? item;
+
+  /// The attachment a NoSuchAttachment or AttachmentInText refusal names, as the call named it.
+  final String? attachment;
+
+  /// The media type an AttachmentTooLarge or AttachmentTypeRefused refusal is about; absent when it could not be told.
+  final String? contentType;
+
+  /// The media types attachFile takes on this board, for AttachmentTypeRefused.
+  final List<String>? allowed;
+
+  /// The largest file taken, in bytes, for AttachmentTooLarge.
+  final int? limit;
+
+  /// The address of a file the tracker took before attachFile was refused: the file stands there and no text links it.
+  /// Absent when none was uploaded.
+  final String? uploaded;
 
   /// The number of the line a TextDated refusal names in the text sent, counted from 1.
   final int? line;
@@ -14750,6 +15046,11 @@ final class TrackerProblemParameters {
     'right': ?right,
     'directory': ?directory,
     'item': ?item,
+    'attachment': ?attachment,
+    'contentType': ?contentType,
+    'allowed': ?allowed,
+    'limit': ?limit,
+    'uploaded': ?uploaded,
     'line': ?line,
     'text': ?text,
     'warnings': ?warnings,
@@ -14788,7 +15089,7 @@ final class TrackerProblemParameters {
 
   @override
   String toString() =>
-      'TrackerProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, operation)';
+      'TrackerProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, attachment, contentType, allowed, limit, uploaded, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, operation)';
 }
 
 /// The known words; a later version may add one.

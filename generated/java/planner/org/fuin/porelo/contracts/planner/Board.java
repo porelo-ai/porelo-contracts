@@ -27,6 +27,10 @@ import org.jspecify.annotations.Nullable;
  * @param tracker Where the planner keeps a project's stories and issues.
  * @param priorities The priorities the tracker offers, the highest first; only these can be set.
  *     Empty where it has none.
+ * @param attachments What the board takes as attachments, or null where it takes none: a project
+ *     kept in a local directory, the mock mode, and a tracker that keeps no files. While it is null
+ *     attachFile, fetchAttachment and removeAttachment answer NotOffered. A change of it sends the
+ *     board whole.
  * @param vaultLocked True while the Porelo-Vault the planner takes the forge token from is locked:
  *     the board is the one last read, held in memory, and a call that needs the tracker answers
  *     VaultLocked. Absent otherwise, which means false. The planner notices an unlock by itself and
@@ -73,6 +77,7 @@ public record Board(
         @Nullable LookFailure lookFailure,
         Tracker tracker,
         List<Priority> priorities,
+        @Nullable AttachmentLimits attachments,
         @Nullable Boolean vaultLocked,
         List<String> repositories,
         List<RepositoryWarning> repositoryWarnings,
@@ -99,6 +104,8 @@ public record Board(
                         final List<Priority> priorities =
                                 members_.required(
                                         "priorities", Shapes.list(Shapes.word(Priority::of)));
+                        final AttachmentLimits attachments =
+                                members_.nullable("attachments", AttachmentLimits.SHAPE);
                         final Boolean vaultLocked = members_.optional("vaultLocked", Shapes.TRUTH);
                         final List<String> repositories =
                                 members_.required("repositories", Shapes.list(Shapes.TEXT));
@@ -143,6 +150,7 @@ public record Board(
                                 lookFailure,
                                 tracker,
                                 priorities,
+                                attachments,
                                 vaultLocked,
                                 repositories,
                                 repositoryWarnings,
@@ -194,6 +202,8 @@ public record Board(
         }
         document.put("tracker", this.tracker.toDocument());
         document.put("priorities", Shapes.each(this.priorities, each1 -> each1.text()));
+        document.put(
+                "attachments", this.attachments == null ? null : this.attachments.toDocument());
         if (this.vaultLocked != null) {
             document.put("vaultLocked", this.vaultLocked);
         }
@@ -238,6 +248,7 @@ public record Board(
                 .lookFailure(this.lookFailure)
                 .tracker(this.tracker)
                 .priorities(this.priorities)
+                .attachments(this.attachments)
                 .vaultLocked(this.vaultLocked)
                 .repositories(this.repositories)
                 .repositoryWarnings(this.repositoryWarnings)
@@ -255,9 +266,9 @@ public record Board(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Board[revision, confirmedAt, lookFailure, tracker, priorities, vaultLocked,"
-                   + " repositories, repositoryWarnings, states, phases, faults, reasons, stories,"
-                   + " unlisted, rules, pendingSaves, noStory]";
+        return "Board[revision, confirmedAt, lookFailure, tracker, priorities, attachments,"
+                   + " vaultLocked, repositories, repositoryWarnings, states, phases, faults,"
+                   + " reasons, stories, unlisted, rules, pendingSaves, noStory]";
     }
 
     /** Builds the record. */
@@ -267,6 +278,7 @@ public record Board(
         private @Nullable LookFailure lookFailure;
         private @Nullable Tracker tracker;
         private @Nullable List<Priority> priorities;
+        private @Nullable AttachmentLimits attachments;
         private @Nullable Boolean vaultLocked;
         private @Nullable List<String> repositories;
         private @Nullable List<RepositoryWarning> repositoryWarnings;
@@ -334,6 +346,17 @@ public record Board(
          */
         public Builder priorities(final List<Priority> value) {
             this.priorities = value;
+            return this;
+        }
+
+        /**
+         * Sets attachments.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder attachments(final @Nullable AttachmentLimits value) {
+            this.attachments = value;
             return this;
         }
 
@@ -482,6 +505,7 @@ public record Board(
                     this.lookFailure,
                     Objects.requireNonNull(this.tracker, "tracker"),
                     Objects.requireNonNull(this.priorities, "priorities"),
+                    this.attachments,
                     this.vaultLocked,
                     Objects.requireNonNull(this.repositories, "repositories"),
                     Objects.requireNonNull(this.repositoryWarnings, "repositoryWarnings"),

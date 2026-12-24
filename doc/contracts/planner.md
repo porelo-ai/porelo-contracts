@@ -32,6 +32,9 @@ is answered with
   look for something in it.
 - **Changes**: `/moves` moves items to another state, `/changes` applies many changes at once, and an issue or a story
   has a path for each part a person edits.
+- **Attachments**: `/items/{item}/attachments` attaches a file to an issue or a story, answers one and takes one out
+  again, a file always as its bytes and never inside JSON. The board says which types and sizes it takes. A task may
+  fetch and remove one, never attach one.
 - **Plans**: `/plans` holds drafts and running plans, `/analyses` the agents that look at stories before the work.
 - **Picking**: `/plan-candidates` says of each issue of the board whether a draft can release it, and if not, why.
 - **Variants**: `/plans/{plan}/variants` keeps named inputs of a running plan with the ends they gave, and takes one
@@ -77,8 +80,8 @@ While it is `HELD`, `ending` says what to do:
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.
 - **A person's programs and tasks use two sockets.** On that of the tasks each call carries the task's signature, and
-  only the calls marked for agents are served. Each says in `x-mcp-access` whether it reads or writes, and a call the
-  task's grant does not cover answers `OperationNotGranted`.
+  only the calls marked for agents are served, without those `x-porelo-task` keeps from a task. Each says in
+  `x-mcp-access` whether it reads or writes, and a call the task's grant does not cover answers `OperationNotGranted`.
 - **An event stream has no last event.** Open it again when it ends or breaks.
 
 Every call, member and error:

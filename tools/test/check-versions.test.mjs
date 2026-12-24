@@ -106,6 +106,13 @@ const marked = () => {
     return document;
 };
 
+/** A call that says it is not for a task. */
+const closed = () => {
+    const document = sample();
+    document.paths["/Sample/Stop"].post["x-porelo-task"] = "false the person's";
+    return document;
+};
+
 /** Runs the check on a folder of its own that holds the contract `now` and the `baselines`, by contract and version. */
 function run(now, baselines, options = []) {
     const root = mkdtempSync(join(tmpdir(), "check-versions-"));
@@ -209,6 +216,7 @@ const breaking = {
     "the access of a call taken away": [(d) => delete d.paths["/Sample/Stop"].post["x-mcp-access"], "Stop", marked],
     "the right a call needs changed": [(d) => (d.paths["/Sample/Stop"].post["x-needs-right"] = "other"), "Stop", marked],
     "the right a call needs taken away": [(d) => delete d.paths["/Sample/Stop"].post["x-needs-right"], "Stop", marked],
+    "a call closed to tasks": [(d) => (d.paths["/Sample/Read"].post["x-porelo-task"] = "false the person's"), "Read"],
     "a function removed": [(d) => d["x-porelo-contract"].functions.pop(), "stop"],
     "a function made mandatory": [(d) => (d["x-porelo-contract"].functions[1].mandatory = true), "stop"],
     "a mandatory function made optional": [(d) => (d["x-porelo-contract"].functions[0].mandatory = false), "read"],
@@ -275,6 +283,7 @@ const breaking = {
 const added = {
     "a call that names its access": [(d) => (d.paths["/Sample/Read"].post["x-mcp-access"] = "read"), "Read"],
     "a call that names the right it needs": [(d) => (d.paths["/Sample/Read"].post["x-needs-right"] = "decide"), "Read"],
+    "a call opened to tasks": [(d) => delete d.paths["/Sample/Stop"].post["x-porelo-task"], "Stop", closed],
     "a new call": [
         (d) => (d.paths["/Sample/Go"] = { post: { operationId: "Go", responses: { 200: { description: "Done." } } } }),
         "/Sample/Go",
@@ -352,6 +361,12 @@ test("changed words and x-mcp ask for nothing", () => {
     now.paths["/Sample/Read"].post["x-mcp"] = "false no more";
     members(now, "Row").id.description = "Other words.";
     assert.deepEqual(run(now, { "sample/1.0.json": sample() }).lines, []);
+});
+
+test("another reason why a call is not for a task asks for nothing", () => {
+    const now = closed();
+    now.paths["/Sample/Stop"].post["x-porelo-task"] = "false another reason";
+    assert.deepEqual(run(now, { "sample/1.0.json": closed() }).lines, []);
 });
 
 test("a member named description is a member, not words", () => {
