@@ -11,9 +11,10 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One reason why the plan starts nothing now. Porelo's restart hold also keeps the starts back but
- * is the host's and no reason of the plan: it is never named here, and where it is the only one,
- * nothing is named.
+ * One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only
+ * the starts they name, and the rest of the plan goes on. Porelo's restart hold also keeps the
+ * starts back but is the host's and no reason of the plan: it is never named here, and where it is
+ * the only one, nothing is named.
  *
  * @param code STARTS_HELD: the account's unattended starts are held, `holds` names each, or none
  *     where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is
@@ -22,7 +23,10 @@ import org.jspecify.annotations.Nullable;
  *     are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's
  *     words, which keeps that plan's tasks that start in its chat and passes by itself.
  *     FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs,
- *     `text` names each; it passes by itself once they are offered.
+ *     `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the
+ *     person's memory on the host is free; `text` says in Porelo's words what the person may use,
+ *     what is in use and what is free. It keeps only the starts Porelo refused for it, stops no
+ *     other offer and passes by itself.
  * @param text The reason in words.
  * @param holds For STARTS_HELD, each hold of the account's starts but Porelo's restart; empty
  *     otherwise.
@@ -116,6 +120,9 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
 
         /** FUNCTION_NOT_OFFERED. */
         public static final String FUNCTION_NOT_OFFERED = "FUNCTION_NOT_OFFERED";
+
+        /** MEMORY_SHORT. */
+        public static final String MEMORY_SHORT = "MEMORY_SHORT";
 
         private CodeWords() {
             throw new UnsupportedOperationException("Utility class");

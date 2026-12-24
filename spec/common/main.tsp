@@ -129,7 +129,7 @@ model AgentEnded {
     /**
      * Whose the error is: "provider" or "agent". A provider's is named as the provider's, so a person
      * looks there - credits, key, limits - and not at Porelo. "porelo" when Porelo ended the run at its
-     * time limit.
+     * time limit, or when a memory bound ended it.
      */
     source: string;
     /** The provider's HTTP status, when the provider refused: 402, 401, 429, 403. */

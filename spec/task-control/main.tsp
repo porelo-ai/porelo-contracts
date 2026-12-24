@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.3" })
+@info(#{ version: "1.4" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -200,6 +200,18 @@ scalar StartAction extends string;
  */
 @extension("x-porelo-words", #["WAITING", "NOT_WAITING", "UNDECLARED", "UNSEEN"])
 scalar ScreenState extends string;
+
+/**
+ * What ended a task's last run, where Porelo knows it was none of the agent's doing. See Task.endedBy.
+ *
+ * - `memory_limit`: The task reached its own memory limit, limits.memory in the project.
+ * - `person_memory_limit`: The person's work together reached the memory bound the host sets for each person.
+ * - `machine_memory`: The machine had no memory left.
+ *
+ * memory_limit here says what ended the task; the word of the same name in Protection says that a limit is kept.
+ */
+@extension("x-porelo-words", #["memory_limit", "person_memory_limit", "machine_memory"])
+scalar TaskEndedBy extends string;
 
 /** Work another task of the same project landed in the same repository, for a new task to start on. */
 model LandedBase {
@@ -376,6 +388,15 @@ model Task {
      * its own end.
      */
     agentEnded?: AgentEnded;
+    /**
+     * What ended the task's last run, where Porelo knows it was none of the agent's doing; for an attended task, what
+     * ended its agent's session. Absent, nothing is known, which never says that memory was not the reason. It stands
+     * until the task's next run begins, and through a restart of porelod.
+     *
+     * agentEnded.error, where the task has an agentEnded, says the same in words for a person; endedBy is for a client that acts on it. An end at the
+     * time limit has no word here: agentEnded.limit says it, and stays false for an end by memory.
+     */
+    endedBy?: TaskEndedBy;
     /**
      * The task's declaration, else FAILED when agentEnded.finished is false, else absent.
      * A declaration from before outcomes reads as DONE with why "" and the mark's modification time.
@@ -1505,6 +1526,8 @@ model StartAnswer {
      * "last_run_just_ended" (75): the task's last run ended just now and how cannot be read yet.
      * "run_place_not_reached" (69): the task's workspace could not be moved to where its run begins.
      * "starts_held" (75): the account's unattended starts are held after a restart of the host; nothing was made.
+     * "memory_short" (75): too little of the memory the host gives each person is free for one more task, or for
+     * one brought back; nothing was made, and a later try can succeed.
      * "task_predates_restart" (69): the machine restarted since the task ran, and it cannot come back.
      * "helpers_not_up" (70): the task's helpers did not all come up.
      * "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes nowhere.
@@ -1872,6 +1895,10 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
  *   Start refuses the same case as SourcesRefused.
  * - `CHECKOUT_REFUSED`: The new checkout cannot be made where 'checkout' says. 'checkoutReason' says why. Start refuses the same case as
  *   CheckoutRefused.
+ * - `MEMORY_SHORT`: On a host where each person has a memory bound, too little of it is free for one more task. 'detail' says how much
+ *   the person may use, how much is in use and how much is free. Stopping a task helps. Wherever
+ *   Start would refuse with reason memory_short (exitCode 75), this is answered before every other obstacle; what
+ *   Start refuses before it looks at the memory, as with HOST_UNREAD, keeps its own answer.
  */
 @extension("x-porelo-words", #[
     "READY", "NO_PROJECT_FILE", "BAD_TASK_NAME", "PARAMETER_REFUSED", "BRANCH_REFUSED", "NO_REPOSITORY_CHOSEN",
@@ -1881,7 +1908,7 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
     "UNKNOWN_DESTINATION", "AUTHORIZATION_NEEDED", "HOST_SERVICES_NEED_A_GATE", "ALL_REPOSITORIES_REFUSED",
     "READ_ONLY_REFUSED", "LANDED_REFUSED", "PULL_REQUEST_REFUSED", "GIVEN_REFUSED", "EFFORT_REFUSED",
     "SUBAGENTS_REFUSED", "MODEL_REFUSED", "SETTINGS_NOT_ALLOWED", "SETTINGS_UNSIGNED", "HOST_UNREAD", "SOURCES_REFUSED",
-    "CHECKOUT_REFUSED",
+    "CHECKOUT_REFUSED", "MEMORY_SHORT",
 ])
 scalar StartOutcome extends string;
 

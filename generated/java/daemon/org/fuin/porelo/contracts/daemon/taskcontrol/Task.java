@@ -114,6 +114,12 @@ import org.jspecify.annotations.Nullable;
  * @param agentEnded How its agent's run ended: while activity is ENDED, and for a stopped task
  *     whose container stopped with its run (activity DEAD). Absent while it runs, and for an agent
  *     that does not read its own end.
+ * @param endedBy What ended the task's last run, where Porelo knows it was none of the agent's
+ *     doing; for an attended task, what ended its agent's session. Absent, nothing is known, which
+ *     never says that memory was not the reason. It stands until the task's next run begins, and
+ *     through a restart of porelod. agentEnded.error, where the task has an agentEnded, says the
+ *     same in words for a person; endedBy is for a client that acts on it. An end at the time limit
+ *     has no word here: agentEnded.limit says it, and stays false for an end by memory.
  * @param ended The task's declaration, else FAILED when agentEnded.finished is false, else absent.
  *     A declaration from before outcomes reads as DONE with why "" and the mark's modification
  *     time. This does not change activity: only a declared DONE can give stopped or IDLE work
@@ -303,6 +309,7 @@ public record Task(
         String lastWrote,
         long inboxWaiting,
         @Nullable AgentEnded agentEnded,
+        @Nullable String endedBy,
         @Nullable TaskEnded ended,
         @Nullable TaskResult result,
         long reports,
@@ -390,6 +397,7 @@ public record Task(
                         final Long inboxWaiting = members_.required("inboxWaiting", Shapes.WHOLE);
                         final AgentEnded agentEnded =
                                 members_.optional("agentEnded", AgentEnded.SHAPE);
+                        final String endedBy = members_.optional("endedBy", Shapes.TEXT);
                         final TaskEnded ended = members_.optional("ended", TaskEnded.SHAPE);
                         final TaskResult result = members_.optional("result", TaskResult.SHAPE);
                         final Long reports = members_.required("reports", Shapes.WHOLE);
@@ -551,6 +559,7 @@ public record Task(
                                 lastWrote,
                                 inboxWaiting,
                                 agentEnded,
+                                endedBy,
                                 ended,
                                 result,
                                 reports,
@@ -705,6 +714,9 @@ public record Task(
         if (this.agentEnded != null) {
             document.put("agentEnded", this.agentEnded.toDocument());
         }
+        if (this.endedBy != null) {
+            document.put("endedBy", this.endedBy);
+        }
         if (this.ended != null) {
             document.put("ended", this.ended.toDocument());
         }
@@ -823,6 +835,7 @@ public record Task(
                 .lastWrote(this.lastWrote)
                 .inboxWaiting(this.inboxWaiting)
                 .agentEnded(this.agentEnded)
+                .endedBy(this.endedBy)
                 .ended(this.ended)
                 .result(this.result)
                 .reports(this.reports)
@@ -879,14 +892,14 @@ public record Task(
                    + " agent, provider, model, modelLabel, modelFrom, effort, conversation, mode,"
                    + " noAgent, prompt, branch, forgeBranch, minutes, landed, certified,"
                    + " certifiedUntil, verified, since, activity, lastWrote, inboxWaiting,"
-                   + " agentEnded, ended, result, reports, workspace, waitingFor, clearance, label,"
-                   + " callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task,"
-                   + " short_, named, display, startAction, startDetail, phase, screen,"
-                   + " screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session,"
-                   + " sessionContinued, credentials, grants, parameters, run, handInLimit, files,"
-                   + " builds, buildReader, buildProblem, buildsCredential, rights, toolGrants,"
-                   + " readLanded, projectServices, place, pullRequestNumber, held, sources, built,"
-                   + " checkoutMade]";
+                   + " agentEnded, endedBy, ended, result, reports, workspace, waitingFor,"
+                   + " clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt,"
+                   + " waiting, task, short_, named, display, startAction, startDetail, phase,"
+                   + " screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom,"
+                   + " session, sessionContinued, credentials, grants, parameters, run,"
+                   + " handInLimit, files, builds, buildReader, buildProblem, buildsCredential,"
+                   + " rights, toolGrants, readLanded, projectServices, place, pullRequestNumber,"
+                   + " held, sources, built, checkoutMade]";
     }
 
     /** Builds the record. */
@@ -921,6 +934,7 @@ public record Task(
         private @Nullable String lastWrote;
         private @Nullable Long inboxWaiting;
         private @Nullable AgentEnded agentEnded;
+        private @Nullable String endedBy;
         private @Nullable TaskEnded ended;
         private @Nullable TaskResult result;
         private @Nullable Long reports;
@@ -1298,6 +1312,17 @@ public record Task(
          */
         public Builder agentEnded(final @Nullable AgentEnded value) {
             this.agentEnded = value;
+            return this;
+        }
+
+        /**
+         * Sets endedBy.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder endedBy(final @Nullable String value) {
+            this.endedBy = value;
             return this;
         }
 
@@ -1856,6 +1881,7 @@ public record Task(
                     Objects.requireNonNull(this.lastWrote, "lastWrote"),
                     Objects.requireNonNull(this.inboxWaiting, "inboxWaiting"),
                     this.agentEnded,
+                    this.endedBy,
                     this.ended,
                     this.result,
                     Objects.requireNonNull(this.reports, "reports"),

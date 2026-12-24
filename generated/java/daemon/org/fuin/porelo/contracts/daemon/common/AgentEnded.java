@@ -17,7 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param error "" when finished; else the text as the agent or its provider gave it.
  * @param source Whose the error is: "provider" or "agent". A provider's is named as the provider's,
  *     so a person looks there - credits, key, limits - and not at Porelo. "porelo" when Porelo
- *     ended the run at its time limit.
+ *     ended the run at its time limit, or when a memory bound ended it.
  * @param status The provider's HTTP status, when the provider refused: 402, 401, 429, 403.
  * @param unpushed Changed files and commits in the workspace that never reached the gate: work an
  *     agent wrote before it ended and did not push.

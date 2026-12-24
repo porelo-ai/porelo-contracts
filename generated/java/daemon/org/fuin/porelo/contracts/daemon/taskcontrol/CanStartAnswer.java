@@ -122,7 +122,12 @@ import org.jspecify.annotations.Nullable;
  *     every start the same way (exitCode 65). - `SOURCES_REFUSED`: A source - chosen, or a subtree
  *     of the repository's checkout - cannot take part. 'sources' says which and why. Start refuses
  *     the same case as SourcesRefused. - `CHECKOUT_REFUSED`: The new checkout cannot be made where
- *     'checkout' says. 'checkoutReason' says why. Start refuses the same case as CheckoutRefused.
+ *     'checkout' says. 'checkoutReason' says why. Start refuses the same case as CheckoutRefused. -
+ *     `MEMORY_SHORT`: On a host where each person has a memory bound, too little of it is free for
+ *     one more task. 'detail' says how much the person may use, how much is in use and how much is
+ *     free. Stopping a task helps. Wherever Start would refuse with reason memory_short (exitCode
+ *     75), this is answered before every other obstacle; what Start refuses before it looks at the
+ *     memory, as with HOST_UNREAD, keeps its own answer.
  * @param agent The agent this was answered for. "" when none was settled.
  * @param provider The provider serving it. "" when the agent is not brokered, or none was settled.
  * @param credential The vault key this run would look for. "" when the question never got that far.

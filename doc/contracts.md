@@ -10,7 +10,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 
 | Contract | Version | What it is |
 |---|---|---|
-| [`TaskControl`](contracts/task-control.md) | 1.3 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
+| [`TaskControl`](contracts/task-control.md) | 1.4 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
 | [`TaskFiles`](contracts/task-files.md) | 1.1 | Files handed to a running task |
 | [`TaskReports`](contracts/task-reports.md) | 1.1 | What a task reports and shows to whoever started it |
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |
@@ -59,7 +59,7 @@ These have no calls and no socket: the contract is a command line and the JSON d
 
 | Contract | Version | What it is | Served by | Called by |
 |---|---|---|---|---|
-| [`Planner`](contracts/planner.md) | 3.2 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
+| [`Planner`](contracts/planner.md) | 3.3 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
 
 It alone keeps paths, methods and errors in the way of a resource; every other call is `POST /<Contract>/<Method>`, but
 for `GET /openapi`, by which the daemon answers its own description.

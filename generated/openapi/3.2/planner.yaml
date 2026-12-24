@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Porelo Planner
-  version: '3.2'
+  version: '3.3'
   description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project and GET /openapi; every other call there answers 401 with an empty body, as does a call over either socket whose body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
 tags:
   - name: tracker
@@ -11450,7 +11450,7 @@ components:
       properties:
         code:
           type: string
-          description: "STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered."
+          description: "STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes by itself."
           x-porelo-words:
             - STARTS_HELD
             - VAULT_LOCKED
@@ -11459,6 +11459,7 @@ components:
             - RECORDS_UNREAD
             - CONVERSATION_UNREACHABLE
             - FUNCTION_NOT_OFFERED
+            - MEMORY_SHORT
         text:
           type: string
           description: The reason in words.
@@ -11469,7 +11470,7 @@ components:
           description: For STARTS_HELD, each hold of the account's starts but Porelo's restart; empty otherwise.
       unevaluatedProperties:
         not: {}
-      description: "One reason why the plan starts nothing now. Porelo's restart hold also keeps the starts back but is the host's and no reason of the plan: it is never named here, and where it is the only one, nothing is named."
+      description: "One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only the starts they name, and the rest of the plan goes on. Porelo's restart hold also keeps the starts back but is the host's and no reason of the plan: it is never named here, and where it is the only one, nothing is named."
     PlanInputs:
       type: object
       properties:
@@ -13416,7 +13417,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanHeldReason'
-          description: Each reason why the project's plan starts nothing now, the board's held line; absent or empty where none stands.
+          description: Each reason why the project's plan starts nothing now, or keeps some of its starts back as PlanHeldReason says, the board's held line; absent or empty where none stands.
         placedAt:
           type: string
           format: date-time
@@ -14161,7 +14162,7 @@ components:
           description: The machine the task runs on, present with started.
         waitsOn:
           type: string
-          description: "Present with waiting. vaultLocked: the Porelo-Vault is locked, so unlock it. startsHeld: the account's unattended starts are held and the person lifts the hold in Porelo. noCertifiedKey: the stock of keys for the run (or for this pressed start) is used up, so the person certifies more in Porelo. notReleased: keys are left in that stock, but the release of none names the task's repository, or the whole project for a task that reads every repository, so the person releases it in Porelo; the run's or the plan's stock `releaseRepositories` says what the release has to name. conversationUnreachable: the plan's chat cannot be reached now, which passes by itself; the project's `planHeld` says why in Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the work needs, `functions` names each; nothing was taken, and the planner goes on by itself once they are offered."
+          description: "Present with waiting. vaultLocked: the Porelo-Vault is locked, so unlock it. startsHeld: the account's unattended starts are held and the person lifts the hold in Porelo. noCertifiedKey: the stock of keys for the run (or for this pressed start) is used up, so the person certifies more in Porelo. notReleased: keys are left in that stock, but the release of none names the task's repository, or the whole project for a task that reads every repository, so the person releases it in Porelo; the run's or the plan's stock `releaseRepositories` says what the release has to name. conversationUnreachable: the plan's chat cannot be reached now, which passes by itself; the project's `planHeld` says why in Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the work needs, `functions` names each; nothing was taken, and the planner goes on by itself once they are offered. memoryShort: Porelo refused the start because too little of the person's memory on the host is free; nothing was made, the planner asks again by itself, and the project's `planHeld` says why in Porelo's words. Stopping a task helps."
           x-porelo-words:
             - vaultLocked
             - startsHeld
@@ -14169,6 +14170,7 @@ components:
             - notReleased
             - conversationUnreachable
             - functionNotOffered
+            - memoryShort
         functions:
           type: array
           items:

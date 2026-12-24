@@ -1304,7 +1304,7 @@
           },
           "source": {
             "type": "string",
-            "description": "Whose the error is: \"provider\" or \"agent\". A provider's is named as the provider's, so a person\nlooks there - credits, key, limits - and not at Porelo. \"porelo\" when Porelo ended the run at its\ntime limit."
+            "description": "Whose the error is: \"provider\" or \"agent\". A provider's is named as the provider's, so a person\nlooks there - credits, key, limits - and not at Porelo. \"porelo\" when Porelo ended the run at its\ntime limit, or when a memory bound ended it."
           },
           "status": {
             "type": "integer",

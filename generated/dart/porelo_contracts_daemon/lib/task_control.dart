@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.3.
+/// The contract TaskControl 1.4.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -113,7 +113,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 3;
+  static const major = 1, minor = 4;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -2129,48 +2129,50 @@ final class StartAnswer {
   /// "last_run_not_kept" (70): what the task's last run left could not be kept. "last_run_just_ended" (75): the task's
   /// last run ended just now and how cannot be read yet. "run_place_not_reached" (69): the task's workspace could not
   /// be moved to where its run begins. "starts_held" (75): the account's unattended starts are held after a restart of
-  /// the host; nothing was made. "task_predates_restart" (69): the machine restarted since the task ran, and it cannot
-  /// come back. "helpers_not_up" (70): the task's helpers did not all come up. "credential_refused" (69): a credential
-  /// the task needs is missing, cannot be lent, or goes nowhere. "host_never_met" (69): this machine has never met the
-  /// host the repository is at. "upstream_unreadable" (69): the repository's upstream cannot be read, and no mirror
-  /// stands in. "agent_missing" (69): no agent is installed to attach to or to run the prompt. "agent_unavailable"
-  /// (69): the task's agent cannot be chosen, asked or built. "sources_refused" (65): a repository of the task's
-  /// checkout cannot take part; SourcesRefused says which and why. "checkout_refused" (64): the new checkout cannot be
-  /// made at that place. "branch_taken" (64): another task of this machine works on the task's branch. "earlier_work"
-  /// (65): earlier work under the task's name waits at its gate. "landed_moved" (65): the landed work fromLanded names
-  /// is another commit than the one it pins; nothing was made. "pull_request_ended" (65): the pull request goesOnIn
-  /// names is merged or closed; nothing was made. "pull_request_moved" (65): the branch of the pull request goesOnIn
-  /// names is not at the head its forge answered; nothing was made. "secrets_found" (65): what the task would be given
-  /// holds a secret. "gate_not_open" (69): the task needs its gate, and the gate did not open.
-  /// "conversations_unreachable" (69): the task cannot take part in the conversation its start names. "nothing_to_read"
-  /// (69): no repository the task was to read could be read. "host_refused" (65): the Porelo host refused the task.
-  /// "host_unreachable" (69): the Porelo host's helper could not be run. "certification_refused" (65): the task would
-  /// run without a certificate, and that is not allowed. "certificates_refused" (70): the certificates the task is
-  /// handed cannot be read or placed. "broker_down" (70): the credential broker the task asked for did not come up.
-  /// "mcp_missing" (69): the task's MCP endpoint needs something this machine does not have or reach. "mcp_failed"
-  /// (70): the task's MCP endpoint did not come up. "profile_not_kept" (70): the session end chosen for the task cannot
-  /// be recorded. "command_failed" (70): a command the start ran failed. "setup_failed" (70): a file or helper the task
-  /// needs could not be set up. "start_failed" (70): the start failed for a reason no other word names. "no_prompt"
-  /// (2): the task was started without a prompt, so its agent has nothing to run. "binary_refused" (70): the agent's
-  /// binary in the task cannot be trusted or checked. "run_not_begun" (70): the run could not begin. "effort_gone"
-  /// (64): the task was started with an effort its agent no longer takes. "container_gone" (69): the task's container
-  /// is gone, so there is nothing to bring back. "network_block_open" (69): a probe from inside the task, as its
-  /// agent's user, reached what the network block must keep out; no agent's session came up, and the output names what
-  /// was reached. "network_block_unreadable" (69): a probe from inside the task could not show the network block
-  /// holding; no agent's session came up, and the output says why. "egress_rules_differ" (70): the egress rules loaded
-  /// in the task are not the ones Porelo prepared, or could not be compared with them; the task was stopped and kept,
-  /// no agent's session came up, and the output names each difference. 'porelo doctor' checks the machine, and the
-  /// task's hooks.log holds the same lines. "record_unreadable" (69): the task's record or the runtime's listing of it
-  /// could not be read. "given_withheld" (65): the message filter withheld a given file; givenRefused names it.
-  /// "given_unscreened" (69): a given file could not be screened: the filter could not judge it or could not be
-  /// reached; givenRefused names it. "filter_being_taken_out" (75): the message filter is being taken out of this
-  /// installation; nothing was made. "forge_being_taken_out" (75): this host's forge is being taken out; nothing was
-  /// made. "conversation_being_taken_out" (75): a part of the installation the task's conversation needs is being taken
-  /// out, so the task was not enrolled in it. "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's
-  /// project refused the start; the output names the organization's word. The command line's start also ends with these
-  /// four, which this method never answers: "task_not_chosen" (75): the checkout already has tasks of the project and
-  /// nobody said which to go into. "host_answer_unreadable" (69): a start on a host did not answer one started or
-  /// refusal object alone. "host_not_certified" (65): the host asked for a certificate this machine does not give.
+  /// the host; nothing was made. "memory_short" (75): too little of the memory the host gives each person is free for
+  /// one more task, or for one brought back; nothing was made, and a later try can succeed. "task_predates_restart"
+  /// (69): the machine restarted since the task ran, and it cannot come back. "helpers_not_up" (70): the task's helpers
+  /// did not all come up. "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes
+  /// nowhere. "host_never_met" (69): this machine has never met the host the repository is at. "upstream_unreadable"
+  /// (69): the repository's upstream cannot be read, and no mirror stands in. "agent_missing" (69): no agent is
+  /// installed to attach to or to run the prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or
+  /// built. "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and
+  /// why. "checkout_refused" (64): the new checkout cannot be made at that place. "branch_taken" (64): another task of
+  /// this machine works on the task's branch. "earlier_work" (65): earlier work under the task's name waits at its
+  /// gate. "landed_moved" (65): the landed work fromLanded names is another commit than the one it pins; nothing was
+  /// made. "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing was made.
+  /// "pull_request_moved" (65): the branch of the pull request goesOnIn names is not at the head its forge answered;
+  /// nothing was made. "secrets_found" (65): what the task would be given holds a secret. "gate_not_open" (69): the
+  /// task needs its gate, and the gate did not open. "conversations_unreachable" (69): the task cannot take part in the
+  /// conversation its start names. "nothing_to_read" (69): no repository the task was to read could be read.
+  /// "host_refused" (65): the Porelo host refused the task. "host_unreachable" (69): the Porelo host's helper could not
+  /// be run. "certification_refused" (65): the task would run without a certificate, and that is not allowed.
+  /// "certificates_refused" (70): the certificates the task is handed cannot be read or placed. "broker_down" (70): the
+  /// credential broker the task asked for did not come up. "mcp_missing" (69): the task's MCP endpoint needs something
+  /// this machine does not have or reach. "mcp_failed" (70): the task's MCP endpoint did not come up.
+  /// "profile_not_kept" (70): the session end chosen for the task cannot be recorded. "command_failed" (70): a command
+  /// the start ran failed. "setup_failed" (70): a file or helper the task needs could not be set up. "start_failed"
+  /// (70): the start failed for a reason no other word names. "no_prompt" (2): the task was started without a prompt,
+  /// so its agent has nothing to run. "binary_refused" (70): the agent's binary in the task cannot be trusted or
+  /// checked. "run_not_begun" (70): the run could not begin. "effort_gone" (64): the task was started with an effort
+  /// its agent no longer takes. "container_gone" (69): the task's container is gone, so there is nothing to bring back.
+  /// "network_block_open" (69): a probe from inside the task, as its agent's user, reached what the network block must
+  /// keep out; no agent's session came up, and the output names what was reached. "network_block_unreadable" (69): a
+  /// probe from inside the task could not show the network block holding; no agent's session came up, and the output
+  /// says why. "egress_rules_differ" (70): the egress rules loaded in the task are not the ones Porelo prepared, or
+  /// could not be compared with them; the task was stopped and kept, no agent's session came up, and the output names
+  /// each difference. 'porelo doctor' checks the machine, and the task's hooks.log holds the same lines.
+  /// "record_unreadable" (69): the task's record or the runtime's listing of it could not be read. "given_withheld"
+  /// (65): the message filter withheld a given file; givenRefused names it. "given_unscreened" (69): a given file could
+  /// not be screened: the filter could not judge it or could not be reached; givenRefused names it.
+  /// "filter_being_taken_out" (75): the message filter is being taken out of this installation; nothing was made.
+  /// "forge_being_taken_out" (75): this host's forge is being taken out; nothing was made.
+  /// "conversation_being_taken_out" (75): a part of the installation the task's conversation needs is being taken out,
+  /// so the task was not enrolled in it. "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's project
+  /// refused the start; the output names the organization's word. The command line's start also ends with these four,
+  /// which this method never answers: "task_not_chosen" (75): the checkout already has tasks of the project and nobody
+  /// said which to go into. "host_answer_unreadable" (69): a start on a host did not answer one started or refusal
+  /// object alone. "host_not_certified" (65): the host asked for a certificate this machine does not give.
   /// "host_key_mismatch" (77): the host showed another ssh host key than the organization's card of it pins. A client
   /// shows a word it does not know by itself; this list may grow.
   final String? reason;
@@ -2309,6 +2311,7 @@ abstract final class StartOutcome {
   static const hostUnread = 'HOST_UNREAD';
   static const sourcesRefused = 'SOURCES_REFUSED';
   static const checkoutRefused = 'CHECKOUT_REFUSED';
+  static const memoryShort = 'MEMORY_SHORT';
 
   static const values = [
     ready,
@@ -2349,6 +2352,7 @@ abstract final class StartOutcome {
     hostUnread,
     sourcesRefused,
     checkoutRefused,
+    memoryShort,
   ];
 }
 
@@ -3103,6 +3107,7 @@ final class Task {
     required this.lastWrote,
     required this.inboxWaiting,
     this.agentEnded,
+    this.endedBy,
     this.ended,
     this.result,
     required this.reports,
@@ -3185,6 +3190,7 @@ final class Task {
       lastWrote: members.required('lastWrote', Members.text),
       inboxWaiting: members.required('inboxWaiting', Members.whole),
       agentEnded: members.optional('agentEnded', AgentEnded.fromJson),
+      endedBy: members.optional('endedBy', Members.text),
       ended: members.optional('ended', TaskEnded.fromJson),
       result: members.optional('result', TaskResult.fromJson),
       reports: members.required('reports', Members.whole),
@@ -3368,6 +3374,17 @@ final class Task {
   /// How its agent's run ended: while activity is ENDED, and for a stopped task whose container stopped with its run
   /// (activity DEAD). Absent while it runs, and for an agent that does not read its own end.
   final AgentEnded? agentEnded;
+
+  /// What ended the task's last run, where Porelo knows it was none of the agent's doing; for an attended task, what
+  /// ended its agent's session. Absent, nothing is known, which never says that memory was not the reason. It stands
+  /// until the task's next run begins, and through a restart of porelod.
+  ///
+  /// agentEnded.error, where the task has an agentEnded, says the same in words for a person; endedBy is for a client
+  /// that acts on it. An end at the time limit has no word here: agentEnded.limit says it, and stays false for an end
+  /// by memory.
+  ///
+  /// One of [TaskEndedBy], or a word this code does not know.
+  final String? endedBy;
 
   /// The task's declaration, else FAILED when agentEnded.finished is false, else absent. A declaration from before
   /// outcomes reads as DONE with why "" and the mark's modification time. This does not change activity: only a
@@ -3642,6 +3659,7 @@ final class Task {
     'lastWrote': lastWrote,
     'inboxWaiting': inboxWaiting,
     'agentEnded': ?agentEnded?.toJson(),
+    'endedBy': ?endedBy,
     'ended': ?ended?.toJson(),
     'result': ?result?.toJson(),
     'reports': reports,
@@ -3693,7 +3711,16 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+}
+
+/// The known words; a later version may add one.
+abstract final class TaskEndedBy {
+  static const memoryLimit = 'memory_limit';
+  static const personMemoryLimit = 'person_memory_limit';
+  static const machineMemory = 'machine_memory';
+
+  static const values = [memoryLimit, personMemoryLimit, machineMemory];
 }
 
 /// An agent's usage limit, reached for one of the account's credentials with a provider. agent and provider are their

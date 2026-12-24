@@ -36,7 +36,9 @@ import org.jspecify.annotations.Nullable;
  *     chat cannot be reached now, which passes by itself; the project's `planHeld` says why in
  *     Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the
  *     work needs, `functions` names each; nothing was taken, and the planner goes on by itself once
- *     they are offered.
+ *     they are offered. memoryShort: Porelo refused the start because too little of the person's
+ *     memory on the host is free; nothing was made, the planner asks again by itself, and the
+ *     project's `planHeld` says why in Porelo's words. Stopping a task helps.
  * @param functions Present exactly with functionNotOffered: each function the work needs and this
  *     machine's Porelo does not offer, once, by the name Porelo's contract gives it, such as Gate;
  *     at least one. A reader shows a name it does not know.
@@ -187,6 +189,9 @@ public record StartedTask(
 
         /** functionNotOffered. */
         public static final String FUNCTION_NOT_OFFERED = "functionNotOffered";
+
+        /** memoryShort. */
+        public static final String MEMORY_SHORT = "memoryShort";
 
         private WaitsOnWords() {
             throw new UnsupportedOperationException("Utility class");

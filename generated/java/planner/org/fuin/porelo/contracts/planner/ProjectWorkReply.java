@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
  *     plan's run that waits for a key, as no released task is left or its repository is not
  *     released, is no item here: its plan's stock in `planStocks` says `needsYou` for all of them,
  *     one item for the plan.
- * @param planHeld Each reason why the project's plan starts nothing now, the board's held line;
- *     absent or empty where none stands.
+ * @param planHeld Each reason why the project's plan starts nothing now, or keeps some of its
+ *     starts back as PlanHeldReason says, the board's held line; absent or empty where none stands.
  * @param placedAt When the plan's placements were read; where VAULT_LOCKED stands they rest on this
  *     earlier read.
  * @param stories Each story with a recorded run, by story; one left out has none. Absent while the

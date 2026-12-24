@@ -1,4 +1,4 @@
-/// The contract Planner 3.2.
+/// The contract Planner 3.3.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -57,7 +57,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 3, minor = 2;
+  static const major = 3, minor = 3;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -8298,8 +8298,9 @@ final class PlanEvents {
   String toString() => 'PlanEvents(events, next)';
 }
 
-/// One reason why the plan starts nothing now. Porelo's restart hold also keeps the starts back but is the host's and
-/// no reason of the plan: it is never named here, and where it is the only one, nothing is named.
+/// One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only the starts they
+/// name, and the rest of the plan goes on. Porelo's restart hold also keeps the starts back but is the host's and no
+/// reason of the plan: it is never named here, and where it is the only one, nothing is named.
 final class PlanHeldReason {
   const PlanHeldReason({required this.code, required this.text, required this.holds});
 
@@ -8318,7 +8319,9 @@ final class PlanHeldReason {
   /// RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached
   /// now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself.
   /// FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it
-  /// passes by itself once they are offered.
+  /// passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free;
+  /// `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts
+  /// Porelo refused for it, stops no other offer and passes by itself.
   ///
   /// One of [PlanHeldReasonCode], or a word this code does not know.
   final String code;
@@ -8348,6 +8351,7 @@ abstract final class PlanHeldReasonCode {
   static const recordsUnread = 'RECORDS_UNREAD';
   static const conversationUnreachable = 'CONVERSATION_UNREACHABLE';
   static const functionNotOffered = 'FUNCTION_NOT_OFFERED';
+  static const memoryShort = 'MEMORY_SHORT';
 
   static const values = [
     startsHeld,
@@ -8357,6 +8361,7 @@ abstract final class PlanHeldReasonCode {
     recordsUnread,
     conversationUnreachable,
     functionNotOffered,
+    memoryShort,
   ];
 }
 
@@ -11709,7 +11714,8 @@ final class ProjectWorkReply {
   /// `needsYou` for all of them, one item for the plan.
   final List<ProjectWorkNeed> needsYou;
 
-  /// Each reason why the project's plan starts nothing now, the board's held line; absent or empty where none stands.
+  /// Each reason why the project's plan starts nothing now, or keeps some of its starts back as PlanHeldReason says,
+  /// the board's held line; absent or empty where none stands.
   final List<PlanHeldReason>? planHeld;
 
   /// When the plan's placements were read; where VAULT_LOCKED stands they rest on this earlier read.
@@ -12866,6 +12872,9 @@ final class StartedTask {
   /// to name. conversationUnreachable: the plan's chat cannot be reached now, which passes by itself; the project's
   /// `planHeld` says why in Porelo's words. functionNotOffered: this machine's Porelo no longer offers a function the
   /// work needs, `functions` names each; nothing was taken, and the planner goes on by itself once they are offered.
+  /// memoryShort: Porelo refused the start because too little of the person's memory on the host is free; nothing was
+  /// made, the planner asks again by itself, and the project's `planHeld` says why in Porelo's words. Stopping a task
+  /// helps.
   ///
   /// One of [StartedTaskWaitsOn], or a word this code does not know.
   final String? waitsOn;
@@ -12909,6 +12918,7 @@ abstract final class StartedTaskWaitsOn {
   static const notReleased = 'notReleased';
   static const conversationUnreachable = 'conversationUnreachable';
   static const functionNotOffered = 'functionNotOffered';
+  static const memoryShort = 'memoryShort';
 
   static const values = [
     vaultLocked,
@@ -12917,6 +12927,7 @@ abstract final class StartedTaskWaitsOn {
     notReleased,
     conversationUnreachable,
     functionNotOffered,
+    memoryShort,
   ];
 }
 

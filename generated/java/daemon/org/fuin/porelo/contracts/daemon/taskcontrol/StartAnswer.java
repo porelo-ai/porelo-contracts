@@ -62,24 +62,26 @@ import org.jspecify.annotations.Nullable;
  *     last run left could not be kept. "last_run_just_ended" (75): the task's last run ended just
  *     now and how cannot be read yet. "run_place_not_reached" (69): the task's workspace could not
  *     be moved to where its run begins. "starts_held" (75): the account's unattended starts are
- *     held after a restart of the host; nothing was made. "task_predates_restart" (69): the machine
- *     restarted since the task ran, and it cannot come back. "helpers_not_up" (70): the task's
- *     helpers did not all come up. "credential_refused" (69): a credential the task needs is
- *     missing, cannot be lent, or goes nowhere. "host_never_met" (69): this machine has never met
- *     the host the repository is at. "upstream_unreadable" (69): the repository's upstream cannot
- *     be read, and no mirror stands in. "agent_missing" (69): no agent is installed to attach to or
- *     to run the prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or
- *     built. "sources_refused" (65): a repository of the task's checkout cannot take part;
- *     SourcesRefused says which and why. "checkout_refused" (64): the new checkout cannot be made
- *     at that place. "branch_taken" (64): another task of this machine works on the task's branch.
- *     "earlier_work" (65): earlier work under the task's name waits at its gate. "landed_moved"
- *     (65): the landed work fromLanded names is another commit than the one it pins; nothing was
- *     made. "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing
- *     was made. "pull_request_moved" (65): the branch of the pull request goesOnIn names is not at
- *     the head its forge answered; nothing was made. "secrets_found" (65): what the task would be
- *     given holds a secret. "gate_not_open" (69): the task needs its gate, and the gate did not
- *     open. "conversations_unreachable" (69): the task cannot take part in the conversation its
- *     start names. "nothing_to_read" (69): no repository the task was to read could be read.
+ *     held after a restart of the host; nothing was made. "memory_short" (75): too little of the
+ *     memory the host gives each person is free for one more task, or for one brought back; nothing
+ *     was made, and a later try can succeed. "task_predates_restart" (69): the machine restarted
+ *     since the task ran, and it cannot come back. "helpers_not_up" (70): the task's helpers did
+ *     not all come up. "credential_refused" (69): a credential the task needs is missing, cannot be
+ *     lent, or goes nowhere. "host_never_met" (69): this machine has never met the host the
+ *     repository is at. "upstream_unreadable" (69): the repository's upstream cannot be read, and
+ *     no mirror stands in. "agent_missing" (69): no agent is installed to attach to or to run the
+ *     prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
+ *     "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused
+ *     says which and why. "checkout_refused" (64): the new checkout cannot be made at that place.
+ *     "branch_taken" (64): another task of this machine works on the task's branch. "earlier_work"
+ *     (65): earlier work under the task's name waits at its gate. "landed_moved" (65): the landed
+ *     work fromLanded names is another commit than the one it pins; nothing was made.
+ *     "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing was
+ *     made. "pull_request_moved" (65): the branch of the pull request goesOnIn names is not at the
+ *     head its forge answered; nothing was made. "secrets_found" (65): what the task would be given
+ *     holds a secret. "gate_not_open" (69): the task needs its gate, and the gate did not open.
+ *     "conversations_unreachable" (69): the task cannot take part in the conversation its start
+ *     names. "nothing_to_read" (69): no repository the task was to read could be read.
  *     "host_refused" (65): the Porelo host refused the task. "host_unreachable" (69): the Porelo
  *     host's helper could not be run. "certification_refused" (65): the task would run without a
  *     certificate, and that is not allowed. "certificates_refused" (70): the certificates the task
