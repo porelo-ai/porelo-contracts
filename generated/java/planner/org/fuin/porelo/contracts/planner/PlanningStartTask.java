@@ -20,11 +20,16 @@ import org.jspecify.annotations.Nullable;
  * workspace: `readOnly` is one repository read only, `allRepositories`, which stands without
  * `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at
  * another task's push or pull request is that task's work, and anything else is the task's own
- * work. repository and role are present for work and absent for a discussion; result is present
+ * work. repository and role are present for work and absent for a discussion; repositoryKey goes
+ * with repository and is also absent where project.yml names no such repository; result is present
  * only for a task whose role hands back a result, and given only for it.
  *
  * @param offer The member offer.
- * @param repository The name of a project or a repository.
+ * @param repository The repository's name at the forge, as the board and its issues name it.
+ * @param repositoryKey The key project.yml gives `repository`, the project's name for the project's
+ *     own: the name Porelo knows it by, for everything the window asks Porelo about this start.
+ *     Present whenever `repository` is, except where project.yml names no such repository; the
+ *     window then asks Porelo nothing about this start and never takes `repository` in its place.
  * @param issues The member issues.
  * @param kind work for a task a work rule offers, which names its role; discussion for the task
  *     that discusses an idea with the person, which names none.
@@ -83,6 +88,7 @@ import org.jspecify.annotations.Nullable;
 public record PlanningStartTask(
         String offer,
         @Nullable String repository,
+        @Nullable String repositoryKey,
         List<String> issues,
         String kind,
         @Nullable TaskRole role,
@@ -114,6 +120,8 @@ public record PlanningStartTask(
                     members_ -> {
                         final String offer = members_.required("offer", Shapes.TEXT);
                         final String repository = members_.optional("repository", Shapes.TEXT);
+                        final String repositoryKey =
+                                members_.optional("repositoryKey", Shapes.TEXT);
                         final List<String> issues =
                                 members_.required("issues", Shapes.list(Shapes.TEXT));
                         final String kind = members_.required("kind", Shapes.TEXT);
@@ -162,6 +170,7 @@ public record PlanningStartTask(
                         return new PlanningStartTask(
                                 offer,
                                 repository,
+                                repositoryKey,
                                 issues,
                                 kind,
                                 role,
@@ -217,6 +226,9 @@ public record PlanningStartTask(
         document.put("offer", this.offer);
         if (this.repository != null) {
             document.put("repository", this.repository);
+        }
+        if (this.repositoryKey != null) {
+            document.put("repositoryKey", this.repositoryKey);
         }
         document.put("issues", this.issues);
         document.put("kind", this.kind);
@@ -288,6 +300,7 @@ public record PlanningStartTask(
         return new Builder()
                 .offer(this.offer)
                 .repository(this.repository)
+                .repositoryKey(this.repositoryKey)
                 .issues(this.issues)
                 .kind(this.kind)
                 .role(this.role)
@@ -316,10 +329,10 @@ public record PlanningStartTask(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanningStartTask[offer, repository, issues, kind, role, task, ownTask,"
-                   + " opensTerminal, agent, model, effort, chosenBy, mode, prompt, result, given,"
-                   + " screenGiven, readOnly, allRepositories, noGate, rights, readLanded,"
-                   + " projectServices, parameters, place]";
+        return "PlanningStartTask[offer, repository, repositoryKey, issues, kind, role, task,"
+                   + " ownTask, opensTerminal, agent, model, effort, chosenBy, mode, prompt,"
+                   + " result, given, screenGiven, readOnly, allRepositories, noGate, rights,"
+                   + " readLanded, projectServices, parameters, place]";
     }
 
     /** The words {@code kind} has today; a reader passes over one it does not know. */
@@ -339,6 +352,7 @@ public record PlanningStartTask(
     public static final class Builder {
         private @Nullable String offer;
         private @Nullable String repository;
+        private @Nullable String repositoryKey;
         private @Nullable List<String> issues;
         private @Nullable String kind;
         private @Nullable TaskRole role;
@@ -384,6 +398,17 @@ public record PlanningStartTask(
          */
         public Builder repository(final @Nullable String value) {
             this.repository = value;
+            return this;
+        }
+
+        /**
+         * Sets repositoryKey.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder repositoryKey(final @Nullable String value) {
+            this.repositoryKey = value;
             return this;
         }
 
@@ -650,6 +675,7 @@ public record PlanningStartTask(
             return new PlanningStartTask(
                     Objects.requireNonNull(this.offer, "offer"),
                     this.repository,
+                    this.repositoryKey,
                     Objects.requireNonNull(this.issues, "issues"),
                     Objects.requireNonNull(this.kind, "kind"),
                     this.role,

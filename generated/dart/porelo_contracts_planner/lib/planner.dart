@@ -1,4 +1,4 @@
-/// The contract Planner 3.0.
+/// The contract Planner 3.1.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -57,7 +57,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 3, minor = 0;
+  static const major = 3, minor = 1;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -11198,11 +11198,13 @@ final class PlanningStartParameters {
 /// workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every
 /// repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is
 /// that task's work, and anything else is the task's own work. repository and role are present for work and absent for
-/// a discussion; result is present only for a task whose role hands back a result, and given only for it.
+/// a discussion; repositoryKey goes with repository and is also absent where project.yml names no such repository;
+/// result is present only for a task whose role hands back a result, and given only for it.
 final class PlanningStartTask {
   const PlanningStartTask({
     required this.offer,
     this.repository,
+    this.repositoryKey,
     required this.issues,
     required this.kind,
     this.role,
@@ -11233,6 +11235,7 @@ final class PlanningStartTask {
     return PlanningStartTask(
       offer: members.required('offer', Members.text),
       repository: members.optional('repository', Members.text),
+      repositoryKey: members.optional('repositoryKey', Members.text),
       issues: members.required('issues', Members.listOf(Members.text)),
       kind: members.required('kind', Members.text),
       role: members.optional('role', TaskRole.fromJson),
@@ -11261,7 +11264,14 @@ final class PlanningStartTask {
 
   final String offer;
 
+  /// The repository's name at the forge, as the board and its issues name it.
   final String? repository;
+
+  /// The key project.yml gives `repository`, the project's name for the project's own: the name Porelo knows it by, for
+  /// everything the window asks Porelo about this start. Present whenever `repository` is, except where project.yml
+  /// names no such repository; the window then asks Porelo nothing about this start and never takes `repository` in its
+  /// place.
+  final String? repositoryKey;
 
   final List<String> issues;
 
@@ -11358,6 +11368,7 @@ final class PlanningStartTask {
   Map<String, Object?> toJson() => {
     'offer': offer,
     'repository': ?repository,
+    'repositoryKey': ?repositoryKey,
     'issues': issues,
     'kind': kind,
     'role': ?role?.toJson(),
@@ -11385,7 +11396,7 @@ final class PlanningStartTask {
 
   @override
   String toString() =>
-      'PlanningStartTask(offer, repository, issues, kind, role, task, ownTask, opensTerminal, agent, model, effort, chosenBy, mode, prompt, result, given, screenGiven, readOnly, allRepositories, noGate, rights, readLanded, projectServices, parameters, place)';
+      'PlanningStartTask(offer, repository, repositoryKey, issues, kind, role, task, ownTask, opensTerminal, agent, model, effort, chosenBy, mode, prompt, result, given, screenGiven, readOnly, allRepositories, noGate, rights, readLanded, projectServices, parameters, place)';
 }
 
 /// The known words; a later version may add one.

@@ -28,8 +28,9 @@ import org.jspecify.annotations.Nullable;
  *     stands without `readOnly`, is every repository of the project read only, `noGate` is no
  *     workspace, a `place` at another task's push or pull request is that task's work, and anything
  *     else is the task's own work. repository and role are present for work and absent for a
- *     discussion; result is present only for a task whose role hands back a result, and given only
- *     for it.
+ *     discussion; repositoryKey goes with repository and is also absent where project.yml names no
+ *     such repository; result is present only for a task whose role hands back a result, and given
+ *     only for it.
  * @param reason Why the group waits, by its placement's code, such as LANE_BUSY (another group, or
  *     a task Porelo's restart took and that may come back, works in its lane), PLAN_USAGE_REACHED
  *     (a usage bound of its plan is reached, which keeps a reading, a rework and an offer the
