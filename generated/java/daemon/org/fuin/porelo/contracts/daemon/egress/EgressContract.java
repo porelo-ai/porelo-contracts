@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Egress 1.1. */
+/** The contract Egress 2.0. */
 public final class EgressContract {
 
     /** Name, version and functions. */
@@ -12,8 +12,8 @@ public final class EgressContract {
             new Contract(
                     "egress",
                     "Egress",
-                    1,
-                    1,
+                    2,
+                    0,
                     List.of(
                             new Function(
                                     "Egress",

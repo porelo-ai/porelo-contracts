@@ -8,9 +8,9 @@ import org.jspecify.annotations.Nullable;
  * have one picked for it.
  *
  * <p>- `RUN`: The running task, and nothing else. The project file is untouched and the next task
- * will ask again - a resumed task loses it too, because its ruleset and resolver are rebuilt from
- * what is on disk. - `RUN_AND_PROJECT`: The running task, and detail says what a person writes into
- * the project file so the next task starts with it. Porelo changes no project file itself.
+ * starts without the change; this one keeps it when it is resumed. - `RUN_AND_PROJECT`: The running
+ * task, and detail says what a person writes into the project file so the next task starts with it.
+ * Porelo changes no project file itself.
  */
 public enum Scope {
     /** RUN. */

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Egress
-  version: '1.1'
+  version: '2.0'
   description: What a task may reach, and the questions about what it may not.
 tags: []
 paths:
@@ -217,15 +217,10 @@ paths:
       description: |-
         Takes names back from a running task, and optionally says what to write into its project file.
 
-        THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The name stops resolving and its
-        recorded addresses come out of the firewall, so nothing new can be reached - but the ruleset
-        accepts established traffic without consulting the set again, so a transfer in progress runs to
+        THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new
+        connection to the name, and one that is already open, such as a transfer in progress, runs to
         its end. Do not render this as "the host is now unreachable": it is not, yet. If a transfer has
         to stop, stopping the task is what does that.
-
-        The addresses removed are the ones recorded when each grant was applied, never the answer to
-        resolving the name again now - a CDN or round-robin answers the daemon and the container
-        differently, and the addresses that differ are exactly the ones that would be left open.
 
         'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the
         project too leaves the next task starting with the host still open.
@@ -871,15 +866,14 @@ paths:
 
         The alternative is to stop the run and start another one, which throws away a workspace, a gate
         token, commits that never reached the gate and an agent halfway through something - to add one
-        host. This changes it in place: the resolver is told without being restarted, and the name is
-        recorded so the clearance watcher lets it through without asking anybody.
+        host. This changes it in place: the next web connection to the name goes through.
 
         Names only. A set is a name for several hosts and granting one would be the same operation
         repeated.
 
-        **The attempt that was already refused is not retried.** The packet was dropped; whether the
-        agent tries again is the agent's business. An interface may say the host is now reachable and
-        must not say that the request which just failed will now succeed.
+        **The attempt that was already refused is not retried.** Whether the agent tries again is the
+        agent's business. An interface may say the host is now reachable and must not say that the
+        request which just failed will now succeed.
       parameters: []
       responses:
         '200':
@@ -1312,7 +1306,6 @@ components:
       required:
         - outcome
         - closes
-        - addresses
         - persisted
         - detail
       properties:
@@ -1330,12 +1323,6 @@ components:
           items:
             type: string
           description: Names taken back, in the order they were asked for.
-        addresses:
-          type: integer
-          format: int64
-          description: |-
-            How many addresses came out of the firewall. Zero with a non-empty 'closes' is a real state:
-            the name was granted and the container never reached it, so nothing was in the set.
         persisted:
           type: boolean
           description: 'Always false: Porelo changes no project file. With RUN_AND_PROJECT, detail holds what to write.'
@@ -2038,9 +2025,8 @@ components:
         and the project file" are different intentions, and a client that did not say which it meant
         must not have one picked for it.
 
-        - `RUN`: The running task, and nothing else. The project file is untouched and the next task will
-        ask again - a resumed task loses it too, because its ruleset and resolver are rebuilt from
-        what is on disk.
+        - `RUN`: The running task, and nothing else. The project file is untouched and the next task starts without the
+        change; this one keeps it when it is resumed.
         - `RUN_AND_PROJECT`: The running task, and detail says what a person writes into the project file so the next task
         starts with it. Porelo changes no project file itself.
     ScopeRequired:

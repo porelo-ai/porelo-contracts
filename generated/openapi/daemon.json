@@ -16547,7 +16547,7 @@
   "/Egress/NarrowTask": {
    "post": {
     "operationId": "NarrowTask",
-    "description": "Takes names back from a running task, and optionally says what to write into its project file.\n\nTHIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The name stops resolving and its\nrecorded addresses come out of the firewall, so nothing new can be reached - but the ruleset\naccepts established traffic without consulting the set again, so a transfer in progress runs to\nits end. Do not render this as \"the host is now unreachable\": it is not, yet. If a transfer has\nto stop, stopping the task is what does that.\n\nThe addresses removed are the ones recorded when each grant was applied, never the answer to\nresolving the name again now - a CDN or round-robin answers the daemon and the container\ndifferently, and the addresses that differ are exactly the ones that would be left open.\n\n'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the\nproject too leaves the next task starting with the host still open.",
+    "description": "Takes names back from a running task, and optionally says what to write into its project file.\n\nTHIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new\nconnection to the name, and one that is already open, such as a transfer in progress, runs to\nits end. Do not render this as \"the host is now unreachable\": it is not, yet. If a transfer has\nto stop, stopping the task is what does that.\n\n'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the\nproject too leaves the next task starting with the host still open.",
     "parameters": [],
     "responses": {
      "200": {
@@ -17657,7 +17657,7 @@
   "/Egress/WidenTask": {
    "post": {
     "operationId": "WidenTask",
-    "description": "Gives a task that is already running somewhere new to reach.\n\nThe alternative is to stop the run and start another one, which throws away a workspace, a gate\ntoken, commits that never reached the gate and an agent halfway through something - to add one\nhost. This changes it in place: the resolver is told without being restarted, and the name is\nrecorded so the clearance watcher lets it through without asking anybody.\n\nNames only. A set is a name for several hosts and granting one would be the same operation\nrepeated.\n\n**The attempt that was already refused is not retried.** The packet was dropped; whether the\nagent tries again is the agent's business. An interface may say the host is now reachable and\nmust not say that the request which just failed will now succeed.",
+    "description": "Gives a task that is already running somewhere new to reach.\n\nThe alternative is to stop the run and start another one, which throws away a workspace, a gate\ntoken, commits that never reached the gate and an agent halfway through something - to add one\nhost. This changes it in place: the next web connection to the name goes through.\n\nNames only. A set is a name for several hosts and granting one would be the same operation\nrepeated.\n\n**The attempt that was already refused is not retried.** Whether the agent tries again is the\nagent's business. An interface may say the host is now reachable and must not say that the\nrequest which just failed will now succeed.",
     "parameters": [],
     "responses": {
      "200": {
@@ -48977,7 +48977,6 @@
     "required": [
      "outcome",
      "closes",
-     "addresses",
      "persisted",
      "detail"
     ],
@@ -48992,11 +48991,6 @@
        "type": "string"
       },
       "description": "Names taken back, in the order they were asked for."
-     },
-     "addresses": {
-      "type": "integer",
-      "format": "int64",
-      "description": "How many addresses came out of the firewall. Zero with a non-empty 'closes' is a real state:\nthe name was granted and the container never reached it, so nothing was in the set."
      },
      "persisted": {
       "type": "boolean",
@@ -49320,7 +49314,7 @@
      "RUN",
      "RUN_AND_PROJECT"
     ],
-    "description": "How far a change to a running task goes. There is no default: \"this run only\" and \"this run\nand the project file\" are different intentions, and a client that did not say which it meant\nmust not have one picked for it.\n\n- `RUN`: The running task, and nothing else. The project file is untouched and the next task will\nask again - a resumed task loses it too, because its ruleset and resolver are rebuilt from\nwhat is on disk.\n- `RUN_AND_PROJECT`: The running task, and detail says what a person writes into the project file so the next task\nstarts with it. Porelo changes no project file itself."
+    "description": "How far a change to a running task goes. There is no default: \"this run only\" and \"this run\nand the project file\" are different intentions, and a client that did not say which it meant\nmust not have one picked for it.\n\n- `RUN`: The running task, and nothing else. The project file is untouched and the next task starts without the\nchange; this one keeps it when it is resumed.\n- `RUN_AND_PROJECT`: The running task, and detail says what a person writes into the project file so the next task\nstarts with it. Porelo changes no project file itself."
    },
    "ScopeRequired": {
     "type": "object",
@@ -57710,7 +57704,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "2.0"
   },
   {
    "service": "vault",

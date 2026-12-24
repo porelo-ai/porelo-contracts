@@ -1,4 +1,4 @@
-/// The contract Egress 1.1.
+/// The contract Egress 2.0.
 ///
 /// What a task may reach, and the questions about what it may not.
 library;
@@ -14,7 +14,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason,
 /// The contract's name, version, calls and errors.
 abstract final class EgressContract {
   static const name = 'Egress';
-  static const major = 1, minor = 1;
+  static const major = 2, minor = 0;
 
   static const calls = [
     ContractCall('Decide', '/Egress/Decide'),
@@ -84,14 +84,9 @@ final class EgressClient {
 
   /// Takes names back from a running task, and optionally says what to write into its project file.
   ///
-  /// THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The name stops resolving and its recorded addresses
-  /// come out of the firewall, so nothing new can be reached - but the ruleset accepts established traffic without
-  /// consulting the set again, so a transfer in progress runs to its end. Do not render this as "the host is now
-  /// unreachable": it is not, yet. If a transfer has to stop, stopping the task is what does that.
-  ///
-  /// The addresses removed are the ones recorded when each grant was applied, never the answer to resolving the name
-  /// again now - a CDN or round-robin answers the daemon and the container differently, and the addresses that differ
-  /// are exactly the ones that would be left open.
+  /// THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new connection to the
+  /// name, and one that is already open, such as a transfer in progress, runs to its end. Do not render this as "the
+  /// host is now unreachable": it is not, yet. If a transfer has to stop, stopping the task is what does that.
   ///
   /// 'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the project too leaves
   /// the next task starting with the host still open.
@@ -161,14 +156,12 @@ final class EgressClient {
   ///
   /// The alternative is to stop the run and start another one, which throws away a workspace, a gate token, commits
   /// that never reached the gate and an agent halfway through something - to add one host. This changes it in place:
-  /// the resolver is told without being restarted, and the name is recorded so the clearance watcher lets it through
-  /// without asking anybody.
+  /// the next web connection to the name goes through.
   ///
   /// Names only. A set is a name for several hosts and granting one would be the same operation repeated.
   ///
-  /// **The attempt that was already refused is not retried.** The packet was dropped; whether the agent tries again is
-  /// the agent's business. An interface may say the host is now reachable and must not say that the request which just
-  /// failed will now succeed.
+  /// **The attempt that was already refused is not retried.** Whether the agent tries again is the agent's business. An
+  /// interface may say the host is now reachable and must not say that the request which just failed will now succeed.
   Future<WidenTaskAnswer> widenTask(WidenTaskRequest request) =>
       _caller.once(EgressContract.name, 'WidenTask', request.toJson(), WidenTaskAnswer.fromJson);
 }
@@ -358,20 +351,13 @@ final class EgressSet {
 
 /// The answer of NarrowTask.
 final class NarrowTaskAnswer {
-  const NarrowTaskAnswer({
-    required this.outcome,
-    required this.closes,
-    required this.addresses,
-    required this.persisted,
-    required this.detail,
-  });
+  const NarrowTaskAnswer({required this.outcome, required this.closes, required this.persisted, required this.detail});
 
   factory NarrowTaskAnswer.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return NarrowTaskAnswer(
       outcome: members.required('outcome', Members.text),
       closes: members.required('closes', Members.listOf(Members.text)),
-      addresses: members.required('addresses', Members.whole),
       persisted: members.required('persisted', Members.flag),
       detail: members.required('detail', Members.text),
     );
@@ -388,26 +374,16 @@ final class NarrowTaskAnswer {
   /// Names taken back, in the order they were asked for.
   final List<String> closes;
 
-  /// How many addresses came out of the firewall. Zero with a non-empty 'closes' is a real state: the name was granted
-  /// and the container never reached it, so nothing was in the set.
-  final int addresses;
-
   /// Always false: Porelo changes no project file. With RUN_AND_PROJECT, detail holds what to write.
   final bool persisted;
 
   /// Why it was refused or what went wrong. "" otherwise.
   final String detail;
 
-  Map<String, Object?> toJson() => {
-    'outcome': outcome,
-    'closes': closes,
-    'addresses': addresses,
-    'persisted': persisted,
-    'detail': detail,
-  };
+  Map<String, Object?> toJson() => {'outcome': outcome, 'closes': closes, 'persisted': persisted, 'detail': detail};
 
   @override
-  String toString() => 'NarrowTaskAnswer(outcome, closes, addresses, persisted, detail)';
+  String toString() => 'NarrowTaskAnswer(outcome, closes, persisted, detail)';
 }
 
 /// The request of NarrowTask.

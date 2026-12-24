@@ -36,15 +36,10 @@ public interface EgressServer {
      * Takes names back from a running task, and optionally says what to write into its project
      * file.
      *
-     * <p>THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The name stops resolving and
-     * its recorded addresses come out of the firewall, so nothing new can be reached - but the
-     * ruleset accepts established traffic without consulting the set again, so a transfer in
-     * progress runs to its end. Do not render this as "the host is now unreachable": it is not,
+     * <p>THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses
+     * every new connection to the name, and one that is already open, such as a transfer in
+     * progress, runs to its end. Do not render this as "the host is now unreachable": it is not,
      * yet. If a transfer has to stop, stopping the task is what does that.
-     *
-     * <p>The addresses removed are the ones recorded when each grant was applied, never the answer
-     * to resolving the name again now - a CDN or round-robin answers the daemon and the container
-     * differently, and the addresses that differ are exactly the ones that would be left open.
      *
      * <p>'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant
      * the project too leaves the next task starting with the host still open.
@@ -151,15 +146,14 @@ public interface EgressServer {
      *
      * <p>The alternative is to stop the run and start another one, which throws away a workspace, a
      * gate token, commits that never reached the gate and an agent halfway through something - to
-     * add one host. This changes it in place: the resolver is told without being restarted, and the
-     * name is recorded so the clearance watcher lets it through without asking anybody.
+     * add one host. This changes it in place: the next web connection to the name goes through.
      *
      * <p>Names only. A set is a name for several hosts and granting one would be the same operation
      * repeated.
      *
-     * <p>**The attempt that was already refused is not retried.** The packet was dropped; whether
-     * the agent tries again is the agent's business. An interface may say the host is now reachable
-     * and must not say that the request which just failed will now succeed.
+     * <p>**The attempt that was already refused is not retried.** Whether the agent tries again is
+     * the agent's business. An interface may say the host is now reachable and must not say that
+     * the request which just failed will now succeed.
      *
      * @param call The call.
      * @return The answer.

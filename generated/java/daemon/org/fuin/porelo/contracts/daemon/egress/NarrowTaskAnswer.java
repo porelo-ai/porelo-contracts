@@ -19,15 +19,12 @@ import org.jspecify.annotations.Nullable;
  *     narrowed and no section can be said; NOT a failure FAILED the run could not be narrowed;
  *     detail says why
  * @param closes Names taken back, in the order they were asked for.
- * @param addresses How many addresses came out of the firewall. Zero with a non-empty 'closes' is a
- *     real state: the name was granted and the container never reached it, so nothing was in the
- *     set.
  * @param persisted Always false: Porelo changes no project file. With RUN_AND_PROJECT, detail holds
  *     what to write.
  * @param detail Why it was refused or what went wrong. "" otherwise.
  */
 public record NarrowTaskAnswer(
-        String outcome, List<String> closes, long addresses, boolean persisted, String detail)
+        String outcome, List<String> closes, boolean persisted, String detail)
         implements WireRecord {
 
     /** How it is read. */
@@ -37,18 +34,16 @@ public record NarrowTaskAnswer(
                         final String outcome = members_.required("outcome", Shapes.TEXT);
                         final List<String> closes =
                                 members_.required("closes", Shapes.list(Shapes.TEXT));
-                        final Long addresses = members_.required("addresses", Shapes.WHOLE);
                         final Boolean persisted = members_.required("persisted", Shapes.TRUTH);
                         final String detail = members_.required("detail", Shapes.TEXT);
                         if (!members_.sound()
                                 || outcome == null
                                 || closes == null
-                                || addresses == null
                                 || persisted == null
                                 || detail == null) {
                             return null;
                         }
-                        return new NarrowTaskAnswer(outcome, closes, addresses, persisted, detail);
+                        return new NarrowTaskAnswer(outcome, closes, persisted, detail);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -73,7 +68,6 @@ public record NarrowTaskAnswer(
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("outcome", this.outcome);
         document.put("closes", this.closes);
-        document.put("addresses", this.addresses);
         document.put("persisted", this.persisted);
         document.put("detail", this.detail);
         return document;
@@ -97,7 +91,6 @@ public record NarrowTaskAnswer(
         return new Builder()
                 .outcome(this.outcome)
                 .closes(this.closes)
-                .addresses(this.addresses)
                 .persisted(this.persisted)
                 .detail(this.detail);
     }
@@ -105,14 +98,13 @@ public record NarrowTaskAnswer(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "NarrowTaskAnswer[outcome, closes, addresses, persisted, detail]";
+        return "NarrowTaskAnswer[outcome, closes, persisted, detail]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String outcome;
         private @Nullable List<String> closes;
-        private @Nullable Long addresses;
         private @Nullable Boolean persisted;
         private @Nullable String detail;
 
@@ -137,17 +129,6 @@ public record NarrowTaskAnswer(
          */
         public Builder closes(final List<String> value) {
             this.closes = value;
-            return this;
-        }
-
-        /**
-         * Sets addresses.
-         *
-         * @param value The value.
-         * @return This builder.
-         */
-        public Builder addresses(final long value) {
-            this.addresses = value;
             return this;
         }
 
@@ -183,7 +164,6 @@ public record NarrowTaskAnswer(
             return new NarrowTaskAnswer(
                     Objects.requireNonNull(this.outcome, "outcome"),
                     Objects.requireNonNull(this.closes, "closes"),
-                    Objects.requireNonNull(this.addresses, "addresses"),
                     Objects.requireNonNull(this.persisted, "persisted"),
                     Objects.requireNonNull(this.detail, "detail"));
         }
