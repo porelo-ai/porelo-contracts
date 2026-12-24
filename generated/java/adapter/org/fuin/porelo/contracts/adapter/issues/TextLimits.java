@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The most the tracker takes: characters of each text, and how many of the rest. For an optional
- * one left out the adapter names no limit, and the tracker's own refusal counts.
+ * number left out the adapter names no limit, and the tracker's own refusal counts; attachment left
+ * out says that the board takes none.
  *
  * @param title The member title.
  * @param body The member body.
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
  * @param blockers The most blockers of one issue.
  * @param labels The most labels of one issue.
  * @param labelName The most characters of a label's name.
+ * @param attachment What Attach and Fetch take; absent, the board takes no attachments.
  */
 public record TextLimits(
         long title,
@@ -28,7 +30,8 @@ public record TextLimits(
         @Nullable Long children,
         @Nullable Long blockers,
         @Nullable Long labels,
-        @Nullable Long labelName)
+        @Nullable Long labelName,
+        @Nullable AttachmentLimits attachment)
         implements WireRecord {
 
     /** How it is read. */
@@ -42,11 +45,20 @@ public record TextLimits(
                         final Long blockers = members_.optional("blockers", Shapes.WHOLE);
                         final Long labels = members_.optional("labels", Shapes.WHOLE);
                         final Long labelName = members_.optional("labelName", Shapes.WHOLE);
+                        final AttachmentLimits attachment =
+                                members_.optional("attachment", AttachmentLimits.SHAPE);
                         if (!members_.sound() || title == null || body == null || comment == null) {
                             return null;
                         }
                         return new TextLimits(
-                                title, body, comment, children, blockers, labels, labelName);
+                                title,
+                                body,
+                                comment,
+                                children,
+                                blockers,
+                                labels,
+                                labelName,
+                                attachment);
                     });
 
     /**
@@ -77,6 +89,9 @@ public record TextLimits(
         if (this.labelName != null) {
             document.put("labelName", this.labelName);
         }
+        if (this.attachment != null) {
+            document.put("attachment", this.attachment.toDocument());
+        }
         return document;
     }
 
@@ -102,13 +117,15 @@ public record TextLimits(
                 .children(this.children)
                 .blockers(this.blockers)
                 .labels(this.labels)
-                .labelName(this.labelName);
+                .labelName(this.labelName)
+                .attachment(this.attachment);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "TextLimits[title, body, comment, children, blockers, labels, labelName]";
+        return "TextLimits[title, body, comment, children, blockers, labels, labelName,"
+                   + " attachment]";
     }
 
     /** Builds the record. */
@@ -120,6 +137,7 @@ public record TextLimits(
         private @Nullable Long blockers;
         private @Nullable Long labels;
         private @Nullable Long labelName;
+        private @Nullable AttachmentLimits attachment;
 
         private Builder() {}
 
@@ -201,6 +219,17 @@ public record TextLimits(
         }
 
         /**
+         * Sets attachment.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder attachment(final @Nullable AttachmentLimits value) {
+            this.attachment = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -214,7 +243,8 @@ public record TextLimits(
                     this.children,
                     this.blockers,
                     this.labels,
-                    this.labelName);
+                    this.labelName,
+                    this.attachment);
         }
     }
 }

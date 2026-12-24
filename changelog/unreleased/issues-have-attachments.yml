@@ -1,0 +1,2 @@
+title: An issues adapter attaches a file to an issue and fetches an attachment, both handed over by path, and a board says which types and sizes it takes.
+type: added

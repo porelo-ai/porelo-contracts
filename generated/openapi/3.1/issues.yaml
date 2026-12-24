@@ -1,14 +1,15 @@
 openapi: 3.1.0
 info:
   title: Issues
-  version: '2.1'
+  version: '2.2'
   description: |-
     The issues service: the commands-and-views interface. A caller reads views, each answered whole,
     and executes batches of commands, each checked on its expectations before its first write and answered with what
     became of every command. The token comes with each call over the owner-only socket, lent for that call alone; the
     adapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,
     as IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),
-    unlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute); read is mandatory.
+    unlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute), attachments (Attach, Fetch); read is
+    mandatory.
     The adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one
     rate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,
     Schema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading
@@ -22,6 +23,92 @@ info:
     The errors are those of the reads: Execute answers them inside its results.
 tags: []
 paths:
+  /Issues/Attach:
+    post:
+      operationId: Attach
+      description: |-
+        Sends the file at path to the tracker as an attachment and answers its address. It writes nothing into the issue: the
+        caller writes the address into the issue's body with its next Execute.
+
+        Asked for a stream, an event with continues true carries nothing and says only that the transfer goes on; the last
+        one carries the answer.
+
+        A path, name, type or size that is not taken is Invalid before anything is sent; its message names the types taken.
+        An issue the tracker does not know is NotFound with what "issue". A board that takes no attachments answers
+        NotSupported with function "attachments", as an adapter without this function does. Where the answer to the upload
+        was lost, the call is Unreachable and whether the tracker kept the file is unknown; as nothing links it, the caller
+        may attach again.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttachAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachRequest'
+      x-porelo-stream: asked
+      x-porelo-since: 2
+      x-porelo-function: attachments
   /Issues/ChangedSince:
     post:
       operationId: ChangedSince
@@ -258,6 +345,94 @@ paths:
               $ref: '#/components/schemas/ExecuteRequest'
       x-porelo-stream: asked
       x-porelo-function: execute
+  /Issues/Fetch:
+    post:
+      operationId: Fetch
+      description: |-
+        Writes an attachment of an issue into the file into and answers what it is. The caller owns the file afterwards; when
+        the call fails, the adapter removes what it wrote of it.
+
+        Asked for a stream, an event with continues true carries nothing and says only that the transfer goes on; the last
+        one carries the answer.
+
+        Only an address the issue's body links now is fetched, read from the tracker for this call; every other one is
+        NotFound with what "attachment", and an issue the tracker does not know is NotFound with what "issue". Where the
+        adapter itself wrote that body shortly before and the tracker does not show the link yet, it reads again until it
+        does, for up to 60 seconds, and only then answers NotFound. A path that is not taken, or an attachment larger than
+        limits.attachment allows, is Invalid. An attachment the tracker gives no program is Refused, and its message says why
+        in words for a person. A board that takes no attachments answers NotSupported with function "attachments", as an
+        adapter without this function does.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FetchAnswer'
+            text/event-stream:
+              schema:
+                type: string
+        '403':
+          description: The tracker refused the token.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/CredentialRefused'
+                  - $ref: '#/components/schemas/Refused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NotFound'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/Invalid'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/Internal'
+        '501':
+          description: The adapter does not serve the function, or the tracker lacks the capability, that the call needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotSupported'
+        '503':
+          description: The tracker limits how often it is asked; retryAfter is in seconds.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/RateLimited'
+                  - $ref: '#/components/schemas/Unreachable'
+                  - $ref: '#/components/schemas/NotLoaded'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FetchRequest'
+      x-porelo-stream: asked
+      x-porelo-since: 2
+      x-porelo-function: attachments
   /Issues/Issues:
     post:
       operationId: Issues
@@ -726,6 +901,95 @@ components:
         issue:
           $ref: '#/components/schemas/Issue'
       description: An issue answered by the reference it was asked by, which stays the key even for a scope renamed since.
+    AttachAnswer:
+      type: object
+      required:
+        - continues
+      properties:
+        url:
+          type: string
+          description: The attachment's lasting address; absent while continues is true, always there once it is false.
+        continues:
+          type: boolean
+      description: The answer of Attach.
+    AttachEvents:
+      anyOf:
+        - $ref: '#/components/schemas/AttachAnswer'
+        - $ref: '#/components/schemas/AttachAnswer'
+      description: The events of Attach.
+    AttachRequest:
+      type: object
+      required:
+        - access
+        - board
+        - issue
+        - path
+        - name
+        - contentType
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        issue:
+          type: string
+          description: The issue the file is for, in any of the board's scopes; the adapter writes nothing into it.
+        path:
+          type: string
+          description: |-
+            The file to send: an absolute path without a "." or ".." part or "//", not under /proc, /sys or /dev, on which no
+            link is followed, of a regular file. The adapter neither changes nor removes it.
+        name:
+          type: string
+          description: |-
+            The file's name as the tracker is to show it: at most 255 bytes, no "/", no control character, not "." or "..",
+            with an ending usual for its type, such as .jpg or .jpeg for image/jpeg, in upper or lower case.
+        contentType:
+          type: string
+          description: Its media type as type/subtype without parameters, one that limits.attachment.attach names.
+      description: The request of Attach.
+    AttachmentLimits:
+      type: object
+      required:
+        - attach
+        - image
+        - file
+        - images
+        - addresses
+      properties:
+        attach:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          description: Each media type Attach takes, with the largest file of it.
+        image:
+          type: integer
+          format: int64
+          description: The largest image Fetch writes.
+        file:
+          type: integer
+          format: int64
+          description: The largest file Fetch writes that is no image.
+        images:
+          type: array
+          items:
+            type: string
+          description: The media types that count as images.
+        addresses:
+          type: array
+          items:
+            type: string
+          description: |-
+            The beginnings of the https addresses the tracker serves its attachments under, compared as written. A caller
+            finds the attachments of a text by them; that an address begins so does not say that Fetch takes it, since Fetch
+            judges the whole address.
+        removalNote:
+          type: string
+          description: |-
+            The adapter's own words for a person who removes an attachment, at most 500 characters of plain text, such as
+            that the file stays at the tracker; absent where there is nothing to say.
+      description: What a board takes as attachments; every size is in bytes.
     Author:
       type: object
       required:
@@ -1189,6 +1453,60 @@ components:
 
         One of `rateLimited`, `credentialRefused`, `notFound`, `notSupported`, `invalid`, `refused`, `unreachable`,
         `notLoaded`, `internal`.
+    FetchAnswer:
+      type: object
+      required:
+        - continues
+      properties:
+        name:
+          type: string
+          description: |-
+            The name the issue's body gives the attachment, else one made from its address; cleaned so that it is a file's
+            name: at most 255 bytes, no "/", no control character, not "." or "..". Its ending need not fit its type.
+        contentType:
+          type: string
+          description: |-
+            Its media type as type/subtype without parameters, as the tracker says it; application/octet-stream where the
+            tracker says none or one of another form.
+        size:
+          type: integer
+          format: int64
+          description: The bytes written.
+        continues:
+          type: boolean
+      description: |-
+        The answer of Fetch; every member but continues is absent while continues is true, and every one is there once it is
+        false.
+    FetchEvents:
+      anyOf:
+        - $ref: '#/components/schemas/FetchAnswer'
+        - $ref: '#/components/schemas/FetchAnswer'
+      description: The events of Fetch.
+    FetchRequest:
+      type: object
+      required:
+        - access
+        - board
+        - issue
+        - url
+        - into
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+        board:
+          type: string
+        issue:
+          type: string
+          description: The issue whose body links the attachment, in any of the board's scopes.
+        url:
+          type: string
+          description: The attachment's address, exactly as the issue's body has it.
+        into:
+          type: string
+          description: |-
+            The file to write: an absolute path without a "." or ".." part or "//", not under /proc, /sys or /dev, on which
+            no link is followed. Its folder is there and the file is not: the adapter makes it, with mode 0600.
+      description: The request of Fetch.
     Field:
       type: object
       required:
@@ -1565,7 +1883,7 @@ components:
           required:
             - what
             - message
-      description: The tracker does not know what the call names; what says which.
+      description: The tracker does not know what the call names; what says which, "issue" or "attachment" for Attach and Fetch.
       x-porelo-kind: unknown
     NotLoaded:
       type: object
@@ -1887,9 +2205,12 @@ components:
           type: integer
           format: int64
           description: The most characters of a label's name.
+        attachment:
+          $ref: '#/components/schemas/AttachmentLimits'
+          description: What Attach and Fetch take; absent, the board takes no attachments.
       description: |-
-        The most the tracker takes: characters of each text, and how many of the rest. For an optional one left out the
-        adapter names no limit, and the tracker's own refusal counts.
+        The most the tracker takes: characters of each text, and how many of the rest. For an optional number left out the
+        adapter names no limit, and the tracker's own refusal counts; attachment left out says that the board takes none.
     UnlistedAnswer:
       type: object
       required:
@@ -2015,3 +2336,9 @@ x-porelo-contract:
       since: 0
       calls:
         - Execute
+    - name: attachments
+      mandatory: false
+      since: 2
+      calls:
+        - Attach
+        - Fetch

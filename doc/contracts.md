@@ -44,7 +44,7 @@ An adapter is a program of its own on a socket of its own.
 | [`Directory`](contracts/directory.md) | 2.1 | The accounts, keys, organizations and repositories of a forge | porelo-adapters | the same |
 | [`Admin`](contracts/admin.md) | 2.0 | Deploy keys, and a repository created | porelo-adapters | the same |
 | [`Ecosystem`](contracts/ecosystem.md) | 5.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
-| [`Issues`](contracts/issues.md) | 2.1 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
+| [`Issues`](contracts/issues.md) | 2.2 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
 
 ## Programs Porelo runs
 

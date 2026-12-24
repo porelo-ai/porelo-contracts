@@ -8,6 +8,18 @@ import org.fuin.porelo.contracts.http.ContractOperation;
 
 /** The calls of Issues. */
 public enum Operation implements ContractOperation {
+    /** Sends the file at path to the tracker as an attachment and answers its address. */
+    ATTACH(
+            "Attach",
+            "attachments",
+            true,
+            false,
+            "access",
+            "board",
+            "issue",
+            "path",
+            "name",
+            "contentType"),
     /**
      * The poll, one call: runs the soft refresh (one quick check of the tracker, reads of only what
      * moved), then answers from the cache the issues whose cache time is after the token's time,
@@ -18,6 +30,8 @@ public enum Operation implements ContractOperation {
     COMMENTS("Comments", "comments", true, false, "access", "board", "issue"),
     /** Never fails for what the tracker answers: every batch has its result. */
     EXECUTE("Execute", "execute", true, false, "access", "board", "batches", "withinMillis"),
+    /** Writes an attachment of an issue into the file into and answers what it is. */
+    FETCH("Fetch", "attachments", true, false, "access", "board", "issue", "url", "into"),
     /**
      * The issues named and, as related asks, those that stand to them; missing names the references
      * the tracker does not know.

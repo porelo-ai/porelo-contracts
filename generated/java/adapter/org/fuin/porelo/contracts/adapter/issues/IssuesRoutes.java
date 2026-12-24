@@ -30,6 +30,12 @@ public final class IssuesRoutes {
                 guard,
                 operation ->
                         switch (operation) {
+                            case ATTACH ->
+                                    OperationRoutes.Binding.of(
+                                            AttachRequest::read,
+                                            (call, answers) ->
+                                                    server.attach(
+                                                            call.as(AttachRequest.class), answers));
                             case CHANGED_SINCE ->
                                     OperationRoutes.Binding.of(
                                             ChangedSinceRequest::read,
@@ -51,6 +57,12 @@ public final class IssuesRoutes {
                                                     server.execute(
                                                             call.as(ExecuteRequest.class),
                                                             answers));
+                            case FETCH ->
+                                    OperationRoutes.Binding.of(
+                                            FetchRequest::read,
+                                            (call, answers) ->
+                                                    server.fetch(
+                                                            call.as(FetchRequest.class), answers));
                             case ISSUES ->
                                     OperationRoutes.Binding.of(
                                             IssuesRequest::read,

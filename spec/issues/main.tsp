@@ -16,7 +16,8 @@ using TypeSpec.SSE;
  * became of every command. The token comes with each call over the owner-only socket, lent for that call alone; the
  * adapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,
  * as IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),
- * unlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute); read is mandatory.
+ * unlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute), attachments (Attach, Fetch); read is
+ * mandatory.
  * The adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one
  * rate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,
  * Schema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading
@@ -30,7 +31,7 @@ using TypeSpec.SSE;
  * The errors are those of the reads: Execute answers them inside its results.
  */
 @service(#{ title: "Issues" })
-@info(#{ version: "2.1" })
+@info(#{ version: "2.2" })
 @extension("x-porelo-contract", #{
     service: "issues",
     contract: "Issues",
@@ -43,6 +44,7 @@ using TypeSpec.SSE;
         #{ name: "comments", mandatory: false, since: 0, calls: #["Comments"] },
         #{ name: "labels", mandatory: false, since: 0, calls: #["Labels"] },
         #{ name: "execute", mandatory: false, since: 0, calls: #["Execute"] },
+        #{ name: "attachments", mandatory: false, since: 2, calls: #["Attach", "Fetch"] },
     ],
 })
 namespace Porelo.Issues;
@@ -345,6 +347,124 @@ union ExecuteEvents {
 @extension("x-porelo-stream", "asked")
 op Execute(@body request: ExecuteRequest): ExecuteAnswer | SSEStream<ExecuteEvents> | Errors;
 
+/** The request of Attach. */
+model AttachRequest {
+    access: Access;
+    board: string;
+    /** The issue the file is for, in any of the board's scopes; the adapter writes nothing into it. */
+    issue: string;
+    /**
+     * The file to send: an absolute path without a "." or ".." part or "//", not under /proc, /sys or /dev, on which no
+     * link is followed, of a regular file. The adapter neither changes nor removes it.
+     */
+    path: string;
+    /**
+     * The file's name as the tracker is to show it: at most 255 bytes, no "/", no control character, not "." or "..",
+     * with an ending usual for its type, such as .jpg or .jpeg for image/jpeg, in upper or lower case.
+     */
+    name: string;
+    /** Its media type as type/subtype without parameters, one that limits.attachment.attach names. */
+    contentType: string;
+}
+
+/** The answer of Attach. */
+model AttachAnswer {
+    /** The attachment's lasting address; absent while continues is true, always there once it is false. */
+    url?: string;
+    continues: boolean;
+}
+
+/** The events of Attach. */
+@events
+union AttachEvents {
+    more: AttachAnswer,
+    last: AttachAnswer,
+}
+
+/**
+ * Sends the file at path to the tracker as an attachment and answers its address. It writes nothing into the issue: the
+ * caller writes the address into the issue's body with its next Execute.
+ *
+ * Asked for a stream, an event with continues true carries nothing and says only that the transfer goes on; the last
+ * one carries the answer.
+ *
+ * A path, name, type or size that is not taken is Invalid before anything is sent; its message names the types taken.
+ * An issue the tracker does not know is NotFound with what "issue". A board that takes no attachments answers
+ * NotSupported with function "attachments", as an adapter without this function does. Where the answer to the upload
+ * was lost, the call is Unreachable and whether the tracker kept the file is unknown; as nothing links it, the caller
+ * may attach again.
+ */
+@post
+@route("/Issues/Attach")
+@extension("x-porelo-function", "attachments")
+@extension("x-porelo-since", 2)
+@extension("x-porelo-stream", "asked")
+op Attach(@body request: AttachRequest): AttachAnswer | SSEStream<AttachEvents> | Errors;
+
+/** The request of Fetch. */
+model FetchRequest {
+    access: Access;
+    board: string;
+    /** The issue whose body links the attachment, in any of the board's scopes. */
+    issue: string;
+    /** The attachment's address, exactly as the issue's body has it. */
+    url: string;
+    /**
+     * The file to write: an absolute path without a "." or ".." part or "//", not under /proc, /sys or /dev, on which
+     * no link is followed. Its folder is there and the file is not: the adapter makes it, with mode 0600.
+     */
+    into: string;
+}
+
+/**
+ * The answer of Fetch; every member but continues is absent while continues is true, and every one is there once it is
+ * false.
+ */
+model FetchAnswer {
+    /**
+     * The name the issue's body gives the attachment, else one made from its address; cleaned so that it is a file's
+     * name: at most 255 bytes, no "/", no control character, not "." or "..". Its ending need not fit its type.
+     */
+    name?: string;
+    /**
+     * Its media type as type/subtype without parameters, as the tracker says it; application/octet-stream where the
+     * tracker says none or one of another form.
+     */
+    contentType?: string;
+    /** The bytes written. */
+    size?: int64;
+    continues: boolean;
+}
+
+/** The events of Fetch. */
+@events
+union FetchEvents {
+    more: FetchAnswer,
+    last: FetchAnswer,
+}
+
+/**
+ * Writes an attachment of an issue into the file into and answers what it is. The caller owns the file afterwards; when
+ * the call fails, the adapter removes what it wrote of it.
+ *
+ * Asked for a stream, an event with continues true carries nothing and says only that the transfer goes on; the last
+ * one carries the answer.
+ *
+ * Only an address the issue's body links now is fetched, read from the tracker for this call; every other one is
+ * NotFound with what "attachment", and an issue the tracker does not know is NotFound with what "issue". Where the
+ * adapter itself wrote that body shortly before and the tracker does not show the link yet, it reads again until it
+ * does, for up to 60 seconds, and only then answers NotFound. A path that is not taken, or an attachment larger than
+ * limits.attachment allows, is Invalid. An attachment the tracker gives no program is Refused, and its message says why
+ * in words for a person. A board that takes no attachments answers NotSupported with function "attachments", as an
+ * adapter without this function does.
+ */
+@post
+@route("/Issues/Fetch")
+@extension("x-porelo-function", "attachments")
+@extension("x-porelo-since", 2)
+@extension("x-porelo-stream", "asked")
+op Fetch(@body request: FetchRequest): FetchAnswer | SSEStream<FetchEvents> | Errors;
+
 /**
  * Why an issue is closed.
  *
@@ -448,8 +568,8 @@ enum Capability {
 }
 
 /**
- * The most the tracker takes: characters of each text, and how many of the rest. For an optional one left out the
- * adapter names no limit, and the tracker's own refusal counts.
+ * The most the tracker takes: characters of each text, and how many of the rest. For an optional number left out the
+ * adapter names no limit, and the tracker's own refusal counts; attachment left out says that the board takes none.
  */
 model TextLimits {
     title: int64;
@@ -463,6 +583,31 @@ model TextLimits {
     labels?: int64;
     /** The most characters of a label's name. */
     labelName?: int64;
+    /** What Attach and Fetch take; absent, the board takes no attachments. */
+    attachment?: AttachmentLimits;
+}
+
+/** What a board takes as attachments; every size is in bytes. */
+model AttachmentLimits {
+    /** Each media type Attach takes, with the largest file of it. */
+    attach: Record<int64>;
+    /** The largest image Fetch writes. */
+    image: int64;
+    /** The largest file Fetch writes that is no image. */
+    file: int64;
+    /** The media types that count as images. */
+    images: string[];
+    /**
+     * The beginnings of the https addresses the tracker serves its attachments under, compared as written. A caller
+     * finds the attachments of a text by them; that an address begins so does not say that Fetch takes it, since Fetch
+     * judges the whole address.
+     */
+    addresses: string[];
+    /**
+     * The adapter's own words for a person who removes an attachment, at most 500 characters of plain text, such as
+     * that the file stays at the tracker; absent where there is nothing to say.
+     */
+    removalNote?: string;
 }
 
 /**
@@ -805,7 +950,7 @@ model CredentialRefused {
     };
 }
 
-/** The tracker does not know what the call names; what says which. */
+/** The tracker does not know what the call names; what says which, "issue" or "attachment" for Attach and Fetch. */
 @error
 @extension("x-porelo-kind", "unknown")
 model NotFound {

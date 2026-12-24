@@ -7,6 +7,27 @@ import org.fuin.porelo.contracts.http.Call;
 /** What serves Issues. */
 public interface IssuesServer {
     /**
+     * Sends the file at path to the tracker as an attachment and answers its address. It writes
+     * nothing into the issue: the caller writes the address into the issue's body with its next
+     * Execute.
+     *
+     * <p>Asked for a stream, an event with continues true carries nothing and says only that the
+     * transfer goes on; the last one carries the answer.
+     *
+     * <p>A path, name, type or size that is not taken is Invalid before anything is sent; its
+     * message names the types taken. An issue the tracker does not know is NotFound with what
+     * "issue". A board that takes no attachments answers NotSupported with function "attachments",
+     * as an adapter without this function does. Where the answer to the upload was lost, the call
+     * is Unreachable and whether the tracker kept the file is unknown; as nothing links it, the
+     * caller may attach again.
+     *
+     * @param call The call.
+     * @param answers Where its answers go.
+     * @throws IOException If it cannot be answered.
+     */
+    void attach(Call<AttachRequest> call, Answers<? super AttachAnswer> answers) throws IOException;
+
+    /**
      * The poll, one call: runs the soft refresh (one quick check of the tracker, reads of only what
      * moved), then answers from the cache the issues whose cache time is after the token's time,
      * the issues that left after it, and a new token. whole is true when the token is from before
@@ -48,6 +69,28 @@ public interface IssuesServer {
      */
     void execute(Call<ExecuteRequest> call, Answers<? super ExecuteAnswer> answers)
             throws IOException;
+
+    /**
+     * Writes an attachment of an issue into the file into and answers what it is. The caller owns
+     * the file afterwards; when the call fails, the adapter removes what it wrote of it.
+     *
+     * <p>Asked for a stream, an event with continues true carries nothing and says only that the
+     * transfer goes on; the last one carries the answer.
+     *
+     * <p>Only an address the issue's body links now is fetched, read from the tracker for this
+     * call; every other one is NotFound with what "attachment", and an issue the tracker does not
+     * know is NotFound with what "issue". Where the adapter itself wrote that body shortly before
+     * and the tracker does not show the link yet, it reads again until it does, for up to 60
+     * seconds, and only then answers NotFound. A path that is not taken, or an attachment larger
+     * than limits.attachment allows, is Invalid. An attachment the tracker gives no program is
+     * Refused, and its message says why in words for a person. A board that takes no attachments
+     * answers NotSupported with function "attachments", as an adapter without this function does.
+     *
+     * @param call The call.
+     * @param answers Where its answers go.
+     * @throws IOException If it cannot be answered.
+     */
+    void fetch(Call<FetchRequest> call, Answers<? super FetchAnswer> answers) throws IOException;
 
     /**
      * The issues named and, as related asks, those that stand to them; missing names the references

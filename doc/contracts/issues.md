@@ -23,6 +23,8 @@ is answered with
 - **`Issues`**, **`Comments`** and **`Unlisted`** read single issues, comments, and issues that are not on the board.
 - **`Schema`** and **`Labels`** say what the board can hold.
 - **`Execute`** makes changes, in batches of commands.
+- **`Attach`** gives a file to the tracker as an attachment, and **`Fetch`** writes an attachment into a file. An adapter
+  may not have them.
 
 ## What `Execute` is sent and answers
 
@@ -81,7 +83,10 @@ on. Otherwise its result is `conflict`, and nothing of it is sent.
 - **`Execute` does not fail for what the tracker says**: read the result of each command. `unknown` means it may have
   been written.
 - **`Schema` names the tracker's own limits, the labels a new repository comes with, and which option stands for which
-  priority.** A limit it leaves out is the tracker's to refuse.
+  priority.** A number it leaves out is the tracker's to refuse.
+- **A file goes by its path, never inside a call.** `Attach` writes nothing into the issue: put the address it answers
+  into the text with `Execute`. `Fetch` takes only an address the issue's text links now, and makes the file itself.
+- **`Schema` says which types and sizes a board takes** in `limits.attachment`; without it the board takes none.
 - **`continues` says that more follows**; the last answer has it false.
 
 Every call, member and error:

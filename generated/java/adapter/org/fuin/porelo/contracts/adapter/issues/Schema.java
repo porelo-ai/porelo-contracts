@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
  * @param scopes The member scopes.
  * @param capabilities The member capabilities.
  * @param limits The most the tracker takes: characters of each text, and how many of the rest. For
- *     an optional one left out the adapter names no limit, and the tracker's own refusal counts.
+ *     an optional number left out the adapter names no limit, and the tracker's own refusal counts;
+ *     attachment left out says that the board takes none.
  * @param defaultLabels The names of all labels the forge gives a new repository; empty where it
  *     gives none, absent where the adapter does not say.
  * @param priority Absent where the board has no such field; the tracker then keeps no priority.

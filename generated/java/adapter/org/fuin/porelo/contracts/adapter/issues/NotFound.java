@@ -9,7 +9,10 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** The tracker does not know what the call names; what says which. */
+/**
+ * The tracker does not know what the call names; what says which, "issue" or "attachment" for
+ * Attach and Fetch.
+ */
 public final class NotFound extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;
