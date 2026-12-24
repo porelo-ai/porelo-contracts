@@ -127,6 +127,36 @@ void main() {
     expect((transport.sent!.target, utf8.decode(transport.sent!.body!)), ('/Events/Events', '{"since":"s"}'));
   });
 
+  test('a task names its helpers that ended, a word not known as it is, and absent stays absent', () {
+    Map<String, Object?> members(String names, Object? value) => {for (final name in names.split(' ')) name: value};
+    final silent = <String, Object?>{
+      ...members(
+        'name project repository commit securityClass state agent provider model modelLabel modelFrom mode prompt '
+            'branch forgeBranch certifiedUntil since activity lastWrote workspace waitingFor clearance label callerKey '
+            'task short named display startAction startDetail phase screen screenWaitingFor lastMessage asked askedFrom '
+            'session run buildReader buildProblem',
+        '',
+      ),
+      ...members('running noAgent certified screenUnproven sessionContinued projectServices', false),
+      ...members('helpers minutes inboxWaiting reports waiting handInLimit', 0),
+      ...members('landed files builds rights toolGrants readLanded sources', const <Object?>[]),
+      ...members('credentials grants parameters', const <String, Object?>{}),
+    };
+    final ended = [
+      {'name': 'gate', 'endedBy': 'helper_memory_limit'},
+      {'name': 'other', 'endedBy': 'later'},
+    ];
+    final task = task_control.Task.fromJson({...silent, 'helpersEnded': ended});
+    expect(
+      [for (final each in task.helpersEnded!) (each.name, each.endedBy)],
+      [('gate', 'helper_memory_limit'), ('other', 'later')],
+    );
+    expect(task.toJson()['helpersEnded'], ended);
+    final without = task_control.Task.fromJson(silent);
+    expect(without.helpersEnded, isNull);
+    expect(without.toJson(), silent);
+  });
+
   test('a stream of a task\'s calls is asked for as one, and its error is the contract\'s', () async {
     const body = 'event: error\ndata: {"error":"NoSuchTask","parameters":{}}\n\n';
     final transport = _Transport('text/event-stream', body);

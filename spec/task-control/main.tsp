@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.5" })
+@info(#{ version: "1.6" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -212,6 +212,35 @@ scalar ScreenState extends string;
  */
 @extension("x-porelo-words", #["memory_limit", "person_memory_limit", "machine_memory"])
 scalar TaskEndedBy extends string;
+
+/**
+ * Which helper of a task an entry is about. See HelperEnded.name.
+ *
+ * - `gate`: Takes the task's pushes; without it nothing can be pushed.
+ * - `broker`: Lends the agent its provider's credentials; its relay counts as this helper.
+ * - `repository`: Lends the credentials of the package repositories; its relay counts as this helper.
+ * - `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.
+ * - `mcp`: Serves the task's MCP tools.
+ */
+@extension("x-porelo-words", #["gate", "broker", "repository", "clearance", "mcp"])
+scalar HelperName extends string;
+
+/**
+ * Which memory was short when a helper ended. See HelperEnded.endedBy.
+ *
+ * - `helper_memory_limit`: The helper reached the bound Porelo sets for it.
+ * - `person_memory_limit`: The person's work together reached the memory bound the host sets for each person.
+ * - `machine_memory`: The machine had no memory left.
+ * - `memory`: Memory was the reason and the bound is not known, as when porelod was not running at that moment.
+ */
+@extension("x-porelo-words", #["helper_memory_limit", "person_memory_limit", "machine_memory", "memory"])
+scalar HelperEndedBy extends string;
+
+/** A helper of a task that ended for want of memory. */
+model HelperEnded {
+    name: HelperName;
+    endedBy: HelperEndedBy;
+}
 
 /** Work another task of the same project landed in the same repository, for a new task to start on. */
 model LandedBase {
@@ -397,6 +426,14 @@ model Task {
      * time limit has no word here: agentEnded.limit says it, and stays false for an end by memory.
      */
     endedBy?: TaskEndedBy;
+    /**
+     * The recorded helpers that are not running and whose end Porelo knows to be for want of memory, in the order they
+     * are recorded in. Absent, never empty, when nothing is known, which never says that every helper is well or that
+     * memory was not the reason. An entry goes once its helper runs again, and all go with the task's next start; a
+     * stopped task keeps them. The helper that follows the builds is never among them: buildProblem says in words that
+     * it ended while the task runs.
+     */
+    helpersEnded?: HelperEnded[];
     /**
      * The task's declaration, else FAILED when agentEnded.finished is false, else absent.
      * A declaration from before outcomes reads as DONE with why "" and the mark's modification time.

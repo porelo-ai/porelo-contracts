@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.5.
+/// The contract TaskControl 1.6.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -113,7 +113,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 5;
+  static const major = 1, minor = 6;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -1231,6 +1231,51 @@ final class GitIdentity {
 
   @override
   String toString() => 'GitIdentity(name, email)';
+}
+
+/// A helper of a task that ended for want of memory.
+final class HelperEnded {
+  const HelperEnded({required this.name, required this.endedBy});
+
+  factory HelperEnded.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HelperEnded(
+      name: members.required('name', Members.text),
+      endedBy: members.required('endedBy', Members.text),
+    );
+  }
+
+  /// One of [HelperName], or a word this code does not know.
+  final String name;
+
+  /// One of [HelperEndedBy], or a word this code does not know.
+  final String endedBy;
+
+  Map<String, Object?> toJson() => {'name': name, 'endedBy': endedBy};
+
+  @override
+  String toString() => 'HelperEnded(name, endedBy)';
+}
+
+/// The known words; a later version may add one.
+abstract final class HelperEndedBy {
+  static const helperMemoryLimit = 'helper_memory_limit';
+  static const personMemoryLimit = 'person_memory_limit';
+  static const machineMemory = 'machine_memory';
+  static const memory = 'memory';
+
+  static const values = [helperMemoryLimit, personMemoryLimit, machineMemory, memory];
+}
+
+/// The known words; a later version may add one.
+abstract final class HelperName {
+  static const gate = 'gate';
+  static const broker = 'broker';
+  static const repository = 'repository';
+  static const clearance = 'clearance';
+  static const mcp = 'mcp';
+
+  static const values = [gate, broker, repository, clearance, mcp];
 }
 
 /// The answer of Info.
@@ -3108,6 +3153,7 @@ final class Task {
     required this.inboxWaiting,
     this.agentEnded,
     this.endedBy,
+    this.helpersEnded,
     this.ended,
     this.result,
     required this.reports,
@@ -3191,6 +3237,7 @@ final class Task {
       inboxWaiting: members.required('inboxWaiting', Members.whole),
       agentEnded: members.optional('agentEnded', AgentEnded.fromJson),
       endedBy: members.optional('endedBy', Members.text),
+      helpersEnded: members.optional('helpersEnded', Members.listOf(HelperEnded.fromJson)),
       ended: members.optional('ended', TaskEnded.fromJson),
       result: members.optional('result', TaskResult.fromJson),
       reports: members.required('reports', Members.whole),
@@ -3385,6 +3432,13 @@ final class Task {
   ///
   /// One of [TaskEndedBy], or a word this code does not know.
   final String? endedBy;
+
+  /// The recorded helpers that are not running and whose end Porelo knows to be for want of memory, in the order they
+  /// are recorded in. Absent, never empty, when nothing is known, which never says that every helper is well or that
+  /// memory was not the reason. An entry goes once its helper runs again, and all go with the task's next start; a
+  /// stopped task keeps them. The helper that follows the builds is never among them: buildProblem says in words that
+  /// it ended while the task runs.
+  final List<HelperEnded>? helpersEnded;
 
   /// The task's declaration, else FAILED when agentEnded.finished is false, else absent. A declaration from before
   /// outcomes reads as DONE with why "" and the mark's modification time. This does not change activity: only a
@@ -3660,6 +3714,7 @@ final class Task {
     'inboxWaiting': inboxWaiting,
     'agentEnded': ?agentEnded?.toJson(),
     'endedBy': ?endedBy,
+    if (helpersEnded case final v1?) 'helpersEnded': [for (final e2 in v1) e2.toJson()],
     'ended': ?ended?.toJson(),
     'result': ?result?.toJson(),
     'reports': reports,
@@ -3711,7 +3766,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// The known words; a later version may add one.

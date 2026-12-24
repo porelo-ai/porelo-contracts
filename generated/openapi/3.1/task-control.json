@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.5",
+    "version": "1.6",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -4995,6 +4995,43 @@
         ],
         "x-porelo-common": true
       },
+      "HelperEnded": {
+        "type": "object",
+        "required": [
+          "name",
+          "endedBy"
+        ],
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/HelperName"
+          },
+          "endedBy": {
+            "$ref": "#/components/schemas/HelperEndedBy"
+          }
+        },
+        "description": "A helper of a task that ended for want of memory."
+      },
+      "HelperEndedBy": {
+        "type": "string",
+        "description": "Which memory was short when a helper ended. See HelperEnded.endedBy.\n\n- `helper_memory_limit`: The helper reached the bound Porelo sets for it.\n- `person_memory_limit`: The person's work together reached the memory bound the host sets for each person.\n- `machine_memory`: The machine had no memory left.\n- `memory`: Memory was the reason and the bound is not known, as when porelod was not running at that moment.",
+        "x-porelo-words": [
+          "helper_memory_limit",
+          "person_memory_limit",
+          "machine_memory",
+          "memory"
+        ]
+      },
+      "HelperName": {
+        "type": "string",
+        "description": "Which helper of a task an entry is about. See HelperEnded.name.\n\n- `gate`: Takes the task's pushes; without it nothing can be pushed.\n- `broker`: Lends the agent its provider's credentials; its relay counts as this helper.\n- `repository`: Lends the credentials of the package repositories; its relay counts as this helper.\n- `clearance`: Watches the connections the task's network block stops, and asks a person where it is set to.\n- `mcp`: Serves the task's MCP tools.",
+        "x-porelo-words": [
+          "gate",
+          "broker",
+          "repository",
+          "clearance",
+          "mcp"
+        ]
+      },
       "HostKey": {
         "type": "object",
         "required": [
@@ -7964,6 +8001,13 @@
           "endedBy": {
             "$ref": "#/components/schemas/TaskEndedBy",
             "description": "What ended the task's last run, where Porelo knows it was none of the agent's doing; for an attended task, what\nended its agent's session. Absent, nothing is known, which never says that memory was not the reason. It stands\nuntil the task's next run begins, and through a restart of porelod.\n\nagentEnded.error, where the task has an agentEnded, says the same in words for a person; endedBy is for a client that acts on it. An end at the\ntime limit has no word here: agentEnded.limit says it, and stays false for an end by memory."
+          },
+          "helpersEnded": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HelperEnded"
+            },
+            "description": "The recorded helpers that are not running and whose end Porelo knows to be for want of memory, in the order they\nare recorded in. Absent, never empty, when nothing is known, which never says that every helper is well or that\nmemory was not the reason. An entry goes once its helper runs again, and all go with the task's next start; a\nstopped task keeps them. The helper that follows the builds is never among them: buildProblem says in words that\nit ended while the task runs."
           },
           "ended": {
             "$ref": "#/components/schemas/TaskEnded",

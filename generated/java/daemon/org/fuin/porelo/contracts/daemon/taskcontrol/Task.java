@@ -120,6 +120,12 @@ import org.jspecify.annotations.Nullable;
  *     through a restart of porelod. agentEnded.error, where the task has an agentEnded, says the
  *     same in words for a person; endedBy is for a client that acts on it. An end at the time limit
  *     has no word here: agentEnded.limit says it, and stays false for an end by memory.
+ * @param helpersEnded The recorded helpers that are not running and whose end Porelo knows to be
+ *     for want of memory, in the order they are recorded in. Absent, never empty, when nothing is
+ *     known, which never says that every helper is well or that memory was not the reason. An entry
+ *     goes once its helper runs again, and all go with the task's next start; a stopped task keeps
+ *     them. The helper that follows the builds is never among them: buildProblem says in words that
+ *     it ended while the task runs.
  * @param ended The task's declaration, else FAILED when agentEnded.finished is false, else absent.
  *     A declaration from before outcomes reads as DONE with why "" and the mark's modification
  *     time. This does not change activity: only a declared DONE can give stopped or IDLE work
@@ -310,6 +316,7 @@ public record Task(
         long inboxWaiting,
         @Nullable AgentEnded agentEnded,
         @Nullable String endedBy,
+        @Nullable List<HelperEnded> helpersEnded,
         @Nullable TaskEnded ended,
         @Nullable TaskResult result,
         long reports,
@@ -398,6 +405,8 @@ public record Task(
                         final AgentEnded agentEnded =
                                 members_.optional("agentEnded", AgentEnded.SHAPE);
                         final String endedBy = members_.optional("endedBy", Shapes.TEXT);
+                        final List<HelperEnded> helpersEnded =
+                                members_.optional("helpersEnded", Shapes.list(HelperEnded.SHAPE));
                         final TaskEnded ended = members_.optional("ended", TaskEnded.SHAPE);
                         final TaskResult result = members_.optional("result", TaskResult.SHAPE);
                         final Long reports = members_.required("reports", Shapes.WHOLE);
@@ -560,6 +569,7 @@ public record Task(
                                 inboxWaiting,
                                 agentEnded,
                                 endedBy,
+                                helpersEnded,
                                 ended,
                                 result,
                                 reports,
@@ -631,6 +641,7 @@ public record Task(
         Objects.requireNonNull(since, "since");
         Objects.requireNonNull(activity, "activity");
         Objects.requireNonNull(lastWrote, "lastWrote");
+        helpersEnded = helpersEnded == null ? null : List.copyOf(helpersEnded);
         Objects.requireNonNull(workspace, "workspace");
         Objects.requireNonNull(waitingFor, "waitingFor");
         Objects.requireNonNull(clearance, "clearance");
@@ -716,6 +727,10 @@ public record Task(
         }
         if (this.endedBy != null) {
             document.put("endedBy", this.endedBy);
+        }
+        if (this.helpersEnded != null) {
+            document.put(
+                    "helpersEnded", Shapes.each(this.helpersEnded, each1 -> each1.toDocument()));
         }
         if (this.ended != null) {
             document.put("ended", this.ended.toDocument());
@@ -836,6 +851,7 @@ public record Task(
                 .inboxWaiting(this.inboxWaiting)
                 .agentEnded(this.agentEnded)
                 .endedBy(this.endedBy)
+                .helpersEnded(this.helpersEnded)
                 .ended(this.ended)
                 .result(this.result)
                 .reports(this.reports)
@@ -892,14 +908,14 @@ public record Task(
                    + " agent, provider, model, modelLabel, modelFrom, effort, conversation, mode,"
                    + " noAgent, prompt, branch, forgeBranch, minutes, landed, certified,"
                    + " certifiedUntil, verified, since, activity, lastWrote, inboxWaiting,"
-                   + " agentEnded, endedBy, ended, result, reports, workspace, waitingFor,"
-                   + " clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt,"
-                   + " waiting, task, short_, named, display, startAction, startDetail, phase,"
-                   + " screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom,"
-                   + " session, sessionContinued, credentials, grants, parameters, run,"
-                   + " handInLimit, files, builds, buildReader, buildProblem, buildsCredential,"
-                   + " rights, toolGrants, readLanded, projectServices, place, pullRequestNumber,"
-                   + " held, sources, built, checkoutMade]";
+                   + " agentEnded, endedBy, helpersEnded, ended, result, reports, workspace,"
+                   + " waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy,"
+                   + " recordUpdatedAt, waiting, task, short_, named, display, startAction,"
+                   + " startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage,"
+                   + " asked, askedFrom, session, sessionContinued, credentials, grants,"
+                   + " parameters, run, handInLimit, files, builds, buildReader, buildProblem,"
+                   + " buildsCredential, rights, toolGrants, readLanded, projectServices, place,"
+                   + " pullRequestNumber, held, sources, built, checkoutMade]";
     }
 
     /** Builds the record. */
@@ -935,6 +951,7 @@ public record Task(
         private @Nullable Long inboxWaiting;
         private @Nullable AgentEnded agentEnded;
         private @Nullable String endedBy;
+        private @Nullable List<HelperEnded> helpersEnded;
         private @Nullable TaskEnded ended;
         private @Nullable TaskResult result;
         private @Nullable Long reports;
@@ -1323,6 +1340,17 @@ public record Task(
          */
         public Builder endedBy(final @Nullable String value) {
             this.endedBy = value;
+            return this;
+        }
+
+        /**
+         * Sets helpersEnded.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder helpersEnded(final @Nullable List<HelperEnded> value) {
+            this.helpersEnded = value;
             return this;
         }
 
@@ -1882,6 +1910,7 @@ public record Task(
                     Objects.requireNonNull(this.inboxWaiting, "inboxWaiting"),
                     this.agentEnded,
                     this.endedBy,
+                    this.helpersEnded,
                     this.ended,
                     this.result,
                     Objects.requireNonNull(this.reports, "reports"),

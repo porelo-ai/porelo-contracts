@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract TaskControl 1.5. */
+/** The contract TaskControl 1.6. */
 public final class TaskControlContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class TaskControlContract {
                     "task-control",
                     "TaskControl",
                     1,
-                    5,
+                    6,
                     List.of(
                             new Function(
                                     "TaskControl",
