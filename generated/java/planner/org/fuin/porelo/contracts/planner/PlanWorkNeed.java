@@ -27,6 +27,12 @@ import org.jspecify.annotations.Nullable;
  * @param versions What an answer sends back as `seen`.
  * @param deputyAnswers The answers the deputy may give now, each once; empty for an item only the
  *     person answers. One used up for this issue is left out.
+ * @param startRefusal The `startRefusal` a PlanWorkIssue gives for this issue in the plan's own
+ *     run, present exactly when that one is, so with START_REFUSED always. With START_REFUSED or
+ *     PLACE_CHANGED it is what Porelo refused the issue's start with, with STOP_HELD the stop
+ *     Porelo refused, and with NEXT_STEP_UNAVAILABLE why the planner did not make the issue's last
+ *     start. Its `name`, `parameters` and `detail` name the cause; a caller that answers the item
+ *     reads it first.
  */
 public record PlanWorkNeed(
         String issue,
@@ -34,7 +40,8 @@ public record PlanWorkNeed(
         String reason,
         String since,
         NeedVersions versions,
-        List<String> deputyAnswers)
+        List<String> deputyAnswers,
+        @Nullable TaskRefusal startRefusal)
         implements WireRecord {
 
     /** How it is read. */
@@ -49,6 +56,8 @@ public record PlanWorkNeed(
                                 members_.required("versions", NeedVersions.SHAPE);
                         final List<String> deputyAnswers =
                                 members_.required("deputyAnswers", Shapes.list(Shapes.TEXT));
+                        final TaskRefusal startRefusal =
+                                members_.optional("startRefusal", TaskRefusal.SHAPE);
                         if (!members_.sound()
                                 || issue == null
                                 || story == null
@@ -59,7 +68,7 @@ public record PlanWorkNeed(
                             return null;
                         }
                         return new PlanWorkNeed(
-                                issue, story, reason, since, versions, deputyAnswers);
+                                issue, story, reason, since, versions, deputyAnswers, startRefusal);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -91,6 +100,9 @@ public record PlanWorkNeed(
         document.put("since", this.since);
         document.put("versions", this.versions.toDocument());
         document.put("deputyAnswers", this.deputyAnswers);
+        if (this.startRefusal != null) {
+            document.put("startRefusal", this.startRefusal.toDocument());
+        }
         return document;
     }
 
@@ -115,13 +127,14 @@ public record PlanWorkNeed(
                 .reason(this.reason)
                 .since(this.since)
                 .versions(this.versions)
-                .deputyAnswers(this.deputyAnswers);
+                .deputyAnswers(this.deputyAnswers)
+                .startRefusal(this.startRefusal);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanWorkNeed[issue, story, reason, since, versions, deputyAnswers]";
+        return "PlanWorkNeed[issue, story, reason, since, versions, deputyAnswers, startRefusal]";
     }
 
     /** The words {@code reason} has today; a reader passes over one it does not know. */
@@ -205,6 +218,7 @@ public record PlanWorkNeed(
         private @Nullable String since;
         private @Nullable NeedVersions versions;
         private @Nullable List<String> deputyAnswers;
+        private @Nullable TaskRefusal startRefusal;
 
         private Builder() {}
 
@@ -275,6 +289,17 @@ public record PlanWorkNeed(
         }
 
         /**
+         * Sets startRefusal.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder startRefusal(final @Nullable TaskRefusal value) {
+            this.startRefusal = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -287,7 +312,8 @@ public record PlanWorkNeed(
                     Objects.requireNonNull(this.reason, "reason"),
                     Objects.requireNonNull(this.since, "since"),
                     Objects.requireNonNull(this.versions, "versions"),
-                    Objects.requireNonNull(this.deputyAnswers, "deputyAnswers"));
+                    Objects.requireNonNull(this.deputyAnswers, "deputyAnswers"),
+                    this.startRefusal);
         }
     }
 }

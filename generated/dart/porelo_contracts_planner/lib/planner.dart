@@ -1,4 +1,4 @@
-/// The contract Planner 3.1.
+/// The contract Planner 3.2.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -57,7 +57,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 3, minor = 1;
+  static const major = 3, minor = 2;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -1329,8 +1329,8 @@ final class PlannerClient {
 
   /// Answers the running work of the plan the path names: its runs, as getProjectWork gives them, and the items of its
   /// own issues that ask the person, each with the versions an answer sends back and the answers the plan's deputy may
-  /// give now. An ended plan answers empty lists. A task needs the right `decide` and has to belong to the plan; the
-  /// person's call is judged for neither.
+  /// give now. An item asking with START_REFUSED carries the cause in `startRefusal`. An ended plan answers empty
+  /// lists. A task needs the right `decide` and has to belong to the plan; the person's call is judged for neither.
   Future<PlanRunningWork> getPlanWork(String project, String plan) => _caller.json(
     'getPlanWork',
     'GET',
@@ -10877,6 +10877,7 @@ final class PlanWorkNeed {
     required this.since,
     required this.versions,
     required this.deputyAnswers,
+    this.startRefusal,
   });
 
   factory PlanWorkNeed.fromJson(Object? document, [String place = '']) {
@@ -10888,6 +10889,7 @@ final class PlanWorkNeed {
       since: members.required('since', Members.text),
       versions: members.required('versions', NeedVersions.fromJson),
       deputyAnswers: members.required('deputyAnswers', Members.listOf(Members.text)),
+      startRefusal: members.optional('startRefusal', TaskRefusal.fromJson),
     );
   }
 
@@ -10912,6 +10914,13 @@ final class PlanWorkNeed {
   /// One of [DeputyAnswerWord], or a word this code does not know.
   final List<String> deputyAnswers;
 
+  /// The `startRefusal` a PlanWorkIssue gives for this issue in the plan's own run, present exactly when that one is,
+  /// so with START_REFUSED always. With START_REFUSED or PLACE_CHANGED it is what Porelo refused the issue's start
+  /// with, with STOP_HELD the stop Porelo refused, and with NEXT_STEP_UNAVAILABLE why the planner did not make the
+  /// issue's last start. Its `name`, `parameters` and `detail` name the cause; a caller that answers the item reads it
+  /// first.
+  final TaskRefusal? startRefusal;
+
   Map<String, Object?> toJson() => {
     'issue': issue,
     'story': story,
@@ -10919,10 +10928,11 @@ final class PlanWorkNeed {
     'since': since,
     'versions': versions.toJson(),
     'deputyAnswers': deputyAnswers,
+    'startRefusal': ?startRefusal?.toJson(),
   };
 
   @override
-  String toString() => 'PlanWorkNeed(issue, story, reason, since, versions, deputyAnswers)';
+  String toString() => 'PlanWorkNeed(issue, story, reason, since, versions, deputyAnswers, startRefusal)';
 }
 
 /// The known words; a later version may add one.
