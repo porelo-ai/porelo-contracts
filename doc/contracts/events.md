@@ -1,7 +1,8 @@
 # Events
 
-The log of what matters for security on this account: approvals, clearances, credentials given to a task, emergency
-stops.
+The log of what matters for security on this account, such as approvals, clearances, credentials given to a task and
+emergency stops, and of each task's life: when it was made, stopped and removed, and when its runs began and ended, with
+their numbers.
 
 **Served by** `porelod`. **Called by** [the daemon's clients](../contracts.md#what-the-daemon-serves).
 
@@ -32,6 +33,8 @@ is answered with
 
 ## What to know
 
+- **Show a `kind` you do not know as it is.** A further kind changes no version.
+- **A run's numbers are in the log on the machine alone.** `Events` answers that they were recorded, not the numbers.
 - **Each line holds the hash of the one before**, and each hash also stands in the user's system journal.
 - **`holds: false` is no error of the call.** The other members say what does not fit.
 

@@ -11,8 +11,8 @@ public enum Operation implements ContractOperation {
     /**
      * The account's event log: every security-relevant event of this node - an approval or
      * rejection, a clearance at run time, a hand-in, a credential a start gave, a project file
-     * applied, every task stopped at once - one line each, hash-chained, and each line's hash
-     * anchored in the user's systemd journal, which the account can append to but not rewrite.
+     * applied, every task stopped at once - and the life of each task, from its creation to its
+     * removal, with the numbers of its runs.
      */
     EVENTS("Events", "Events", false, false, "since"),
     /** Checks the log's chain, and every line against the hashes the user's journal holds. */

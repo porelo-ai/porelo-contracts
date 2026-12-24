@@ -1,6 +1,6 @@
 /// The contract Events 1.1.
 ///
-/// The account's event log.
+/// The account's event log: what matters for security, and the life of each task with its runs' numbers.
 library;
 
 import 'package:porelo_contracts_wire/wire.dart';
@@ -54,9 +54,10 @@ final class EventsClient {
   final Caller _caller;
 
   /// The account's event log: every security-relevant event of this node - an approval or rejection, a clearance at run
-  /// time, a hand-in, a credential a start gave, a project file applied, every task stopped at once - one line each,
-  /// hash-chained, and each line's hash anchored in the user's systemd journal, which the account can append to but not
-  /// rewrite. A read: nothing here changes anything.
+  /// time, a hand-in, a credential a start gave, a project file applied, every task stopped at once - and the life of
+  /// each task, from its creation to its removal, with the numbers of its runs. One line each, hash-chained, and each
+  /// line's hash anchored in the user's systemd journal, which the account can append to but not rewrite. A read:
+  /// nothing here changes anything.
   Future<EventsAnswer> events(EventsRequest request) =>
       _caller.once(EventsContract.name, 'Events', request.toJson(), EventsAnswer.fromJson);
 
@@ -68,7 +69,8 @@ final class EventsClient {
       _caller.once(EventsContract.name, 'VerifyEvents', request.toJson(), VerifyEventsAnswer.fromJson);
 }
 
-/// One event, as the log holds it.
+/// One event of the log. The log on the machine holds more, which this call does not answer: each line's number, and
+/// for some lines who decided, a run and values. The hash covers them too.
 final class Event {
   const Event({
     required this.at,
@@ -96,11 +98,38 @@ final class Event {
   /// When it was recorded, ISO-8601.
   final String at;
 
-  /// approved, rejected, clearance, hand-in, credential, project-applied, stopped-all, arrived, passed-on or started;
-  /// unreadable for a line that cannot be read, its other fields "". started is a task another task started through its
-  /// MCP endpoint: task is the one started, detail names the parent. rejected by a task holding the right reject: task
-  /// is the one whose push was discarded, detail names the task that rejected it. passed-on is one source's release:
-  /// detail names its directory, address, branch and state.
+  /// What happened. A reader shows a kind it does not know as it is, since a further one changes no version.
+  ///
+  /// - `approved`: A task's work was approved.
+  /// - `rejected`: A task's work was rejected at its gate. By a task holding the right reject: task is the one that
+  /// pushed, and detail names the task that rejected it, or says that the push was not discarded after all.
+  /// - `arrived`: A push arrived at a task's gate: detail names its commits, when it arrived, and whether it was
+  /// accepted, accepted unsigned, or refused and why.
+  /// - `source-released`: What a source repository got of a task's work: detail names its directory, the state, the
+  /// branch with the commit, and a reason where there is one.
+  /// - `unheld`: A task's comment, reply or resolving of a thread went to its place at once, held for nobody: detail
+  /// names the place and which of them it was, never its text.
+  /// - `clearance`: A connection was allowed or denied while the task ran, or the task's clearance mode was changed.
+  /// - `hand-in`: A file was handed into a task, or taken back.
+  /// - `credential`: A start gave a task a credential beyond its agent's own.
+  /// - `project-applied`: A project file was applied to this machine.
+  /// - `started`: A task was started by another through its MCP endpoint: task is the one started, detail names the
+  /// parent.
+  /// - `task-created`: A task was made.
+  /// - `run-started`: A run of a task began.
+  /// - `run-ended`: A run of a task ended: detail names how, as done, failed, stopped or removed.
+  /// - `run-numbers`: What an ended run took was recorded: its time, requests, tokens and tool calls, as far as known.
+  /// The numbers are in the log on the machine, not in detail. It comes after the line that ended the run, not always
+  /// as the next one.
+  /// - `task-stopped`: A task was stopped. A run still open ended with it and has no `run-ended`.
+  /// - `task-removed`: A task was removed. A run still open ended with it and has no `run-ended`.
+  /// - `stopped-all`: Every task of the account was to stop at once: detail names those that stopped and those that did
+  /// not.
+  /// - `starts-held`: The account's unattended starts are held, as after a restart of the host: detail names the hold.
+  /// - `starts-lifted`: Such a hold was lifted: detail names it and who lifted it.
+  /// - `task-back`: A task a restart of the host interrupted came back.
+  /// - `task-not-back`: A task a restart of the host interrupted could not come back: detail says why.
+  /// - `unreadable`: A line that cannot be read. Its other fields are "".
   final String kind;
 
   /// The project, or "".

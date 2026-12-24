@@ -38338,7 +38338,7 @@
   "/Events/Events": {
    "post": {
     "operationId": "Events",
-    "description": "The account's event log: every security-relevant event of this node - an approval or rejection,\na clearance at run time, a hand-in, a credential a start gave, a project file applied, every task\nstopped at once - one line each, hash-chained, and each line's hash anchored in the user's systemd\njournal, which the account can append to but not rewrite. A read: nothing here changes anything.",
+    "description": "The account's event log: every security-relevant event of this node - an approval or rejection,\na clearance at run time, a hand-in, a credential a start gave, a project file applied, every task\nstopped at once - and the life of each task, from its creation to its removal, with the numbers of\nits runs. One line each, hash-chained, and each line's hash anchored in the user's systemd\njournal, which the account can append to but not rewrite. A read: nothing here changes anything.",
     "parameters": [],
     "responses": {
      "200": {
@@ -57509,7 +57509,7 @@
      },
      "kind": {
       "type": "string",
-      "description": "approved, rejected, clearance, hand-in, credential, project-applied, stopped-all, arrived, passed-on or\nstarted; unreadable for a line that cannot be read, its other fields \"\". started is a task another\ntask started through its MCP endpoint: task is the one started, detail names the parent.\nrejected by a task holding the right reject: task is the one whose push was discarded, detail\nnames the task that rejected it. passed-on is one source's release: detail names its directory, address, branch\nand state."
+      "description": "What happened. A reader shows a kind it does not know as it is, since a further one changes no version.\n\n- `approved`: A task's work was approved.\n- `rejected`: A task's work was rejected at its gate. By a task holding the right reject: task is the one that\npushed, and detail names the task that rejected it, or says that the push was not discarded after all.\n- `arrived`: A push arrived at a task's gate: detail names its commits, when it arrived, and whether it was\naccepted, accepted unsigned, or refused and why.\n- `source-released`: What a source repository got of a task's work: detail names its directory, the state, the\nbranch with the commit, and a reason where there is one.\n- `unheld`: A task's comment, reply or resolving of a thread went to its place at once, held for nobody: detail\nnames the place and which of them it was, never its text.\n- `clearance`: A connection was allowed or denied while the task ran, or the task's clearance mode was changed.\n- `hand-in`: A file was handed into a task, or taken back.\n- `credential`: A start gave a task a credential beyond its agent's own.\n- `project-applied`: A project file was applied to this machine.\n- `started`: A task was started by another through its MCP endpoint: task is the one started, detail names the\nparent.\n- `task-created`: A task was made.\n- `run-started`: A run of a task began.\n- `run-ended`: A run of a task ended: detail names how, as done, failed, stopped or removed.\n- `run-numbers`: What an ended run took was recorded: its time, requests, tokens and tool calls, as far as known.\nThe numbers are in the log on the machine, not in detail. It comes after the line that ended the run, not always\nas the next one.\n- `task-stopped`: A task was stopped. A run still open ended with it and has no `run-ended`.\n- `task-removed`: A task was removed. A run still open ended with it and has no `run-ended`.\n- `stopped-all`: Every task of the account was to stop at once: detail names those that stopped and those that did\nnot.\n- `starts-held`: The account's unattended starts are held, as after a restart of the host: detail names the hold.\n- `starts-lifted`: Such a hold was lifted: detail names it and who lifted it.\n- `task-back`: A task a restart of the host interrupted came back.\n- `task-not-back`: A task a restart of the host interrupted could not come back: detail says why.\n- `unreadable`: A line that cannot be read. Its other fields are \"\"."
      },
      "project": {
       "type": "string",
@@ -57531,7 +57531,7 @@
       "type": "string"
      }
     },
-    "description": "One event, as the log holds it."
+    "description": "One event of the log. The log on the machine holds more, which this call does not answer: each line's number, and for\nsome lines who decided, a run and values. The hash covers them too."
    },
    "EventsAnswer": {
     "type": "object",
