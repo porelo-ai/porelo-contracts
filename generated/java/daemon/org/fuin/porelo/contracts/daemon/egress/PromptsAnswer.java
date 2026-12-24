@@ -15,15 +15,13 @@ import org.jspecify.annotations.Nullable;
  * @param task Container name, for routing the answer back to the right task.
  * @param key Pass this to Decide unchanged. It is derived from the other fields, but the derivation
  *     is the daemon's and a client that rebuilt it would answer a prompt that does not exist.
- * @param destination Host or address the task asked for.
+ * @param destination The address the task asked for.
  * @param address The address the decision is about. Absent where the connection was reported
  *     without it.
  * @param protocol tcp or udp.
  * @param port The member port.
- * @param name On a question: the name the resolver answered the address for, "" when it answered
- *     none.
- * @param shown What to show a person: the name with the address, or the address, each with its
- *     port.
+ * @param name On a question: always "", since no name belongs to a blocked address.
+ * @param shown What to show a person: the address, with its port where there is one.
  * @param project The task's project.
  * @param source On an event carrying a verdict: where the decision came from, as Clearance names
  *     it.
@@ -49,9 +47,7 @@ import org.jspecify.annotations.Nullable;
  *     Absent while the question is open. Once it is settled the same destination arrives again
  *     carrying "allow", "deny" or "timeout", and that is the only way an interface learns that a
  *     prompt ran out: nothing will ask about it again, so a question that simply stops arriving is
- *     indistinguishable from one still waiting for its operator. "withdrawn" ends a question
- *     without deciding it: a withdrawal of the destination's name came first, so an allow for it
- *     applied nothing. Its next retry is asked about again.
+ *     indistinguishable from one still waiting for its operator.
  * @param missed How many events were dropped since the previous one on this stream, because it was
  *     read more slowly than they arrived. Absent when none were. A dropped question is not asked
  *     again, so its task stays blocked until its deadline with nothing on screen. A client that

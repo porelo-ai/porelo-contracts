@@ -3468,9 +3468,9 @@ final class Task {
   /// What this task does with a blocked connection: "prompt", "allow", "deny" or "off" - the value Start was given. ""
   /// when nothing recorded it, which is every task started before this field existed.
   ///
-  /// "off" is the one to mark wherever the task appears: nothing asks and nothing is refused, so the firewall is loaded
-  /// and no decision is ever put to anybody. It is a state somebody chose, and an interface that shows it like any
-  /// other run is hiding the choice.
+  /// "off" is the one to mark wherever the task appears: nobody is asked, while the firewall stays loaded and still
+  /// closes every address nobody allowed. It is a state somebody chose, and an interface that shows it like any other
+  /// run is hiding the choice.
   final String clearance;
 
   /// A changeable caption somebody gave this task. "" when nobody has, which is every task by default and is a normal

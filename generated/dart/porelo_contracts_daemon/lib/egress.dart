@@ -1,6 +1,6 @@
 /// The contract Egress 2.0.
 ///
-/// What a task may reach, and the questions about what it may not.
+/// What a task may reach, and the questions about the addresses it may not.
 library;
 
 import 'package:porelo_contracts_wire/wire.dart';
@@ -85,15 +85,17 @@ final class EgressClient {
   /// Takes names back from a running task, and optionally says what to write into its project file.
   ///
   /// THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new connection to the
-  /// name, and one that is already open, such as a transfer in progress, runs to its end. Do not render this as "the
-  /// host is now unreachable": it is not, yet. If a transfer has to stop, stopping the task is what does that.
+  /// name, unless another granted name covers it, as example.org covers files.example.org. One that is already open,
+  /// such as a transfer in progress, runs to its end. Do not render this as "the host is now unreachable": it is not,
+  /// yet. If a transfer has to stop, stopping the task is what does that.
   ///
   /// 'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the project too leaves
   /// the next task starting with the host still open.
   Future<NarrowTaskAnswer> narrowTask(NarrowTaskRequest request) =>
       _caller.once(EgressContract.name, 'NarrowTask', request.toJson(), NarrowTaskAnswer.fromJson);
 
-  /// Blocked connections from every running task, as they happen.
+  /// Blocked connections to bare addresses, from every running task, as they happen. A name a task may not reach is
+  /// refused and logged by its resolver or its proxy: it asks nobody and never comes here.
   ///
   /// Streaming only: answering this once would look like it worked and then deliver nothing ever again, so a call that
   /// asks for no stream is refused.
@@ -110,7 +112,7 @@ final class EgressClient {
   /// told.
   ///
   /// With a task, every row is answered for that task: the names its run was granted and not taken back, what its
-  /// clearance mode does with an undeclared reach, and an authority it was handed.
+  /// clearance mode does with a bare address, and an authority it was handed.
   Future<ReachAnswer> reach(ReachRequest request) =>
       _caller.once(EgressContract.name, 'Reach', request.toJson(), ReachAnswer.fromJson);
 
@@ -120,10 +122,10 @@ final class EgressClient {
   /// loaded is what they mean; folding "stop asking about anything" into them would make one method mean two unrelated
   /// things, and the quiet one would be the dangerous one.
   ///
-  /// What it cannot undo: turning enforcement off does not recall a connection that was already refused - the packet
-  /// was dropped and nothing retries it - and turning it back on does not recall anything waved through while it was
-  /// off. The ruleset is loaded throughout, so this never opens a destination by itself; what changes is whether a
-  /// blocked connection produces a question.
+  /// What it cannot undo: turning enforcement off does not recall a connection that was already refused - nothing
+  /// retries it - and turning it back on does not recall anything waved through while it was off. The ruleset is loaded
+  /// throughout, so this never opens a destination by itself; what changes is whether a blocked connection to a bare
+  /// address produces a question. A name the task may not reach produces none: it is refused and logged in every mode.
   Future<SetClearanceAnswer> setClearance(SetClearanceRequest request) =>
       _caller.once(EgressContract.name, 'SetClearance', request.toJson(), SetClearanceAnswer.fromJson);
 
@@ -135,8 +137,7 @@ final class EgressClient {
   /// reader that would read it later. Without dryRun a change is refused with Failed, whose message names the file and
   /// holds the same section.
   ///
-  /// Nothing here applies to a task that is already running: a container's ruleset and resolver are built when it
-  /// starts.
+  /// Nothing here applies to a task that is already running: WidenTask and NarrowTask change what that one may reach.
   Future<SetEgressAnswer> setEgress(SetEgressRequest request) =>
       _caller.once(EgressContract.name, 'SetEgress', request.toJson(), SetEgressAnswer.fromJson);
 
@@ -147,8 +148,8 @@ final class EgressClient {
   /// same name, which is why the locations are given in the order they are searched.
   ///
   /// Not every set can be complete: os-packages-fedora reaches mirrors named by a mirrorlist, which differ by region
-  /// and by day, so hosts beyond the list arrive as clearance prompts. An interface should not present it as equivalent
-  /// to the others.
+  /// and by day. A host beyond the list is refused and logged like any name the task may not reach, and nobody is
+  /// asked. An interface should not present it as equivalent to the others.
   Future<SetsAnswer> sets(SetsRequest request) =>
       _caller.once(EgressContract.name, 'Sets', request.toJson(), SetsAnswer.fromJson);
 
@@ -475,7 +476,7 @@ final class Prompt {
   /// client that rebuilt it would answer a prompt that does not exist.
   final String key;
 
-  /// Host or address the task asked for.
+  /// The address the task asked for.
   final String destination;
 
   /// The address the decision is about. Absent where the connection was reported without it.
@@ -486,10 +487,10 @@ final class Prompt {
 
   final int port;
 
-  /// On a question: the name the resolver answered the address for, "" when it answered none.
+  /// On a question: always "", since no name belongs to a blocked address.
   final String? name;
 
-  /// What to show a person: the name with the address, or the address, each with its port.
+  /// What to show a person: the address, with its port where there is one.
   final String? shown;
 
   /// The task's project.
@@ -527,9 +528,6 @@ final class Prompt {
   /// Absent while the question is open. Once it is settled the same destination arrives again carrying "allow", "deny"
   /// or "timeout", and that is the only way an interface learns that a prompt ran out: nothing will ask about it again,
   /// so a question that simply stops arriving is indistinguishable from one still waiting for its operator.
-  ///
-  /// "withdrawn" ends a question without deciding it: a withdrawal of the destination's name came first, so an allow
-  /// for it applied nothing. Its next retry is asked about again.
   final String? verdict;
 
   /// How many events were dropped since the previous one on this stream, because it was read more slowly than they
@@ -611,7 +609,7 @@ final class PromptsAnswer {
   /// client that rebuilt it would answer a prompt that does not exist.
   final String key;
 
-  /// Host or address the task asked for.
+  /// The address the task asked for.
   final String destination;
 
   /// The address the decision is about. Absent where the connection was reported without it.
@@ -622,10 +620,10 @@ final class PromptsAnswer {
 
   final int port;
 
-  /// On a question: the name the resolver answered the address for, "" when it answered none.
+  /// On a question: always "", since no name belongs to a blocked address.
   final String? name;
 
-  /// What to show a person: the name with the address, or the address, each with its port.
+  /// What to show a person: the address, with its port where there is one.
   final String? shown;
 
   /// The task's project.
@@ -663,9 +661,6 @@ final class PromptsAnswer {
   /// Absent while the question is open. Once it is settled the same destination arrives again carrying "allow", "deny"
   /// or "timeout", and that is the only way an interface learns that a prompt ran out: nothing will ask about it again,
   /// so a question that simply stops arriving is indistinguishable from one still waiting for its operator.
-  ///
-  /// "withdrawn" ends a question without deciding it: a withdrawal of the destination's name came first, so an allow
-  /// for it applied nothing. Its next retry is asked about again.
   final String? verdict;
 
   /// How many events were dropped since the previous one on this stream, because it was read more slowly than they

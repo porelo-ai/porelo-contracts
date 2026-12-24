@@ -1,0 +1,2 @@
+title: The contracts Egress and Clearance say that a name a task may not reach is refused and logged and asks nobody, and that questions are about bare addresses alone. TaskControl says that the firewall still closes what nobody allowed when a task's clearance is `off`.
+type: changed

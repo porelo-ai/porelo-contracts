@@ -14,8 +14,8 @@ public enum Operation implements ContractOperation {
      */
     REPORT("Report", "Clearance", false, false, "destination", "protocol", "port", "prefix"),
     /**
-     * Every blocked connection of the task, as it happens, for whatever wants to watch - a desktop
-     * client, a terminal, the daemon.
+     * Every blocked connection of the task to a bare address, as it happens, for whatever wants to
+     * watch - a desktop client, a terminal, the daemon.
      */
     SUBSCRIBE("Subscribe", "Clearance", true, true),
     /**

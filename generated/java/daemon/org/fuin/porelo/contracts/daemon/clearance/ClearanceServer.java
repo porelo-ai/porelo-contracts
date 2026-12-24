@@ -19,10 +19,11 @@ public interface ClearanceServer {
     ReportAnswer report(Call<ReportRequest> call) throws IOException;
 
     /**
-     * Every blocked connection of the task, as it happens, for whatever wants to watch - a desktop
-     * client, a terminal, the daemon. Both the questions and the answers go out: an answer is the
-     * same event carrying a verdict, and a question that ran out is told the same way. Only a
-     * stream: one event alone would look like it worked and then deliver nothing ever again.
+     * Every blocked connection of the task to a bare address, as it happens, for whatever wants to
+     * watch - a desktop client, a terminal, the daemon. Both the questions and the answers go out:
+     * an answer is the same event carrying a verdict, and a question that ran out is told the same
+     * way. Only a stream: one event alone would look like it worked and then deliver nothing ever
+     * again.
      *
      * <p>A subscriber is first told the questions put and not yet decided, then what comes, each
      * question and its answer in order. The watcher never waits for a subscriber that stopped

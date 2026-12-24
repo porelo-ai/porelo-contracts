@@ -14,15 +14,15 @@ import org.jspecify.annotations.Nullable;
  *
  * @param key Names the question, for Verdict: pass it back unchanged. Absent on a connection that
  *     is no question, since it is settled already or never asked about.
- * @param destination Host or address the task asked for.
+ * @param destination The address the task asked for.
  * @param address The address an allow opens, for Verdict. Absent on a connection reported by the
  *     reader.
  * @param protocol tcp or udp.
  * @param port The port, 0 when there is none.
- * @param name The name the resolver answered the address for, "" when it answered none. On a
- *     question the watcher read itself alone.
- * @param shown What a person is shown: the name with the address, or the address, each with its
- *     port. Absent on a connection reported by the reader.
+ * @param name Always "", since no name belongs to a blocked address. On a question the watcher read
+ *     itself alone.
+ * @param shown What a person is shown: the address, with its port where there is one. Absent on a
+ *     connection reported by the reader.
  * @param project The task's project. Absent on a connection reported by the reader.
  * @param at When it was blocked, ISO-8601; with a verdict, when it was decided. Absent on a
  *     connection reported by the reader.

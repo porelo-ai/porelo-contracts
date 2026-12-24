@@ -8032,7 +8032,7 @@
           },
           "clearance": {
             "type": "string",
-            "description": "What this task does with a blocked connection: \"prompt\", \"allow\", \"deny\" or \"off\" - the value\nStart was given. \"\" when nothing recorded it, which is every task started before this field\nexisted.\n\n\"off\" is the one to mark wherever the task appears: nothing asks and nothing is refused, so\nthe firewall is loaded and no decision is ever put to anybody. It is a state somebody chose,\nand an interface that shows it like any other run is hiding the choice."
+            "description": "What this task does with a blocked connection: \"prompt\", \"allow\", \"deny\" or \"off\" - the value\nStart was given. \"\" when nothing recorded it, which is every task started before this field\nexisted.\n\n\"off\" is the one to mark wherever the task appears: nobody is asked, while the firewall stays\nloaded and still closes every address nobody allowed. It is a state somebody chose, and an\ninterface that shows it like any other run is hiding the choice."
           },
           "label": {
             "type": "string",

@@ -3,6 +3,9 @@
 /// What the watcher of one task's network block answers: the blocked connections, the questions about them and the
 /// answers. The watcher serves it, not the daemon, on a socket of its own for each task.
 ///
+/// These are connections to bare addresses alone. A name the task may not reach is refused and logged by its resolver
+/// or its proxy: it asks nobody and never comes here.
+///
 /// It trusts the daemon's word on who answered, because only the account reaches this socket, which lies owner-only in
 /// an owner-only directory and admits only a connection of the account's own user.
 library;
@@ -43,10 +46,10 @@ final class ClearanceClient {
   Future<ReportAnswer> report(ReportRequest request) =>
       _caller.once(ClearanceContract.name, 'Report', request.toJson(), ReportAnswer.fromJson);
 
-  /// Every blocked connection of the task, as it happens, for whatever wants to watch - a desktop client, a terminal,
-  /// the daemon. Both the questions and the answers go out: an answer is the same event carrying a verdict, and a
-  /// question that ran out is told the same way. Only a stream: one event alone would look like it worked and then
-  /// deliver nothing ever again.
+  /// Every blocked connection of the task to a bare address, as it happens, for whatever wants to watch - a desktop
+  /// client, a terminal, the daemon. Both the questions and the answers go out: an answer is the same event carrying a
+  /// verdict, and a question that ran out is told the same way. Only a stream: one event alone would look like it
+  /// worked and then deliver nothing ever again.
   ///
   /// A subscriber is first told the questions put and not yet decided, then what comes, each question and its answer in
   /// order. The watcher never waits for a subscriber that stopped reading: what does not fit is counted and told in
@@ -128,7 +131,7 @@ final class ReportRequest {
     );
   }
 
-  /// Host or address the task asked for.
+  /// The address the task asked for.
   final String destination;
 
   /// tcp or udp.
@@ -189,7 +192,7 @@ final class SubscribeAnswer {
   /// settled already or never asked about.
   final String? key;
 
-  /// Host or address the task asked for.
+  /// The address the task asked for.
   final String destination;
 
   /// The address an allow opens, for Verdict. Absent on a connection reported by the reader.
@@ -201,12 +204,11 @@ final class SubscribeAnswer {
   /// The port, 0 when there is none.
   final int port;
 
-  /// The name the resolver answered the address for, "" when it answered none. On a question the watcher read itself
-  /// alone.
+  /// Always "", since no name belongs to a blocked address. On a question the watcher read itself alone.
   final String? name;
 
-  /// What a person is shown: the name with the address, or the address, each with its port. Absent on a connection
-  /// reported by the reader.
+  /// What a person is shown: the address, with its port where there is one. Absent on a connection reported by the
+  /// reader.
   final String? shown;
 
   /// The task's project. Absent on a connection reported by the reader.

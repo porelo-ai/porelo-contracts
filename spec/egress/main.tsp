@@ -11,7 +11,7 @@ using TypeSpec.Events;
 using TypeSpec.SSE;
 using Porelo.Common;
 
-/** What a task may reach, and the questions about what it may not. */
+/** What a task may reach, and the questions about the addresses it may not. */
 @service(#{ title: "Egress" })
 @info(#{ version: "2.0" })
 @extension("x-porelo-contract", #{
@@ -122,8 +122,8 @@ model SetsAnswer {
  * order they are searched.
  *
  * Not every set can be complete: os-packages-fedora reaches mirrors named by a mirrorlist, which
- * differ by region and by day, so hosts beyond the list arrive as clearance prompts. An interface
- * should not present it as equivalent to the others.
+ * differ by region and by day. A host beyond the list is refused and logged like any name the task
+ * may not reach, and nobody is asked. An interface should not present it as equivalent to the others.
  */
 @post
 @route("/Egress/Sets")
@@ -230,8 +230,8 @@ model SetEgressAnswer {
  * must read, checked in the whole file by the reader that would read it later. Without dryRun a
  * change is refused with Failed, whose message names the file and holds the same section.
  *
- * Nothing here applies to a task that is already running: a container's ruleset and resolver are
- * built when it starts.
+ * Nothing here applies to a task that is already running: WidenTask and NarrowTask change what that
+ * one may reach.
  */
 @post
 @route("/Egress/SetEgress")
@@ -273,9 +273,10 @@ model SetClearanceAnswer {
  * make one method mean two unrelated things, and the quiet one would be the dangerous one.
  *
  * What it cannot undo: turning enforcement off does not recall a connection that was already
- * refused - the packet was dropped and nothing retries it - and turning it back on does not recall
- * anything waved through while it was off. The ruleset is loaded throughout, so this never opens a
- * destination by itself; what changes is whether a blocked connection produces a question.
+ * refused - nothing retries it - and turning it back on does not recall anything waved through while
+ * it was off. The ruleset is loaded throughout, so this never opens a destination by itself; what
+ * changes is whether a blocked connection to a bare address produces a question. A name the task may
+ * not reach produces none: it is refused and logged in every mode.
  */
 @post
 @route("/Egress/SetClearance")
@@ -318,9 +319,10 @@ model NarrowTaskAnswer {
  * Takes names back from a running task, and optionally says what to write into its project file.
  *
  * THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new
- * connection to the name, and one that is already open, such as a transfer in progress, runs to
- * its end. Do not render this as "the host is now unreachable": it is not, yet. If a transfer has
- * to stop, stopping the task is what does that.
+ * connection to the name, unless another granted name covers it, as example.org covers
+ * files.example.org. One that is already open, such as a transfer in progress, runs to its end. Do
+ * not render this as "the host is now unreachable": it is not, yet. If a transfer has to stop,
+ * stopping the task is what does that.
  *
  * 'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the
  * project too leaves the next task starting with the host still open.
@@ -437,7 +439,7 @@ model ReachAnswer {
  * operator reading the page is told.
  *
  * With a task, every row is answered for that task: the names its run was granted and not taken
- * back, what its clearance mode does with an undeclared reach, and an authority it was handed.
+ * back, what its clearance mode does with a bare address, and an authority it was handed.
  */
 @post
 @route("/Egress/Reach")
@@ -461,7 +463,8 @@ union PromptsEvents {
 }
 
 /**
- * Blocked connections from every running task, as they happen.
+ * Blocked connections to bare addresses, from every running task, as they happen. A name a task may
+ * not reach is refused and logged by its resolver or its proxy: it asks nobody and never comes here.
  *
  * Streaming only: answering this once would look like it worked and then deliver nothing ever
  * again, so a call that asks for no stream is refused.
@@ -550,16 +553,16 @@ model Prompt {
      * the daemon's and a client that rebuilt it would answer a prompt that does not exist.
      */
     key: string;
-    /** Host or address the task asked for. */
+    /** The address the task asked for. */
     destination: string;
     /** The address the decision is about. Absent where the connection was reported without it. */
     address?: string;
     /** tcp or udp. */
     protocol: string;
     port: int64;
-    /** On a question: the name the resolver answered the address for, "" when it answered none. */
+    /** On a question: always "", since no name belongs to a blocked address. */
     name?: string;
-    /** What to show a person: the name with the address, or the address, each with its port. */
+    /** What to show a person: the address, with its port where there is one. */
     shown?: string;
     /** The task's project. */
     project?: string;
@@ -602,9 +605,6 @@ model Prompt {
      * carrying "allow", "deny" or "timeout", and that is the only way an interface learns that a
      * prompt ran out: nothing will ask about it again, so a question that simply stops arriving is
      * indistinguishable from one still waiting for its operator.
-     *
-     * "withdrawn" ends a question without deciding it: a withdrawal of the destination's name came
-     * first, so an allow for it applied nothing. Its next retry is asked about again.
      */
     verdict?: string;
     /**

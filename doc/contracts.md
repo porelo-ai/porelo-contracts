@@ -17,7 +17,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`TaskCertificates`](contracts/task-certificates.md) | 1.2 | The certificates of tasks, and what is signed and checked with them |
 | [`TaskCare`](contracts/task-care.md) | 1.1 | Holds, the emergency stop, captions, images, and what a task still holds |
 | [`Projects`](contracts/projects.md) | 1.1 | The projects of this machine and their repositories |
-| [`Egress`](contracts/egress.md) | 2.0 | What a task may reach, and the questions about what it may not |
+| [`Egress`](contracts/egress.md) | 2.0 | What a task may reach, and the questions about the addresses it may not |
 | [`Vault`](contracts/vault.md) | 1.1 | The credentials of the account, never their values |
 | [`Gate`](contracts/gate.md) | 1.3 | The review of what tasks pushed, and the way of approved work to its forge |
 | [`Agents`](contracts/agents.md) | 1.1 | The model providers, models, agents and ecosystems of this machine |

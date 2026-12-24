@@ -17,7 +17,7 @@ public enum Operation implements ContractOperation {
      * file.
      */
     NARROW_TASK("NarrowTask", "Egress", false, false, "task", "domains", "scope", "dryRun"),
-    /** Blocked connections from every running task, as they happen. */
+    /** Blocked connections to bare addresses, from every running task, as they happen. */
     PROMPTS("Prompts", "Egress", true, true),
     /** What a task on this machine can reach, hold, spend and produce, and what bounds each. */
     REACH("Reach", "Egress", false, false, "task"),

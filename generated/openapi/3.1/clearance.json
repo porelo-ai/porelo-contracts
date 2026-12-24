@@ -3,7 +3,7 @@
   "info": {
     "title": "Clearance",
     "version": "1.0",
-    "description": "What the watcher of one task's network block answers: the blocked connections, the questions about them and the\nanswers. The watcher serves it, not the daemon, on a socket of its own for each task.\n\nIt trusts the daemon's word on who answered, because only the account reaches this socket, which lies owner-only in an\nowner-only directory and admits only a connection of the account's own user."
+    "description": "What the watcher of one task's network block answers: the blocked connections, the questions about them and the\nanswers. The watcher serves it, not the daemon, on a socket of its own for each task.\n\nThese are connections to bare addresses alone. A name the task may not reach is refused and logged by its resolver or\nits proxy: it asks nobody and never comes here.\n\nIt trusts the daemon's word on who answered, because only the account reaches this socket, which lies owner-only in an\nowner-only directory and admits only a connection of the account's own user."
   },
   "tags": [],
   "paths": {
@@ -77,7 +77,7 @@
     "/Clearance/Subscribe": {
       "post": {
         "operationId": "Subscribe",
-        "description": "Every blocked connection of the task, as it happens, for whatever wants to watch - a desktop client, a terminal, the\ndaemon. Both the questions and the answers go out: an answer is the same event carrying a verdict, and a question\nthat ran out is told the same way. Only a stream: one event alone would look like it worked and then deliver\nnothing ever again.\n\nA subscriber is first told the questions put and not yet decided, then what comes, each question and its answer in\norder. The watcher never waits for a subscriber that stopped reading: what does not fit is counted and told in missed.",
+        "description": "Every blocked connection of the task to a bare address, as it happens, for whatever wants to watch - a desktop\nclient, a terminal, the daemon. Both the questions and the answers go out: an answer is the same event carrying a\nverdict, and a question that ran out is told the same way. Only a stream: one event alone would look like it worked\nand then deliver nothing ever again.\n\nA subscriber is first told the questions put and not yet decided, then what comes, each question and its answer in\norder. The watcher never waits for a subscriber that stopped reading: what does not fit is counted and told in missed.",
         "parameters": [],
         "responses": {
           "200": {
@@ -348,7 +348,7 @@
         "properties": {
           "destination": {
             "type": "string",
-            "description": "Host or address the task asked for."
+            "description": "The address the task asked for."
           },
           "protocol": {
             "type": "string",
@@ -409,7 +409,7 @@
           },
           "destination": {
             "type": "string",
-            "description": "Host or address the task asked for."
+            "description": "The address the task asked for."
           },
           "address": {
             "type": "string",
@@ -426,11 +426,11 @@
           },
           "name": {
             "type": "string",
-            "description": "The name the resolver answered the address for, \"\" when it answered none. On a question the watcher read itself\nalone."
+            "description": "Always \"\", since no name belongs to a blocked address. On a question the watcher read itself alone."
           },
           "shown": {
             "type": "string",
-            "description": "What a person is shown: the name with the address, or the address, each with its port. Absent on a connection\nreported by the reader."
+            "description": "What a person is shown: the address, with its port where there is one. Absent on a connection reported by the\nreader."
           },
           "project": {
             "type": "string",
@@ -524,7 +524,7 @@
       },
       "VerdictSource": {
         "type": "string",
-        "description": "Where a decision came from.\n\n- `prompt`: The prompt Porelo raised on this machine.\n- `client`: A client over the clearance socket.\n- `granted`: Nobody was asked: the name had been granted to this run.\n- `limit`: Nobody was asked: the run had asked as many questions as one person is asked, and the destination stays blocked. A\nclient can still answer it.\n- `host`: Nobody was asked: the destination is the host as the task reaches it, where an allow would open every port the host\nlistens on, or another IPv4 link-local address such as a cloud's metadata service. It stays blocked, and no client\ncan allow it.\n- `withdrawal`: Nothing was decided: a withdrawal of the destination's name overtook its allow. Only told to subscribers, with the\nverdict withdrawn, and never written to the journal.",
+        "description": "Where a decision came from.\n\n- `prompt`: The prompt Porelo raised on this machine.\n- `client`: A client over the clearance socket.\n- `granted`: Never sent. A name granted to this run goes through the task's proxy and is not blocked here.\n- `limit`: Nobody was asked: the run had asked as many questions as one person is asked, and the destination stays blocked. A\nclient can still answer it.\n- `host`: Nobody was asked: the destination is the host as the task reaches it, where an allow would open every port the host\nlistens on, or another IPv4 link-local address such as a cloud's metadata service. It stays blocked, and no client\ncan allow it.\n- `withdrawal`: Never sent, as the verdict withdrawn is not.",
         "x-porelo-words": [
           "prompt",
           "client",
@@ -536,7 +536,7 @@
       },
       "VerdictWord": {
         "type": "string",
-        "description": "What became of a blocked connection.\n\n- `allow`: Allow this destination from now on.\n- `deny`: Leave it blocked.\n- `timeout`: No answer arrived in time. Treated as deny, but recorded differently.\n- `withdrawn`: A withdrawal of the destination's name overtook its allow, which then applied nothing; the destination is asked\nabout again when it comes back.",
+        "description": "What became of a blocked connection.\n\n- `allow`: Allow this destination from now on.\n- `deny`: Leave it blocked.\n- `timeout`: No answer arrived in time. Treated as deny, but recorded differently.\n- `withdrawn`: Never sent. A name taken back is refused by the task's proxy, and no name belongs to a blocked address.",
         "x-porelo-words": [
           "allow",
           "deny",

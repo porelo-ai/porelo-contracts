@@ -61,9 +61,10 @@ public record EgressClient(HttpClient http) {
      * file.
      *
      * <p>THIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses
-     * every new connection to the name, and one that is already open, such as a transfer in
-     * progress, runs to its end. Do not render this as "the host is now unreachable": it is not,
-     * yet. If a transfer has to stop, stopping the task is what does that.
+     * every new connection to the name, unless another granted name covers it, as example.org
+     * covers files.example.org. One that is already open, such as a transfer in progress, runs to
+     * its end. Do not render this as "the host is now unreachable": it is not, yet. If a transfer
+     * has to stop, stopping the task is what does that.
      *
      * <p>'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant
      * the project too leaves the next task starting with the host still open.
@@ -84,7 +85,9 @@ public record EgressClient(HttpClient http) {
     }
 
     /**
-     * Blocked connections from every running task, as they happen.
+     * Blocked connections to bare addresses, from every running task, as they happen. A name a task
+     * may not reach is refused and logged by its resolver or its proxy: it asks nobody and never
+     * comes here.
      *
      * <p>Streaming only: answering this once would look like it worked and then deliver nothing
      * ever again, so a call that asks for no stream is refused.
@@ -120,8 +123,7 @@ public record EgressClient(HttpClient http) {
      * shows what an operator reading the page is told.
      *
      * <p>With a task, every row is answered for that task: the names its run was granted and not
-     * taken back, what its clearance mode does with an undeclared reach, and an authority it was
-     * handed.
+     * taken back, what its clearance mode does with a bare address, and an authority it was handed.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -146,10 +148,10 @@ public record EgressClient(HttpClient http) {
      * one.
      *
      * <p>What it cannot undo: turning enforcement off does not recall a connection that was already
-     * refused - the packet was dropped and nothing retries it - and turning it back on does not
-     * recall anything waved through while it was off. The ruleset is loaded throughout, so this
-     * never opens a destination by itself; what changes is whether a blocked connection produces a
-     * question.
+     * refused - nothing retries it - and turning it back on does not recall anything waved through
+     * while it was off. The ruleset is loaded throughout, so this never opens a destination by
+     * itself; what changes is whether a blocked connection to a bare address produces a question. A
+     * name the task may not reach produces none: it is refused and logged in every mode.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -177,8 +179,8 @@ public record EgressClient(HttpClient http) {
      * later. Without dryRun a change is refused with Failed, whose message names the file and holds
      * the same section.
      *
-     * <p>Nothing here applies to a task that is already running: a container's ruleset and resolver
-     * are built when it starts.
+     * <p>Nothing here applies to a task that is already running: WidenTask and NarrowTask change
+     * what that one may reach.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -203,8 +205,9 @@ public record EgressClient(HttpClient http) {
      * the order they are searched.
      *
      * <p>Not every set can be complete: os-packages-fedora reaches mirrors named by a mirrorlist,
-     * which differ by region and by day, so hosts beyond the list arrive as clearance prompts. An
-     * interface should not present it as equivalent to the others.
+     * which differ by region and by day. A host beyond the list is refused and logged like any name
+     * the task may not reach, and nobody is asked. An interface should not present it as equivalent
+     * to the others.
      *
      * @param request The request.
      * @param limits How long and how much.

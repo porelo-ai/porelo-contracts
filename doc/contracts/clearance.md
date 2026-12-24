@@ -1,6 +1,7 @@
 # Clearance
 
-The blocked connections of one task, and the answers to them. It is what [Egress](egress.md) stands on.
+The blocked connections of one task to bare addresses, and the answers to them. It is what [Egress](egress.md) stands
+on. A name the task may not reach is refused and logged, and never comes here.
 
 **Served by** the watcher of the task's network block, on a socket of its own. **Called by** `porelod` and the command
 line.
@@ -19,7 +20,7 @@ is answered with
 
 ## What it does
 
-- **`Subscribe`** streams each blocked connection, and each answer to one.
+- **`Subscribe`** streams each blocked connection to a bare address, and each answer to one.
 - **`Verdict`** answers a question.
 - **`Report`** brings a new question in; only the reader of the blocked packets calls it.
 

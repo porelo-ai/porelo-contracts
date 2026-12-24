@@ -16547,7 +16547,7 @@
   "/Egress/NarrowTask": {
    "post": {
     "operationId": "NarrowTask",
-    "description": "Takes names back from a running task, and optionally says what to write into its project file.\n\nTHIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new\nconnection to the name, and one that is already open, such as a transfer in progress, runs to\nits end. Do not render this as \"the host is now unreachable\": it is not, yet. If a transfer has\nto stop, stopping the task is what does that.\n\n'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the\nproject too leaves the next task starting with the host still open.",
+    "description": "Takes names back from a running task, and optionally says what to write into its project file.\n\nTHIS STOPS NEW CONNECTIONS AND NOT THE ONES ALREADY RUNNING. The task's proxy refuses every new\nconnection to the name, unless another granted name covers it, as example.org covers\nfiles.example.org. One that is already open, such as a transfer in progress, runs to its end. Do\nnot render this as \"the host is now unreachable\": it is not, yet. If a transfer has to stop,\nstopping the task is what does that.\n\n'scope' is required, exactly as for WidenTask. Narrowing only the run when somebody meant the\nproject too leaves the next task starting with the host still open.",
     "parameters": [],
     "responses": {
      "200": {
@@ -16731,7 +16731,7 @@
   "/Egress/Prompts": {
    "post": {
     "operationId": "Prompts",
-    "description": "Blocked connections from every running task, as they happen.\n\nStreaming only: answering this once would look like it worked and then deliver nothing ever\nagain, so a call that asks for no stream is refused.\n\nOne subscription covers every task, including tasks started after the call - an interface\ndoes not discover and connect to each task's own socket.",
+    "description": "Blocked connections to bare addresses, from every running task, as they happen. A name a task may\nnot reach is refused and logged by its resolver or its proxy: it asks nobody and never comes here.\n\nStreaming only: answering this once would look like it worked and then deliver nothing ever\nagain, so a call that asks for no stream is refused.\n\nOne subscription covers every task, including tasks started after the call - an interface\ndoes not discover and connect to each task's own socket.",
     "parameters": [],
     "responses": {
      "200": {
@@ -16921,7 +16921,7 @@
   "/Egress/Reach": {
    "post": {
     "operationId": "Reach",
-    "description": "What a task on this machine can reach, hold, spend and produce, and what bounds each.\n\nThe rows are the page \"How far a task can get\", in its order: its tables' rows, then the paths it\nsays are not bounded. A test holds the two together, so an interface showing this shows what an\noperator reading the page is told.\n\nWith a task, every row is answered for that task: the names its run was granted and not taken\nback, what its clearance mode does with an undeclared reach, and an authority it was handed.",
+    "description": "What a task on this machine can reach, hold, spend and produce, and what bounds each.\n\nThe rows are the page \"How far a task can get\", in its order: its tables' rows, then the paths it\nsays are not bounded. A test holds the two together, so an interface showing this shows what an\noperator reading the page is told.\n\nWith a task, every row is answered for that task: the names its run was granted and not taken\nback, what its clearance mode does with a bare address, and an authority it was handed.",
     "parameters": [],
     "responses": {
      "200": {
@@ -17105,7 +17105,7 @@
   "/Egress/SetClearance": {
    "post": {
     "operationId": "SetClearance",
-    "description": "Turns enforcement on or off on a task that is already running.\n\nDeliberately not WidenTask with a special value. Those grant and withdraw names, and that the\nfirewall stays loaded is what they mean; folding \"stop asking about anything\" into them would\nmake one method mean two unrelated things, and the quiet one would be the dangerous one.\n\nWhat it cannot undo: turning enforcement off does not recall a connection that was already\nrefused - the packet was dropped and nothing retries it - and turning it back on does not recall\nanything waved through while it was off. The ruleset is loaded throughout, so this never opens a\ndestination by itself; what changes is whether a blocked connection produces a question.",
+    "description": "Turns enforcement on or off on a task that is already running.\n\nDeliberately not WidenTask with a special value. Those grant and withdraw names, and that the\nfirewall stays loaded is what they mean; folding \"stop asking about anything\" into them would\nmake one method mean two unrelated things, and the quiet one would be the dangerous one.\n\nWhat it cannot undo: turning enforcement off does not recall a connection that was already\nrefused - nothing retries it - and turning it back on does not recall anything waved through while\nit was off. The ruleset is loaded throughout, so this never opens a destination by itself; what\nchanges is whether a blocked connection to a bare address produces a question. A name the task may\nnot reach produces none: it is refused and logged in every mode.",
     "parameters": [],
     "responses": {
      "200": {
@@ -17289,7 +17289,7 @@
   "/Egress/SetEgress": {
    "post": {
     "operationId": "SetEgress",
-    "description": "Says what a change to what a project may reach would do, and the egress section a person writes\nfor it.\n\nThe highest-consequence change in the product, so it answers in hosts rather than in set names: a\nset is a name for several hosts and whoever adds one is entitled to see them. Porelo changes no\nproject file: with dryRun the answer is PREVIEWED and entry holds the egress section as the file\nmust read, checked in the whole file by the reader that would read it later. Without dryRun a\nchange is refused with Failed, whose message names the file and holds the same section.\n\nNothing here applies to a task that is already running: a container's ruleset and resolver are\nbuilt when it starts.",
+    "description": "Says what a change to what a project may reach would do, and the egress section a person writes\nfor it.\n\nThe highest-consequence change in the product, so it answers in hosts rather than in set names: a\nset is a name for several hosts and whoever adds one is entitled to see them. Porelo changes no\nproject file: with dryRun the answer is PREVIEWED and entry holds the egress section as the file\nmust read, checked in the whole file by the reader that would read it later. Without dryRun a\nchange is refused with Failed, whose message names the file and holds the same section.\n\nNothing here applies to a task that is already running: WidenTask and NarrowTask change what that\none may reach.",
     "parameters": [],
     "responses": {
      "200": {
@@ -17473,7 +17473,7 @@
   "/Egress/Sets": {
    "post": {
     "operationId": "Sets",
-    "description": "The curated egress sets installed on this machine.\n\nWhat a chooser offers, so nobody has to author a host list. Scanned from a directory each time\nit is asked, so a set an operator dropped in appears without anything being rebuilt - and\ntheirs wins over a packaged one of the same name, which is why the locations are given in the\norder they are searched.\n\nNot every set can be complete: os-packages-fedora reaches mirrors named by a mirrorlist, which\ndiffer by region and by day, so hosts beyond the list arrive as clearance prompts. An interface\nshould not present it as equivalent to the others.",
+    "description": "The curated egress sets installed on this machine.\n\nWhat a chooser offers, so nobody has to author a host list. Scanned from a directory each time\nit is asked, so a set an operator dropped in appears without anything being rebuilt - and\ntheirs wins over a packaged one of the same name, which is why the locations are given in the\norder they are searched.\n\nNot every set can be complete: os-packages-fedora reaches mirrors named by a mirrorlist, which\ndiffer by region and by day. A host beyond the list is refused and logged like any name the task\nmay not reach, and nobody is asked. An interface should not present it as equivalent to the others.",
     "parameters": [],
     "responses": {
      "200": {
@@ -43168,7 +43168,7 @@
      },
      "clearance": {
       "type": "string",
-      "description": "What this task does with a blocked connection: \"prompt\", \"allow\", \"deny\" or \"off\" - the value\nStart was given. \"\" when nothing recorded it, which is every task started before this field\nexisted.\n\n\"off\" is the one to mark wherever the task appears: nothing asks and nothing is refused, so\nthe firewall is loaded and no decision is ever put to anybody. It is a state somebody chose,\nand an interface that shows it like any other run is hiding the choice."
+      "description": "What this task does with a blocked connection: \"prompt\", \"allow\", \"deny\" or \"off\" - the value\nStart was given. \"\" when nothing recorded it, which is every task started before this field\nexisted.\n\n\"off\" is the one to mark wherever the task appears: nobody is asked, while the firewall stays\nloaded and still closes every address nobody allowed. It is a state somebody chose, and an\ninterface that shows it like any other run is hiding the choice."
      },
      "label": {
       "type": "string",
@@ -49041,7 +49041,7 @@
      },
      "destination": {
       "type": "string",
-      "description": "Host or address the task asked for."
+      "description": "The address the task asked for."
      },
      "address": {
       "type": "string",
@@ -49057,11 +49057,11 @@
      },
      "name": {
       "type": "string",
-      "description": "On a question: the name the resolver answered the address for, \"\" when it answered none."
+      "description": "On a question: always \"\", since no name belongs to a blocked address."
      },
      "shown": {
       "type": "string",
-      "description": "What to show a person: the name with the address, or the address, each with its port."
+      "description": "What to show a person: the address, with its port where there is one."
      },
      "project": {
       "type": "string",
@@ -49085,7 +49085,7 @@
      },
      "verdict": {
       "type": "string",
-      "description": "A destination is announced as open at most once. Its connection is retried and the watcher\nsees every retry, but a key it has already answered is not published again - so a client that\ntook a settled question off screen never has it put back with buttons under it.\n\nAbsent while the question is open. Once it is settled the same destination arrives again\ncarrying \"allow\", \"deny\" or \"timeout\", and that is the only way an interface learns that a\nprompt ran out: nothing will ask about it again, so a question that simply stops arriving is\nindistinguishable from one still waiting for its operator.\n\n\"withdrawn\" ends a question without deciding it: a withdrawal of the destination's name came\nfirst, so an allow for it applied nothing. Its next retry is asked about again."
+      "description": "A destination is announced as open at most once. Its connection is retried and the watcher\nsees every retry, but a key it has already answered is not published again - so a client that\ntook a settled question off screen never has it put back with buttons under it.\n\nAbsent while the question is open. Once it is settled the same destination arrives again\ncarrying \"allow\", \"deny\" or \"timeout\", and that is the only way an interface learns that a\nprompt ran out: nothing will ask about it again, so a question that simply stops arriving is\nindistinguishable from one still waiting for its operator."
      },
      "missed": {
       "type": "integer",
@@ -49118,7 +49118,7 @@
      },
      "destination": {
       "type": "string",
-      "description": "Host or address the task asked for."
+      "description": "The address the task asked for."
      },
      "address": {
       "type": "string",
@@ -49134,11 +49134,11 @@
      },
      "name": {
       "type": "string",
-      "description": "On a question: the name the resolver answered the address for, \"\" when it answered none."
+      "description": "On a question: always \"\", since no name belongs to a blocked address."
      },
      "shown": {
       "type": "string",
-      "description": "What to show a person: the name with the address, or the address, each with its port."
+      "description": "What to show a person: the address, with its port where there is one."
      },
      "project": {
       "type": "string",
@@ -49162,7 +49162,7 @@
      },
      "verdict": {
       "type": "string",
-      "description": "A destination is announced as open at most once. Its connection is retried and the watcher\nsees every retry, but a key it has already answered is not published again - so a client that\ntook a settled question off screen never has it put back with buttons under it.\n\nAbsent while the question is open. Once it is settled the same destination arrives again\ncarrying \"allow\", \"deny\" or \"timeout\", and that is the only way an interface learns that a\nprompt ran out: nothing will ask about it again, so a question that simply stops arriving is\nindistinguishable from one still waiting for its operator.\n\n\"withdrawn\" ends a question without deciding it: a withdrawal of the destination's name came\nfirst, so an allow for it applied nothing. Its next retry is asked about again."
+      "description": "A destination is announced as open at most once. Its connection is retried and the watcher\nsees every retry, but a key it has already answered is not published again - so a client that\ntook a settled question off screen never has it put back with buttons under it.\n\nAbsent while the question is open. Once it is settled the same destination arrives again\ncarrying \"allow\", \"deny\" or \"timeout\", and that is the only way an interface learns that a\nprompt ran out: nothing will ask about it again, so a question that simply stops arriving is\nindistinguishable from one still waiting for its operator."
      },
      "missed": {
       "type": "integer",

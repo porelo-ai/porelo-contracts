@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The request of Report.
  *
- * @param destination Host or address the task asked for.
+ * @param destination The address the task asked for.
  * @param protocol tcp or udp.
  * @param port The port; absent or 0 when there is none.
  * @param prefix Where in the ruleset it was stopped. The watcher passes it on to nobody.

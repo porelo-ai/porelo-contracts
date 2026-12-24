@@ -15,6 +15,9 @@ using Porelo.Common;
  * What the watcher of one task's network block answers: the blocked connections, the questions about them and the
  * answers. The watcher serves it, not the daemon, on a socket of its own for each task.
  *
+ * These are connections to bare addresses alone. A name the task may not reach is refused and logged by its resolver or
+ * its proxy: it asks nobody and never comes here.
+ *
  * It trusts the daemon's word on who answered, because only the account reaches this socket, which lies owner-only in an
  * owner-only directory and admits only a connection of the account's own user.
  */
@@ -34,7 +37,7 @@ alias Errors = LibraryErrors | Failed;
 
 /** The request of Report. */
 model ReportRequest {
-    /** Host or address the task asked for. */
+    /** The address the task asked for. */
     destination: string;
     /** tcp or udp. */
     protocol: string;
@@ -66,8 +69,7 @@ op Report(@body request: ReportRequest): ReportAnswer | Errors;
  * - `allow`: Allow this destination from now on.
  * - `deny`: Leave it blocked.
  * - `timeout`: No answer arrived in time. Treated as deny, but recorded differently.
- * - `withdrawn`: A withdrawal of the destination's name overtook its allow, which then applied nothing; the destination is asked
- *   about again when it comes back.
+ * - `withdrawn`: Never sent. A name taken back is refused by the task's proxy, and no name belongs to a blocked address.
  */
 @extension("x-porelo-words", #["allow", "deny", "timeout", "withdrawn"])
 scalar VerdictWord extends string;
@@ -77,14 +79,13 @@ scalar VerdictWord extends string;
  *
  * - `prompt`: The prompt Porelo raised on this machine.
  * - `client`: A client over the clearance socket.
- * - `granted`: Nobody was asked: the name had been granted to this run.
+ * - `granted`: Never sent. A name granted to this run goes through the task's proxy and is not blocked here.
  * - `limit`: Nobody was asked: the run had asked as many questions as one person is asked, and the destination stays blocked. A
  *   client can still answer it.
  * - `host`: Nobody was asked: the destination is the host as the task reaches it, where an allow would open every port the host
  *   listens on, or another IPv4 link-local address such as a cloud's metadata service. It stays blocked, and no client
  *   can allow it.
- * - `withdrawal`: Nothing was decided: a withdrawal of the destination's name overtook its allow. Only told to subscribers, with the
- *   verdict withdrawn, and never written to the journal.
+ * - `withdrawal`: Never sent, as the verdict withdrawn is not.
  */
 @extension("x-porelo-words", #["prompt", "client", "granted", "limit", "host", "withdrawal"])
 scalar VerdictSource extends string;
@@ -99,7 +100,7 @@ model SubscribeAnswer {
      * settled already or never asked about.
      */
     key?: string;
-    /** Host or address the task asked for. */
+    /** The address the task asked for. */
     destination: string;
     /** The address an allow opens, for Verdict. Absent on a connection reported by the reader. */
     address?: string;
@@ -107,14 +108,11 @@ model SubscribeAnswer {
     protocol: string;
     /** The port, 0 when there is none. */
     port: int64;
-    /**
-     * The name the resolver answered the address for, "" when it answered none. On a question the watcher read itself
-     * alone.
-     */
+    /** Always "", since no name belongs to a blocked address. On a question the watcher read itself alone. */
     name?: string;
     /**
-     * What a person is shown: the name with the address, or the address, each with its port. Absent on a connection
-     * reported by the reader.
+     * What a person is shown: the address, with its port where there is one. Absent on a connection reported by the
+     * reader.
      */
     shown?: string;
     /** The task's project. Absent on a connection reported by the reader. */
@@ -149,10 +147,10 @@ union SubscribeEvents {
 }
 
 /**
- * Every blocked connection of the task, as it happens, for whatever wants to watch - a desktop client, a terminal, the
- * daemon. Both the questions and the answers go out: an answer is the same event carrying a verdict, and a question
- * that ran out is told the same way. Only a stream: one event alone would look like it worked and then deliver
- * nothing ever again.
+ * Every blocked connection of the task to a bare address, as it happens, for whatever wants to watch - a desktop
+ * client, a terminal, the daemon. Both the questions and the answers go out: an answer is the same event carrying a
+ * verdict, and a question that ran out is told the same way. Only a stream: one event alone would look like it worked
+ * and then deliver nothing ever again.
  *
  * A subscriber is first told the questions put and not yet decided, then what comes, each question and its answer in
  * order. The watcher never waits for a subscriber that stopped reading: what does not fit is counted and told in missed.

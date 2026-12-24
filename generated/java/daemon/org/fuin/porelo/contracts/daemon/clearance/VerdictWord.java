@@ -4,9 +4,8 @@ package org.fuin.porelo.contracts.daemon.clearance;
  * What became of a blocked connection.
  *
  * <p>- `allow`: Allow this destination from now on. - `deny`: Leave it blocked. - `timeout`: No
- * answer arrived in time. Treated as deny, but recorded differently. - `withdrawn`: A withdrawal of
- * the destination's name overtook its allow, which then applied nothing; the destination is asked
- * about again when it comes back.
+ * answer arrived in time. Treated as deny, but recorded differently. - `withdrawn`: Never sent. A
+ * name taken back is refused by the task's proxy, and no name belongs to a blocked address.
  *
  * <p>The words known today; a reader passes over one it does not know.
  */
