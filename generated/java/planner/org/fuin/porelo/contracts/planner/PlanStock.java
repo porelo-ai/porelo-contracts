@@ -12,14 +12,17 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The stock of certified keys of a running plan, whose purpose is `planner/&lt;plan&gt;`: the tasks
- * of every story and every issue of no story of the plan draw from it, and it ends with the plan.
+ * of every story and every issue of no story of the plan draw from it, and so do the plan's deputy
+ * and its assistant, and it ends with the plan. Without a key left for the assistant the plan goes
+ * on without it. Issues a split makes take only keys the stock has left.
  *
  * @param plan The plan's id, as getPlans names it.
  * @param needsYou Whether an issue of the plan's runs waits for a key, as no released task is left
  *     or its repository is not released: one item that asks the person for the whole plan, in place
  *     of an item for each such issue.
  * @param keysWanted How many certified keys the stock is to hold, the sum of `keysWanted` of the
- *     plan's runs; the first task of an issue that waits for a blocker counts from the release on.
+ *     plan's runs and what the plan's deputy and its assistant still draw until the plan ends; the
+ *     first task of an issue that waits for a blocker counts from the release on.
  * @param keysLeft The certified keys left in the stock; absent where Porelo did not say, which is
  *     never none.
  * @param releaseRepositories What the stock's release has to name, over all the plan's runs

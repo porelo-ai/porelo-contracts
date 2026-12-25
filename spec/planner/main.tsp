@@ -2492,7 +2492,7 @@ model PlanBoundReached {
   @minValue(0) used?: int64;
 }
 
-/** The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and it ends with the plan. */
+/** The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the stock has left. */
 model PlanStock {
   /** The plan's id, as getPlans names it. */
   @pattern("^[a-z0-9-]{1,64}$") plan: string;
@@ -2500,7 +2500,7 @@ model PlanStock {
   /** Whether an issue of the plan's runs waits for a key, as no released task is left or its repository is not released: one item that asks the person for the whole plan, in place of an item for each such issue. */
   needsYou: boolean;
 
-  /** How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs; the first task of an issue that waits for a blocker counts from the release on. */
+  /** How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on. */
   @minValue(0) @maxValue(2147483647) keysWanted: int64;
 
   /** The certified keys left in the stock; absent where Porelo did not say, which is never none. */
@@ -4412,13 +4412,13 @@ model PlanDraft {
 model PlanDraftRelease {
   ...Record<never>;
 
-  /** The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy where the work rules name one, and of its assistant where they name both. */
+  /** The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy and of its assistant, each where the work rules name one. */
   @minValue(0) @maxValue(2147483647) firstTasks: int64;
 
   /** The first tasks of its issues a blocker or a wait holds back until it is done. */
   @minValue(0) @maxValue(2147483647) heldBack: int64;
 
-  /** The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy where the work rules name one, and of its assistant where they name both. */
+  /** Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one. */
   @minValue(0) @maxValue(2147483647) laterTasks: int64;
 
   /** The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs; absent where a task's repository cannot be told. */
@@ -5676,7 +5676,7 @@ op proposeStoryWork(
   | Responses.RecordUnavailable
   | Responses.Unreachable;
 
-/** Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
+/** Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "read")

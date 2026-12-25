@@ -81,8 +81,8 @@ While it is `HELD`, `ending` says what to do:
 - **An assistant stays within what the person set.** Past it the answer is `BoundReached`, which names the bound: for a
   split the issues and minutes of the story, for sub-agents and the WIP limit the most allowed. A story without a bound
   takes no new issue. Any other write of a task that holds `plan` answers `OperationNotGranted`.
-- **An assistant's call whose answer was lost may be sent again as it was.** It counts once and answers what the first
-  one did.
+- **An assistant's call whose answer was lost may be sent again as it was.** It counts once. A split answers what
+  became of the first, a changed input the first one's revision with the placements as they stand now.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.

@@ -7598,7 +7598,7 @@ paths:
     get:
       operationId: getProjectWork
       summary: Read the running work of the project
-      description: "Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds."
+      description: "Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
       responses:
@@ -11959,7 +11959,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy where the work rules name one, and of its assistant where they name both.
+          description: The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy and of its assistant, each where the work rules name one.
         heldBack:
           type: integer
           format: int64
@@ -11971,7 +11971,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: "The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy where the work rules name one, and of its assistant where they name both."
+          description: "Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one."
         releaseRepositories:
           type: array
           items:
@@ -13271,7 +13271,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs; the first task of an issue that waits for a blocker counts from the release on.
+          description: How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on.
         keysLeft:
           type: integer
           format: int64
@@ -13286,7 +13286,7 @@ components:
         wholeProject:
           type: boolean
           description: Whether a task that waits for a key of the stock reads every repository of the project; present with `releaseRepositories`.
-      description: 'The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and it ends with the plan.'
+      description: "The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the stock has left."
     PlanStory:
       type: object
       required:

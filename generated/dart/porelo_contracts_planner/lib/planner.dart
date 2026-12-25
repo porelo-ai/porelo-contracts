@@ -1967,16 +1967,16 @@ final class PlannerClient {
   /// the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where
   /// Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan
   /// runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories
-  /// and issues draw from. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each
-  /// repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and
-  /// the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them
-  /// on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as
-  /// getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or
-  /// issue left out has none. Both are read against the board and are absent while the planner holds none to read them
-  /// against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this
-  /// computer has of what plans need. Two reads with no change between them are equal. While the planner reads the
-  /// board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a
-  /// Retry-After header: ask again after those seconds.
+  /// and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has
+  /// to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with
+  /// the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every
+  /// repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone.
+  /// `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has
+  /// any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent
+  /// while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and
+  /// `installation` are the running plan and what this computer has of what plans need. Two reads with no change
+  /// between them are equal. While the planner reads the board whole and holds none to answer from, it answers
+  /// BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds.
   Future<ProjectWorkReply> getProjectWork(String project) => _caller.json(
     'getProjectWork',
     'GET',
@@ -8405,16 +8405,16 @@ final class PlanDraftRelease {
   }
 
   /// The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one
-  /// task working an issue with its blockers counted once, and the first start of the plan's deputy where the work
-  /// rules name one, and of its assistant where they name both.
+  /// task working an issue with its blockers counted once, and the first start of the plan's deputy and of its
+  /// assistant, each where the work rules name one.
   final int firstTasks;
 
   /// The first tasks of its issues a blocker or a wait holds back until it is done.
   final int heldBack;
 
-  /// The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones
-  /// included: one reading, and a rework and a reading for each further round; and the later starts of the plan's
-  /// deputy where the work rules name one, and of its assistant where they name both.
+  /// Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow
+  /// each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further
+  /// round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one.
   final int laterTasks;
 
   /// The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs;
@@ -10566,7 +10566,9 @@ abstract final class PlanState {
 }
 
 /// The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every
-/// issue of no story of the plan draw from it, and it ends with the plan.
+/// issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the
+/// plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the
+/// stock has left.
 final class PlanStock {
   const PlanStock({
     required this.plan,
@@ -10596,8 +10598,9 @@ final class PlanStock {
   /// released: one item that asks the person for the whole plan, in place of an item for each such issue.
   final bool needsYou;
 
-  /// How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs; the first task of an
-  /// issue that waits for a blocker counts from the release on.
+  /// How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's
+  /// deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker
+  /// counts from the release on.
   final int keysWanted;
 
   /// The certified keys left in the stock; absent where Porelo did not say, which is never none.
