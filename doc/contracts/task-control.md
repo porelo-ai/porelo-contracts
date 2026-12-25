@@ -41,6 +41,11 @@ is answered with
   or what the starting task holds; an empty list grants nothing. At another task's unreviewed work, left out grants
   nothing too.
 - **A daemon older than 1.3 does not judge `toolGrants`.** Ask `Info` before you rely on it.
+- **`runtime` and `lacks` say what one task runs under and which protections it is without.** `Describe` speaks for the
+  machine and its standard runtime; a task's own row is what its last start recorded.
+    - `lacks` empty: the task lacks none.
+    - Both absent: the task or the daemon is from before. Read the runtime as `standard`, and say that nothing is known of
+      the protections, never that none is missing.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

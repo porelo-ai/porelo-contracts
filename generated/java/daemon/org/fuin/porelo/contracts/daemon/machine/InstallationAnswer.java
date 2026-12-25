@@ -14,7 +14,9 @@ import org.jspecify.annotations.Nullable;
  * The answer of Installation.
  *
  * @param kind minimal (no host.yml), local or host.
- * @param features matrix, forge, kvm, vm-pool and filter, always all five and in this order.
+ * @param features Each feature this Porelo knows once, in a fixed order: matrix, forge, kvm,
+ *     vm-pool, filter and gvisor. A later Porelo may know more, and one from before knows fewer:
+ *     pass over a name you do not know.
  */
 public record InstallationAnswer(String kind, List<InstalledFeature> features)
         implements WireRecord {

@@ -62,10 +62,10 @@ public interface MachineServer {
      * What this machine carries of Porelo: the installation's kind and each feature's state, with
      * every holder of an installed feature. Where the installation's entry is installed
      * (porelo-host-collection), it alone says how the features stand, asked with the account's own
-     * rights; without it they are read from the installation's records under /etc/porelo-host and,
-     * for the filter, the package database. A read: it changes nothing. Refused with
-     * InstallationUnread when host.yml is there and cannot be read, is not root's alone, or names
-     * no kind the installation writes: never answered as minimal.
+     * rights; without it they are read from the installation's records under /etc/porelo-host, for
+     * the filter from the package database and for gVisor from its own files. A read: it changes
+     * nothing. Refused with InstallationUnread when host.yml is there and cannot be read, is not
+     * root's alone, or names no kind the installation writes: never answered as minimal.
      *
      * @param call The call.
      * @return The answer.

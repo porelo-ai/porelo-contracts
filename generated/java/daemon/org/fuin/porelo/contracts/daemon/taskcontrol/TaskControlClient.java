@@ -71,35 +71,40 @@ public record TaskControlClient(HttpClient http) {
      * methods are there, never that a call of them succeeds. A client that needs one method relies
      * on its function's name and asks nothing else.
      *
-     * <p>protections names each protection this daemon keeps for a task that runs here now, as one
-     * of these words: "keeps_work_over_stop": the work of a task is kept over a stop of its
-     * container, the files it wrote inside its workspace and outside it. "no_new_privileges":
-     * nothing in a task's container gains a privilege it did not start with.
+     * <p>protections names each protection this daemon keeps for a task of the standard runtime
+     * that runs here now, as one of these words: "keeps_work_over_stop": the work of a task is kept
+     * over a stop of its container, the files it wrote inside its workspace and outside it.
+     * "no_new_privileges": nothing in a task's container gains a privilege it did not start with.
      * "capabilities_dropped": a task's container holds no capability beyond the few Porelo adds
      * back. "private_network": a task's container has a network namespace of its own, where its
      * firewall is loaded. "reaping_init": the first process of a task's container reaps every
      * process orphaned in it. "memory_limit": a task's container is held to a memory limit.
      * "processor_limit": a task's container is held to a processor limit. "process_limit": a task's
-     * container is held to a limit on its number of processes. "egress_enforced": the programs and
-     * hooks the network block needs, to load it and to change it, are there; each start proves the
-     * block in its own task and is refused where it does not hold. "credentials_outside": a task
-     * gets stand-ins worthless elsewhere, and the real credential stays outside its container. A
-     * property of this build's start, which has no other way to hand a task a credential: no probe
-     * reads it. "gate": what the git gate needs is there, so a task's work can be held for a
-     * person. The first eight are what the container runtime keeps; the last three are Porelo's
-     * own. A word stands only where the probes it rests on (the same as porelo doctor's, without
-     * its proof; no container is started) answered OK within 10 seconds: one that is degraded,
-     * unknown, could not run or did not answer in time leaves its word out, and the call itself
-     * does not fail. Where a start is refused on every task, no word is named: a podman that fails
-     * 'podman version', answers a version that cannot be read or is below 5, or whose pause.pid
-     * names a process that does not run, which fails every podman call; OpenSSH or pasta too old;
-     * the hooks not registered; nft or nsenter missing, without which the hook that loads a task's
-     * firewall refuses its container; or a runtime that tells no process of its tasks. A word says
-     * what is kept when a task runs here now, never that the next start keeps it: each start still
-     * proves its own and is refused where it does not hold. One whole reading of the probes is
-     * answered again for 30 seconds from when it began, so a word may be that old; one that its 10
-     * seconds cut answers its own call alone. The functions are read at each call. What one task
-     * has is in its own row; a task started without a gate is marked there.
+     * container is held to a limit on its number of processes. "security_label": the processes of a
+     * task's container are confined by the machine's SELinux or AppArmor label: SELinux enforces
+     * and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo.
+     * Where neither holds, as for an account's own install under AppArmor, the word is not named;
+     * tasks start there too. "egress_enforced": the programs and hooks the network block needs, to
+     * load it and to change it, are there; each start proves the block in its own task and is
+     * refused where it does not hold. "credentials_outside": a task gets stand-ins worthless
+     * elsewhere, and the real credential stays outside its container. A property of this build's
+     * start, which has no other way to hand a task a credential: no probe reads it. "gate": what
+     * the git gate needs is there, so a task's work can be held for a person. The first eight are
+     * what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands
+     * only where the probes it rests on (the same as porelo doctor's, without its proof; no
+     * container is started) answered OK within 10 seconds: one that is degraded, unknown, could not
+     * run or did not answer in time leaves its word out, and the call itself does not fail. Where a
+     * start is refused on every task, no word is named: a podman that fails 'podman version',
+     * answers a version that cannot be read or is below 5, or whose pause.pid names a process that
+     * does not run, which fails every podman call; OpenSSH or pasta too old; the hooks not
+     * registered; nft or nsenter missing, without which the hook that loads a task's firewall
+     * refuses its container; or a runtime that tells no process of its tasks. A word says what is
+     * kept when a task runs here now, never that the next start keeps it: each start still proves
+     * its own and is refused where it does not hold. One whole reading of the probes is answered
+     * again for 30 seconds from when it began, so a word may be that old; one that its 10 seconds
+     * cut answers its own call alone. The functions are read at each call. What one task has is in
+     * its own row: runtime names what it runs under, and lacks the protections it is without; a
+     * task started without a gate is marked there.
      *
      * <p>Both lists are sets, in no order a client relies on. A word not named is a protection not
      * there; a word a client does not know is shown and not relied on.

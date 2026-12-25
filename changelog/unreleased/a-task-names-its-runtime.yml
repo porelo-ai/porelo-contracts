@@ -1,0 +1,2 @@
+title: A task says which runtime it runs under, `standard` or `gvisor`, and which protections it lacks; `security_label` says whether the machine's SELinux or AppArmor confines a task, and a start can be refused because its runtime is not available.
+type: added

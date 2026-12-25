@@ -1,4 +1,4 @@
-/// The contract Machine 1.1.
+/// The contract Machine 1.2.
 ///
 /// This machine: its checks, its limits, its installation and its folders.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MachineContract {
   static const name = 'Machine';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('AccountSettings', '/Machine/AccountSettings'),
@@ -101,9 +101,9 @@ final class MachineClient {
   /// What this machine carries of Porelo: the installation's kind and each feature's state, with every holder of an
   /// installed feature. Where the installation's entry is installed (porelo-host-collection), it alone says how the
   /// features stand, asked with the account's own rights; without it they are read from the installation's records
-  /// under /etc/porelo-host and, for the filter, the package database. A read: it changes nothing. Refused with
-  /// InstallationUnread when host.yml is there and cannot be read, is not root's alone, or names no kind the
-  /// installation writes: never answered as minimal.
+  /// under /etc/porelo-host, for the filter from the package database and for gVisor from its own files. A read: it
+  /// changes nothing. Refused with InstallationUnread when host.yml is there and cannot be read, is not root's alone,
+  /// or names no kind the installation writes: never answered as minimal.
   Future<InstallationAnswer> installation(InstallationRequest request) =>
       _caller.once(MachineContract.name, 'Installation', request.toJson(), InstallationAnswer.fromJson);
 
@@ -506,7 +506,8 @@ final class InstallationAnswer {
   /// minimal (no host.yml), local or host.
   final String kind;
 
-  /// matrix, forge, kvm, vm-pool and filter, always all five and in this order.
+  /// Each feature this Porelo knows once, in a fixed order: matrix, forge, kvm, vm-pool, filter and gvisor. A later
+  /// Porelo may know more, and one from before knows fewer: pass over a name you do not know.
   final List<InstalledFeature> features;
 
   Map<String, Object?> toJson() => {
@@ -563,8 +564,9 @@ final class InstalledFeature {
   /// installed all of it is there (before says whether Porelo set it up) absent not there: never installed, or its
   /// removal ended installing a run that holds the installation lock is installing it removing a run that holds the
   /// installation lock is taking it out partial part of it is there: a run stopped halfway (stopped says where), or,
-  /// without stopped, Porelo set nothing up there yet or the filter's package is not wholly installed unread it cannot
-  /// be known: the entry failed, or a record, the holders or the package database could not be read (reason says why);
+  /// without stopped, Porelo set nothing up there yet, the filter's package is not wholly installed, or gVisor's
+  /// release is older than this Porelo accepts unread it cannot be known: the entry failed, a record, the holders or
+  /// the package database could not be read, or gVisor's files could not or are not root's alone (reason says why);
   /// never taken for absent
   final String state;
 

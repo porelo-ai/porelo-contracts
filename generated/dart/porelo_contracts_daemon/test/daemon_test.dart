@@ -128,20 +128,7 @@ void main() {
   });
 
   test('a task names its helpers that ended, a word not known as it is, and absent stays absent', () {
-    Map<String, Object?> members(String names, Object? value) => {for (final name in names.split(' ')) name: value};
-    final silent = <String, Object?>{
-      ...members(
-        'name project repository commit securityClass state agent provider model modelLabel modelFrom mode prompt '
-            'branch forgeBranch certifiedUntil since activity lastWrote workspace waitingFor clearance label callerKey '
-            'task short named display startAction startDetail phase screen screenWaitingFor lastMessage asked askedFrom '
-            'session run buildReader buildProblem',
-        '',
-      ),
-      ...members('running noAgent certified screenUnproven sessionContinued projectServices', false),
-      ...members('helpers minutes inboxWaiting reports waiting handInLimit', 0),
-      ...members('landed files builds rights toolGrants readLanded sources', const <Object?>[]),
-      ...members('credentials grants parameters', const <String, Object?>{}),
-    };
+    final silent = _silentTask();
     final ended = [
       {'name': 'gate', 'endedBy': 'helper_memory_limit'},
       {'name': 'other', 'endedBy': 'later'},
@@ -157,6 +144,24 @@ void main() {
     expect(without.toJson(), silent);
   });
 
+  // Harm: a task of which nothing is known is shown as one that lacks no protection.
+  test('a task names its runtime and what it lacks, and lacking none differs from nothing known', () {
+    final silent = _silentTask();
+    final said = {
+      ...silent,
+      'runtime': 'later',
+      'lacks': ['security_label', 'moat'],
+    };
+    final task = task_control.Task.fromJson(said);
+    expect(task.runtime, 'later');
+    expect(task.lacks, ['security_label', 'moat']);
+    expect(task.toJson(), said);
+    expect(task_control.Task.fromJson({...silent, 'runtime': 'gvisor', 'lacks': const <Object?>[]}).lacks, isEmpty);
+    final before = task_control.Task.fromJson(silent);
+    expect((before.runtime, before.lacks), (null, null));
+    expect(before.toJson(), silent);
+  });
+
   test('a stream of a task\'s calls is asked for as one, and its error is the contract\'s', () async {
     const body = 'event: error\ndata: {"error":"NoSuchTask","parameters":{}}\n\n';
     final transport = _Transport('text/event-stream', body);
@@ -168,6 +173,24 @@ void main() {
     );
     expect(transport.sent!.streaming, isTrue);
   });
+}
+
+/// A task's row as a daemon answers it that says nothing beyond what every row says.
+Map<String, Object?> _silentTask() {
+  Map<String, Object?> members(String names, Object? value) => {for (final name in names.split(' ')) name: value};
+  return <String, Object?>{
+    ...members(
+      'name project repository commit securityClass state agent provider model modelLabel modelFrom mode prompt '
+          'branch forgeBranch certifiedUntil since activity lastWrote workspace waitingFor clearance label callerKey '
+          'task short named display startAction startDetail phase screen screenWaitingFor lastMessage asked askedFrom '
+          'session run buildReader buildProblem',
+      '',
+    ),
+    ...members('running noAgent certified screenUnproven sessionContinued projectServices', false),
+    ...members('helpers minutes inboxWaiting reports waiting handInLimit', 0),
+    ...members('landed files builds rights toolGrants readLanded sources', const <Object?>[]),
+    ...members('credentials grants parameters', const <String, Object?>{}),
+  };
 }
 
 final class _Transport implements events.Transport {

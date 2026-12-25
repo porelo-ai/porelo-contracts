@@ -42,6 +42,13 @@ import org.jspecify.annotations.Nullable;
  *     moves on. "What was this task actually running under" is asked after something went wrong, so
  *     it is kept with the task rather than read back out of the project.
  * @param securityClass offline, guarded or online - or "" when nothing recorded it.
+ * @param runtime The runtime its container runs under. Absent for a task started before this was
+ *     recorded, or from a daemon before this member: it reads as standard, and nothing is known of
+ *     what the task lacks.
+ * @param lacks The protections this task does not have, in the words Describe explains, as its last
+ *     start recorded them: not what the machine keeps now. It is there whenever runtime is, for
+ *     every runtime: a standard task that no security label confines names security_label. Empty,
+ *     the task lacks none. Absent, nothing is known, which is never read as lacking none.
  * @param state "done" when activity is DONE; otherwise the container runtime's own words, such as
  *     "Up 4 minutes" or "Exited (143) 2 seconds ago". Use activity for the work and running for the
  *     container; a running container can hold completed work. Other free text is not parsed.
@@ -289,6 +296,8 @@ public record Task(
         String repository,
         String commit,
         String securityClass,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
         String state,
         boolean running,
         long helpers,
@@ -375,6 +384,9 @@ public record Task(
                         final String commit = members_.required("commit", Shapes.TEXT);
                         final String securityClass =
                                 members_.required("securityClass", Shapes.TEXT);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
                         final String state = members_.required("state", Shapes.TEXT);
                         final Boolean running = members_.required("running", Shapes.TRUTH);
                         final Long helpers = members_.required("helpers", Shapes.WHOLE);
@@ -542,6 +554,8 @@ public record Task(
                                 repository,
                                 commit,
                                 securityClass,
+                                runtime,
+                                lacks,
                                 state,
                                 running,
                                 helpers,
@@ -625,6 +639,7 @@ public record Task(
         Objects.requireNonNull(repository, "repository");
         Objects.requireNonNull(commit, "commit");
         Objects.requireNonNull(securityClass, "securityClass");
+        lacks = lacks == null ? null : List.copyOf(lacks);
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(agent, "agent");
         Objects.requireNonNull(provider, "provider");
@@ -691,6 +706,12 @@ public record Task(
         document.put("repository", this.repository);
         document.put("commit", this.commit);
         document.put("securityClass", this.securityClass);
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
         document.put("state", this.state);
         document.put("running", this.running);
         document.put("helpers", this.helpers);
@@ -824,6 +845,8 @@ public record Task(
                 .repository(this.repository)
                 .commit(this.commit)
                 .securityClass(this.securityClass)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
                 .state(this.state)
                 .running(this.running)
                 .helpers(this.helpers)
@@ -903,18 +926,19 @@ public record Task(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Task[name, project, repository, commit, securityClass, state, running, helpers,"
-                   + " agent, provider, model, modelLabel, modelFrom, effort, conversation, mode,"
-                   + " noAgent, prompt, branch, forgeBranch, minutes, landed, certified,"
-                   + " certifiedUntil, verified, since, activity, lastWrote, inboxWaiting,"
-                   + " agentEnded, endedBy, helpersEnded, ended, result, reports, workspace,"
-                   + " waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy,"
-                   + " recordUpdatedAt, waiting, task, short_, named, display, startAction,"
-                   + " startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage,"
-                   + " asked, askedFrom, session, sessionContinued, credentials, grants,"
-                   + " parameters, run, handInLimit, files, builds, buildReader, buildProblem,"
-                   + " buildsCredential, rights, toolGrants, readLanded, projectServices, place,"
-                   + " pullRequestNumber, held, sources, built, checkoutMade]";
+        return "Task[name, project, repository, commit, securityClass, runtime, lacks, state,"
+                   + " running, helpers, agent, provider, model, modelLabel, modelFrom, effort,"
+                   + " conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed,"
+                   + " certified, certifiedUntil, verified, since, activity, lastWrote,"
+                   + " inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports,"
+                   + " workspace, waitingFor, clearance, label, callerKey, afterRestart,"
+                   + " afterRestartWhy, recordUpdatedAt, waiting, task, short_, named, display,"
+                   + " startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven,"
+                   + " lastMessage, asked, askedFrom, session, sessionContinued, credentials,"
+                   + " grants, parameters, run, handInLimit, files, builds, buildReader,"
+                   + " buildProblem, buildsCredential, rights, toolGrants, readLanded,"
+                   + " projectServices, place, pullRequestNumber, held, sources, built,"
+                   + " checkoutMade]";
     }
 
     /** Builds the record. */
@@ -924,6 +948,8 @@ public record Task(
         private @Nullable String repository;
         private @Nullable String commit;
         private @Nullable String securityClass;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
         private @Nullable String state;
         private @Nullable Boolean running;
         private @Nullable Long helpers;
@@ -1053,6 +1079,28 @@ public record Task(
          */
         public Builder securityClass(final String value) {
             this.securityClass = value;
+            return this;
+        }
+
+        /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
             return this;
         }
 
@@ -1883,6 +1931,8 @@ public record Task(
                     Objects.requireNonNull(this.repository, "repository"),
                     Objects.requireNonNull(this.commit, "commit"),
                     Objects.requireNonNull(this.securityClass, "securityClass"),
+                    this.runtime,
+                    this.lacks,
                     Objects.requireNonNull(this.state, "state"),
                     Objects.requireNonNull(this.running, "running"),
                     Objects.requireNonNull(this.helpers, "helpers"),

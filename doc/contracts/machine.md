@@ -29,6 +29,7 @@ is answered with
 - **Paths are those of the daemon's machine**, which need not be yours.
 - **Pass `line` of `Limits` on** as `--limits` to a Porelo program you start, and apply the factors to your own time
   limits.
+- **`Installation` names each feature this Porelo knows once**, in a fixed order. Pass over a name you do not know.
 - **`Tighten` takes `dryRun`**, which only shows what it would change.
 
 Every call, member and error:

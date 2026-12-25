@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.7.
+/// The contract TaskControl 1.8.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -113,7 +113,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 7;
+  static const major = 1, minor = 8;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -218,20 +218,23 @@ final class TaskControlClient {
   /// carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that
   /// needs one method relies on its function's name and asks nothing else.
   ///
-  /// protections names each protection this daemon keeps for a task that runs here now, as one of these words:
-  /// "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it wrote inside its
-  /// workspace and outside it. "no_new_privileges": nothing in a task's container gains a privilege it did not start
-  /// with. "capabilities_dropped": a task's container holds no capability beyond the few Porelo adds back.
-  /// "private_network": a task's container has a network namespace of its own, where its firewall is loaded.
+  /// protections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one
+  /// of these words: "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it
+  /// wrote inside its workspace and outside it. "no_new_privileges": nothing in a task's container gains a privilege it
+  /// did not start with. "capabilities_dropped": a task's container holds no capability beyond the few Porelo adds
+  /// back. "private_network": a task's container has a network namespace of its own, where its firewall is loaded.
   /// "reaping_init": the first process of a task's container reaps every process orphaned in it. "memory_limit": a
   /// task's container is held to a memory limit. "processor_limit": a task's container is held to a processor limit.
-  /// "process_limit": a task's container is held to a limit on its number of processes. "egress_enforced": the programs
-  /// and hooks the network block needs, to load it and to change it, are there; each start proves the block in its own
-  /// task and is refused where it does not hold. "credentials_outside": a task gets stand-ins worthless elsewhere, and
-  /// the real credential stays outside its container. A property of this build's start, which has no other way to hand
-  /// a task a credential: no probe reads it. "gate": what the git gate needs is there, so a task's work can be held for
-  /// a person. The first eight are what the container runtime keeps; the last three are Porelo's own. A word stands
-  /// only where the probes it rests on (the same as porelo doctor's, without its proof; no container is started)
+  /// "process_limit": a task's container is held to a limit on its number of processes. "security_label": the processes
+  /// of a task's container are confined by the machine's SELinux or AppArmor label: SELinux enforces and podman labels
+  /// its containers, or Porelo's AppArmor profile is in force for this Porelo. Where neither holds, as for an account's
+  /// own install under AppArmor, the word is not named; tasks start there too. "egress_enforced": the programs and
+  /// hooks the network block needs, to load it and to change it, are there; each start proves the block in its own task
+  /// and is refused where it does not hold. "credentials_outside": a task gets stand-ins worthless elsewhere, and the
+  /// real credential stays outside its container. A property of this build's start, which has no other way to hand a
+  /// task a credential: no probe reads it. "gate": what the git gate needs is there, so a task's work can be held for a
+  /// person. The first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word
+  /// stands only where the probes it rests on (the same as porelo doctor's, without its proof; no container is started)
   /// answered OK within 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its
   /// word out, and the call itself does not fail. Where a start is refused on every task, no word is named: a podman
   /// that fails 'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a
@@ -240,8 +243,8 @@ final class TaskControlClient {
   /// tells no process of its tasks. A word says what is kept when a task runs here now, never that the next start keeps
   /// it: each start still proves its own and is refused where it does not hold. One whole reading of the probes is
   /// answered again for 30 seconds from when it began, so a word may be that old; one that its 10 seconds cut answers
-  /// its own call alone. The functions are read at each call. What one task has is in its own row; a task started
-  /// without a gate is marked there.
+  /// its own call alone. The functions are read at each call. What one task has is in its own row: runtime names what
+  /// it runs under, and lacks the protections it is without; a task started without a gate is marked there.
   ///
   /// Both lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client
   /// does not know is shown and not relied on.
@@ -1587,6 +1590,7 @@ abstract final class Protection {
   static const memoryLimit = 'memory_limit';
   static const processorLimit = 'processor_limit';
   static const processLimit = 'process_limit';
+  static const securityLabel = 'security_label';
   static const egressEnforced = 'egress_enforced';
   static const credentialsOutside = 'credentials_outside';
   static const gate = 'gate';
@@ -1600,6 +1604,7 @@ abstract final class Protection {
     memoryLimit,
     processorLimit,
     processLimit,
+    securityLabel,
     egressEnforced,
     credentialsOutside,
     gate,
@@ -2160,14 +2165,15 @@ final class StartAnswer {
   /// cannot be read, or the project refuses the start. "central_behind" (69): a new task on a host needs central's
   /// newest main, and this copy is behind. "settings_refused" (64): the repository's own settings or its image cannot
   /// be used. "agent_refused" (2): the agent or provider asked for cannot run this start. "machine_unsupported" (69):
-  /// podman, OpenSSH or the commit hooks are below what a task needs. "tool_settings_refused" (69): the tool
-  /// repositories cannot be matched to a credential or set up. "name_taken" (64): another task already holds the
-  /// container's name. "caller_key_used" (65): a task of the project has or had the caller's key, and none is made.
-  /// "no_certified_key" (69): the project's stock holds no certified key of the start's purpose, and none is made.
-  /// "not_released" (69): the stock's keys of the start's purpose are released for other repositories, and none is
-  /// made. "leftover_not_deleted" (70): what an earlier start left under the name could not be deleted. "vault_locked"
-  /// (69): the vault is shut and the start needs it open. "vault_needed" (77): the vault is shut and the task's
-  /// messages or shell are not allowed without it. "sign_in_needed" (69): the agent's provider needs a sign-in first.
+  /// podman, OpenSSH or the commit hooks are below what a task needs, or the runtime the project asks for cannot run a
+  /// task here, as RUNTIME_UNAVAILABLE says; the output names it. "tool_settings_refused" (69): the tool repositories
+  /// cannot be matched to a credential or set up. "name_taken" (64): another task already holds the container's name.
+  /// "caller_key_used" (65): a task of the project has or had the caller's key, and none is made. "no_certified_key"
+  /// (69): the project's stock holds no certified key of the start's purpose, and none is made. "not_released" (69):
+  /// the stock's keys of the start's purpose are released for other repositories, and none is made.
+  /// "leftover_not_deleted" (70): what an earlier start left under the name could not be deleted. "vault_locked" (69):
+  /// the vault is shut and the start needs it open. "vault_needed" (77): the vault is shut and the task's messages or
+  /// shell are not allowed without it. "sign_in_needed" (69): the agent's provider needs a sign-in first.
   /// "task_running" (65): the task is running, or its agent's run still goes. "task_kept_as_made" (64): the task was
   /// made another way than this start asks, and stays so. "task_of_another_project" (64): the task belongs to another
   /// project than the one named. "parts_broken" (64): what the task may do, as it recorded it, breaks a rule of
@@ -2212,7 +2218,8 @@ final class StartAnswer {
   /// (65): the message filter withheld a given file; givenRefused names it. "given_unscreened" (69): a given file could
   /// not be screened: the filter could not judge it or could not be reached; givenRefused names it.
   /// "filter_being_taken_out" (75): the message filter is being taken out of this installation; nothing was made.
-  /// "forge_being_taken_out" (75): this host's forge is being taken out; nothing was made.
+  /// "forge_being_taken_out" (75): this host's forge is being taken out; nothing was made. "gvisor_being_taken_out"
+  /// (75): gVisor, which the project asks for, is being taken out of this machine; nothing was made.
   /// "conversation_being_taken_out" (75): a part of the installation the task's conversation needs is being taken out,
   /// so the task was not enrolled in it. "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's project
   /// refused the start; the output names the organization's word. The command line's start also ends with these four,
@@ -2358,6 +2365,7 @@ abstract final class StartOutcome {
   static const sourcesRefused = 'SOURCES_REFUSED';
   static const checkoutRefused = 'CHECKOUT_REFUSED';
   static const memoryShort = 'MEMORY_SHORT';
+  static const runtimeUnavailable = 'RUNTIME_UNAVAILABLE';
 
   static const values = [
     ready,
@@ -2399,6 +2407,7 @@ abstract final class StartOutcome {
     sourcesRefused,
     checkoutRefused,
     memoryShort,
+    runtimeUnavailable,
   ];
 }
 
@@ -3128,6 +3137,8 @@ final class Task {
     required this.repository,
     required this.commit,
     required this.securityClass,
+    this.runtime,
+    this.lacks,
     required this.state,
     required this.running,
     required this.helpers,
@@ -3212,6 +3223,8 @@ final class Task {
       repository: members.required('repository', Members.text),
       commit: members.required('commit', Members.text),
       securityClass: members.required('securityClass', Members.text),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
       state: members.required('state', Members.text),
       running: members.required('running', Members.flag),
       helpers: members.required('helpers', Members.whole),
@@ -3313,6 +3326,20 @@ final class Task {
 
   /// offline, guarded or online - or "" when nothing recorded it.
   final String securityClass;
+
+  /// The runtime its container runs under. Absent for a task started before this was recorded, or from a daemon before
+  /// this member: it reads as standard, and nothing is known of what the task lacks.
+  ///
+  /// One of [TaskRuntime], or a word this code does not know.
+  final String? runtime;
+
+  /// The protections this task does not have, in the words Describe explains, as its last start recorded them: not what
+  /// the machine keeps now. It is there whenever runtime is, for every runtime: a standard task that no security label
+  /// confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is never read as
+  /// lacking none.
+  ///
+  /// One of [Protection], or a word this code does not know.
+  final List<String>? lacks;
 
   /// "done" when activity is DONE; otherwise the container runtime's own words, such as "Up 4 minutes" or "Exited (143)
   /// 2 seconds ago". Use activity for the work and running for the container; a running container can hold completed
@@ -3689,6 +3716,8 @@ final class Task {
     'repository': repository,
     'commit': commit,
     'securityClass': securityClass,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
     'state': state,
     'running': running,
     'helpers': helpers,
@@ -3767,7 +3796,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
 }
 
 /// The known words; a later version may add one.
@@ -3777,6 +3806,14 @@ abstract final class TaskEndedBy {
   static const machineMemory = 'machine_memory';
 
   static const values = [memoryLimit, personMemoryLimit, machineMemory];
+}
+
+/// The known words; a later version may add one.
+abstract final class TaskRuntime {
+  static const standard = 'standard';
+  static const gvisor = 'gvisor';
+
+  static const values = [standard, gvisor];
 }
 
 /// An agent's usage limit, reached for one of the account's credentials with a provider. agent and provider are their

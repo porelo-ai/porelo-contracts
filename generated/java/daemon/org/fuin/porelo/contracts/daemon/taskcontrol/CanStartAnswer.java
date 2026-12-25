@@ -127,7 +127,10 @@ import org.jspecify.annotations.Nullable;
  *     one more task. 'detail' says how much the person may use, how much is in use and how much is
  *     free. Stopping a task helps. Wherever Start would refuse with reason memory_short (exitCode
  *     75), this is answered before every other obstacle; what Start refuses before it looks at the
- *     memory, as with HOST_UNREAD, keeps its own answer.
+ *     memory, as with HOST_UNREAD, keeps its own answer. - `RUNTIME_UNAVAILABLE`: The runtime the
+ *     project asks for cannot run a task here: it is missing, unreadable, older than this Porelo
+ *     accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it.
+ *     'detail' says which, and the command that helps where one does.
  * @param agent The agent this was answered for. "" when none was settled.
  * @param provider The provider serving it. "" when the agent is not brokered, or none was settled.
  * @param credential The vault key this run would look for. "" when the question never got that far.

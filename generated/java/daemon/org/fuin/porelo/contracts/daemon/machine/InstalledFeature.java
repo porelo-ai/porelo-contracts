@@ -18,9 +18,10 @@ import org.jspecify.annotations.Nullable;
  *     there: never installed, or its removal ended installing a run that holds the installation
  *     lock is installing it removing a run that holds the installation lock is taking it out
  *     partial part of it is there: a run stopped halfway (stopped says where), or, without stopped,
- *     Porelo set nothing up there yet or the filter's package is not wholly installed unread it
- *     cannot be known: the entry failed, or a record, the holders or the package database could not
- *     be read (reason says why); never taken for absent
+ *     Porelo set nothing up there yet, the filter's package is not wholly installed, or gVisor's
+ *     release is older than this Porelo accepts unread it cannot be known: the entry failed, a
+ *     record, the holders or the package database could not be read, or gVisor's files could not or
+ *     are not root's alone (reason says why); never taken for absent
  * @param stopped For partial after a run that stopped halfway: installing or removing, what the
  *     stopped run was doing.
  * @param reason For unread: why, naming what could not be read.

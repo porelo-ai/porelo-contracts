@@ -10,7 +10,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 
 | Contract | Version | What it is |
 |---|---|---|
-| [`TaskControl`](contracts/task-control.md) | 1.7 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
+| [`TaskControl`](contracts/task-control.md) | 1.8 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
 | [`TaskFiles`](contracts/task-files.md) | 1.2 | Files handed to a running task |
 | [`TaskReports`](contracts/task-reports.md) | 1.1 | What a task reports and shows to whoever started it |
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |
@@ -22,7 +22,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`Gate`](contracts/gate.md) | 1.3 | The review of what tasks pushed, and the way of approved work to its forge |
 | [`Agents`](contracts/agents.md) | 1.1 | The model providers, models, agents and ecosystems of this machine |
 | [`Messaging`](contracts/messaging.md) | 1.1 | The conversations of a project, and the messages held for a person |
-| [`Machine`](contracts/machine.md) | 1.1 | This machine: its checks, limits, installation and folders |
+| [`Machine`](contracts/machine.md) | 1.2 | This machine: its checks, limits, installation and folders |
 | [`Events`](contracts/events.md) | 1.1 | The account's event log |
 
 `generated/openapi/daemon.json` joins these fourteen in one document, and `daemon-task.json` is the same without the

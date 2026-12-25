@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Machine",
-    "version": "1.1",
+    "version": "1.2",
     "description": "This machine: its checks, its limits, its installation and its folders."
   },
   "tags": [],
@@ -730,7 +730,7 @@
     "/Machine/Installation": {
       "post": {
         "operationId": "Installation",
-        "description": "What this machine carries of Porelo: the installation's kind and each feature's state, with every\nholder of an installed feature. Where the installation's entry is installed (porelo-host-collection),\nit alone says how the features stand, asked with the account's own rights; without it they are read\nfrom the installation's records under /etc/porelo-host and, for the filter, the package database. A\nread: it changes nothing. Refused with\nInstallationUnread when host.yml is there and cannot be read, is not root's alone, or names no kind\nthe installation writes: never answered as minimal.",
+        "description": "What this machine carries of Porelo: the installation's kind and each feature's state, with every\nholder of an installed feature. Where the installation's entry is installed (porelo-host-collection),\nit alone says how the features stand, asked with the account's own rights; without it they are read\nfrom the installation's records under /etc/porelo-host, for the filter from the package database and for\ngVisor from its own files. A read: it changes nothing. Refused with\nInstallationUnread when host.yml is there and cannot be read, is not root's alone, or names no kind\nthe installation writes: never answered as minimal.",
         "parameters": [],
         "responses": {
           "200": {
@@ -2325,7 +2325,7 @@
             "items": {
               "$ref": "#/components/schemas/InstalledFeature"
             },
-            "description": "matrix, forge, kvm, vm-pool and filter, always all five and in this order."
+            "description": "Each feature this Porelo knows once, in a fixed order: matrix, forge, kvm, vm-pool, filter and gvisor. A later\nPorelo may know more, and one from before knows fewer: pass over a name you do not know."
           }
         },
         "description": "The answer of Installation."
@@ -2377,7 +2377,7 @@
           },
           "state": {
             "type": "string",
-            "description": "installed   all of it is there (before says whether Porelo set it up)\nabsent      not there: never installed, or its removal ended\ninstalling  a run that holds the installation lock is installing it\nremoving    a run that holds the installation lock is taking it out\npartial     part of it is there: a run stopped halfway (stopped says where), or, without stopped,\nPorelo set nothing up there yet or the filter's package is not wholly installed\nunread      it cannot be known: the entry failed, or a record, the holders or the package database\ncould not be read (reason says why); never taken for absent"
+            "description": "installed   all of it is there (before says whether Porelo set it up)\nabsent      not there: never installed, or its removal ended\ninstalling  a run that holds the installation lock is installing it\nremoving    a run that holds the installation lock is taking it out\npartial     part of it is there: a run stopped halfway (stopped says where), or, without stopped,\nPorelo set nothing up there yet, the filter's package is not wholly installed, or gVisor's\nrelease is older than this Porelo accepts\nunread      it cannot be known: the entry failed, a record, the holders or the package database could\nnot be read, or gVisor's files could not or are not root's alone (reason says why); never\ntaken for absent"
           },
           "stopped": {
             "type": "string",

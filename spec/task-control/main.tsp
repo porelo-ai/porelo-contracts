@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.7" })
+@info(#{ version: "1.8" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -243,6 +243,15 @@ model HelperEnded {
     endedBy: HelperEndedBy;
 }
 
+/**
+ * What runs a task's container. See Task.runtime.
+ *
+ * - `standard`: The container runtime's own; the task shares the machine's kernel.
+ * - `gvisor`: gVisor, which gives the task a kernel of its own.
+ */
+@extension("x-porelo-words", #["standard", "gvisor"])
+scalar TaskRuntime extends string;
+
 /** Work another task of the same project landed in the same repository, for a new task to start on. */
 model LandedBase {
     /** The task whose landed work it is, by its name. */
@@ -288,6 +297,18 @@ model Task {
     commit: string;
     /** offline, guarded or online - or "" when nothing recorded it. */
     securityClass: string;
+    /**
+     * The runtime its container runs under. Absent for a task started before this was recorded, or from a daemon
+     * before this member: it reads as standard, and nothing is known of what the task lacks.
+     */
+    runtime?: TaskRuntime;
+    /**
+     * The protections this task does not have, in the words Describe explains, as its last start recorded them: not
+     * what the machine keeps now. It is there whenever runtime is, for every runtime: a standard task
+     * that no security label confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is
+     * never read as lacking none.
+     */
+    lacks?: Protection[];
     /**
      * "done" when activity is DONE; otherwise the container runtime's own words, such as
      * "Up 4 minutes" or "Exited (143) 2 seconds ago". Use activity for the work and running for the
@@ -1545,7 +1566,8 @@ model StartAnswer {
      * "central_behind" (69): a new task on a host needs central's newest main, and this copy is behind.
      * "settings_refused" (64): the repository's own settings or its image cannot be used.
      * "agent_refused" (2): the agent or provider asked for cannot run this start.
-     * "machine_unsupported" (69): podman, OpenSSH or the commit hooks are below what a task needs.
+     * "machine_unsupported" (69): podman, OpenSSH or the commit hooks are below what a task needs, or the runtime the
+     * project asks for cannot run a task here, as RUNTIME_UNAVAILABLE says; the output names it.
      * "tool_settings_refused" (69): the tool repositories cannot be matched to a credential or set up.
      * "name_taken" (64): another task already holds the container's name.
      * "caller_key_used" (65): a task of the project has or had the caller's key, and none is made.
@@ -1614,6 +1636,8 @@ model StartAnswer {
      * reached; givenRefused names it.
      * "filter_being_taken_out" (75): the message filter is being taken out of this installation; nothing was made.
      * "forge_being_taken_out" (75): this host's forge is being taken out; nothing was made.
+     * "gvisor_being_taken_out" (75): gVisor, which the project asks for, is being taken out of this machine; nothing
+     * was made.
      * "conversation_being_taken_out" (75): a part of the installation the task's conversation needs is being taken
      * out, so the task was not enrolled in it.
      * "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's project refused the start;
@@ -1937,6 +1961,9 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
  *   the person may use, how much is in use and how much is free. Stopping a task helps. Wherever
  *   Start would refuse with reason memory_short (exitCode 75), this is answered before every other obstacle; what
  *   Start refuses before it looks at the memory, as with HOST_UNREAD, keeps its own answer.
+ * - `RUNTIME_UNAVAILABLE`: The runtime the project asks for cannot run a task here: it is missing, unreadable, older than
+ *   this Porelo accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it. 'detail' says
+ *   which, and the command that helps where one does.
  */
 @extension("x-porelo-words", #[
     "READY", "NO_PROJECT_FILE", "BAD_TASK_NAME", "PARAMETER_REFUSED", "BRANCH_REFUSED", "NO_REPOSITORY_CHOSEN",
@@ -1946,7 +1973,7 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
     "UNKNOWN_DESTINATION", "AUTHORIZATION_NEEDED", "HOST_SERVICES_NEED_A_GATE", "ALL_REPOSITORIES_REFUSED",
     "READ_ONLY_REFUSED", "LANDED_REFUSED", "PULL_REQUEST_REFUSED", "GIVEN_REFUSED", "EFFORT_REFUSED",
     "SUBAGENTS_REFUSED", "MODEL_REFUSED", "SETTINGS_NOT_ALLOWED", "SETTINGS_UNSIGNED", "HOST_UNREAD", "SOURCES_REFUSED",
-    "CHECKOUT_REFUSED", "MEMORY_SHORT",
+    "CHECKOUT_REFUSED", "MEMORY_SHORT", "RUNTIME_UNAVAILABLE",
 ])
 scalar StartOutcome extends string;
 
@@ -2838,10 +2865,11 @@ model DescribeAnswer {
     protections: Protection[];
 }
 
-/** One protection a daemon keeps for a task, as Describe explains each. */
+/** One protection of a task, as Describe explains each: one a daemon keeps, or in Task.lacks one a task is without. */
 @extension("x-porelo-words", #[
     "keeps_work_over_stop", "no_new_privileges", "capabilities_dropped", "private_network", "reaping_init",
-    "memory_limit", "processor_limit", "process_limit", "egress_enforced", "credentials_outside", "gate"
+    "memory_limit", "processor_limit", "process_limit", "security_label", "egress_enforced", "credentials_outside",
+    "gate"
 ])
 scalar Protection extends string;
 
@@ -2854,7 +2882,8 @@ scalar Protection extends string;
  * carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs
  * one method relies on its function's name and asks nothing else.
  *
- * protections names each protection this daemon keeps for a task that runs here now, as one of these words:
+ * protections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of
+ * these words:
  *   "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it wrote inside its
  *   workspace and outside it.
  *   "no_new_privileges": nothing in a task's container gains a privilege it did not start with.
@@ -2864,13 +2893,16 @@ scalar Protection extends string;
  *   "memory_limit": a task's container is held to a memory limit.
  *   "processor_limit": a task's container is held to a processor limit.
  *   "process_limit": a task's container is held to a limit on its number of processes.
+ *   "security_label": the processes of a task's container are confined by the machine's SELinux or AppArmor label:
+ *   SELinux enforces and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo. Where
+ *   neither holds, as for an account's own install under AppArmor, the word is not named; tasks start there too.
  *   "egress_enforced": the programs and hooks the network block needs, to load it and to change it, are there; each
  *   start proves the block in its own task and is refused where it does not hold.
  *   "credentials_outside": a task gets stand-ins worthless elsewhere, and the real credential stays outside its
  *   container. A property of this build's start, which has no other way to hand a task a credential: no probe
  *   reads it.
  *   "gate": what the git gate needs is there, so a task's work can be held for a person.
- * The first eight are what the container runtime keeps; the last three are Porelo's own. A word stands only where
+ * The first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands only where
  * the probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK
  * within 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and
  * the call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails
@@ -2880,7 +2912,8 @@ scalar Protection extends string;
  * a task runs here now, never that the next start keeps it: each start still proves its own and is refused where
  * it does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word
  * may be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.
- * What one task has is in its own row; a task started without a gate is marked there.
+ * What one task has is in its own row: runtime names what it runs under, and lacks the protections it is without; a
+ * task started without a gate is marked there.
  *
  * Both lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client
  * does not know is shown and not relied on.

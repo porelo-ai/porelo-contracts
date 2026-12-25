@@ -44,33 +44,35 @@ import org.jspecify.annotations.Nullable;
  *     "central_behind" (69): a new task on a host needs central's newest main, and this copy is
  *     behind. "settings_refused" (64): the repository's own settings or its image cannot be used.
  *     "agent_refused" (2): the agent or provider asked for cannot run this start.
- *     "machine_unsupported" (69): podman, OpenSSH or the commit hooks are below what a task needs.
- *     "tool_settings_refused" (69): the tool repositories cannot be matched to a credential or set
- *     up. "name_taken" (64): another task already holds the container's name. "caller_key_used"
- *     (65): a task of the project has or had the caller's key, and none is made. "no_certified_key"
- *     (69): the project's stock holds no certified key of the start's purpose, and none is made.
- *     "not_released" (69): the stock's keys of the start's purpose are released for other
- *     repositories, and none is made. "leftover_not_deleted" (70): what an earlier start left under
- *     the name could not be deleted. "vault_locked" (69): the vault is shut and the start needs it
- *     open. "vault_needed" (77): the vault is shut and the task's messages or shell are not allowed
- *     without it. "sign_in_needed" (69): the agent's provider needs a sign-in first. "task_running"
- *     (65): the task is running, or its agent's run still goes. "task_kept_as_made" (64): the task
- *     was made another way than this start asks, and stays so. "task_of_another_project" (64): the
- *     task belongs to another project than the one named. "parts_broken" (64): what the task may
- *     do, as it recorded it, breaks a rule of Porelo's own. "rights_changed" (69): this start's
- *     parts or place are not the ones the task recorded. "last_run_not_kept" (70): what the task's
- *     last run left could not be kept. "last_run_just_ended" (75): the task's last run ended just
- *     now and how cannot be read yet. "run_place_not_reached" (69): the task's workspace could not
- *     be moved to where its run begins. "starts_held" (75): the account's unattended starts are
- *     held after a restart of the host; nothing was made. "memory_short" (75): too little of the
- *     memory the host gives each person is free for one more task, or for one brought back; nothing
- *     was made, and a later try can succeed. "task_predates_restart" (69): the machine restarted
- *     since the task ran, and it cannot come back. "helpers_not_up" (70): the task's helpers did
- *     not all come up. "credential_refused" (69): a credential the task needs is missing, cannot be
- *     lent, or goes nowhere. "host_never_met" (69): this machine has never met the host the
- *     repository is at. "upstream_unreadable" (69): the repository's upstream cannot be read, and
- *     no mirror stands in. "agent_missing" (69): no agent is installed to attach to or to run the
- *     prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
+ *     "machine_unsupported" (69): podman, OpenSSH or the commit hooks are below what a task needs,
+ *     or the runtime the project asks for cannot run a task here, as RUNTIME_UNAVAILABLE says; the
+ *     output names it. "tool_settings_refused" (69): the tool repositories cannot be matched to a
+ *     credential or set up. "name_taken" (64): another task already holds the container's name.
+ *     "caller_key_used" (65): a task of the project has or had the caller's key, and none is made.
+ *     "no_certified_key" (69): the project's stock holds no certified key of the start's purpose,
+ *     and none is made. "not_released" (69): the stock's keys of the start's purpose are released
+ *     for other repositories, and none is made. "leftover_not_deleted" (70): what an earlier start
+ *     left under the name could not be deleted. "vault_locked" (69): the vault is shut and the
+ *     start needs it open. "vault_needed" (77): the vault is shut and the task's messages or shell
+ *     are not allowed without it. "sign_in_needed" (69): the agent's provider needs a sign-in
+ *     first. "task_running" (65): the task is running, or its agent's run still goes.
+ *     "task_kept_as_made" (64): the task was made another way than this start asks, and stays so.
+ *     "task_of_another_project" (64): the task belongs to another project than the one named.
+ *     "parts_broken" (64): what the task may do, as it recorded it, breaks a rule of Porelo's own.
+ *     "rights_changed" (69): this start's parts or place are not the ones the task recorded.
+ *     "last_run_not_kept" (70): what the task's last run left could not be kept.
+ *     "last_run_just_ended" (75): the task's last run ended just now and how cannot be read yet.
+ *     "run_place_not_reached" (69): the task's workspace could not be moved to where its run
+ *     begins. "starts_held" (75): the account's unattended starts are held after a restart of the
+ *     host; nothing was made. "memory_short" (75): too little of the memory the host gives each
+ *     person is free for one more task, or for one brought back; nothing was made, and a later try
+ *     can succeed. "task_predates_restart" (69): the machine restarted since the task ran, and it
+ *     cannot come back. "helpers_not_up" (70): the task's helpers did not all come up.
+ *     "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes
+ *     nowhere. "host_never_met" (69): this machine has never met the host the repository is at.
+ *     "upstream_unreadable" (69): the repository's upstream cannot be read, and no mirror stands
+ *     in. "agent_missing" (69): no agent is installed to attach to or to run the prompt.
+ *     "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
  *     "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused
  *     says which and why. "checkout_refused" (64): the new checkout cannot be made at that place.
  *     "branch_taken" (64): another task of this machine works on the task's branch. "earlier_work"
@@ -108,16 +110,18 @@ import org.jspecify.annotations.Nullable;
  *     given file could not be screened: the filter could not judge it or could not be reached;
  *     givenRefused names it. "filter_being_taken_out" (75): the message filter is being taken out
  *     of this installation; nothing was made. "forge_being_taken_out" (75): this host's forge is
- *     being taken out; nothing was made. "conversation_being_taken_out" (75): a part of the
- *     installation the task's conversation needs is being taken out, so the task was not enrolled
- *     in it. "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's project refused
- *     the start; the output names the organization's word. The command line's start also ends with
- *     these four, which this method never answers: "task_not_chosen" (75): the checkout already has
- *     tasks of the project and nobody said which to go into. "host_answer_unreadable" (69): a start
- *     on a host did not answer one started or refusal object alone. "host_not_certified" (65): the
- *     host asked for a certificate this machine does not give. "host_key_mismatch" (77): the host
- *     showed another ssh host key than the organization's card of it pins. A client shows a word it
- *     does not know by itself; this list may grow.
+ *     being taken out; nothing was made. "gvisor_being_taken_out" (75): gVisor, which the project
+ *     asks for, is being taken out of this machine; nothing was made.
+ *     "conversation_being_taken_out" (75): a part of the installation the task's conversation needs
+ *     is being taken out, so the task was not enrolled in it. "organization_refused" (64, 65, 66,
+ *     69, 70 or 78): the organization's project refused the start; the output names the
+ *     organization's word. The command line's start also ends with these four, which this method
+ *     never answers: "task_not_chosen" (75): the checkout already has tasks of the project and
+ *     nobody said which to go into. "host_answer_unreadable" (69): a start on a host did not answer
+ *     one started or refusal object alone. "host_not_certified" (65): the host asked for a
+ *     certificate this machine does not give. "host_key_mismatch" (77): the host showed another ssh
+ *     host key than the organization's card of it pins. A client shows a word it does not know by
+ *     itself; this list may grow.
  * @param givenRefused The name of the given file a screened start was refused for, on the final
  *     reply of a start whose reason is given_withheld or given_unscreened; absent otherwise. Never
  *     anything the file holds.

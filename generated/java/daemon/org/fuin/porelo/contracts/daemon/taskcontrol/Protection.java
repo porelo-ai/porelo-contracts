@@ -1,7 +1,8 @@
 package org.fuin.porelo.contracts.daemon.taskcontrol;
 
 /**
- * One protection a daemon keeps for a task, as Describe explains each.
+ * One protection of a task, as Describe explains each: one a daemon keeps, or in Task.lacks one a
+ * task is without.
  *
  * <p>The words known today; a reader passes over one it does not know.
  */
@@ -29,6 +30,9 @@ public final class Protection {
 
     /** process_limit. */
     public static final String PROCESS_LIMIT = "process_limit";
+
+    /** security_label. */
+    public static final String SECURITY_LABEL = "security_label";
 
     /** egress_enforced. */
     public static final String EGRESS_ENFORCED = "egress_enforced";
