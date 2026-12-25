@@ -1,4 +1,4 @@
-/// The contract Planner 3.4.
+/// The contract Planner 4.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -38,13 +38,14 @@
 /// offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow:
 /// each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may
 /// have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with
-/// each call, and one Porelo does not allow answers 403 OperationNotGranted. GET /openapi is no operation in this sense
-/// and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at
-/// once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the
-/// workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as
-/// Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403
-/// PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other
-/// items going on, in createIssue as the call's answer. What a task's call writes names its caller
+/// each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task
+/// whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in
+/// this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503
+/// VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a
+/// closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role
+/// reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an
+/// item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone,
+/// the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller
 /// `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on
 /// each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming
 /// the caller and what changed, a move from the state the item stood in right before it (a move into that same state is
@@ -62,7 +63,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 3, minor = 4;
+  static const major = 4, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -119,6 +120,7 @@ abstract final class PlannerContract {
     ContractCall('deleteDraft', '/projects/{project}/plans/{plan}/draft', method: 'DELETE'),
     ContractCall('endPlan', '/projects/{project}/plans/{plan}/end'),
     ContractCall('getPlanEvents', '/projects/{project}/plans/{plan}/events', method: 'GET'),
+    ContractCall('changePlanInputs', '/projects/{project}/plans/{plan}/inputs'),
     ContractCall('setPlanInputs', '/projects/{project}/plans/{plan}/inputs', method: 'PATCH'),
     ContractCall('answerNeedsYou', '/projects/{project}/plans/{plan}/issues/{issue}/needs-you'),
     ContractCall('renamePlan', '/projects/{project}/plans/{plan}/name', method: 'PUT'),
@@ -126,6 +128,7 @@ abstract final class PlannerContract {
     ContractCall('releasePlan', '/projects/{project}/plans/{plan}/release'),
     ContractCall('getPlanReport', '/projects/{project}/plans/{plan}/report', method: 'GET'),
     ContractCall('markPlanRead', '/projects/{project}/plans/{plan}/report/read', method: 'PUT'),
+    ContractCall('splitStory', '/projects/{project}/plans/{plan}/stories/{story}/split'),
     ContractCall('reportTask', '/projects/{project}/plans/{plan}/tasks/{task}/report'),
     ContractCall('getVariants', '/projects/{project}/plans/{plan}/variants', method: 'GET'),
     ContractCall('putVariant', '/projects/{project}/plans/{plan}/variants', method: 'PUT'),
@@ -1134,17 +1137,38 @@ final class PlannerClient {
   /// ended and written once each, also when the planner stops right after the save. A story's move that follows from
   /// such a save names its `save` alone. A move a read of the tracker finds that no save of the planner made is made by
   /// OUTSIDE (MOVED_OUTSIDE), as is a move whose save is kept no more. A task whose offer the planner's record does not
-  /// hold is named by the label its call was certified under in `task`, without a `role`. A deputy's or an assistant's
-  /// write that names no reason code is refused as ReasonMissing (400). Events name ids of runs, offers and saves only,
-  /// nothing bound to an account. A `since` that is not one whole number from 1 on answers InvalidName (400), and a
-  /// plan the project does not hold NoPlan (404). Without the Matrix homeserver it answers PlansNeedHomeserver (403), a
-  /// task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its
-  /// request is read; the mock mode answers as it always did.
+  /// hold is named by the label its call was certified under in `task`, without a `role`. A deputy's write on the board
+  /// that names no reason code is refused as ReasonMissing (400); answerNeedsYou, changePlanInputs and splitStory take
+  /// their reason in words. Events name ids of runs, offers and saves only, nothing bound to an account. A `since` that
+  /// is not one whole number from 1 on answers InvalidName (400), and a plan the project does not hold NoPlan (404).
+  /// Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the
+  /// installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it
+  /// always did.
   Future<PlanEvents> getPlanEvents(String project, String plan, {required int since}) => _caller.json(
     'getPlanEvents',
     'GET',
     PlannerCaller.target(['projects', project, 'plans', plan, 'events'], {'since': since}),
     PlanEvents.fromJson,
+  );
+
+  /// Changes one input of the plan the path names in place of the person, while it runs: what is left of an issue, a
+  /// blocker that counts in this plan alone, the sub-agents of a lane or the WIP limit. It moves no issue, sets no
+  /// order, end, usage or scope, and writes nothing on the tracker. The change is one INPUT_CHANGED event with its
+  /// maker and reason; the groups are then placed anew. `seen` is refused as PlanChanged only where an input, the scope
+  /// or the plan's state changed after it; placements and the events of tasks do not count. A `seen` the plan no longer
+  /// keeps the events from is refused so too, one above the plan's revision as InvalidInput. The same call of the same
+  /// task, its body the same, counts once: sent again it is judged by nothing anew, and answers the revision of the
+  /// first with the placements as they stand now. After a lost answer read the plan's events from the revision in
+  /// `seen`, or send the same call again. Sub-agents and the WIP limit go at most as high as the person set them; where
+  /// the person set no WIP limit, any may be set. A value the person sets makes the assistant's go. Only a task calls
+  /// it: over planner.sock it answers 404 with an empty body, since the person sets inputs with setPlanInputs. The task
+  /// needs the right `plan` and has to belong to the plan.
+  Future<PlanPlacements> changePlanInputs(String project, String plan, PlanInputChangeRequest request) => _caller.json(
+    'changePlanInputs',
+    'POST',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'inputs']),
+    PlanPlacements.fromJson,
+    body: request.toJson(),
   );
 
   /// Sets the inputs the person chooses of the plan the path names, while it runs: the order of its issues, sub-agents
@@ -1205,7 +1229,7 @@ final class PlannerClient {
   /// Computes the plan the path names, while it runs, as given inputs would place it, and with `story` as a further
   /// story of the board joined, without saving anything: no event, no revision and no change of the board; the plan
   /// reads the same before and after. The inputs are those setPlanInputs takes, without `seen`, a member left out
-  /// standing as it is; setting them stays the person's, in the window. `seen` names the plan's revision the caller
+  /// standing as it is; setPlanInputs stays the person's, in the window. `seen` names the plan's revision the caller
   /// saw. Answers the revision the preview was computed at, each story's ends and milestones, the critical path as the
   /// groups whose placement is `critical` in the order they end, and each group placed both in the plan and in the
   /// preview whose lane, start or end differs, with where it stands and where it would stand; with `placements=true`
@@ -1309,6 +1333,26 @@ final class PlannerClient {
     'PUT',
     PlannerCaller.target(['projects', project, 'plans', plan, 'report', 'read']),
     PlanReadMark.fromJson,
+    body: request.toJson(),
+  );
+
+  /// Splits a story of the plan the path names, while it runs, into new issues. Each is made in the story with its
+  /// estimate, stands in the workflow's Backlog state and joins this plan and no other; its tasks draw on the keys the
+  /// plan's stock has left. The new issues count against the bound the person set for the story in this plan, in issues
+  /// and minutes, by what the tracker took; a split past it, or of a story without a bound, is refused as BoundReached
+  /// before anything is made. What createIssue would refuse of one issue, such as a repository the project does not
+  /// have or a text that names who asked for it, is that issue's refusal in the answer, and the others stand; priority,
+  /// worker and labels are what createIssue gives an issue sent without them. `seen` is judged as changePlanInputs
+  /// judges it, and the same call of the same task, its body the same, makes no second issue, is judged by nothing anew
+  /// and answers what became of the first. One split of a plan is open at a time: another one is refused as Busy until
+  /// it is known of each issue of the first whether it stands. After a lost answer send the same call again. Only a
+  /// task calls it: over planner.sock it answers 404 with an empty body. The task needs the right `plan` and has to
+  /// belong to the plan.
+  Future<PlanSplit> splitStory(String project, String plan, String story, PlanSplitRequest request) => _caller.json(
+    'splitStory',
+    'POST',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'stories', story, 'split']),
+    PlanSplit.fromJson,
     body: request.toJson(),
   );
 
@@ -7527,6 +7571,7 @@ final class Plan {
     required this.calibration,
     this.conversation,
     this.deputy,
+    this.inputs,
   });
 
   factory Plan.fromJson(Object? document, [String place = '']) {
@@ -7546,6 +7591,7 @@ final class Plan {
       calibration: members.required('calibration', PlanCalibration.fromJson),
       conversation: members.optional('conversation', Members.text),
       deputy: members.optional('deputy', PlanDeputy.fromJson),
+      inputs: members.optional('inputs', PlanInputsInForce.fromJson),
     );
   }
 
@@ -7597,6 +7643,10 @@ final class Plan {
   /// several plans are listed.
   final PlanDeputy? deputy;
 
+  /// What the plan is placed by now beside the board, whoever set it; absent for a draft and an ended plan, and where
+  /// several plans are listed.
+  final PlanInputsInForce? inputs;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'name': ?name,
@@ -7612,11 +7662,12 @@ final class Plan {
     'calibration': calibration.toJson(),
     'conversation': ?conversation,
     'deputy': ?deputy?.toJson(),
+    'inputs': ?inputs?.toJson(),
   };
 
   @override
   String toString() =>
-      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation, deputy)';
+      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation, deputy, inputs)';
 }
 
 final class PlanAssignment {
@@ -7732,6 +7783,31 @@ final class PlanBaseline {
   String toString() => 'PlanBaseline(at, end)';
 }
 
+/// One more blocker of an issue, which counts in this plan alone. The tracker's blockers stay. One the issue already
+/// has in this plan or on the tracker changes nothing, and no call takes one away again.
+final class PlanBlockerChange {
+  const PlanBlockerChange({required this.issue, required this.blockedBy});
+
+  factory PlanBlockerChange.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanBlockerChange(
+      issue: members.required('issue', Members.text),
+      blockedBy: members.required('blockedBy', Members.text),
+    );
+  }
+
+  /// The issue that waits.
+  final String issue;
+
+  /// The issue it waits for.
+  final String blockedBy;
+
+  Map<String, Object?> toJson() => {'issue': issue, 'blockedBy': blockedBy};
+
+  @override
+  String toString() => 'PlanBlockerChange(issue, blockedBy)';
+}
+
 /// One usage bound of a plan that is reached, and the tokens used against it.
 final class PlanBoundReached {
   const PlanBoundReached({this.model, required this.bound, this.used});
@@ -7763,7 +7839,7 @@ final class PlanBoundReached {
 
 /// The plan's end and its usage bound in tokens.
 final class PlanBounds {
-  const PlanBounds({required this.end, required this.tokens, this.perModel, this.storyBounds});
+  const PlanBounds({required this.end, required this.tokens, this.perModel, this.storyBounds, this.storyUsed});
 
   factory PlanBounds.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -7772,6 +7848,7 @@ final class PlanBounds {
       tokens: members.required('tokens', Members.whole),
       perModel: members.optional('perModel', Members.mapOf(Members.whole)),
       storyBounds: members.optional('storyBounds', Members.mapOf(PlanStoryBound.fromJson)),
+      storyUsed: members.optional('storyUsed', Members.mapOf(PlanStoryUsed.fromJson)),
     );
   }
 
@@ -7787,15 +7864,20 @@ final class PlanBounds {
   /// Per story, by its id, how many issues and minutes the assistant may add, where one is set.
   final Map<String, PlanStoryBound>? storyBounds;
 
+  /// Per story, by its id, what the assistant added of its bound in this plan; a story of storyBounds that is absent
+  /// here has nothing added. Absent for a draft, and where nothing was added yet.
+  final Map<String, PlanStoryUsed>? storyUsed;
+
   Map<String, Object?> toJson() => {
     'end': end,
     'tokens': tokens,
     'perModel': ?perModel,
     if (storyBounds case final v1?) 'storyBounds': {for (final e2 in v1.entries) e2.key: e2.value.toJson()},
+    if (storyUsed case final v1?) 'storyUsed': {for (final e2 in v1.entries) e2.key: e2.value.toJson()},
   };
 
   @override
-  String toString() => 'PlanBounds(end, tokens, perModel, storyBounds)';
+  String toString() => 'PlanBounds(end, tokens, perModel, storyBounds, storyUsed)';
 }
 
 /// Throughput frozen at start, or the calibration a draft would use now.
@@ -8324,7 +8406,7 @@ final class PlanDraftRelease {
 
   /// The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one
   /// task working an issue with its blockers counted once, and the first start of the plan's deputy where the work
-  /// rules name one.
+  /// rules name one, and of its assistant where they name both.
   final int firstTasks;
 
   /// The first tasks of its issues a blocker or a wait holds back until it is done.
@@ -8332,7 +8414,7 @@ final class PlanDraftRelease {
 
   /// The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones
   /// included: one reading, and a rework and a reading for each further round; and the later starts of the plan's
-  /// deputy where the work rules name one.
+  /// deputy where the work rules name one, and of its assistant where they name both.
   final int laterTasks;
 
   /// The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs;
@@ -8628,6 +8710,65 @@ abstract final class PlanHeldReasonCode {
   ];
 }
 
+/// What changes: exactly one of the members; none or several are refused as InvalidSettings.
+final class PlanInputChange {
+  const PlanInputChange({this.remainingEstimate, this.planBlocker, this.subAgents, this.wip});
+
+  factory PlanInputChange.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanInputChange(
+      remainingEstimate: members.optional('remainingEstimate', PlanRemainingChange.fromJson),
+      planBlocker: members.optional('planBlocker', PlanBlockerChange.fromJson),
+      subAgents: members.optional('subAgents', PlanSubAgentsChange.fromJson),
+      wip: members.optional('wip', PlanWipChange.fromJson),
+    );
+  }
+
+  final PlanRemainingChange? remainingEstimate;
+
+  final PlanBlockerChange? planBlocker;
+
+  final PlanSubAgentsChange? subAgents;
+
+  final PlanWipChange? wip;
+
+  Map<String, Object?> toJson() => {
+    'remainingEstimate': ?remainingEstimate?.toJson(),
+    'planBlocker': ?planBlocker?.toJson(),
+    'subAgents': ?subAgents?.toJson(),
+    'wip': ?wip?.toJson(),
+  };
+
+  @override
+  String toString() => 'PlanInputChange(remainingEstimate, planBlocker, subAgents, wip)';
+}
+
+/// One change of the inputs of a running plan by its assistant.
+final class PlanInputChangeRequest {
+  const PlanInputChangeRequest({required this.change, required this.reason, required this.seen});
+
+  factory PlanInputChangeRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanInputChangeRequest(
+      change: members.required('change', PlanInputChange.fromJson),
+      reason: members.required('reason', Members.text),
+      seen: members.required('seen', PlanSeen.fromJson),
+    );
+  }
+
+  final PlanInputChange change;
+
+  /// Why, one line of words, kept in the plan's events.
+  final String reason;
+
+  final PlanSeen seen;
+
+  Map<String, Object?> toJson() => {'change': change.toJson(), 'reason': reason, 'seen': seen.toJson()};
+
+  @override
+  String toString() => 'PlanInputChangeRequest(change, reason, seen)';
+}
+
 /// Inputs of a running plan. In a request a member left out stands as it is; in a variant as answered it is one the
 /// plan had none of.
 final class PlanInputs {
@@ -8673,6 +8814,50 @@ final class PlanInputs {
 
   @override
   String toString() => 'PlanInputs(issueOrder, subAgents, wip, end, usage, storyBounds)';
+}
+
+/// The inputs in force of a running plan. The WIP limit and the sub-agents are the assistant's where it set them, at
+/// most the person's, and a WIP limit also where the person set none; else the person's.
+final class PlanInputsInForce {
+  const PlanInputsInForce({
+    this.wip,
+    required this.subAgents,
+    required this.remainingEstimates,
+    required this.blockers,
+  });
+
+  factory PlanInputsInForce.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanInputsInForce(
+      wip: members.optional('wip', Members.whole),
+      subAgents: members.required('subAgents', Members.mapOf(Members.whole)),
+      remainingEstimates: members.required('remainingEstimates', Members.mapOf(PlanRemaining.fromJson)),
+      blockers: members.required('blockers', Members.mapOf(Members.listOf(Members.text))),
+    );
+  }
+
+  /// The most tasks at work at once; absent where there is no limit.
+  final int? wip;
+
+  /// The sub-agents of each lane one is set for, by the lane as the placements name it.
+  final Map<String, int> subAgents;
+
+  /// The remaining estimates set in this plan, by the issue's id; the issue's estimate on the tracker is another.
+  final Map<String, PlanRemaining> remainingEstimates;
+
+  /// The blockers that count in this plan alone, by the id of the issue they hold back; those on the tracker are not
+  /// among them.
+  final Map<String, List<String>> blockers;
+
+  Map<String, Object?> toJson() => {
+    'wip': ?wip,
+    'subAgents': subAgents,
+    'remainingEstimates': {for (final e1 in remainingEstimates.entries) e1.key: e1.value.toJson()},
+    'blockers': blockers,
+  };
+
+  @override
+  String toString() => 'PlanInputsInForce(wip, subAgents, remainingEstimates, blockers)';
 }
 
 /// The inputs the person sets on a running plan; a member left out stays as it is.
@@ -9383,6 +9568,9 @@ final class PlanProblemParameters {
     this.analysis,
     this.functions,
     this.plan,
+    this.bound,
+    this.used,
+    this.lane,
     this.answer,
     this.finding,
     this.state,
@@ -9450,6 +9638,9 @@ final class PlanProblemParameters {
       analysis: members.optional('analysis', Members.text),
       functions: members.optional('functions', Members.listOf(Members.text)),
       plan: members.optional('plan', Members.text),
+      bound: members.optional('bound', PlanStoryBound.fromJson),
+      used: members.optional('used', PlanStoryUsed.fromJson),
+      lane: members.optional('lane', Members.text),
       answer: members.optional('answer', Members.text),
       finding: members.optional('finding', Members.text),
       state: members.optional('state', Members.text),
@@ -9589,7 +9780,8 @@ final class PlanProblemParameters {
   final int? characters;
 
   /// How many characters a text may have; for VariantLimit how many variants a plan may keep, for VariantTooLarge how
-  /// many bytes one may have; for DeputyLimit how often an answer may be given for an issue.
+  /// many bytes one may have; for DeputyLimit how often an answer may be given for an issue; for BoundReached the most
+  /// sub-agents of the lane, or the highest WIP limit where no lane and no story is named.
   final int? most;
 
   /// The oldest revision of the plan's events kept, for RevisionGone.
@@ -9617,8 +9809,18 @@ final class PlanProblemParameters {
   /// Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
   final List<String>? functions;
 
-  /// The plan a refusal of a plan's deputy or of a plan's work names.
+  /// The plan a refusal of a plan's deputy, of its assistant or of a plan's work names.
   final String? plan;
+
+  /// The bound the person set for the story a BoundReached refusal names; absent where they set none, and then nothing
+  /// may be added.
+  final PlanStoryBound? bound;
+
+  /// What the assistant already added to the story a BoundReached refusal names; absent where `bound` is.
+  final PlanStoryUsed? used;
+
+  /// The lane a BoundReached or InvalidInput refusal is about.
+  final String? lane;
 
   /// The answer a NotTheDeputys or DeputyLimit refusal names.
   ///
@@ -9707,6 +9909,9 @@ final class PlanProblemParameters {
     'analysis': ?analysis,
     'functions': ?functions,
     'plan': ?plan,
+    'bound': ?bound?.toJson(),
+    'used': ?used?.toJson(),
+    'lane': ?lane,
     'answer': ?answer,
     'finding': ?finding,
     'state': ?state,
@@ -9720,7 +9925,7 @@ final class PlanProblemParameters {
 
   @override
   String toString() =>
-      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions, plan, answer, finding, state, maker, revision, operation, role, server, entry)';
+      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions, plan, bound, used, lane, answer, finding, state, maker, revision, operation, role, server, entry)';
 }
 
 /// The known words; a later version may add one.
@@ -9912,6 +10117,49 @@ final class PlanReleased {
 
   @override
   String toString() => 'PlanReleased(plan, orders)';
+}
+
+/// What was said to be left of an issue.
+final class PlanRemaining {
+  const PlanRemaining({required this.minutes, required this.at});
+
+  factory PlanRemaining.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanRemaining(minutes: members.required('minutes', Members.whole), at: members.required('at', Members.text));
+  }
+
+  /// The minutes left at that time; while the issue is worked they run down from then.
+  final int minutes;
+
+  /// When it was set.
+  final String at;
+
+  Map<String, Object?> toJson() => {'minutes': minutes, 'at': at};
+
+  @override
+  String toString() => 'PlanRemaining(minutes, at)';
+}
+
+/// What is left of an issue of the plan, from now on. The issue's estimate on the tracker stays.
+final class PlanRemainingChange {
+  const PlanRemainingChange({required this.issue, required this.minutes});
+
+  factory PlanRemainingChange.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanRemainingChange(
+      issue: members.required('issue', Members.text),
+      minutes: members.required('minutes', Members.whole),
+    );
+  }
+
+  final String issue;
+
+  final int minutes;
+
+  Map<String, Object?> toJson() => {'issue': issue, 'minutes': minutes};
+
+  @override
+  String toString() => 'PlanRemainingChange(issue, minutes)';
 }
 
 /// The plan's new name and the plan's revision the person saw.
@@ -10151,6 +10399,131 @@ final class PlanSeen {
   String toString() => 'PlanSeen(revision)';
 }
 
+/// What became of a split.
+final class PlanSplit {
+  const PlanSplit({this.revision, required this.issues});
+
+  factory PlanSplit.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanSplit(
+      revision: members.optional('revision', Members.whole),
+      issues: members.required('issues', Members.listOf(PlanSplitResult.fromJson)),
+    );
+  }
+
+  /// The plan's revision that holds it, the same one for the same split sent again, also where every issue was refused;
+  /// absent while it is not known of an issue whether it stands, since the plan holds the split only once that is known
+  /// of each.
+  final int? revision;
+
+  /// Each issue, in the order sent.
+  final List<PlanSplitResult> issues;
+
+  Map<String, Object?> toJson() => {
+    'revision': ?revision,
+    'issues': [for (final e1 in issues) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'PlanSplit(revision, issues)';
+}
+
+/// One new issue of a split.
+final class PlanSplitIssue {
+  const PlanSplitIssue({
+    required this.title,
+    required this.mustBeTrue,
+    required this.estimateMinutes,
+    required this.repository,
+  });
+
+  factory PlanSplitIssue.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanSplitIssue(
+      title: members.required('title', Members.text),
+      mustBeTrue: members.required('mustBeTrue', Members.text),
+      estimateMinutes: members.required('estimateMinutes', Members.whole),
+      repository: members.required('repository', Members.text),
+    );
+  }
+
+  /// One line without control characters, as NewIssueRequest takes it.
+  final String title;
+
+  /// The paragraph the issue's text opens with, as NewIssueRequest takes it.
+  final String mustBeTrue;
+
+  /// Its estimate, which counts against the story's bound.
+  final int estimateMinutes;
+
+  /// The repository of the project it is made in.
+  final String repository;
+
+  Map<String, Object?> toJson() => {
+    'title': title,
+    'mustBeTrue': mustBeTrue,
+    'estimateMinutes': estimateMinutes,
+    'repository': repository,
+  };
+
+  @override
+  String toString() => 'PlanSplitIssue(title, mustBeTrue, estimateMinutes, repository)';
+}
+
+/// Splits a story of a running plan into new issues.
+final class PlanSplitRequest {
+  const PlanSplitRequest({required this.issues, required this.reason, required this.seen});
+
+  factory PlanSplitRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanSplitRequest(
+      issues: members.required('issues', Members.listOf(PlanSplitIssue.fromJson)),
+      reason: members.required('reason', Members.text),
+      seen: members.required('seen', PlanSeen.fromJson),
+    );
+  }
+
+  /// The new issues, in the order they are made.
+  final List<PlanSplitIssue> issues;
+
+  /// Why, one line of words, kept in the plan's events.
+  final String reason;
+
+  final PlanSeen seen;
+
+  Map<String, Object?> toJson() => {
+    'issues': [for (final e1 in issues) e1.toJson()],
+    'reason': reason,
+    'seen': seen.toJson(),
+  };
+
+  @override
+  String toString() => 'PlanSplitRequest(issues, reason, seen)';
+}
+
+/// What became of one new issue: its id where it stands, or the refusal, never both; with neither it is not known yet
+/// whether it stands, and the same call sent again tells.
+final class PlanSplitResult {
+  const PlanSplitResult({this.issue, this.refusal});
+
+  factory PlanSplitResult.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanSplitResult(
+      issue: members.optional('issue', Members.text),
+      refusal: members.optional('refusal', TrackerProblem.fromJson),
+    );
+  }
+
+  final String? issue;
+
+  final TrackerProblem? refusal;
+
+  Map<String, Object?> toJson() => {'issue': ?issue, 'refusal': ?refusal?.toJson()};
+
+  @override
+  String toString() => 'PlanSplitResult(issue, refusal)';
+}
+
 /// Where a group stands.
 final class PlanSpot {
   const PlanSpot({required this.lane, this.subLane, this.start, this.end});
@@ -10362,6 +10735,52 @@ final class PlanStoryBound {
 
   @override
   String toString() => 'PlanStoryBound(issues, minutes)';
+}
+
+/// The issues and minutes the assistant added to a story in one plan: those the tracker took, by the estimates they
+/// were made with.
+final class PlanStoryUsed {
+  const PlanStoryUsed({required this.issues, required this.minutes});
+
+  factory PlanStoryUsed.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanStoryUsed(
+      issues: members.required('issues', Members.whole),
+      minutes: members.required('minutes', Members.whole),
+    );
+  }
+
+  final int issues;
+
+  final int minutes;
+
+  Map<String, Object?> toJson() => {'issues': issues, 'minutes': minutes};
+
+  @override
+  String toString() => 'PlanStoryUsed(issues, minutes)';
+}
+
+/// How many sub-agents one lane has, at most as many as the person set for it, and none where the person set none.
+final class PlanSubAgentsChange {
+  const PlanSubAgentsChange({required this.lane, required this.count});
+
+  factory PlanSubAgentsChange.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanSubAgentsChange(
+      lane: members.required('lane', Members.text),
+      count: members.required('count', Members.whole),
+    );
+  }
+
+  /// The lane, as the placements name it.
+  final String lane;
+
+  final int count;
+
+  Map<String, Object?> toJson() => {'lane': lane, 'count': count};
+
+  @override
+  String toString() => 'PlanSubAgentsChange(lane, count)';
 }
 
 /// One plan of a project, summed up for the list of every plan.
@@ -10808,7 +11227,7 @@ final class PlanWatch {
   /// When it was computed.
   final String at;
 
-  /// The plan's tasks at work, its deputy left out.
+  /// The plan's tasks at work, its deputy and its assistant left out.
   final List<WatchedTask> tasks;
 
   final List<WatchFinding> findings;
@@ -10821,6 +11240,24 @@ final class PlanWatch {
 
   @override
   String toString() => 'PlanWatch(at, tasks, findings)';
+}
+
+/// The most tasks at work at once, at most what the person set.
+final class PlanWipChange {
+  const PlanWipChange({this.count});
+
+  factory PlanWipChange.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanWipChange(count: members.optional('count', Members.whole));
+  }
+
+  /// The limit; left out, the assistant's own goes and the person's stands again, or none where the person set none.
+  final int? count;
+
+  Map<String, Object?> toJson() => {'count': ?count};
+
+  @override
+  String toString() => 'PlanWipChange(count)';
 }
 
 final class PlanWork {
@@ -12613,8 +13050,9 @@ abstract final class Right {
   static const report = 'report';
   static const reject = 'reject';
   static const decide = 'decide';
+  static const plan = 'plan';
 
-  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject, decide];
+  static const values = [push, reply, openThreads, resolveThreads, start, stop, done, report, reject, decide, plan];
 }
 
 /// The known words; a later version may add one.

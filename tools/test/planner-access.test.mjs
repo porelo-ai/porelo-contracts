@@ -55,3 +55,13 @@ test("a second access at an operation is counted", () => {
     const mark = '@extension("x-mcp-access", "read")\n';
     assert.equal(marks(source.replace(mark, mark + mark)), marks(source) + 1);
 });
+
+// Harm: a task without the right changes a plan, or an agent gets the person's own call on the same path.
+test("only the assistant's two calls need the right plan, and the person's inputs stay closed to agents", () => {
+    const needing = open(document.paths).filter((one) => one["x-needs-right"] === "plan");
+    assert.deepEqual(needing.map((one) => [one.operationId, one["x-mcp-access"]]),
+        [["changePlanInputs", "write"], ["splitStory", "write"]]);
+    const { patch, post } = document.paths["/projects/{project}/plans/{plan}/inputs"];
+    assert.equal(post.operationId, "changePlanInputs");
+    assert.notEqual(patch["x-mcp"], true);
+});

@@ -59,7 +59,7 @@ These have no calls and no socket: the contract is a command line and the JSON d
 
 | Contract | Version | What it is | Served by | Called by |
 |---|---|---|---|---|
-| [`Planner`](contracts/planner.md) | 3.4 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
+| [`Planner`](contracts/planner.md) | 4.0 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
 
 It alone keeps paths, methods and errors in the way of a resource; every other call is `POST /<Contract>/<Method>`, but
 for `GET /openapi`, by which the daemon answers its own description.

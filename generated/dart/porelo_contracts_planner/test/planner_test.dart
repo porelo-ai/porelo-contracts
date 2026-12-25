@@ -194,6 +194,43 @@ void main() {
     expect(cleared.toJson(), containsPair('plan', null));
     expect(IssueTextRequest.fromJson(_text({})).toJson(), isNot(contains('plan')));
   });
+
+  // Harm: the window shows a limit nobody set, or reads a plan of before as one with nothing in force.
+  test('a plan tells its inputs in force and what is used of a bound, and one of before tells none', () {
+    const bounds = {'end': '2026-05-04T20:00:00Z', 'tokens': 5};
+    const before = {
+      'id': 'p1',
+      'state': 'RUNNING',
+      'revision': 3,
+      'bounds': bounds,
+      'held': <Object?>[],
+      'stories': <Object?>[],
+      'calibration': {'factor': 1, 'source': 'NONE', 'stories': 0, 'plans': 0},
+    };
+    const used = {
+      'web#9': {'issues': 1, 'minutes': 40},
+    };
+    const inputs = {
+      'subAgents': {'web': 1},
+      'remainingEstimates': {
+        'web#1': {'minutes': 30, 'at': '2026-05-04T10:00:00Z'},
+      },
+      'blockers': {
+        'web#1': ['web#2'],
+      },
+    };
+    final told = Plan.fromJson({
+      ...before,
+      'bounds': {...bounds, 'storyUsed': used},
+      'inputs': inputs,
+    });
+    expect(told.inputs!.wip, isNull);
+    expect(told.inputs!.subAgents, {'web': 1});
+    expect(told.toJson()['inputs'], inputs);
+    expect(told.bounds.toJson()['storyUsed'], used);
+    expect(Plan.fromJson(before).inputs, isNull);
+    expect(Plan.fromJson(before).bounds.storyUsed, isNull);
+  });
 }
 
 const _version = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';

@@ -1,0 +1,2 @@
+title: The planner's contract has two calls for a plan's assistant, to change an input of its running plan and to split a story into new issues within the bound the person set, and a plan says which inputs are in force and what is used of each bound.
+type: added

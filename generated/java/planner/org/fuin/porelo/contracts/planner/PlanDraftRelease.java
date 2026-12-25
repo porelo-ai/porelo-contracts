@@ -17,11 +17,13 @@ import org.jspecify.annotations.Nullable;
  *
  * @param firstTasks The first tasks of its stories and issues of no story the planner starts from
  *     the plan's stock with no press, one task working an issue with its blockers counted once, and
- *     the first start of the plan's deputy where the work rules name one.
+ *     the first start of the plan's deputy where the work rules name one, and of its assistant
+ *     where they name both.
  * @param heldBack The first tasks of its issues a blocker or a wait holds back until it is done.
  * @param laterTasks The readings and reworks the planner's reading rounds allow each open issue an
  *     agent works, held back ones included: one reading, and a rework and a reading for each
- *     further round; and the later starts of the plan's deputy where the work rules name one.
+ *     further round; and the later starts of the plan's deputy where the work rules name one, and
+ *     of its assistant where they name both.
  * @param releaseRepositories The repositories its tasks may start in, as PlanStock's
  *     `releaseRepositories` names them once the plan runs; absent where a task's repository cannot
  *     be told.

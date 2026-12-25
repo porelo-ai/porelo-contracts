@@ -74,7 +74,8 @@ import org.jspecify.annotations.Nullable;
  * @param characters How many characters a QueryTooLong text has.
  * @param most How many characters a text may have; for VariantLimit how many variants a plan may
  *     keep, for VariantTooLarge how many bytes one may have; for DeputyLimit how often an answer
- *     may be given for an issue.
+ *     may be given for an issue; for BoundReached the most sub-agents of the lane, or the highest
+ *     WIP limit where no lane and no story is named.
  * @param oldest The oldest revision of the plan's events kept, for RevisionGone.
  * @param tasks The member tasks.
  * @param task The member task.
@@ -87,7 +88,12 @@ import org.jspecify.annotations.Nullable;
  * @param functions For FunctionsNotOffered, each function the work needs and this machine's Porelo
  *     does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A
  *     reader shows a name it does not know.
- * @param plan The plan a refusal of a plan's deputy or of a plan's work names.
+ * @param plan The plan a refusal of a plan's deputy, of its assistant or of a plan's work names.
+ * @param bound The bound the person set for the story a BoundReached refusal names; absent where
+ *     they set none, and then nothing may be added.
+ * @param used What the assistant already added to the story a BoundReached refusal names; absent
+ *     where `bound` is.
+ * @param lane The lane a BoundReached or InvalidInput refusal is about.
  * @param answer The answer a NotTheDeputys or DeputyLimit refusal names.
  * @param finding The finding a ReportNotConfirmed refusal names.
  * @param state For PlanNotRunning, HELD or ENDED; for ItemMoved, where the item or the task stands
@@ -156,6 +162,9 @@ public record PlanProblemParameters(
         @Nullable String analysis,
         @Nullable List<String> functions,
         @Nullable String plan,
+        @Nullable PlanStoryBound bound,
+        @Nullable PlanStoryUsed used,
+        @Nullable String lane,
         @Nullable String answer,
         @Nullable String finding,
         @Nullable String state,
@@ -236,6 +245,10 @@ public record PlanProblemParameters(
                         final List<String> functions =
                                 members_.optional("functions", Shapes.list(Shapes.TEXT));
                         final String plan = members_.optional("plan", Shapes.TEXT);
+                        final PlanStoryBound bound =
+                                members_.optional("bound", PlanStoryBound.SHAPE);
+                        final PlanStoryUsed used = members_.optional("used", PlanStoryUsed.SHAPE);
+                        final String lane = members_.optional("lane", Shapes.TEXT);
                         final String answer = members_.optional("answer", Shapes.TEXT);
                         final String finding = members_.optional("finding", Shapes.TEXT);
                         final String state = members_.optional("state", Shapes.TEXT);
@@ -302,6 +315,9 @@ public record PlanProblemParameters(
                                 analysis,
                                 functions,
                                 plan,
+                                bound,
+                                used,
+                                lane,
                                 answer,
                                 finding,
                                 state,
@@ -500,6 +516,15 @@ public record PlanProblemParameters(
         if (this.plan != null) {
             document.put("plan", this.plan);
         }
+        if (this.bound != null) {
+            document.put("bound", this.bound.toDocument());
+        }
+        if (this.used != null) {
+            document.put("used", this.used.toDocument());
+        }
+        if (this.lane != null) {
+            document.put("lane", this.lane);
+        }
         if (this.answer != null) {
             document.put("answer", this.answer);
         }
@@ -599,6 +624,9 @@ public record PlanProblemParameters(
                 .analysis(this.analysis)
                 .functions(this.functions)
                 .plan(this.plan)
+                .bound(this.bound)
+                .used(this.used)
+                .lane(this.lane)
                 .answer(this.answer)
                 .finding(this.finding)
                 .state(this.state)
@@ -618,8 +646,9 @@ public record PlanProblemParameters(
                    + " field, from, to, read, total, since, retryAfter, nothingSaved, until,"
                    + " reason, issues, pushed, failed, detail, faults, part, fault, found, key,"
                    + " position, expected, view, views, column, columns, characters, most, oldest,"
-                   + " tasks, task, offer, event, rounds, checks, analysis, functions, plan,"
-                   + " answer, finding, state, maker, revision, operation, role, server, entry]";
+                   + " tasks, task, offer, event, rounds, checks, analysis, functions, plan, bound,"
+                   + " used, lane, answer, finding, state, maker, revision, operation, role,"
+                   + " server, entry]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -727,6 +756,9 @@ public record PlanProblemParameters(
         private @Nullable String analysis;
         private @Nullable List<String> functions;
         private @Nullable String plan;
+        private @Nullable PlanStoryBound bound;
+        private @Nullable PlanStoryUsed used;
+        private @Nullable String lane;
         private @Nullable String answer;
         private @Nullable String finding;
         private @Nullable String state;
@@ -1323,6 +1355,39 @@ public record PlanProblemParameters(
         }
 
         /**
+         * Sets bound.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder bound(final @Nullable PlanStoryBound value) {
+            this.bound = value;
+            return this;
+        }
+
+        /**
+         * Sets used.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder used(final @Nullable PlanStoryUsed value) {
+            this.used = value;
+            return this;
+        }
+
+        /**
+         * Sets lane.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lane(final @Nullable String value) {
+            this.lane = value;
+            return this;
+        }
+
+        /**
          * Sets answer.
          *
          * @param value The value, or {@code null} for none.
@@ -1482,6 +1547,9 @@ public record PlanProblemParameters(
                     this.analysis,
                     this.functions,
                     this.plan,
+                    this.bound,
+                    this.used,
+                    this.lane,
                     this.answer,
                     this.finding,
                     this.state,

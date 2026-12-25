@@ -17,12 +17,16 @@ import org.jspecify.annotations.Nullable;
  * @param perModel The usage bound per model, by the model's name, where one is set.
  * @param storyBounds Per story, by its id, how many issues and minutes the assistant may add, where
  *     one is set.
+ * @param storyUsed Per story, by its id, what the assistant added of its bound in this plan; a
+ *     story of storyBounds that is absent here has nothing added. Absent for a draft, and where
+ *     nothing was added yet.
  */
 public record PlanBounds(
         String end,
         long tokens,
         @Nullable Map<String, Long> perModel,
-        @Nullable Map<String, PlanStoryBound> storyBounds)
+        @Nullable Map<String, PlanStoryBound> storyBounds,
+        @Nullable Map<String, PlanStoryUsed> storyUsed)
         implements WireRecord {
 
     /** How it is read. */
@@ -35,10 +39,12 @@ public record PlanBounds(
                                 members_.optional("perModel", Shapes.map(Shapes.WHOLE));
                         final Map<String, PlanStoryBound> storyBounds =
                                 members_.optional("storyBounds", Shapes.map(PlanStoryBound.SHAPE));
+                        final Map<String, PlanStoryUsed> storyUsed =
+                                members_.optional("storyUsed", Shapes.map(PlanStoryUsed.SHAPE));
                         if (!members_.sound() || end == null || tokens == null) {
                             return null;
                         }
-                        return new PlanBounds(end, tokens, perModel, storyBounds);
+                        return new PlanBounds(end, tokens, perModel, storyBounds, storyUsed);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -46,6 +52,7 @@ public record PlanBounds(
         Objects.requireNonNull(end, "end");
         perModel = perModel == null ? null : Shapes.copy(perModel);
         storyBounds = storyBounds == null ? null : Shapes.copy(storyBounds);
+        storyUsed = storyUsed == null ? null : Shapes.copy(storyUsed);
     }
 
     /**
@@ -70,6 +77,10 @@ public record PlanBounds(
             document.put(
                     "storyBounds", Shapes.eachValue(this.storyBounds, each1 -> each1.toDocument()));
         }
+        if (this.storyUsed != null) {
+            document.put(
+                    "storyUsed", Shapes.eachValue(this.storyUsed, each1 -> each1.toDocument()));
+        }
         return document;
     }
 
@@ -92,13 +103,14 @@ public record PlanBounds(
                 .end(this.end)
                 .tokens(this.tokens)
                 .perModel(this.perModel)
-                .storyBounds(this.storyBounds);
+                .storyBounds(this.storyBounds)
+                .storyUsed(this.storyUsed);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanBounds[end, tokens, perModel, storyBounds]";
+        return "PlanBounds[end, tokens, perModel, storyBounds, storyUsed]";
     }
 
     /** Builds the record. */
@@ -107,6 +119,7 @@ public record PlanBounds(
         private @Nullable Long tokens;
         private @Nullable Map<String, Long> perModel;
         private @Nullable Map<String, PlanStoryBound> storyBounds;
+        private @Nullable Map<String, PlanStoryUsed> storyUsed;
 
         private Builder() {}
 
@@ -155,6 +168,17 @@ public record PlanBounds(
         }
 
         /**
+         * Sets storyUsed.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder storyUsed(final @Nullable Map<String, PlanStoryUsed> value) {
+            this.storyUsed = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -165,7 +189,8 @@ public record PlanBounds(
                     Objects.requireNonNull(this.end, "end"),
                     Objects.requireNonNull(this.tokens, "tokens"),
                     this.perModel,
-                    this.storyBounds);
+                    this.storyBounds,
+                    this.storyUsed);
         }
     }
 }

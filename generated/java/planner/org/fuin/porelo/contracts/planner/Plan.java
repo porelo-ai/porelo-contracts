@@ -40,6 +40,8 @@ import org.jspecify.annotations.Nullable;
  *     is a rework that goes on in an open pull request as a new task.
  * @param deputy The plan's deputy: when it ran and what it did. Absent where the work rules name no
  *     role of a deputy, and where several plans are listed.
+ * @param inputs What the plan is placed by now beside the board, whoever set it; absent for a draft
+ *     and an ended plan, and where several plans are listed.
  */
 public record Plan(
         String id,
@@ -55,7 +57,8 @@ public record Plan(
         @Nullable Long tokensUsed,
         PlanCalibration calibration,
         @Nullable String conversation,
-        @Nullable PlanDeputy deputy)
+        @Nullable PlanDeputy deputy,
+        @Nullable PlanInputsInForce inputs)
         implements WireRecord {
 
     /** How it is read. */
@@ -81,6 +84,8 @@ public record Plan(
                                 members_.required("calibration", PlanCalibration.SHAPE);
                         final String conversation = members_.optional("conversation", Shapes.TEXT);
                         final PlanDeputy deputy = members_.optional("deputy", PlanDeputy.SHAPE);
+                        final PlanInputsInForce inputs =
+                                members_.optional("inputs", PlanInputsInForce.SHAPE);
                         if (!members_.sound()
                                 || id == null
                                 || state == null
@@ -105,7 +110,8 @@ public record Plan(
                                 tokensUsed,
                                 calibration,
                                 conversation,
-                                deputy);
+                                deputy,
+                                inputs);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -161,6 +167,9 @@ public record Plan(
         if (this.deputy != null) {
             document.put("deputy", this.deputy.toDocument());
         }
+        if (this.inputs != null) {
+            document.put("inputs", this.inputs.toDocument());
+        }
         return document;
     }
 
@@ -193,14 +202,15 @@ public record Plan(
                 .tokensUsed(this.tokensUsed)
                 .calibration(this.calibration)
                 .conversation(this.conversation)
-                .deputy(this.deputy);
+                .deputy(this.deputy)
+                .inputs(this.inputs);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "Plan[id, name, state, revision, bounds, held, ended, stories, placements, lanes,"
-                   + " tokensUsed, calibration, conversation, deputy]";
+                   + " tokensUsed, calibration, conversation, deputy, inputs]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -235,6 +245,7 @@ public record Plan(
         private @Nullable PlanCalibration calibration;
         private @Nullable String conversation;
         private @Nullable PlanDeputy deputy;
+        private @Nullable PlanInputsInForce inputs;
 
         private Builder() {}
 
@@ -393,6 +404,17 @@ public record Plan(
         }
 
         /**
+         * Sets inputs.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder inputs(final @Nullable PlanInputsInForce value) {
+            this.inputs = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -413,7 +435,8 @@ public record Plan(
                     this.tokensUsed,
                     Objects.requireNonNull(this.calibration, "calibration"),
                     this.conversation,
-                    this.deputy);
+                    this.deputy,
+                    this.inputs);
         }
     }
 }

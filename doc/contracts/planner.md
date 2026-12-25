@@ -43,6 +43,8 @@ is answered with
   on, for the person without one since they last marked it as read.
 - **A plan's deputy**: `/plans/{plan}/work` and `/plans/{plan}/watch` show a task what waits and what runs in its plan;
   `/plans/{plan}/issues/{issue}/needs-you` takes its answer, and `/plans/{plan}/tasks/{task}/report` its finding.
+- **A plan's assistant**: `POST /plans/{plan}/inputs` changes one input of its running plan, and
+  `/plans/{plan}/stories/{story}/split` makes new issues of a story. Both need the right `plan`.
 - **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
 - **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
 
@@ -76,6 +78,11 @@ While it is `HELD`, `ending` says what to do:
   the answer is `ItemChanged`; read again and ask the person.
 - **A length or a number of entries this contract bounds is only a technical limit.** The tracker may take less, and
   what it takes less is refused by its name.
+- **An assistant stays within what the person set.** Past it the answer is `BoundReached`, which names the bound: for a
+  split the issues and minutes of the story, for sub-agents and the WIP limit the most allowed. A story without a bound
+  takes no new issue. Any other write of a task that holds `plan` answers `OperationNotGranted`.
+- **An assistant's call whose answer was lost may be sent again as it was.** It counts once and answers what the first
+  one did.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.

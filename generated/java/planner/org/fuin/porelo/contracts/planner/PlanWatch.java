@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * What the plan's watch sees now.
  *
  * @param at When it was computed.
- * @param tasks The plan's tasks at work, its deputy left out.
+ * @param tasks The plan's tasks at work, its deputy and its assistant left out.
  * @param findings The member findings.
  */
 public record PlanWatch(String at, List<WatchedTask> tasks, List<WatchFinding> findings)
