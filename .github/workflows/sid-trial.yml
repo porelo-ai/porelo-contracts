@@ -1,0 +1,50 @@
+# A trial, on its own branch alone: a folder's access list on Windows for this account's SID, in two ways.
+name: SID trial
+
+on:
+    push:
+        branches: [sid-trial]
+
+permissions:
+    contents: read
+
+jobs:
+    trial:
+        name: Windows
+        runs-on: windows-2025
+        timeout-minutes: 20
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: The trial
+              env:
+                  PORELO_PINNED_GITHUB_TOKEN: ${{ github.token }}
+              run: |
+                  set -euo pipefail
+                  . .github/actions/porelo-fetch/pinned.sh
+                  pinned_now() { echo "$SECONDS"; }
+                  tools=/c/porelo-tools work=/c/porelo-trial
+                  mkdir -p "$tools/graalvm" "$work/classes/META-INF/native-image" "$work/jvm" "$work/native"
+                  file=graalvm-community-jdk-25i6-25.0.5.1_windows-x64_bin.zip
+                  pinned_fetch \
+                      "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/$file" \
+                      1f534c46337f838880553c47f973a3d769b4058036288afcec930e2abddf06a1 "$tools/$file"
+                  "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -m "$tools/$file")" \
+                      -C "$(cygpath -m "$tools/graalvm")"
+                  JAVA_HOME=$(echo "$tools"/graalvm/*)
+                  export JAVA_HOME
+                  "$JAVA_HOME/bin/javac.exe" -d "$(cygpath -m "$work/classes")" trial/SidTrial.java
+                  python trial/metadata.py "$(cygpath -m "$work/classes/META-INF/native-image/reachability-metadata.json")"
+                  echo "=================== jvm"
+                  "$JAVA_HOME/bin/java.exe" --enable-native-access=ALL-UNNAMED -cp "$(cygpath -m "$work/classes")" \
+                      SidTrial 'C:\porelo-trial\jvm'
+                  echo "=================== native"
+                  (cd "$work" && "$JAVA_HOME/bin/native-image.cmd" --enable-native-access=ALL-UNNAMED \
+                      -cp "$(cygpath -m "$work/classes")" -o sid-trial SidTrial >image.log 2>&1) \
+                      || { tail -60 "$work/image.log"; exit 1; }
+                  "$work/sid-trial.exe" 'C:\porelo-trial\native'
