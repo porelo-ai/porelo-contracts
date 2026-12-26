@@ -1,0 +1,2 @@
+title: The HTTP server serves its socket on Windows and macOS too, for the account it runs as alone. A socket's path that is too long for the system is refused with its length and the limit.
+type: added

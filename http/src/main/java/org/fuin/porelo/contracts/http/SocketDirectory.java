@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.http;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.net.ConnectException;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
@@ -109,6 +110,23 @@ final class SocketDirectory {
     }
 
     /**
+     * Gives this process's uid on macOS, which has no {@code /proc}: the owner of a file just made.
+     *
+     * @return The uid.
+     * @throws IOException If no file can be made.
+     */
+    static long ownUserByAFile() throws IOException {
+        final Path made = Files.createTempFile("own", ".uid");
+        try {
+            return Integer.toUnsignedLong(
+                    ((Number) Files.getAttribute(made, "unix:uid", LinkOption.NOFOLLOW_LINKS))
+                            .intValue());
+        } finally {
+            Files.delete(made);
+        }
+    }
+
+    /**
      * Refuses to bind over a socket something else is still answering on. The file is only a name:
      * unlinking it does not stop the process that holds the bound socket, it makes that process
      * unreachable and leaves it running, serving nobody, with nothing saying so.
@@ -130,13 +148,44 @@ final class SocketDirectory {
         if ((mode & KIND) != SOCKET) {
             throw new IOException("What stands at the socket's path is no socket");
         }
+        refuseIfServed(socket);
+    }
+
+    /**
+     * Refuses a socket something answers on, or may answer on. Only Linux tells a server whose
+     * queue is full from one that is gone; elsewhere both refuse, so a refusal counts there only
+     * once it lasts.
+     */
+    static void refuseIfServed(final Path socket) throws IOException {
+        final int tries = HostSystem.here() == HostSystem.LINUX ? 1 : 10;
+        for (int i = 0; i < tries; i++) {
+            if (i > 0) {
+                pause();
+            }
+            if (!refuses(socket)) {
+                throw new IOException("Another server is already listening on " + socket);
+            }
+        }
+    }
+
+    private static void pause() throws IOException {
+        try {
+            Thread.sleep(100);
+        } catch (final InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Interrupted while asking who serves the socket");
+        }
+    }
+
+    /** Whether a connection is refused, as by a socket whose process is gone. */
+    private static boolean refuses(final Path socket) throws IOException {
         try (SocketChannel probe = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             // Never waits: a server whose queue is full is one that listens.
             probe.configureBlocking(false);
             probe.connect(UnixDomainSocketAddress.of(socket));
+            return false;
         } catch (final ConnectException ex) {
-            // Refused: its process is gone.
-            return;
+            return true;
         } catch (final IOException ex) {
             throw new IOException(
                     "Another server may be listening on "
@@ -145,7 +194,6 @@ final class SocketDirectory {
                             + ex.getMessage(),
                     ex);
         }
-        throw new IOException("Another server is already listening on " + socket);
     }
 
     /**

@@ -1,8 +1,8 @@
 # Holds the contracts on every change to them: their versions against the baselines, every generated file against a fresh
-# generation, the tools' and the Dart packages' tests; then the modules, compiled and tested, and the shared checks of
-# the root's validate. A push to main publishes it to Maven Central as a snapshot, a tag v<version> as a
-# release; a release depends only on releases. Against porelo-parent as a snapshot while it is developed
-# (-U takes the newest), as the shared rules allow.
+# generation, the tools' and the Dart packages' tests; the HTTP library's tests on macOS and Windows; then the modules,
+# compiled and tested, and the shared checks of the root's validate. A push to main publishes it to Maven Central as a
+# snapshot, a tag v<version> as a release; a release depends only on releases. Against porelo-parent as a snapshot while
+# it is developed (-U takes the newest), as the shared rules allow.
 name: Build
 
 on:
@@ -129,9 +129,54 @@ jobs:
               if: always()
               run: rm -rf ~/.m2/wrapper
 
+    # The socket is kept to its owner in another way on each system, so its tests run on each. No secret here either. On
+    # GitHub alone: a host's forge has no such runners, and builds without it.
+    systems:
+        name: The HTTP library on ${{ matrix.system }}
+        if: >-
+            github.server_url == 'https://github.com'
+            && !(github.event_name == 'workflow_dispatch' && inputs.publish_only && github.ref == 'refs/heads/main')
+        runs-on: ${{ matrix.runner }}
+        # A run takes a few minutes, and a fetch may be tried again for 15.
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - system: macOS
+                      runner: macos-15
+                    - system: Windows
+                      runner: windows-2025
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: The pinned GraalVM
+              uses: ./.github/actions/pinned-jdk
+
+            # It calls the server's socket in the tests. Its password is made here and known to this runner alone.
+            - name: A second, ordinary account
+              if: runner.os == 'Windows'
+              shell: pwsh
+              run: |
+                  $ErrorActionPreference = 'Stop'
+                  $password = 'Aa1!' + [guid]::NewGuid().ToString('N')
+                  Write-Output "::add-mask::$password"
+                  New-LocalUser -Name second -Password (ConvertTo-SecureString $password -AsPlainText -Force) | Out-Null
+                  Add-LocalGroupMember -SID S-1-5-32-545 -Member second
+                  "PORELO_SECOND_ACCOUNT_PASSWORD=$password" >> $env:GITHUB_ENV
+
+            # The shared checks and the format are the build job's.
+            - name: The tests of http and http-stand-in
+              shell: bash
+              run: |
+                  ./mvnw -B -s settings.xml -Dspotless.check.skip=true -Dexec.skip=true \
+                      -pl http,http-stand-in -am test
+
     build:
         name: Build and test
-        needs: contracts
+        needs: [contracts, systems]
         # A publish alone skips the job above; a failed one still stops this.
         if: ${{ !failure() && !cancelled() }}
         # Pinned, not ubuntu-latest.

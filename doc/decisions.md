@@ -65,6 +65,21 @@ refuses to start below a directory another account could change.
 program can already read and change the account's files. A server that has to tell its callers apart, as the daemon does
 on the socket of a task, gives the library a check that runs before a call is answered.
 
+**What guards it on each system:**
+
+| | Linux and macOS | Windows |
+|---|---|---|
+| The socket's directory | mode 0700, this account's | an access list with this account alone, made with the directory; one that is there already with another list is refused, since who opened it before keeps the rights it gave |
+| The directories above | this account's or root's, not writable by others | nobody but this account, the system, the administrators and Windows' installer may delete, rename or take one over; no link on the way |
+| The socket's file | mode 0700 | an access list with this account alone; this one decides, since Windows lets an account pass a closed directory whose path it knows |
+| Who calls | the kernel names the account | Windows does not say, so both lists are read again at each connection |
+
+Accounts are told apart on Windows by their identifier, never by name, and lists are read by Windows' own calls: Java's
+reader leaves out an entry with a condition, and such an entry can let everybody in.
+
+**What it cannot keep out:** root, and on Windows the system and the administrators. On a Mac an extended access list is
+not seen through the mode; who calls is judged there all the same.
+
 **What would change the answer:** a contract served over a network. It needs encryption and proof of who calls.
 
 ## The HTTP library is our own

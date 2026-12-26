@@ -6,6 +6,10 @@ on a Unix socket only its owner can reach. It is no general HTTP library, and it
 - It must never depend on a module that holds a contract, nor on any library but `porelo-contracts-base` and JSpecify.
 - `HttpServer` checks the socket's directory before it serves and gives each connection a thread; `HttpClient` gives
   each call a time limit.
+- It serves on Linux, macOS and Windows and refuses every other system. What keeps others out on each is in
+  [the decisions](../doc/decisions.md#http11-on-an-owner-only-unix-socket).
+- A program that serves on Windows allows native access: `--enable-native-access=ALL-UNNAMED` for the JVM and for
+  `native-image`. The library brings what a native image has to know of the calls.
 - `HttpClient.upload` and `download` pass a file through as a stream, one small piece in memory at a time; a transfer
   gets a client of its own, since one client runs one call at a time.
 - A call can carry a trace: a `ClientTracer` given to `HttpClient.of` gives it for each call of a contract, and

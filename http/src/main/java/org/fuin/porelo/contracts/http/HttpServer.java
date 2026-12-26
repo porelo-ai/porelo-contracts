@@ -8,9 +8,7 @@ import java.net.UnixDomainSocketAddress;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
-import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.nio.file.attribute.UserPrincipal;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -42,6 +40,11 @@ import org.jspecify.annotations.Nullable;
  * is this account's or root's, and not writable by others unless it has the sticky bit, as root's
  * {@code /tmp} does; no link stands in the socket's own place, and a socket a live server answers
  * on is not taken over.
+ *
+ * <p>On Windows, access lists that name this account alone stand for the modes: a directory that is
+ * there already with another list is refused, not repaired, and since Windows does not name the
+ * caller, the lists of directory and socket are read again at each connection. Only Linux, macOS
+ * and Windows are served on.
  *
  * <p>A handler's {@link RuntimeException} is answered as {@code Failed} with its message; an {@link
  * Error} is logged, answered so, and ends the connection. A request with both a length and a
@@ -84,6 +87,8 @@ public final class HttpServer implements AutoCloseable, Runnable {
     /** One for each connection that may still be opened. */
     private final Semaphore room = new Semaphore(MOST_CONNECTIONS);
 
+    private final SocketGuard guard;
+
     /** The socket's file as this server made it, to tell it from another server's. */
     private final @Nullable Object made;
 
@@ -91,10 +96,12 @@ public final class HttpServer implements AutoCloseable, Runnable {
             final Settings settings,
             final ServerSocketChannel channel,
             final CallerSource callers,
+            final SocketGuard guard,
             final @Nullable Object made) {
         this.settings = settings;
         this.channel = channel;
         this.callers = callers;
+        this.guard = guard;
         this.made = made;
     }
 
@@ -155,7 +162,7 @@ public final class HttpServer implements AutoCloseable, Runnable {
      * @throws IllegalArgumentException If two of the contracts have one name.
      */
     public static HttpServer bind(final Settings settings) throws IOException {
-        return bind(settings, SocketDirectory::ownUser, SocketDirectory::ownerOf);
+        return bind(settings, null);
     }
 
     /** Binds with other readers of this account and of the directory's owner, for a test. */
@@ -163,6 +170,12 @@ public final class HttpServer implements AutoCloseable, Runnable {
             final Settings settings,
             final SocketDirectory.UidReader ownUid,
             final SocketDirectory.OwnerReader owners)
+            throws IOException {
+        return bind(settings, new PosixSocketGuard(ownUid, owners));
+    }
+
+    /** Binds with another guard than this system's own, for a test. */
+    static HttpServer bind(final Settings settings, final @Nullable SocketGuard other)
             throws IOException {
         final Set<String> names = new HashSet<>();
         for (final ContractRoutes routes : settings.routes()) {
@@ -173,28 +186,33 @@ public final class HttpServer implements AutoCloseable, Runnable {
         }
         final Path socket = settings.socket();
         try {
-            final UserPrincipal owner = SocketDirectory.prepare(socket, ownUid, owners);
-            final CallerSource given = settings.callers();
-            final CallerSource callers =
-                    given != null
-                            ? given
-                            : new PeerCallerSource(
-                                    new KernelPeerReader(owner), new Caller.Owner(owner.getName()));
+            final HostSystem system = HostSystem.here();
+            final SocketGuard guard = other != null ? other : system.guard();
+            system.refuseTooLong(socket);
+            final UserPrincipal owner = guard.prepare(socket);
             final ChannelOpener opener = settings.opener();
             final ServerSocketChannel channel =
                     opener != null
                             ? opener.open()
                             : ServerSocketChannel.open(StandardProtocolFamily.UNIX);
+            final CallerSource given = settings.callers();
+            final CallerSource callers;
             final @Nullable Object made;
             try {
                 channel.bind(UnixDomainSocketAddress.of(socket));
-                SocketDirectory.keepToTheOwner(socket);
-                made = fileAt(socket);
+                guard.keepToTheOwner(socket);
+                made = guard.fileAt(socket);
+                callers =
+                        given != null
+                                ? given
+                                : new PeerCallerSource(
+                                        guard.peers(socket, owner),
+                                        new Caller.Owner(owner.getName()));
             } catch (final IOException | RuntimeException | Error ex) {
                 channel.close();
                 throw ex;
             }
-            return new HttpServer(settings, channel, callers, made);
+            return new HttpServer(settings, channel, callers, guard, made);
         } catch (final IOException ex) {
             throw new IOException(
                     "Cannot create the socket at " + socket + ": " + ex.getMessage(), ex);
@@ -236,11 +254,6 @@ public final class HttpServer implements AutoCloseable, Runnable {
         }
     }
 
-    private static @Nullable Object fileAt(final Path socket) throws IOException {
-        return Files.readAttributes(socket, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
-                .fileKey();
-    }
-
     private void accept() {
         boolean full = false;
         while (!closed.get()) {
@@ -279,7 +292,7 @@ public final class HttpServer implements AutoCloseable, Runnable {
         // The file goes while the socket still answers, and only this server's own: nobody else
         // takes the path before that, and what another put there stays.
         try {
-            if (Objects.equals(made, fileAt(settings.socket()))) {
+            if (Objects.equals(made, guard.fileAt(settings.socket()))) {
                 Files.deleteIfExists(settings.socket());
             }
         } catch (final IOException ex) {
@@ -376,6 +389,9 @@ public final class HttpServer implements AutoCloseable, Runnable {
             if (bound != null && ex.kind() != WireFault.Kind.ENDED) {
                 final byte[] refusal = Reply.refusal(ex.kind().status());
                 connection.write(refusal, refusal.length);
+                if (HostSystem.here() == HostSystem.WINDOWS) {
+                    connection.readAway();
+                }
             }
             return false;
         }

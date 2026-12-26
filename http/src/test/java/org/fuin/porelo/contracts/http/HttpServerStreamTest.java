@@ -2,6 +2,7 @@ package org.fuin.porelo.contracts.http;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -243,7 +244,11 @@ class HttpServerStreamTest {
                 RawCaller caller = new RawCaller(served.socket())) {
             caller.post("/Test/Tail", EMPTY, STREAM);
             // One call's most, its headers and its body, and a little.
-            caller.send("x".repeat(64 * 1024 + 1000 + 20_000));
+            try {
+                caller.send("x".repeat(64 * 1024 + 1000 + 20_000));
+            } catch (final IOException ex) {
+                // The server took it for gone before the last byte was sent.
+            }
             assertThat(over.await(5, TimeUnit.SECONDS)).isTrue();
         }
     }
