@@ -13,8 +13,22 @@ import org.jspecify.annotations.Nullable;
 /**
  * One issue as the tracker shows it. fields holds each board field's value by the field's name.
  *
- * @param ref The member ref.
- * @param number The member number.
+ * @param ref The id people see, and the issue's only name in every call and answer; no two issues
+ *     share one. 1 to 200 characters, without white space, a control character, a colon, a comma or
+ *     an at sign. For an issue of the board's scopes at most 128 ASCII letters, digits, ".", "_",
+ *     "#" and "-", a letter or digit first and no "..". It holds a "/", such as other/repo#12, only
+ *     for an issue outside those scopes, or where the id without one would break this form or name
+ *     two issues. A caller that does not take such an issue leaves it out and reads the rest.
+ * @param sortKey Puts issues in the order people of this tracker expect: two keys are compared
+ *     character by character. 1 to 200 characters of printable ASCII. For sorting alone: it need
+ *     not be unique, and nothing is looked up, stored as a reference or linked by it.
+ * @param shortName The shortest form in which people of this tracker name the issue inside the
+ *     project, such as #502, never cut to a width; the ref where there is no shorter one. One line
+ *     of 1 to 200 characters, none of them a control character. For showing alone: it need not be
+ *     unique, and nothing is looked up, stored as a reference or linked by it.
+ * @param mention How a commit message names the issue so that the tracker finds it, such as
+ *     shop/web#502. 1 to 200 characters of printable ASCII without a space, no "-" first and no
+ *     "..".
  * @param url The member url.
  * @param scope The member scope.
  * @param version The member version.
@@ -41,7 +55,9 @@ import org.jspecify.annotations.Nullable;
  */
 public record Issue(
         String ref,
-        @Nullable Long number,
+        String sortKey,
+        String shortName,
+        String mention,
         String url,
         String scope,
         String version,
@@ -72,7 +88,9 @@ public record Issue(
             Shapes.object(
                     members_ -> {
                         final String ref = members_.required("ref", Shapes.TEXT);
-                        final Long number = members_.optional("number", Shapes.WHOLE);
+                        final String sortKey = members_.required("sortKey", Shapes.TEXT);
+                        final String shortName = members_.required("shortName", Shapes.TEXT);
+                        final String mention = members_.required("mention", Shapes.TEXT);
                         final String url = members_.required("url", Shapes.TEXT);
                         final String scope = members_.required("scope", Shapes.TEXT);
                         final String version = members_.required("version", Shapes.TEXT);
@@ -106,6 +124,9 @@ public record Issue(
                                 members_.required("fieldsSet", Shapes.map(Shapes.TEXT));
                         if (!members_.sound()
                                 || ref == null
+                                || sortKey == null
+                                || shortName == null
+                                || mention == null
                                 || url == null
                                 || scope == null
                                 || version == null
@@ -126,7 +147,9 @@ public record Issue(
                         }
                         return new Issue(
                                 ref,
-                                number,
+                                sortKey,
+                                shortName,
+                                mention,
                                 url,
                                 scope,
                                 version,
@@ -155,6 +178,9 @@ public record Issue(
     /** Refuses a missing member and copies the lists. */
     public Issue {
         Objects.requireNonNull(ref, "ref");
+        Objects.requireNonNull(sortKey, "sortKey");
+        Objects.requireNonNull(shortName, "shortName");
+        Objects.requireNonNull(mention, "mention");
         Objects.requireNonNull(url, "url");
         Objects.requireNonNull(scope, "scope");
         Objects.requireNonNull(version, "version");
@@ -184,9 +210,9 @@ public record Issue(
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("ref", this.ref);
-        if (this.number != null) {
-            document.put("number", this.number);
-        }
+        document.put("sortKey", this.sortKey);
+        document.put("shortName", this.shortName);
+        document.put("mention", this.mention);
         document.put("url", this.url);
         document.put("scope", this.scope);
         document.put("version", this.version);
@@ -244,7 +270,9 @@ public record Issue(
     public Builder toBuilder() {
         return new Builder()
                 .ref(this.ref)
-                .number(this.number)
+                .sortKey(this.sortKey)
+                .shortName(this.shortName)
+                .mention(this.mention)
                 .url(this.url)
                 .scope(this.scope)
                 .version(this.version)
@@ -273,15 +301,18 @@ public record Issue(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Issue[ref, number, url, scope, version, updated, created, author, title, body,"
-                   + " type, open, closed, closeReason, assignees, labels, parent, children,"
-                   + " blockedBy, onBoard, archived, column, movesTo, fields, fieldsSet]";
+        return "Issue[ref, sortKey, shortName, mention, url, scope, version, updated, created,"
+                   + " author, title, body, type, open, closed, closeReason, assignees, labels,"
+                   + " parent, children, blockedBy, onBoard, archived, column, movesTo, fields,"
+                   + " fieldsSet]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String ref;
-        private @Nullable Long number;
+        private @Nullable String sortKey;
+        private @Nullable String shortName;
+        private @Nullable String mention;
         private @Nullable String url;
         private @Nullable String scope;
         private @Nullable String version;
@@ -320,13 +351,35 @@ public record Issue(
         }
 
         /**
-         * Sets number.
+         * Sets sortKey.
          *
-         * @param value The value, or {@code null} for none.
+         * @param value The value.
          * @return This builder.
          */
-        public Builder number(final @Nullable Long value) {
-            this.number = value;
+        public Builder sortKey(final String value) {
+            this.sortKey = value;
+            return this;
+        }
+
+        /**
+         * Sets shortName.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder shortName(final String value) {
+            this.shortName = value;
+            return this;
+        }
+
+        /**
+         * Sets mention.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder mention(final String value) {
+            this.mention = value;
             return this;
         }
 
@@ -592,7 +645,9 @@ public record Issue(
         public Issue build() {
             return new Issue(
                     Objects.requireNonNull(this.ref, "ref"),
-                    this.number,
+                    Objects.requireNonNull(this.sortKey, "sortKey"),
+                    Objects.requireNonNull(this.shortName, "shortName"),
+                    Objects.requireNonNull(this.mention, "mention"),
                     Objects.requireNonNull(this.url, "url"),
                     Objects.requireNonNull(this.scope, "scope"),
                     Objects.requireNonNull(this.version, "version"),

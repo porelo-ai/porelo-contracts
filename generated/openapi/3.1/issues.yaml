@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Issues
-  version: '2.2'
+  version: '3.0'
   description: |-
     The issues service: the commands-and-views interface. A caller reads views, each answered whole,
     and executes batches of commands, each checked on its expectations before its first write and answered with what
@@ -21,6 +21,11 @@ info:
     once without one. continues says that another event follows, and token is set in the last event only (continues
     false).
     The errors are those of the reads: Execute answers them inside its results.
+
+    An issue has one name in every call and answer, its ref: the id people of the tracker see, such as
+    web#502 or NOMBA-123456. The adapter alone knows its form and turns it into what the tracker needs, with
+    the board's address each call carries; a caller compares it as a whole and never takes it apart or makes one. The
+    same goes for a parent, a child, a blocker and an issue just created.
 tags: []
 paths:
   /Issues/Attach:
@@ -107,7 +112,6 @@ paths:
             schema:
               $ref: '#/components/schemas/AttachRequest'
       x-porelo-stream: asked
-      x-porelo-since: 2
       x-porelo-function: attachments
   /Issues/ChangedSince:
     post:
@@ -431,7 +435,6 @@ paths:
             schema:
               $ref: '#/components/schemas/FetchRequest'
       x-porelo-stream: asked
-      x-porelo-since: 2
       x-porelo-function: attachments
   /Issues/Issues:
     post:
@@ -1624,6 +1627,9 @@ components:
       type: object
       required:
         - ref
+        - sortKey
+        - shortName
+        - mention
         - url
         - scope
         - version
@@ -1643,9 +1649,30 @@ components:
       properties:
         ref:
           type: string
-        number:
-          type: integer
-          format: int64
+          description: |-
+            The id people see, and the issue's only name in every call and answer; no two issues share one. 1 to 200
+            characters, without white space, a control character, a colon, a comma or an at sign. For an issue of the board's
+            scopes at most 128 ASCII letters, digits, ".", "_", "#" and "-", a letter or digit first and no "..". It holds a
+            "/", such as other/repo#12, only for an issue outside those scopes, or where the id without one would break this
+            form or name two issues. A caller that does not take such an issue leaves it out and reads the rest.
+        sortKey:
+          type: string
+          description: |-
+            Puts issues in the order people of this tracker expect: two keys are compared character by character. 1 to 200
+            characters of printable ASCII. For sorting alone: it need not be unique, and nothing is looked up, stored as a
+            reference or linked by it.
+        shortName:
+          type: string
+          description: |-
+            The shortest form in which people of this tracker name the issue inside the project, such as #502, never cut to
+            a width; the ref where there is no shorter one. One line of 1 to 200 characters, none of them a control
+            character. For showing alone: it need not be unique, and nothing is looked up, stored as a reference or linked
+            by it.
+        mention:
+          type: string
+          description: |-
+            How a commit message names the issue so that the tracker finds it, such as shop/web#502. 1 to 200
+            characters of printable ASCII without a space, no "-" first and no "..".
         url:
           type: string
         scope:
@@ -2338,7 +2365,7 @@ x-porelo-contract:
         - Execute
     - name: attachments
       mandatory: false
-      since: 2
+      since: 0
       calls:
         - Attach
         - Fetch

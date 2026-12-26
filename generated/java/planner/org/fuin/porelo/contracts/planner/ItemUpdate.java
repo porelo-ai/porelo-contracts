@@ -16,11 +16,11 @@ import org.jspecify.annotations.Nullable;
  * Changes of one existing issue; a member left out stays as it is, a part null is removed as
  * setIssueText removes it, and blockedBy is the whole new list.
  *
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param title The member title.
  * @param parts An issue's text by its parts, each by the name setIssueText writes it under; a part
  *     the text does not hold is absent.

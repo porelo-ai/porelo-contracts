@@ -12,9 +12,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * The record GivenFile.
  *
- * @param name The plain file name, an issue's id the task owns with .md; a tracker reference's `#`
- *     is written as `-` (`porelo-planner-12.md` for `porelo-planner#12`), so no file name Porelo
- *     mounts holds a `#`.
+ * @param name A plain file name made from the id of an issue the task owns, with .md; a character a
+ *     file name does not take, and a `.` at the id's end, is written as `-`, such as `web-12.md`
+ *     for `web#12`. Two ids of one order never give one name.
  * @param text The issue's text, at most 65536 UTF-8 bytes.
  */
 public record GivenFile(String name, String text) implements WireRecord {

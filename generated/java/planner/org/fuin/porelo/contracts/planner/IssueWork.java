@@ -15,11 +15,11 @@ import org.jspecify.annotations.Nullable;
  * nobody, has no reading rounds and no findings, and stands in no working state without a run:
  * every flag false, attention NONE and no other member.
  *
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param rounds Absent when no reading record is known.
  * @param roundsMost The member roundsMost.
  * @param atWork The member atWork.

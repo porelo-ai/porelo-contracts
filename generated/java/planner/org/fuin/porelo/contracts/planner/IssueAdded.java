@@ -14,11 +14,11 @@ import org.jspecify.annotations.Nullable;
  * The new issue's id, the board's revision after the save and the new versions of the issue and its
  * named story.
  *
- * @param id An issue's identifier in one of two forms: the mock mode's, a prefix and a number, with
- *     a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param id An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param revision The store's revision the answer was read at; opaque to the window, which compares
  *     it only for equality. At most 200 printable characters without spaces, however many
  *     repositories the project has, since the window sends it back as the `Last-Event-ID` header.

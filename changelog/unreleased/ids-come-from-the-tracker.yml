@@ -1,0 +1,2 @@
+title: An issue's id, its order, its short name and its name for a commit message come from the tracker's adapter, and neither the issues contract nor the planner's asks for the form of one tracker's ids. The issues contract has no issue number any more.
+type: changed

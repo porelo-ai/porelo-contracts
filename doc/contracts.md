@@ -44,7 +44,7 @@ An adapter is a program of its own on a socket of its own.
 | [`Directory`](contracts/directory.md) | 2.1 | The accounts, keys, organizations and repositories of a forge | porelo-adapters | the same |
 | [`Admin`](contracts/admin.md) | 2.0 | Deploy keys, and a repository created | porelo-adapters | the same |
 | [`Ecosystem`](contracts/ecosystem.md) | 5.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
-| [`Issues`](contracts/issues.md) | 2.2 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
+| [`Issues`](contracts/issues.md) | 3.0 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
 
 ## Programs Porelo runs
 
@@ -59,7 +59,7 @@ These have no calls and no socket: the contract is a command line and the JSON d
 
 | Contract | Version | What it is | Served by | Called by |
 |---|---|---|---|---|
-| [`Planner`](contracts/planner.md) | 4.0 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
+| [`Planner`](contracts/planner.md) | 5.0 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
 
 It alone keeps paths, methods and errors in the way of a resource; every other call is `POST /<Contract>/<Method>`, but
 for `GET /openapi`, by which the daemon answers its own description.

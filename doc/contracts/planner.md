@@ -76,6 +76,9 @@ While it is `HELD`, `ending` says what to do:
 
 - **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
   the answer is `ItemChanged`; read again and ask the person.
+- **An id has the form its tracker gives it**, such as `web#12` or `NOMBA-123456`. Compare it as a whole and take nothing
+  out of it: `sortKey` gives the order, `shortName` the short form to show, and `issue` of a placement the issue its group
+  belongs to.
 - **A length or a number of entries this contract bounds is only a technical limit.** The tracker may take less, and
   what it takes less is refused by its name.
 - **An assistant stays within what the person set.** Past it the answer is `BoundReached`, which names the bound: for a

@@ -11,8 +11,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * An issue an issue of the board waits on that the board does not hold.
  *
- * @param reference The issue as owner/repository#number, or null when the tracker names a blocker
- *     the person's login cannot read.
+ * @param reference The issue's id as the tracker names it, which for one outside the project may
+ *     hold a `/`, such as `other-org/elsewhere#7`; or null when the tracker names a blocker the
+ *     person's login cannot read.
  * @param done Whether it is done; null when it could not be read, which holds the issue back as not
  *     done.
  * @param link Where a person reads it on the tracker, or null when not known.

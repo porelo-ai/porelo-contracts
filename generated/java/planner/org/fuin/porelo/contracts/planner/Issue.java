@@ -19,11 +19,18 @@ import org.jspecify.annotations.Nullable;
  *     takes from another item, such as a sub-issue's inherited worker or a story's state its issues
  *     give, is not part of it; neither is a comment or another item's change. 40 or 64 lower-case
  *     hexadecimal characters: a store gives a SHA-256 of the item's own stored state.
- * @param id An issue's identifier in one of two forms: the mock mode's, a prefix and a number, with
- *     a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param id An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
+ * @param sortKey Puts stories and issues in the order people of the tracker expect: two keys are
+ *     compared character by character. For sorting alone: it need not be unique, and nothing is
+ *     looked up, stored as a reference or linked by it.
+ * @param shortName The shortest form in which people of the tracker name a story or an issue inside
+ *     the project, such as `#502`, never cut to a width; the whole id where there is no shorter
+ *     one, for a store without an adapter and in the mock mode. One line. For showing alone: it
+ *     need not be unique, and nothing is looked up, stored as a reference or linked by it.
  * @param repository The name of a project or a repository.
  * @param title The member title.
  * @param state One of the workflow's states; with a warning about its state, a value the workflow
@@ -60,6 +67,8 @@ import org.jspecify.annotations.Nullable;
 public record Issue(
         String version,
         String id,
+        String sortKey,
+        String shortName,
         String repository,
         String title,
         String state,
@@ -82,6 +91,8 @@ public record Issue(
                     members_ -> {
                         final String version = members_.required("version", Shapes.TEXT);
                         final String id = members_.required("id", Shapes.TEXT);
+                        final String sortKey = members_.required("sortKey", Shapes.TEXT);
+                        final String shortName = members_.required("shortName", Shapes.TEXT);
                         final String repository = members_.required("repository", Shapes.TEXT);
                         final String title = members_.required("title", Shapes.TEXT);
                         final String state = members_.required("state", Shapes.TEXT);
@@ -103,6 +114,8 @@ public record Issue(
                         if (!members_.sound()
                                 || version == null
                                 || id == null
+                                || sortKey == null
+                                || shortName == null
                                 || repository == null
                                 || title == null
                                 || state == null
@@ -116,6 +129,8 @@ public record Issue(
                         return new Issue(
                                 version,
                                 id,
+                                sortKey,
+                                shortName,
                                 repository,
                                 title,
                                 state,
@@ -136,6 +151,8 @@ public record Issue(
     public Issue {
         Objects.requireNonNull(version, "version");
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(sortKey, "sortKey");
+        Objects.requireNonNull(shortName, "shortName");
         Objects.requireNonNull(repository, "repository");
         Objects.requireNonNull(title, "title");
         Objects.requireNonNull(state, "state");
@@ -161,6 +178,8 @@ public record Issue(
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("version", this.version);
         document.put("id", this.id);
+        document.put("sortKey", this.sortKey);
+        document.put("shortName", this.shortName);
         document.put("repository", this.repository);
         document.put("title", this.title);
         document.put("state", this.state);
@@ -198,6 +217,8 @@ public record Issue(
         return new Builder()
                 .version(this.version)
                 .id(this.id)
+                .sortKey(this.sortKey)
+                .shortName(this.shortName)
                 .repository(this.repository)
                 .title(this.title)
                 .state(this.state)
@@ -217,8 +238,9 @@ public record Issue(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Issue[version, id, repository, title, state, stateSince, size, priority, labels,"
-                   + " minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings]";
+        return "Issue[version, id, sortKey, shortName, repository, title, state, stateSince, size,"
+                   + " priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker,"
+                   + " warnings]";
     }
 
     /** The words {@code worker} has today; a reader passes over one it does not know. */
@@ -238,6 +260,8 @@ public record Issue(
     public static final class Builder {
         private @Nullable String version;
         private @Nullable String id;
+        private @Nullable String sortKey;
+        private @Nullable String shortName;
         private @Nullable String repository;
         private @Nullable String title;
         private @Nullable String state;
@@ -274,6 +298,28 @@ public record Issue(
          */
         public Builder id(final String value) {
             this.id = value;
+            return this;
+        }
+
+        /**
+         * Sets sortKey.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder sortKey(final String value) {
+            this.sortKey = value;
+            return this;
+        }
+
+        /**
+         * Sets shortName.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder shortName(final String value) {
+            this.shortName = value;
             return this;
         }
 
@@ -441,6 +487,8 @@ public record Issue(
             return new Issue(
                     Objects.requireNonNull(this.version, "version"),
                     Objects.requireNonNull(this.id, "id"),
+                    Objects.requireNonNull(this.sortKey, "sortKey"),
+                    Objects.requireNonNull(this.shortName, "shortName"),
                     Objects.requireNonNull(this.repository, "repository"),
                     Objects.requireNonNull(this.title, "title"),
                     Objects.requireNonNull(this.state, "state"),

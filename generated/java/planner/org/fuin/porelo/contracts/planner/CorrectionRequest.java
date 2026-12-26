@@ -15,15 +15,16 @@ import org.jspecify.annotations.Nullable;
  * previewed against the board as the planner reads it; it names exactly one story, one issue or one
  * repository and carries no versions.
  *
- * @param story A story's identifier in one of two forms: the mock mode's, ST and a number, or a
- *     tracker reference within the project, `&lt;repository&gt;#&lt;number&gt;`, the repository's
- *     name as Name takes it, without `..`, and the tracker's number of one to nine digits without a
- *     leading zero. A store answers only its own form.
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param story A story's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param repository The name of a project or a repository.
  * @param warning The kind of the warning it sets right.
  * @param choice What the person picked among the correction's `choices`: a state's name for a Move,

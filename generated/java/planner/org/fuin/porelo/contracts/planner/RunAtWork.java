@@ -13,10 +13,11 @@ import org.jspecify.annotations.Nullable;
 /**
  * A run with tasks at work over a batch of moves, with what its stop ends.
  *
- * @param story A story's identifier in one of two forms: the mock mode's, ST and a number, or a
- *     tracker reference within the project, `&lt;repository&gt;#&lt;number&gt;`, the repository's
- *     name as Name takes it, without `..`, and the tracker's number of one to nine digits without a
- *     leading zero. A store answers only its own form.
+ * @param story A story's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param from The story's state now.
  * @param to The state the batch moves the story to; empty when it moves only issues of it.
  * @param run A story's run, drawn by the planner when the run starts and kept while it stands;

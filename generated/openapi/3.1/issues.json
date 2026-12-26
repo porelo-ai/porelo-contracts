@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Issues",
-    "version": "2.2",
-    "description": "The issues service: the commands-and-views interface. A caller reads views, each answered whole,\nand executes batches of commands, each checked on its expectations before its first write and answered with what\nbecame of every command. The token comes with each call over the owner-only socket, lent for that call alone; the\nadapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,\nas IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),\nunlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute), attachments (Attach, Fetch); read is\nmandatory.\nThe adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one\nrate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,\nSchema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading\nfrom the tracker only an issue the cache does not hold or one an unclear write left. A change token holds a cache\ntime; the caller keeps it beside its board and passes it back, never judging it. A change token from before the\nlast hard refresh, or one the adapter never gave, is answered whole from the cache, never with an error.\n\nEvery call but Schema and Labels may be asked for as a stream and then answers in several events; each also answers\nonce without one. continues says that another event follows, and token is set in the last event only (continues\nfalse).\nThe errors are those of the reads: Execute answers them inside its results."
+    "version": "3.0",
+    "description": "The issues service: the commands-and-views interface. A caller reads views, each answered whole,\nand executes batches of commands, each checked on its expectations before its first write and answered with what\nbecame of every command. The token comes with each call over the owner-only socket, lent for that call alone; the\nadapter keeps no secret, never logs the token and never puts it in an error. The board is named in every call,\nas IssueTrackers.open(access, board) binds it. Functions: read (Schema, WholeBoard, Reload, Issues, ChangedSince),\nunlisted (Unlisted), comments (Comments), labels (Labels), execute (Execute), attachments (Attach, Fetch); read is\nmandatory.\nThe adapter alone owns its durable cache of the board, each issue in it with its cache time, and the one\nrate-limit gate. Reload is a hard refresh, for a person's reload alone; ChangedSince is a soft one; WholeBoard,\nSchema, Unlisted and Issues answer from the cache, a cache that holds nothing read anew first, Issues reading\nfrom the tracker only an issue the cache does not hold or one an unclear write left. A change token holds a cache\ntime; the caller keeps it beside its board and passes it back, never judging it. A change token from before the\nlast hard refresh, or one the adapter never gave, is answered whole from the cache, never with an error.\n\nEvery call but Schema and Labels may be asked for as a stream and then answers in several events; each also answers\nonce without one. continues says that another event follows, and token is set in the last event only (continues\nfalse).\nThe errors are those of the reads: Execute answers them inside its results.\n\nAn issue has one name in every call and answer, its ref: the id people of the tracker see, such as\nweb#502 or NOMBA-123456. The adapter alone knows its form and turns it into what the tracker needs, with\nthe board's address each call carries; a caller compares it as a whole and never takes it apart or makes one. The\nsame goes for a parent, a child, a blocker and an issue just created."
   },
   "tags": [],
   "paths": {
@@ -138,7 +138,6 @@
           }
         },
         "x-porelo-stream": "asked",
-        "x-porelo-since": 2,
         "x-porelo-function": "attachments"
       }
     },
@@ -675,7 +674,6 @@
           }
         },
         "x-porelo-stream": "asked",
-        "x-porelo-since": 2,
         "x-porelo-function": "attachments"
       }
     },
@@ -2456,6 +2454,9 @@
         "type": "object",
         "required": [
           "ref",
+          "sortKey",
+          "shortName",
+          "mention",
           "url",
           "scope",
           "version",
@@ -2475,11 +2476,20 @@
         ],
         "properties": {
           "ref": {
-            "type": "string"
+            "type": "string",
+            "description": "The id people see, and the issue's only name in every call and answer; no two issues share one. 1 to 200\ncharacters, without white space, a control character, a colon, a comma or an at sign. For an issue of the board's\nscopes at most 128 ASCII letters, digits, \".\", \"_\", \"#\" and \"-\", a letter or digit first and no \"..\". It holds a\n\"/\", such as other/repo#12, only for an issue outside those scopes, or where the id without one would break this\nform or name two issues. A caller that does not take such an issue leaves it out and reads the rest."
           },
-          "number": {
-            "type": "integer",
-            "format": "int64"
+          "sortKey": {
+            "type": "string",
+            "description": "Puts issues in the order people of this tracker expect: two keys are compared character by character. 1 to 200\ncharacters of printable ASCII. For sorting alone: it need not be unique, and nothing is looked up, stored as a\nreference or linked by it."
+          },
+          "shortName": {
+            "type": "string",
+            "description": "The shortest form in which people of this tracker name the issue inside the project, such as #502, never cut to\na width; the ref where there is no shorter one. One line of 1 to 200 characters, none of them a control\ncharacter. For showing alone: it need not be unique, and nothing is looked up, stored as a reference or linked\nby it."
+          },
+          "mention": {
+            "type": "string",
+            "description": "How a commit message names the issue so that the tracker finds it, such as shop/web#502. 1 to 200\ncharacters of printable ASCII without a space, no \"-\" first and no \"..\"."
           },
           "url": {
             "type": "string"
@@ -3456,7 +3466,7 @@
       {
         "name": "attachments",
         "mandatory": false,
-        "since": 2,
+        "since": 0,
         "calls": [
           "Attach",
           "Fetch"

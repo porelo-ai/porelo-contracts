@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
  *     comment; CREATE_ISSUE, CREATE_IDEA and CREATE_STORY a new item; ADD_UNLISTED an issue made
  *     outside the project.
  * @param target The issue or story the command writes, or for CORRECT_LABELS and a new item the
- *     repository it writes to, by its name as Name takes it, without `..`.
+ *     repository it writes to, by its name.
  * @param state QUEUED waits for the commands before it; DONE is written; REFUSED was refused by the
  *     store before it wrote anything; HELD may stand in part, or waits behind a command that does.
  * @param reason Why the command is refused or held, as the store's refusal of that name; NotOffered

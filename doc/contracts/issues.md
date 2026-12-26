@@ -77,6 +77,10 @@ on. Otherwise its result is `conflict`, and nothing of it is sent.
 
 ## What to know
 
+- **An issue has one name, its `ref`**: the id people see, such as `web#12`. The adapter alone knows its form, so
+  compare it as a whole and never take it apart or make one yourself.
+- **Beside it stand three texts for one use each**: sort by `sortKey`, show `shortName`, and write `mention` into a
+  commit message. None of them names an issue in a call.
 - **Keep the `token` of an answer** and give it to `ChangedSince`. It is not yours to read, and one from before the last
   `Reload` is answered with the whole board.
 - **`Reload` is for a person who asks for it**: it throws the adapter's copy away.

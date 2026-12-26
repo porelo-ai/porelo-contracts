@@ -17,6 +17,7 @@ import org.jspecify.annotations.Nullable;
  * @param story The story; absent for an issue of no story.
  * @param issue The issue of no story the scope holds, which owns its group `&lt;issue&gt;` as a
  *     story owns its issues' groups `&lt;story&gt;:&lt;issue&gt;`; absent for a story.
+ * @param shortName The story's or issue's short name; absent where the board does not hold it.
  * @param baseline What the plan promised a story when it joined the running plan, frozen then.
  * @param endByEstimates The end the story's estimates give as last computed; the plan's end while
  *     none is known.
@@ -33,6 +34,7 @@ import org.jspecify.annotations.Nullable;
 public record PlanStory(
         @Nullable String story,
         @Nullable String issue,
+        @Nullable String shortName,
         PlanBaseline baseline,
         String endByEstimates,
         @Nullable String endWithEveryIssueAtP80,
@@ -50,6 +52,7 @@ public record PlanStory(
                     members_ -> {
                         final String story = members_.optional("story", Shapes.TEXT);
                         final String issue = members_.optional("issue", Shapes.TEXT);
+                        final String shortName = members_.optional("shortName", Shapes.TEXT);
                         final PlanBaseline baseline =
                                 members_.required("baseline", PlanBaseline.SHAPE);
                         final String endByEstimates =
@@ -72,6 +75,7 @@ public record PlanStory(
                         return new PlanStory(
                                 story,
                                 issue,
+                                shortName,
                                 baseline,
                                 endByEstimates,
                                 endWithEveryIssueAtP80,
@@ -108,6 +112,9 @@ public record PlanStory(
         }
         if (this.issue != null) {
             document.put("issue", this.issue);
+        }
+        if (this.shortName != null) {
+            document.put("shortName", this.shortName);
         }
         document.put("baseline", this.baseline.toDocument());
         document.put("endByEstimates", this.endByEstimates);
@@ -151,6 +158,7 @@ public record PlanStory(
         return new Builder()
                 .story(this.story)
                 .issue(this.issue)
+                .shortName(this.shortName)
                 .baseline(this.baseline)
                 .endByEstimates(this.endByEstimates)
                 .endWithEveryIssueAtP80(this.endWithEveryIssueAtP80)
@@ -165,14 +173,15 @@ public record PlanStory(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanStory[story, issue, baseline, endByEstimates, endWithEveryIssueAtP80, title,"
-                   + " link, planned, reached, offBy, milestones]";
+        return "PlanStory[story, issue, shortName, baseline, endByEstimates,"
+                   + " endWithEveryIssueAtP80, title, link, planned, reached, offBy, milestones]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String story;
         private @Nullable String issue;
+        private @Nullable String shortName;
         private @Nullable PlanBaseline baseline;
         private @Nullable String endByEstimates;
         private @Nullable String endWithEveryIssueAtP80;
@@ -204,6 +213,17 @@ public record PlanStory(
          */
         public Builder issue(final @Nullable String value) {
             this.issue = value;
+            return this;
+        }
+
+        /**
+         * Sets shortName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder shortName(final @Nullable String value) {
+            this.shortName = value;
             return this;
         }
 
@@ -316,6 +336,7 @@ public record PlanStory(
             return new PlanStory(
                     this.story,
                     this.issue,
+                    this.shortName,
                     Objects.requireNonNull(this.baseline, "baseline"),
                     Objects.requireNonNull(this.endByEstimates, "endByEstimates"),
                     this.endWithEveryIssueAtP80,

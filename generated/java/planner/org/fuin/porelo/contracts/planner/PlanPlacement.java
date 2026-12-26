@@ -21,6 +21,10 @@ import org.jspecify.annotations.Nullable;
  *     `&lt;story&gt;:&lt;issue&gt;:&lt;sub-issue&gt;` or `&lt;issue&gt;:&lt;sub-issue&gt;` for a
  *     sub-issue placed as a step of its issue, and `&lt;story&gt;:&lt;issue&gt;&#64;&lt;kind&gt;`
  *     or `&lt;issue&gt;&#64;&lt;kind&gt;` for a step beside the issue's build.
+ * @param issue The issue the group belongs to; for a step, a sub-issue's too, the issue it is a
+ *     step of.
+ * @param shortName The short name of the group's own issue: the sub-issue's for a sub-issue placed
+ *     as a step, else that of `issue`; absent where the board does not hold it.
  * @param lane The lane, the agent responsible for the repository whose task works the group, by its
  *     name, such as `Planner`, as the work rules' `plan.owners` name it; a repository no agent is
  *     named for is a lane of its own, named by the repository.
@@ -73,6 +77,8 @@ import org.jspecify.annotations.Nullable;
  */
 public record PlanPlacement(
         String group,
+        String issue,
+        @Nullable String shortName,
         String lane,
         @Nullable String subLane,
         @Nullable String repository,
@@ -98,6 +104,8 @@ public record PlanPlacement(
             Shapes.object(
                     members_ -> {
                         final String group = members_.required("group", Shapes.TEXT);
+                        final String issue = members_.required("issue", Shapes.TEXT);
+                        final String shortName = members_.optional("shortName", Shapes.TEXT);
                         final String lane = members_.required("lane", Shapes.TEXT);
                         final String subLane = members_.optional("subLane", Shapes.TEXT);
                         final String repository = members_.optional("repository", Shapes.TEXT);
@@ -119,6 +127,7 @@ public record PlanPlacement(
                         final String end = members_.optional("end", Shapes.TEXT);
                         if (!members_.sound()
                                 || group == null
+                                || issue == null
                                 || lane == null
                                 || kind == null
                                 || order == null
@@ -127,6 +136,8 @@ public record PlanPlacement(
                         }
                         return new PlanPlacement(
                                 group,
+                                issue,
+                                shortName,
                                 lane,
                                 subLane,
                                 repository,
@@ -150,6 +161,7 @@ public record PlanPlacement(
     /** Refuses a missing member and copies the lists. */
     public PlanPlacement {
         Objects.requireNonNull(group, "group");
+        Objects.requireNonNull(issue, "issue");
         Objects.requireNonNull(lane, "lane");
         Objects.requireNonNull(kind, "kind");
         needs = needs == null ? null : List.copyOf(needs);
@@ -170,6 +182,10 @@ public record PlanPlacement(
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("group", this.group);
+        document.put("issue", this.issue);
+        if (this.shortName != null) {
+            document.put("shortName", this.shortName);
+        }
         document.put("lane", this.lane);
         if (this.subLane != null) {
             document.put("subLane", this.subLane);
@@ -236,6 +252,8 @@ public record PlanPlacement(
     public Builder toBuilder() {
         return new Builder()
                 .group(this.group)
+                .issue(this.issue)
+                .shortName(this.shortName)
                 .lane(this.lane)
                 .subLane(this.subLane)
                 .repository(this.repository)
@@ -259,9 +277,9 @@ public record PlanPlacement(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanPlacement[group, lane, subLane, repository, kind, needs, critical, unestimated,"
-                   + " title, size, priority, link, parent, step, order, reason, startsNow, start,"
-                   + " end]";
+        return "PlanPlacement[group, issue, shortName, lane, subLane, repository, kind, needs,"
+                   + " critical, unestimated, title, size, priority, link, parent, step, order,"
+                   + " reason, startsNow, start, end]";
     }
 
     /** The words {@code size} has today; a reader passes over one it does not know. */
@@ -311,6 +329,8 @@ public record PlanPlacement(
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String group;
+        private @Nullable String issue;
+        private @Nullable String shortName;
         private @Nullable String lane;
         private @Nullable String subLane;
         private @Nullable String repository;
@@ -340,6 +360,28 @@ public record PlanPlacement(
          */
         public Builder group(final String value) {
             this.group = value;
+            return this;
+        }
+
+        /**
+         * Sets issue.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder issue(final String value) {
+            this.issue = value;
+            return this;
+        }
+
+        /**
+         * Sets shortName.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder shortName(final @Nullable String value) {
+            this.shortName = value;
             return this;
         }
 
@@ -550,6 +592,8 @@ public record PlanPlacement(
         public PlanPlacement build() {
             return new PlanPlacement(
                     Objects.requireNonNull(this.group, "group"),
+                    Objects.requireNonNull(this.issue, "issue"),
+                    this.shortName,
                     Objects.requireNonNull(this.lane, "lane"),
                     this.subLane,
                     this.repository,

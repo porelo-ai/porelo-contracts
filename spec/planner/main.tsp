@@ -8,7 +8,7 @@ using OpenAPI;
 
 /** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "4.0" })
+@info(#{ version: "5.0" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -49,16 +49,24 @@ scalar RunBytes extends string;
 @pattern("^[a-z0-9][a-z0-9._-]{0,99}$")
 scalar Name extends string;
 
-/** A story's identifier in one of two forms: the mock mode's, ST and a number, or a tracker reference within the project, `<repository>#<number>`, the repository's name as Name takes it, without `..`, and the tracker's number of one to nine digits without a leading zero. A store answers only its own form. */
-@pattern("^(ST[0-9]{1,5}|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
+/** A story's identifier, as the project's tracker or its local store names it, such as `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short form to show its `shortName`. */
+@pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._#-]{0,127}$")
 scalar StoryId extends string;
+
+/** Puts stories and issues in the order people of the tracker expect: two keys are compared character by character. For sorting alone: it need not be unique, and nothing is looked up, stored as a reference or linked by it. */
+@pattern("^[ -~]{1,200}$")
+scalar SortKey extends string;
+
+/** The shortest form in which people of the tracker name a story or an issue inside the project, such as `#502`, never cut to a width; the whole id where there is no shorter one, for a store without an adapter and in the mock mode. One line. For showing alone: it need not be unique, and nothing is looked up, stored as a reference or linked by it. */
+@pattern("^[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]{1,200}$")
+scalar ShortName extends string;
 
 /** The format a store writes its texts in, an open name: MARKDOWN for a tracker's and the local directory store, PLAIN, or a store's own. A reader shows a format it does not know as plain text. */
 @pattern("^[A-Z][A-Z0-9_]{0,31}$")
 scalar TextFormat extends string;
 
-/** An issue's identifier in one of two forms: the mock mode's, a prefix and a number, with a sub-issue's number after a dot, or a tracker reference within the project, `<repository>#<number>`, the repository's name as Name takes it, without `..`, and the tracker's number of one to nine digits without a leading zero. A store answers only its own form. */
-@pattern("^([A-Z]{1,4}[0-9]{1,5}(\\.[0-9]{1,3})?|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
+/** An issue's identifier, as the project's tracker or its local store names it, such as `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short form to show its `shortName`. */
+@pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._#-]{0,127}$")
 scalar IssueId extends string;
 
 /** A story's run, drawn by the planner when the run starts and kept while it stands; opaque to the window, which compares it only for equality. */
@@ -471,7 +479,7 @@ model HeldSave {
 /** One field of one item a held save would change: the value it would write, and the value the tracker held at the planner's last read of the board. `now` and `nowAt` are both absent when the item was never read or the store tells no time of its read, and for a value the board does not hold, such as an item's text; `nowUnset` and `nowAt` tell a value read and empty. */
 model HeldChange {
   /** The issue or story the field belongs to, by its id. */
-  @pattern("^((?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}|ST[0-9]{1,5}|[A-Z]{1,4}[0-9]{1,5}(\\.[0-9]{1,3})?|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
+  @pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._#-]{0,127}$")
   target: string;
 
   /** The field by the name its item carries it under on the board (state, worker, priority, size, title, labels, blockedBy, issues, and plan, an issue's field Plan, which a save clears with no saved value), or for a value the board does not hold by its own name (reason, estimateMinutes, rank, and a text part such as whatMustBeTrue). An issue's or a story's own section is told as `section:` and its heading. A rename also gives `heading:` and its original heading, with the new heading in saved. A loose paragraph gives `paragraph:` and its exact original text, with its replacement in saved or no saved value for a removal. */
@@ -568,8 +576,8 @@ model HeldCommand {
   )
   kind: string;
 
-  /** The issue or story the command writes, or for CORRECT_LABELS and a new item the repository it writes to, by its name as Name takes it, without `..`. */
-  @pattern("^((?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}|ST[0-9]{1,5}|[A-Z]{1,4}[0-9]{1,5}(\\.[0-9]{1,3})?|(?![^#]*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8})$")
+  /** The issue or story the command writes, or for CORRECT_LABELS and a new item the repository it writes to, by its name. */
+  @pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._#-]{0,127}$")
   target: string;
 
   /** QUEUED waits for the commands before it; DONE is written; REFUSED was refused by the store before it wrote anything; HELD may stand in part, or waits behind a command that does. */
@@ -652,7 +660,7 @@ model UnlistedIssue {
   /** An open name of what the issue is; a window shows a kind it does not know as an issue. Known kinds are story, when the tracker's issue type is Story and the issue is in the project's own repository, and issue otherwise. */
   @pattern("^[a-z][A-Za-z]{0,63}$") kind: string;
 
-  /** The issue on the tracker, built from its repository and number. */
+  /** The issue's page on the tracker, as the tracker gives it. */
   @format("uri") link: string;
 
   /** The login of the account that opened the issue, shown as plain text; left out when the tracker named none of a login's form, as for an account the tracker no longer holds; the window then shows no author. */
@@ -1067,7 +1075,7 @@ model StoryIssuesRequest {
   seen: Seen;
 }
 
-/** An issue the board offers among its unlisted issues, by its tracker reference, with the versions seen; its target is the unlisted issue, by its own version. No other member is taken. A fixed alias or an id of the mock mode's form names no such issue and is refused (EditNotAllowed, field issue) before the board is read. */
+/** An issue the board offers among its unlisted issues, by its id, with the versions seen; its target is the unlisted issue, by its own version. No other member is taken. An id of no form is refused (EditNotAllowed, field issue); one the board does not offer answers NotUnlisted. */
 @extension("x-porelo-request", true)
 model ListIssueRequest {
   ...Record<never>;
@@ -1295,6 +1303,8 @@ model FinishedStory {
 model Story {
   version: Version;
   id: StoryId;
+  sortKey: SortKey;
+  shortName: ShortName;
   title: string;
 
   /** One of the workflow's states; with a warning about its state, a value the workflow does not know, which the board shows in a column of its own at its end named after the value, or empty when no state can be told for it (NoState). */
@@ -1327,6 +1337,7 @@ model Story {
 model StoryDetail {
   version: Version;
   id: StoryId;
+  shortName: ShortName;
   title: string;
 
   /** One of the workflow's states; with a warning about its state, a value the workflow does not know, which the board shows in a column of its own at its end named after the value, or empty when no state can be told for it (NoState). */
@@ -1382,6 +1393,8 @@ model IssueReply {
 model Issue {
   version: Version;
   id: IssueId;
+  sortKey: SortKey;
+  shortName: ShortName;
   repository: Name;
   title: string;
 
@@ -1564,7 +1577,7 @@ model HeldIssue {
 
 /** An issue an issue of the board waits on that the board does not hold. */
 model Wait {
-  /** The issue as owner/repository#number, or null when the tracker names a blocker the person's login cannot read. */
+  /** The issue's id as the tracker names it, which for one outside the project may hold a `/`, such as `other-org/elsewhere#7`; or null when the tracker names a blocker the person's login cannot read. */
   reference: string | null;
 
   /** Whether it is done; null when it could not be read, which holds the issue back as not done. */
@@ -1578,6 +1591,7 @@ model Wait {
 model IssueDetail {
   version: Version;
   id: IssueId;
+  shortName: ShortName;
   repository: Name;
   title: string;
 
@@ -2126,8 +2140,8 @@ model PlanningStartParameters {
 }
 
 model GivenFile {
-  /** The plain file name, an issue's id the task owns with .md; a tracker reference's `#` is written as `-` (`porelo-planner-12.md` for `porelo-planner#12`), so no file name Porelo mounts holds a `#`. */
-  @pattern("^([A-Z]{1,4}[0-9]{1,5}(\\.[0-9]{1,3})?|(?!.*\\.\\.)[a-z0-9][a-z0-9._-]{0,99}-[1-9][0-9]{0,8})\\.md$")
+  /** A plain file name made from the id of an issue the task owns, with .md; a character a file name does not take, and a `.` at the id's end, is written as `-`, such as `web-12.md` for `web#12`. Two ids of one order never give one name. */
+  @pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]{0,139}\\.md$")
   name: string;
 
   /** The issue's text, at most 65536 UTF-8 bytes. */
@@ -3915,6 +3929,9 @@ model PlanStory {
   /** The issue of no story the scope holds, which owns its group `<issue>` as a story owns its issues' groups `<story>:<issue>`; absent for a story. */
   issue?: IssueId;
 
+  /** The story's or issue's short name; absent where the board does not hold it. */
+  shortName?: ShortName;
+
   baseline: PlanBaseline;
 
   /** The end the story's estimates give as last computed; the plan's end while none is known. */
@@ -3946,6 +3963,12 @@ model PlanStory {
 model PlanPlacement {
   @doc("The group, which it keeps over the plan's life: `<story>:<issue>` for an issue of a story, `<issue>` for an issue of no story, `<story>:<issue>:<sub-issue>` or `<issue>:<sub-issue>` for a sub-issue placed as a step of its issue, and `<story>:<issue>@<kind>` or `<issue>@<kind>` for a step beside the issue's build.")
   group: string;
+
+  /** The issue the group belongs to; for a step, a sub-issue's too, the issue it is a step of. */
+  issue: IssueId;
+
+  /** The short name of the group's own issue: the sub-issue's for a sub-issue placed as a step, else that of `issue`; absent where the board does not hold it. */
+  shortName?: ShortName;
 
   /** The lane, the agent responsible for the repository whose task works the group, by its name, such as `Planner`, as the work rules' `plan.owners` name it; a repository no agent is named for is a lane of its own, named by the repository. */
   lane: string;
@@ -3985,7 +4008,7 @@ model PlanPlacement {
   parent?: string;
 
   /** The sub-issue the step is, by its id, where the group is a sub-issue; absent otherwise. */
-  @maxLength(64) step?: string;
+  step?: IssueId;
 
   /** The group's place, counted from 1. */
   @minValue(1) order: int64;
@@ -5070,9 +5093,8 @@ scalar StateName extends string;
 @format("uuid")
 scalar OfferId extends string;
 
-/** The tracker's issue with its owner, `<owner>/<repository>#<number>`: one line without white space and without `..`, at most 200 characters. */
-@maxLength(200)
-@pattern("^(?![^#]*\\.\\.)[A-Za-z0-9][A-Za-z0-9._-]*/[a-z0-9][a-z0-9._-]{0,99}#[1-9][0-9]{0,8}$")
+/** The issue as a commit message names it so that its tracker finds it, the tracker's `mention`, such as `shop/web#502`: one line of printable ASCII without white space, no `-` first and no `..`, at most 200 characters. */
+@pattern("^(?!-)(?!.*\\.\\.)[!-~]{1,200}$")
 scalar TrackerIssue extends string;
 
 /** One line that is not blank, at most 64 characters. */
@@ -6676,7 +6698,7 @@ op getProjectPlans(...Parameters.Project):
   | Responses.NoSuchProject
   | Responses.RecordUnavailable;
 
-/** Answers of each issue of the board the planner holds whether a draft can release it, and if not, why, by the rules getDraft checks a draft's issues by, so the person picks what can be planned. With `text` it answers only the issues in which every part of it is found, as a part of a word and without regard to case, anywhere in the story's number and title and the issue's number, title and text together, unlike searchItems, which finds whole words in one item; without it every issue of the board. The text is split at blanks; one of blanks alone is refused as InvalidName (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written. Without the Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read InstallationUnreadable (503), before its request is read. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
+/** Answers of each issue of the board the planner holds whether a draft can release it, and if not, why, by the rules getDraft checks a draft's issues by, so the person picks what can be planned. With `text` it answers only the issues in which every part of it is found, as a part of a word and without regard to case, anywhere in the story's id and title and the issue's id, title and text together, unlike searchItems, which finds whole words in one item; without it every issue of the board. The text is split at blanks; one of blanks alone is refused as InvalidName (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written. Without the Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read InstallationUnreadable (503), before its request is read. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", "false a plan is drafted by the person")
 @returnsDoc("Each issue of the board, with what stands against planning it.")
@@ -7517,7 +7539,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** A target of the write changed since the version `seen` holds for it, on the tracker too where the store keeps one (ItemChanged, naming each such target and answering it as it stands, or gone), `seen` holds no version for a target (BasisIncomplete, naming each), or, for a new story, an issue a new story would take belongs to another story (IssueInStory, naming the issue, the story holding it - by its id on the board, by its tracker reference when the board does not hold it, or empty when neither is known - and the field of the request that named the issue). On a local project, also ItemsDirectoryRefused(directory) while the directory kept for its stories and issues, or its default directory, can no longer be used, as that response says. A call that writes a text also refuses a line it adds or changes that names who asked for it while the body does not carry `confirm: true` (TextNeedsConfirm, item and warnings, as the TextConflict response says). A `requestKey` given before with other content or by another caller is refused as RequestKeyReused, and nothing is written. */
+  /** A target of the write changed since the version `seen` holds for it, on the tracker too where the store keeps one (ItemChanged, naming each such target and answering it as it stands, or gone), `seen` holds no version for a target (BasisIncomplete, naming each), or, for a new story, an issue a new story would take belongs to another story (IssueInStory, naming the issue, the story holding it - by its id on the board, by the tracker's id when the board does not hold it, or empty when neither is known - and the field of the request that named the issue). On a local project, also ItemsDirectoryRefused(directory) while the directory kept for its stories and issues, or its default directory, can no longer be used, as that response says. A call that writes a text also refuses a line it adds or changes that names who asked for it while the body does not carry `confirm: true` (TextNeedsConfirm, item and warnings, as the TextConflict response says). A `requestKey` given before with other content or by another caller is refused as RequestKeyReused, and nothing is written. */
   model EditConflict {
     @statusCode statusCode: 409;
     @header("Content-Type") contentType: "application/problem+json";
@@ -8005,15 +8027,15 @@ namespace Parameters {
     @pattern("^[a-z0-9-]{1,64}$") @path plan: string;
   }
   model Story {
-    /** The story's identifier. The `#` of a tracker reference is percent-encoded in the path, `%23`, as is any other character a path segment cannot carry; the planner decodes the segment before it checks the id. */
+    /** The story's identifier. A character a path segment cannot carry, such as `#`, is percent-encoded in the path; the planner decodes the segment before it checks the id. */
     @path story: StoryId;
   }
   model Issue {
-    /** The issue's identifier. The `#` of a tracker reference is percent-encoded in the path, `%23`, as is any other character a path segment cannot carry; the planner decodes the segment before it checks the id. */
+    /** The issue's identifier. A character a path segment cannot carry, such as `#`, is percent-encoded in the path; the planner decodes the segment before it checks the id. */
     @path issue: IssueId;
   }
   model Item {
-    /** An issue's or a story's identifier, in the forms IssueId takes. The `#` of a tracker reference is percent-encoded in the path, `%23`; the planner decodes the segment before it checks the id. */
+    /** An issue's or a story's identifier. A character a path segment cannot carry, such as `#`, is percent-encoded in the path; the planner decodes the segment before it checks the id. */
     @path item: IssueId;
   }
   model Attachment {

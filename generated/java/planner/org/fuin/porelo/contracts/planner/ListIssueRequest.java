@@ -11,10 +11,9 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * An issue the board offers among its unlisted issues, by its tracker reference, with the versions
- * seen; its target is the unlisted issue, by its own version. No other member is taken. A fixed
- * alias or an id of the mock mode's form names no such issue and is refused (EditNotAllowed, field
- * issue) before the board is read.
+ * An issue the board offers among its unlisted issues, by its id, with the versions seen; its
+ * target is the unlisted issue, by its own version. No other member is taken. An id of no form is
+ * refused (EditNotAllowed, field issue); one the board does not offer answers NotUnlisted.
  *
  * @param requestKey The caller's own key of this save, drawn once for it, such as a random UUID.
  *     The same key with the same content answers as the first call did and makes nothing new, also
@@ -27,11 +26,11 @@ import org.jspecify.annotations.Nullable;
  *     place of the save's id. The key stays with the planner and is written into no issue. The
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param seen The versions the person saw, by item id: the edit basis a write is checked against.
  *     The planner determines the write's targets, the items whose own stored state it changes, each
  *     request schema naming them; a target whose version here differs from the one it stands at is

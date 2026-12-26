@@ -26,16 +26,16 @@ import org.jspecify.annotations.Nullable;
  * @param standing The member standing.
  * @param reason Why the person rejected it.
  * @param revision The revision an accepted proposal formed.
- * @param filed An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param filed An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param issues The member issues.
  * @param plan The member plan.
  * @param size The member size.
@@ -48,17 +48,18 @@ import org.jspecify.annotations.Nullable;
  * @param blocks Whether the finding holds the acceptance until it is rejected.
  * @param text The member text.
  * @param proposalKind The member proposalKind.
- * @param story A story's identifier in one of two forms: the mock mode's, ST and a number, or a
- *     tracker reference within the project, `&lt;repository&gt;#&lt;number&gt;`, the repository's
- *     name as Name takes it, without `..`, and the tracker's number of one to nine digits without a
- *     leading zero. A store answers only its own form.
+ * @param story A story's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param repository The name of a project or a repository.
  * @param title The member title.
- * @param blocker An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param blocker An issue's identifier, as the project's tracker or its local store names it, such
+ *     as `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#`
+ *     and `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  */
 public record AnalysisPoint(
         String key,

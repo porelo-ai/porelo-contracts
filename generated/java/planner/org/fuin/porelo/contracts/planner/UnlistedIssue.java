@@ -18,17 +18,17 @@ import org.jspecify.annotations.Nullable;
  *     takes from another item, such as a sub-issue's inherited worker or a story's state its issues
  *     give, is not part of it; neither is a comment or another item's change. 40 or 64 lower-case
  *     hexadecimal characters: a store gives a SHA-256 of the item's own stored state.
- * @param id An issue's identifier in one of two forms: the mock mode's, a prefix and a number, with
- *     a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param id An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param repository The name of a project or a repository.
  * @param title The member title.
  * @param kind An open name of what the issue is; a window shows a kind it does not know as an
  *     issue. Known kinds are story, when the tracker's issue type is Story and the issue is in the
  *     project's own repository, and issue otherwise.
- * @param link The issue on the tracker, built from its repository and number.
+ * @param link The issue's page on the tracker, as the tracker gives it.
  * @param author The login of the account that opened the issue, shown as plain text; left out when
  *     the tracker named none of a login's form, as for an account the tracker no longer holds; the
  *     window then shows no author.

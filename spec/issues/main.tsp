@@ -29,9 +29,14 @@ using TypeSpec.SSE;
  * once without one. continues says that another event follows, and token is set in the last event only (continues
  * false).
  * The errors are those of the reads: Execute answers them inside its results.
+ *
+ * An issue has one name in every call and answer, its ref: the id people of the tracker see, such as
+ * web#502 or NOMBA-123456. The adapter alone knows its form and turns it into what the tracker needs, with
+ * the board's address each call carries; a caller compares it as a whole and never takes it apart or makes one. The
+ * same goes for a parent, a child, a blocker and an issue just created.
  */
 @service(#{ title: "Issues" })
-@info(#{ version: "2.2" })
+@info(#{ version: "3.0" })
 @extension("x-porelo-contract", #{
     service: "issues",
     contract: "Issues",
@@ -44,7 +49,7 @@ using TypeSpec.SSE;
         #{ name: "comments", mandatory: false, since: 0, calls: #["Comments"] },
         #{ name: "labels", mandatory: false, since: 0, calls: #["Labels"] },
         #{ name: "execute", mandatory: false, since: 0, calls: #["Execute"] },
-        #{ name: "attachments", mandatory: false, since: 2, calls: #["Attach", "Fetch"] },
+        #{ name: "attachments", mandatory: false, since: 0, calls: #["Attach", "Fetch"] },
     ],
 })
 namespace Porelo.Issues;
@@ -397,7 +402,6 @@ union AttachEvents {
 @post
 @route("/Issues/Attach")
 @extension("x-porelo-function", "attachments")
-@extension("x-porelo-since", 2)
 @extension("x-porelo-stream", "asked")
 op Attach(@body request: AttachRequest): AttachAnswer | SSEStream<AttachEvents> | Errors;
 
@@ -461,7 +465,6 @@ union FetchEvents {
 @post
 @route("/Issues/Fetch")
 @extension("x-porelo-function", "attachments")
-@extension("x-porelo-since", 2)
 @extension("x-porelo-stream", "asked")
 op Fetch(@body request: FetchRequest): FetchAnswer | SSEStream<FetchEvents> | Errors;
 
@@ -477,8 +480,32 @@ enum CloseReason {
 
 /** One issue as the tracker shows it. fields holds each board field's value by the field's name. */
 model Issue {
+    /**
+     * The id people see, and the issue's only name in every call and answer; no two issues share one. 1 to 200
+     * characters, without white space, a control character, a colon, a comma or an at sign. For an issue of the board's
+     * scopes at most 128 ASCII letters, digits, ".", "_", "#" and "-", a letter or digit first and no "..". It holds a
+     * "/", such as other/repo#12, only for an issue outside those scopes, or where the id without one would break this
+     * form or name two issues. A caller that does not take such an issue leaves it out and reads the rest.
+     */
     ref: string;
-    number?: int64;
+    /**
+     * Puts issues in the order people of this tracker expect: two keys are compared character by character. 1 to 200
+     * characters of printable ASCII. For sorting alone: it need not be unique, and nothing is looked up, stored as a
+     * reference or linked by it.
+     */
+    sortKey: string;
+    /**
+     * The shortest form in which people of this tracker name the issue inside the project, such as #502, never cut to
+     * a width; the ref where there is no shorter one. One line of 1 to 200 characters, none of them a control
+     * character. For showing alone: it need not be unique, and nothing is looked up, stored as a reference or linked
+     * by it.
+     */
+    shortName: string;
+    /**
+     * How a commit message names the issue so that the tracker finds it, such as shop/web#502. 1 to 200
+     * characters of printable ASCII without a space, no "-" first and no "..".
+     */
+    mention: string;
     url: string;
     scope: string;
     version: string;

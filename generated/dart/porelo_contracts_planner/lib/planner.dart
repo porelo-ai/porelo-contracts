@@ -1,4 +1,4 @@
-/// The contract Planner 4.0.
+/// The contract Planner 5.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -63,7 +63,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 4, minor = 0;
+  static const major = 5, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -962,10 +962,10 @@ final class PlannerClient {
   /// Answers of each issue of the board the planner holds whether a draft can release it, and if not, why, by the rules
   /// getDraft checks a draft's issues by, so the person picks what can be planned. With `text` it answers only the
   /// issues in which every part of it is found, as a part of a word and without regard to case, anywhere in the story's
-  /// number and title and the issue's number, title and text together, unlike searchItems, which finds whole words in
-  /// one item; without it every issue of the board. The text is split at blanks; one of blanks alone is refused as
-  /// InvalidName (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written.
-  /// Without the Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read
+  /// id and title and the issue's id, title and text together, unlike searchItems, which finds whole words in one item;
+  /// without it every issue of the board. The text is split at blanks; one of blanks alone is refused as InvalidName
+  /// (400). The answer is one, in no pages. Nothing is read from the store anew and nothing is written. Without the
+  /// Matrix homeserver it answers PlansNeedHomeserver (403), and while the installation cannot be read
   /// InstallationUnreadable (503), before its request is read. While the planner reads the board whole and holds none
   /// to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after
   /// those seconds.
@@ -4179,8 +4179,9 @@ final class GivenFile {
     return GivenFile(name: members.required('name', Members.text), text: members.required('text', Members.text));
   }
 
-  /// The plain file name, an issue's id the task owns with .md; a tracker reference's `#` is written as `-`
-  /// (`porelo-planner-12.md` for `porelo-planner#12`), so no file name Porelo mounts holds a `#`.
+  /// A plain file name made from the id of an issue the task owns, with .md; a character a file name does not take, and
+  /// a `.` at the id's end, is written as `-`, such as `web-12.md` for `web#12`. Two ids of one order never give one
+  /// name.
   final String name;
 
   /// The issue's text, at most 65536 UTF-8 bytes.
@@ -4390,7 +4391,7 @@ final class HeldCommand {
   final String kind;
 
   /// The issue or story the command writes, or for CORRECT_LABELS and a new item the repository it writes to, by its
-  /// name as Name takes it, without `..`.
+  /// name.
   final String target;
 
   /// QUEUED waits for the commands before it; DONE is written; REFUSED was refused by the store before it wrote
@@ -5119,6 +5120,8 @@ final class Issue {
   const Issue({
     required this.version,
     required this.id,
+    required this.sortKey,
+    required this.shortName,
     required this.repository,
     required this.title,
     required this.state,
@@ -5140,6 +5143,8 @@ final class Issue {
     return Issue(
       version: members.required('version', Members.text),
       id: members.required('id', Members.text),
+      sortKey: members.required('sortKey', Members.text),
+      shortName: members.required('shortName', Members.text),
       repository: members.required('repository', Members.text),
       title: members.required('title', Members.text),
       state: members.required('state', Members.text),
@@ -5160,6 +5165,10 @@ final class Issue {
   final String version;
 
   final String id;
+
+  final String sortKey;
+
+  final String shortName;
 
   final String repository;
 
@@ -5216,6 +5225,8 @@ final class Issue {
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
+    'sortKey': sortKey,
+    'shortName': shortName,
     'repository': repository,
     'title': title,
     'state': state,
@@ -5234,7 +5245,7 @@ final class Issue {
 
   @override
   String toString() =>
-      'Issue(version, id, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings)';
+      'Issue(version, id, sortKey, shortName, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings)';
 }
 
 /// The new issue's id, the board's revision after the save and the new versions of the issue and its named story.
@@ -5312,6 +5323,7 @@ final class IssueDetail {
   const IssueDetail({
     required this.version,
     required this.id,
+    required this.shortName,
     required this.repository,
     required this.title,
     required this.state,
@@ -5338,6 +5350,7 @@ final class IssueDetail {
     return IssueDetail(
       version: members.required('version', Members.text),
       id: members.required('id', Members.text),
+      shortName: members.required('shortName', Members.text),
       repository: members.required('repository', Members.text),
       title: members.required('title', Members.text),
       state: members.required('state', Members.text),
@@ -5363,6 +5376,8 @@ final class IssueDetail {
   final String version;
 
   final String id;
+
+  final String shortName;
 
   final String repository;
 
@@ -5433,6 +5448,7 @@ final class IssueDetail {
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
+    'shortName': shortName,
     'repository': repository,
     'title': title,
     'state': state,
@@ -5456,7 +5472,7 @@ final class IssueDetail {
 
   @override
   String toString() =>
-      'IssueDetail(version, id, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings, text, textFormat, subIssues, whatMustBeTrue, attachments)';
+      'IssueDetail(version, id, shortName, repository, title, state, stateSince, size, priority, labels, minutesLeft, blockedBy, waitsOn, parent, link, worker, warnings, text, textFormat, subIssues, whatMustBeTrue, attachments)';
 }
 
 /// The known words; a later version may add one.
@@ -6556,9 +6572,9 @@ final class Level {
   String toString() => 'Level(level)';
 }
 
-/// An issue the board offers among its unlisted issues, by its tracker reference, with the versions seen; its target is
-/// the unlisted issue, by its own version. No other member is taken. A fixed alias or an id of the mock mode's form
-/// names no such issue and is refused (EditNotAllowed, field issue) before the board is read.
+/// An issue the board offers among its unlisted issues, by its id, with the versions seen; its target is the unlisted
+/// issue, by its own version. No other member is taken. An id of no form is refused (EditNotAllowed, field issue); one
+/// the board does not offer answers NotUnlisted.
 final class ListIssueRequest {
   const ListIssueRequest({this.requestKey, required this.issue, required this.seen});
 
@@ -9192,6 +9208,8 @@ final class PlanOverBound {
 final class PlanPlacement {
   const PlanPlacement({
     required this.group,
+    required this.issue,
+    this.shortName,
     required this.lane,
     this.subLane,
     this.repository,
@@ -9216,6 +9234,8 @@ final class PlanPlacement {
     final members = Members.of(document, place);
     return PlanPlacement(
       group: members.required('group', Members.text),
+      issue: members.required('issue', Members.text),
+      shortName: members.optional('shortName', Members.text),
       lane: members.required('lane', Members.text),
       subLane: members.optional('subLane', Members.text),
       repository: members.optional('repository', Members.text),
@@ -9241,6 +9261,13 @@ final class PlanPlacement {
   /// of no story, `<story>:<issue>:<sub-issue>` or `<issue>:<sub-issue>` for a sub-issue placed as a step of its issue,
   /// and `<story>:<issue>@<kind>` or `<issue>@<kind>` for a step beside the issue's build.
   final String group;
+
+  /// The issue the group belongs to; for a step, a sub-issue's too, the issue it is a step of.
+  final String issue;
+
+  /// The short name of the group's own issue: the sub-issue's for a sub-issue placed as a step, else that of `issue`;
+  /// absent where the board does not hold it.
+  final String? shortName;
 
   /// The lane, the agent responsible for the repository whose task works the group, by its name, such as `Planner`, as
   /// the work rules' `plan.owners` name it; a repository no agent is named for is a lane of its own, named by the
@@ -9322,6 +9349,8 @@ final class PlanPlacement {
 
   Map<String, Object?> toJson() => {
     'group': group,
+    'issue': issue,
+    'shortName': ?shortName,
     'lane': lane,
     'subLane': ?subLane,
     'repository': ?repository,
@@ -9344,7 +9373,7 @@ final class PlanPlacement {
 
   @override
   String toString() =>
-      'PlanPlacement(group, lane, subLane, repository, kind, needs, critical, unestimated, title, size, priority, link, parent, step, order, reason, startsNow, start, end)';
+      'PlanPlacement(group, issue, shortName, lane, subLane, repository, kind, needs, critical, unestimated, title, size, priority, link, parent, step, order, reason, startsNow, start, end)';
 }
 
 /// The known words; a later version may add one.
@@ -10636,6 +10665,7 @@ final class PlanStory {
   const PlanStory({
     this.story,
     this.issue,
+    this.shortName,
     required this.baseline,
     required this.endByEstimates,
     this.endWithEveryIssueAtP80,
@@ -10652,6 +10682,7 @@ final class PlanStory {
     return PlanStory(
       story: members.optional('story', Members.text),
       issue: members.optional('issue', Members.text),
+      shortName: members.optional('shortName', Members.text),
       baseline: members.required('baseline', PlanBaseline.fromJson),
       endByEstimates: members.required('endByEstimates', Members.text),
       endWithEveryIssueAtP80: members.optional('endWithEveryIssueAtP80', Members.text),
@@ -10670,6 +10701,9 @@ final class PlanStory {
   /// The issue of no story the scope holds, which owns its group `<issue>` as a story owns its issues' groups
   /// `<story>:<issue>`; absent for a story.
   final String? issue;
+
+  /// The story's or issue's short name; absent where the board does not hold it.
+  final String? shortName;
 
   final PlanBaseline baseline;
 
@@ -10702,6 +10736,7 @@ final class PlanStory {
   Map<String, Object?> toJson() => {
     'story': ?story,
     'issue': ?issue,
+    'shortName': ?shortName,
     'baseline': baseline.toJson(),
     'endByEstimates': endByEstimates,
     'endWithEveryIssueAtP80': ?endWithEveryIssueAtP80,
@@ -10715,7 +10750,7 @@ final class PlanStory {
 
   @override
   String toString() =>
-      'PlanStory(story, issue, baseline, endByEstimates, endWithEveryIssueAtP80, title, link, planned, reached, offBy, milestones)';
+      'PlanStory(story, issue, shortName, baseline, endByEstimates, endWithEveryIssueAtP80, title, link, planned, reached, offBy, milestones)';
 }
 
 /// How many issues and minutes the assistant may add to a story.
@@ -13832,6 +13867,8 @@ final class Story {
   const Story({
     required this.version,
     required this.id,
+    required this.sortKey,
+    required this.shortName,
     required this.title,
     required this.state,
     required this.closedAt,
@@ -13849,6 +13886,8 @@ final class Story {
     return Story(
       version: members.required('version', Members.text),
       id: members.required('id', Members.text),
+      sortKey: members.required('sortKey', Members.text),
+      shortName: members.required('shortName', Members.text),
       title: members.required('title', Members.text),
       state: members.required('state', Members.text),
       closedAt: members.nullable('closedAt', Members.text),
@@ -13865,6 +13904,10 @@ final class Story {
   final String version;
 
   final String id;
+
+  final String sortKey;
+
+  final String shortName;
 
   final String title;
 
@@ -13904,6 +13947,8 @@ final class Story {
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
+    'sortKey': sortKey,
+    'shortName': shortName,
     'title': title,
     'state': state,
     'closedAt': closedAt,
@@ -13918,7 +13963,7 @@ final class Story {
 
   @override
   String toString() =>
-      'Story(version, id, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings)';
+      'Story(version, id, sortKey, shortName, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings)';
 }
 
 /// The new story's id, its issues' ids - the new ones in the idea's order, or the existing ones in the order named -
@@ -13955,6 +14000,7 @@ final class StoryDetail {
   const StoryDetail({
     required this.version,
     required this.id,
+    required this.shortName,
     required this.title,
     required this.state,
     required this.closedAt,
@@ -13975,6 +14021,7 @@ final class StoryDetail {
     return StoryDetail(
       version: members.required('version', Members.text),
       id: members.required('id', Members.text),
+      shortName: members.required('shortName', Members.text),
       title: members.required('title', Members.text),
       state: members.required('state', Members.text),
       closedAt: members.nullable('closedAt', Members.text),
@@ -13994,6 +14041,8 @@ final class StoryDetail {
   final String version;
 
   final String id;
+
+  final String shortName;
 
   final String title;
 
@@ -14042,6 +14091,7 @@ final class StoryDetail {
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
+    'shortName': shortName,
     'title': title,
     'state': state,
     'closedAt': closedAt,
@@ -14059,7 +14109,7 @@ final class StoryDetail {
 
   @override
   String toString() =>
-      'StoryDetail(version, id, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings, description, descriptionFormat, attachments)';
+      'StoryDetail(version, id, shortName, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings, description, descriptionFormat, attachments)';
 }
 
 /// The known words; a later version may add one.
@@ -15587,7 +15637,7 @@ final class UnlistedIssue {
   /// the tracker's issue type is Story and the issue is in the project's own repository, and issue otherwise.
   final String kind;
 
-  /// The issue on the tracker, built from its repository and number.
+  /// The issue's page on the tracker, as the tracker gives it.
   final String link;
 
   /// The login of the account that opened the issue, shown as plain text; left out when the tracker named none of a
@@ -15639,7 +15689,8 @@ final class Wait {
     );
   }
 
-  /// The issue as owner/repository#number, or null when the tracker names a blocker the person's login cannot read.
+  /// The issue's id as the tracker names it, which for one outside the project may hold a `/`, such as
+  /// `other-org/elsewhere#7`; or null when the tracker names a blocker the person's login cannot read.
   final String? reference;
 
   /// Whether it is done; null when it could not be read, which holds the issue back as not done.

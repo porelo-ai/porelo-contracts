@@ -1,4 +1,4 @@
-/** Generated from the contract Issues 2.2. */
+/** Generated from the contract Issues 3.0. */
 @NullMarked
 package org.fuin.porelo.contracts.adapter.issues;
 

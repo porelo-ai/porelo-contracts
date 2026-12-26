@@ -36,15 +36,16 @@ import org.jspecify.annotations.Nullable;
  *     most targets a write can name, a full batch of moves each carrying its story's issues, is far
  *     larger, while a window sends the versions of the items it acts on; an object of more entries
  *     is refused like one that names no versions.
- * @param story A story's identifier in one of two forms: the mock mode's, ST and a number, or a
- *     tracker reference within the project, `&lt;repository&gt;#&lt;number&gt;`, the repository's
- *     name as Name takes it, without `..`, and the tracker's number of one to nine digits without a
- *     leading zero. A store answers only its own form.
- * @param issue An issue's identifier in one of two forms: the mock mode's, a prefix and a number,
- *     with a sub-issue's number after a dot, or a tracker reference within the project,
- *     `&lt;repository&gt;#&lt;number&gt;`, the repository's name as Name takes it, without `..`,
- *     and the tracker's number of one to nine digits without a leading zero. A store answers only
- *     its own form.
+ * @param story A story's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
+ * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
+ *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
+ *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
+ *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
+ *     form to show its `shortName`.
  * @param repository The name of a project or a repository.
  * @param warning The member warning.
  * @param choice What the person picked, as its preview was asked with; left out for a Labels.
