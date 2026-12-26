@@ -1,8 +1,8 @@
 package org.fuin.porelo.contracts.http;
 
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import org.junit.jupiter.api.Assumptions;
 
 /** Another, ordinary account of this machine that calls a socket whose path it knows. */
@@ -45,22 +45,31 @@ final class SecondAccount {
                         + " $b = [byte[]]::new(4096); $n = $s.Receive($b);"
                         + " 'RECEIVED ' + [Text.Encoding]::ASCII.GetString($b, 0, $n)"
                         + " } catch { 'FAILED ' + $_.Exception.GetBaseException().SocketErrorCode }";
-        final String encoded = encoded(inner);
-        final String outer =
-                "$ErrorActionPreference = 'Stop';"
-                        + " $p = ConvertTo-SecureString $env:"
-                        + PASSWORD
-                        + " -AsPlainText -Force;"
-                        + " $c = [Management.Automation.PSCredential]::new(\"$env:COMPUTERNAME\\second\", $p);"
-                        + " $o = New-TemporaryFile;"
-                        + " $r = Start-Process pwsh -ArgumentList '-NoProfile','-EncodedCommand','"
-                        + encoded
-                        + "' -Credential $c -WorkingDirectory C:\\ -PassThru -Wait"
-                        + " -RedirectStandardOutput $o; Get-Content -Raw $o";
-        return said(
-                new ProcessBuilder(
-                        List.of("pwsh", "-NoProfile", "-EncodedCommand", encoded(outer))),
-                "");
+        // In a file every account may read: a command line for another account holds 1024
+        // characters.
+        final Path script =
+                Files.createTempFile(Path.of(System.getenv("PUBLIC")), "porelo-", ".ps1");
+        try {
+            Files.writeString(script, inner);
+            final String outer =
+                    "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue';"
+                            + " $p = ConvertTo-SecureString $env:"
+                            + PASSWORD
+                            + " -AsPlainText -Force;"
+                            + " $c = [Management.Automation.PSCredential]::new("
+                            + "\"$env:COMPUTERNAME\\second\", $p);"
+                            + " $o = New-TemporaryFile;"
+                            + " Start-Process pwsh -ArgumentList"
+                            + " '-NoProfile','-ExecutionPolicy','Bypass','-File','"
+                            + script
+                            + "' -Credential $c -WorkingDirectory C:\\ -Wait"
+                            + " -RedirectStandardOutput $o; Get-Content -Raw $o";
+            return said(
+                    new ProcessBuilder("pwsh", "-NoProfile", "-EncodedCommand", encoded(outer)),
+                    "");
+        } finally {
+            Files.delete(script);
+        }
     }
 
     /** The one form that needs no quoting on the way through two command lines. */

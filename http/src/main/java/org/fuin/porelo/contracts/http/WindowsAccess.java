@@ -139,6 +139,8 @@ record WindowsAccess(String owner, boolean listed, List<Entry> entries) {
     /**
      * Whether nobody but an account and those who can do everything anyway may delete, rename or
      * take over this folder, or what is in it. An entry that denies is not counted in its favor.
+     * Others may write to it and add to it: Windows turns no folder into a link that has something
+     * in it, and once the socket's folder is made, each one above holds another.
      *
      * @param sid The account.
      * @return Whether it is so.
