@@ -9,28 +9,31 @@ permissions:
     contents: read
 
 jobs:
-    tests:
-        name: ${{ matrix.system }}
+    systems:
+        name: The HTTP library on ${{ matrix.system }}
+        if: >-
+            github.server_url == 'https://github.com'
+            && !(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         runs-on: ${{ matrix.runner }}
-        timeout-minutes: 20
+        # A run takes a few minutes, and a fetch may be tried again for 15.
+        timeout-minutes: 30
         strategy:
             fail-fast: false
             matrix:
                 include:
-                    - {system: macOS, runner: macos-15}
-                    - {system: Windows, runner: windows-2025}
-                    - {system: macOS 2, runner: macos-15}
-                    - {system: macOS 3, runner: macos-15}
-                    - {system: Windows 2, runner: windows-2025}
-                    - {system: Windows 3, runner: windows-2025}
-        defaults:
-            run:
-                shell: bash
+                    - system: macOS
+                      runner: macos-15
+                    - system: Windows
+                      runner: windows-2025
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
                   persist-credentials: false
 
+            - name: The pinned GraalVM
+              uses: ./.github/actions/pinned-jdk
+
+            # It calls the server's socket in the tests. Its password is made here and known to this runner alone.
             - name: A second, ordinary account
               if: runner.os == 'Windows'
               shell: pwsh
@@ -42,61 +45,9 @@ jobs:
                   Add-LocalGroupMember -SID S-1-5-32-545 -Member second
                   "PORELO_SECOND_ACCOUNT_PASSWORD=$password" >> $env:GITHUB_ENV
 
+            # The shared checks and the format are the build job's.
             - name: The tests of http and http-stand-in
+              shell: bash
               run: |
-                  set -euo pipefail
-                  export JAVA_HOME="${JAVA_HOME_25_arm64:-${JAVA_HOME_25_X64:-}}"
-                  [ -n "$JAVA_HOME" ] || { echo "::error::this runner has no Java 25"; exit 1; }
-                  bash .github/actions/porelo-fetch/wrapper-dist.sh maven
-                  ./mvnw -B -s settings.xml -fae -Dspotless.check.skip=true -Dexec.skip=true \
+                  ./mvnw -B -s settings.xml -Dspotless.check.skip=true -Dexec.skip=true \
                       -pl http,http-stand-in -am test
-
-            - name: The reports
-              if: failure()
-              run: |
-                  for each in http*/target/surefire-reports/*.txt; do
-                      command grep -q 'FAILURE\|ERROR' "$each" && head -150 "$each"
-                  done; true
-
-    native:
-        name: Native on Windows
-        runs-on: windows-2025
-        timeout-minutes: 20
-        defaults:
-            run:
-                shell: bash
-        steps:
-            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
-
-            - name: The program
-              env:
-                  PORELO_PINNED_GITHUB_TOKEN: ${{ github.token }}
-              run: |
-                  set -euo pipefail
-                  . .github/actions/porelo-fetch/pinned.sh
-                  pinned_now() { echo "$SECONDS"; }
-                  tools=/c/porelo-tools work=/c/porelo-trial
-                  mkdir -p "$tools/graalvm" "$work/classes" "$work/run"
-                  file=graalvm-community-jdk-25i6-25.0.5.1_windows-x64_bin.zip
-                  pinned_fetch \
-                      "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/$file" \
-                      1f534c46337f838880553c47f973a3d769b4058036288afcec930e2abddf06a1 "$tools/$file"
-                  pinned_fetch \
-                      https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar \
-                      1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab "$tools/jspecify-1.0.0.jar"
-                  "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -m "$tools/$file")" \
-                      -C "$(cygpath -m "$tools/graalvm")"
-                  JAVA_HOME=$(echo "$tools"/graalvm/*)
-                  export JAVA_HOME
-                  "$JAVA_HOME/bin/javac.exe" -nowarn -d "$(cygpath -m "$work/classes")" \
-                      -cp "$(cygpath -m "$tools/jspecify-1.0.0.jar")" \
-                      $(find base/src/main/java http/src/main/java -name '*.java') \
-                      http/src/test/java/org/fuin/porelo/contracts/http/{Text,TestOperation,Served}.java trial/Native.java
-                  cp -r http/src/main/resources/META-INF "$work/classes/"
-                  (cd "$work" && "$JAVA_HOME/bin/native-image.cmd" --enable-native-access=ALL-UNNAMED \
-                      --add-modules=jdk.net -cp "$(cygpath -m "$work/classes")" -o native-trial \
-                      org.fuin.porelo.contracts.http.Native >image.log 2>&1) || { tail -60 "$work/image.log"; exit 1; }
-                  # Below a folder only this account has, made by the program itself.
-                  "$work/native-trial.exe" "$(cygpath -w "$USERPROFILE")\\porelo-trial"

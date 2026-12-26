@@ -255,10 +255,10 @@ pinned_attempted() { # <seconds> <command>...: the command once, a program, buil
     ) <&0 &
     group=$!
     (
-        # The system's own sleep, whatever stands first on the PATH.
-        command -p sleep "$most"
+        # The system's own sleep, by its path: macOS' bash 3.2 takes one it once found on the PATH for command -p too.
+        /bin/sleep "$most"
         kill -TERM -- "-$group"
-        command -p sleep 10
+        /bin/sleep 10
         kill -KILL -- "-$group"
     ) </dev/null >/dev/null 2>&1 &
     watch=$!
