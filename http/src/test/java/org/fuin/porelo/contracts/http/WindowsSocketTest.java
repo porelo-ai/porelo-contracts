@@ -160,6 +160,8 @@ class WindowsSocketTest {
                     .start(
                             () -> {
                                 try (SocketChannel caller = server.accept()) {
+                                    // Closed with the call unread, Windows drops the answer.
+                                    caller.read(java.nio.ByteBuffer.allocate(4096));
                                     caller.write(java.nio.ByteBuffer.wrap("open".getBytes()));
                                 } catch (final IOException ex) {
                                     // The assertion below says that nothing came.

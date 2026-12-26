@@ -440,12 +440,12 @@ class HttpServerSocketTest {
         }
     }
 
-    /** Connects; outside Linux a queue that is full for a moment refuses. */
+    /** Connects; outside Linux a queue or buffer that is full for a moment refuses. */
     private static SocketChannel connected(final Path socket) throws Exception {
         for (int i = 0; ; i++) {
             try {
                 return SocketChannel.open(UnixDomainSocketAddress.of(socket));
-            } catch (final java.net.ConnectException ex) {
+            } catch (final java.net.SocketException ex) {
                 if (i == 100) {
                     throw ex;
                 }

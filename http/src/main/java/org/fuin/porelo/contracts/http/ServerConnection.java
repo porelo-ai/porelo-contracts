@@ -95,6 +95,18 @@ final class ServerConnection extends Incoming implements AutoCloseable {
         }
     }
 
+    /**
+     * Ends the answers and reads what the peer still sends until it closes, keeping nothing:
+     * Windows takes back an answer not read yet when the connection closes with bytes unread. Until
+     * then it takes a connection's place, as an idle one does, and ends with the server.
+     */
+    void readAway() throws IOException {
+        channel.shutdownOutput();
+        do {
+            reading.clear();
+        } while (channel.read(reading) >= 0);
+    }
+
     @Override
     int fill(final boolean wait) throws IOException {
         if (!wait) {

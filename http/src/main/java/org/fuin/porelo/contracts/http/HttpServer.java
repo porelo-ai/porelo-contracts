@@ -389,6 +389,9 @@ public final class HttpServer implements AutoCloseable, Runnable {
             if (bound != null && ex.kind() != WireFault.Kind.ENDED) {
                 final byte[] refusal = Reply.refusal(ex.kind().status());
                 connection.write(refusal, refusal.length);
+                if (HostSystem.here() == HostSystem.WINDOWS) {
+                    connection.readAway();
+                }
             }
             return false;
         }

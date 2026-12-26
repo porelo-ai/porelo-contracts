@@ -19,6 +19,7 @@ jobs:
                 include:
                     - {system: macOS, runner: macos-15}
                     - {system: Windows, runner: windows-2025}
+                    - {system: Windows again, runner: windows-2025}
         defaults:
             run:
                 shell: bash
