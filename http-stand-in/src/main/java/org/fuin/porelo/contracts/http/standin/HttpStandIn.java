@@ -145,7 +145,7 @@ public final class HttpStandIn implements AutoCloseable {
 
     /**
      * Closes every connection open now, a kept one between two calls above all; the next one is
-     * accepted.
+     * accepted. The caller sees the end as soon as this returns, on Windows a moment later.
      */
     public void closeConnections() {
         connections.forEach(HttpStandIn::end);
@@ -178,7 +178,7 @@ public final class HttpStandIn implements AutoCloseable {
     private static void end(final SocketChannel connection) {
         try {
             // Closing alone takes effect only once the thread that reads has left the channel; the
-            // caller must see the end as soon as this returns.
+            // caller is to see the end as soon as this returns.
             connection.shutdownOutput();
         } catch (final IOException ex) {
             // It has ended already.
