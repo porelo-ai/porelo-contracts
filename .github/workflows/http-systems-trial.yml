@@ -43,6 +43,7 @@ jobs:
                   set -euo pipefail
                   export JAVA_HOME="${JAVA_HOME_25_arm64:-${JAVA_HOME_25_X64:-}}"
                   [ -n "$JAVA_HOME" ] || { echo "::error::this runner has no Java 25"; exit 1; }
+                  bash .github/actions/porelo-fetch/wrapper-dist.sh maven
                   ./mvnw -B -s settings.xml -fae -Dspotless.check.skip=true -Dexec.skip=true \
                       -pl http,http-stand-in -am test
 
