@@ -109,6 +109,23 @@ final class SocketDirectory {
     }
 
     /**
+     * Gives this process's uid on macOS, which has no {@code /proc}: the owner of a file just made.
+     *
+     * @return The uid.
+     * @throws IOException If no file can be made.
+     */
+    static long ownUserByAFile() throws IOException {
+        final Path made = Files.createTempFile("own", ".uid");
+        try {
+            return Integer.toUnsignedLong(
+                    ((Number) Files.getAttribute(made, "unix:uid", LinkOption.NOFOLLOW_LINKS))
+                            .intValue());
+        } finally {
+            Files.delete(made);
+        }
+    }
+
+    /**
      * Refuses to bind over a socket something else is still answering on. The file is only a name:
      * unlinking it does not stop the process that holds the bound socket, it makes that process
      * unreachable and leaves it running, serving nobody, with nothing saying so.
@@ -130,6 +147,11 @@ final class SocketDirectory {
         if ((mode & KIND) != SOCKET) {
             throw new IOException("What stands at the socket's path is no socket");
         }
+        refuseIfServed(socket);
+    }
+
+    /** Refuses a socket something answers on, or may answer on. */
+    static void refuseIfServed(final Path socket) throws IOException {
         try (SocketChannel probe = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             // Never waits: a server whose queue is full is one that listens.
             probe.configureBlocking(false);
