@@ -25,6 +25,10 @@ jobs:
                       runner: macos-15
                     - system: Windows
                       runner: windows-2025
+                    - system: Windows 2
+                      runner: windows-2025
+                    - system: Windows 3
+                      runner: windows-2025
         steps:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:

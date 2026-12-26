@@ -16,8 +16,11 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.api.parallel.Isolated;
 
 /** Harm: another account of a Windows machine calls the server, or puts its own in the place. */
+// Alone: signing the second account in slows the machine beyond the time limits other classes test.
+@Isolated
 @EnabledOnOs(OS.WINDOWS)
 class WindowsSocketTest {
 
