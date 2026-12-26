@@ -15,6 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
@@ -22,6 +25,9 @@ import org.junit.jupiter.api.io.TempDir;
  * protocol.
  */
 class HttpServerSocketTest {
+
+    private static final String MODES =
+            "Windows has no modes; WindowsSocketTest asks the same of its lists";
 
     private static HttpServer.Settings settings(final Path socket) {
         return HttpServer.Settings.of(socket, List.of());
@@ -32,6 +38,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void anotherNumericOwnerIsRefusedBeforePermissionsChangeOrBind(@TempDir Path dir)
             throws Exception {
         final long uid = ((Number) Files.getAttribute(dir, "unix:uid")).longValue();
@@ -54,6 +61,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aSocketDirectoryOthersCouldRenameIsRefused(@TempDir Path dir) throws Exception {
         // A runtime directory leading to a directory anybody may write to, with no sticky bit.
         final Path open = Files.createDirectory(dir.resolve("open"));
@@ -76,6 +84,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void everyDirectoryThePathPassesIsJudgedAsTheKernelFollowsIt(@TempDir Path dir)
             throws Exception {
         final Path open = Files.createDirectory(dir.resolve("open"));
@@ -123,6 +132,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aLinkLeadingNowhereOrDotDotBelowAMissingNameIsRefused(@TempDir Path dir) throws Exception {
         final Path dangling =
                 Files.createSymbolicLink(dir.resolve("dangling"), dir.resolve("nowhere"));
@@ -146,6 +156,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aDirectoryAboveIsThisAccountsOrRootsAndOnlyItsOwnGroupMayWriteIt(@TempDir Path dir)
             throws Exception {
         final long uid = ((Number) Files.getAttribute(dir, "unix:uid")).longValue();
@@ -194,6 +205,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aSocketsDirectoryIsNamedByItsOwnName(@TempDir Path dir) throws Exception {
         final Path real = Files.createDirectory(dir.resolve("real"));
         final Path link = Files.createSymbolicLink(dir.resolve("linked"), real);
@@ -210,6 +222,9 @@ class HttpServerSocketTest {
     @Test
     void aRelativeSocketPathIsBoundAsGiven(@TempDir Path dir) throws Exception {
         // Short relative paths are how a long checkout stays under the kernel's 108 bytes.
+        org.junit.jupiter.api.Assumptions.assumeTrue(
+                dir.getRoot().equals(Path.of("").toAbsolutePath().getRoot()),
+                "the test's directory lies on the drive this program runs on");
         final Path socket =
                 Path.of("").toAbsolutePath().relativize(dir.resolve("runtime").resolve("d.sock"));
         try (HttpServer server = bind(socket)) {
@@ -221,6 +236,7 @@ class HttpServerSocketTest {
 
     /** A test that names another uid as its own needs every directory above it to be root's. */
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aStickyDirectoryPassesForRootAndThisAccountAloneSinceItsOwnerCanRename(@TempDir Path dir)
             throws Exception {
         final long uid = ((Number) Files.getAttribute(dir, "unix:uid")).longValue();
@@ -247,6 +263,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @EnabledOnOs(OS.LINUX)
     void theOwnUserIsANumericUidRatherThanANameLookup() throws Exception {
         final String status = Files.readString(Path.of("/proc/self/status"));
         final long uid =
@@ -261,6 +278,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void aSymlinkedSocketParentIsRefusedWithoutChangingItsTarget(@TempDir Path dir)
             throws Exception {
         final Path real = Files.createDirectory(dir.resolve("real"));
@@ -275,6 +293,7 @@ class HttpServerSocketTest {
     }
 
     @Test
+    @DisabledOnOs(value = OS.WINDOWS, disabledReason = MODES)
     void theSocketDirectoryIsPrivateBeforeItCanAcceptConnections(@TempDir Path dir)
             throws Exception {
         final Path parent = dir.resolve("runtime");
@@ -324,7 +343,9 @@ class HttpServerSocketTest {
         assertThat(socket).hasContent("kept");
     }
 
+    // Elsewhere a full queue refuses, as a socket nobody serves does.
     @Test
+    @EnabledOnOs(OS.LINUX)
     @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
     void aServerWithAFullQueueIsNeitherWaitedForNorReplaced(@TempDir Path dir) throws Exception {
         final Path socket = dir.resolve("full.sock");
@@ -338,6 +359,36 @@ class HttpServerSocketTest {
                         .isInstanceOf(IOException.class)
                         .hasMessageContaining("Another server may be listening");
                 assertThat(first.isConnected() && second.isConnected()).isTrue();
+            }
+        }
+        assertThat(socket).exists();
+    }
+
+    @Test
+    @Timeout(value = 10, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
+    void aServerWhoseQueueIsFullForAMomentIsNotReplaced(@TempDir Path dir) throws Exception {
+        final Path socket = dir.resolve("busy.sock");
+        final var address = UnixDomainSocketAddress.of(socket);
+        try (ServerSocketChannel server = ServerSocketChannel.open(StandardProtocolFamily.UNIX)) {
+            server.bind(address, 1);
+            try (SocketChannel held = SocketChannel.open(address)) {
+                final Thread accepting =
+                        Thread.ofPlatform()
+                                .start(
+                                        () -> {
+                                            try {
+                                                Thread.sleep(300);
+                                                server.accept().close();
+                                            } catch (final IOException | InterruptedException ex) {
+                                                // The assertion below says what came of it.
+                                            }
+                                        });
+                assertThatThrownBy(() -> bind(socket))
+                        .as("it listens, however busy it is")
+                        .isInstanceOf(IOException.class)
+                        .hasMessageContaining("Another server");
+                accepting.join();
+                assertThat(held.isOpen()).isTrue();
             }
         }
         assertThat(socket).exists();
@@ -363,7 +414,7 @@ class HttpServerSocketTest {
             final List<SocketChannel> held = new ArrayList<>();
             try {
                 for (int i = 0; i < HttpServer.MOST_CONNECTIONS; i++) {
-                    held.add(SocketChannel.open(UnixDomainSocketAddress.of(served.socket())));
+                    held.add(connected(served.socket()));
                 }
                 try (RawCaller further = new RawCaller(served.socket())) {
                     assertThat(further.bytesUntilTheEnd()).as("closed, unanswered").isZero();
@@ -385,6 +436,20 @@ class HttpServerSocketTest {
                 for (final SocketChannel each : held) {
                     each.close();
                 }
+            }
+        }
+    }
+
+    /** Connects; outside Linux a queue that is full for a moment refuses. */
+    private static SocketChannel connected(final Path socket) throws Exception {
+        for (int i = 0; ; i++) {
+            try {
+                return SocketChannel.open(UnixDomainSocketAddress.of(socket));
+            } catch (final java.net.ConnectException ex) {
+                if (i == 100) {
+                    throw ex;
+                }
+                Thread.sleep(20);
             }
         }
     }

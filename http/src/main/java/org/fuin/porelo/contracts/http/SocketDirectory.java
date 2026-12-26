@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.http;
 
 import java.io.IOException;
+import java.io.InterruptedIOException;
 import java.net.ConnectException;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
@@ -150,15 +151,41 @@ final class SocketDirectory {
         refuseIfServed(socket);
     }
 
-    /** Refuses a socket something answers on, or may answer on. */
+    /**
+     * Refuses a socket something answers on, or may answer on. Only Linux tells a server whose
+     * queue is full from one that is gone; elsewhere both refuse, so a refusal counts there only
+     * once it lasts.
+     */
     static void refuseIfServed(final Path socket) throws IOException {
+        final int tries = HostSystem.here() == HostSystem.LINUX ? 1 : 10;
+        for (int i = 0; i < tries; i++) {
+            if (i > 0) {
+                pause();
+            }
+            if (!refuses(socket)) {
+                throw new IOException("Another server is already listening on " + socket);
+            }
+        }
+    }
+
+    private static void pause() throws IOException {
+        try {
+            Thread.sleep(100);
+        } catch (final InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Interrupted while asking who serves the socket");
+        }
+    }
+
+    /** Whether a connection is refused, as by a socket whose process is gone. */
+    private static boolean refuses(final Path socket) throws IOException {
         try (SocketChannel probe = SocketChannel.open(StandardProtocolFamily.UNIX)) {
             // Never waits: a server whose queue is full is one that listens.
             probe.configureBlocking(false);
             probe.connect(UnixDomainSocketAddress.of(socket));
+            return false;
         } catch (final ConnectException ex) {
-            // Refused: its process is gone.
-            return;
+            return true;
         } catch (final IOException ex) {
             throw new IOException(
                     "Another server may be listening on "
@@ -167,7 +194,6 @@ final class SocketDirectory {
                             + ex.getMessage(),
                     ex);
         }
-        throw new IOException("Another server is already listening on " + socket);
     }
 
     /**

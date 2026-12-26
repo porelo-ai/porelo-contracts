@@ -24,6 +24,8 @@ import java.util.stream.Stream;
 import org.fuin.porelo.contracts.http.CallFailedException.Why;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -88,7 +90,9 @@ class HttpClientTest {
         return server;
     }
 
+    // Elsewhere a full queue refuses a connection and makes none wait.
     @Test
+    @EnabledOnOs(OS.LINUX)
     void aConnectEndsAtItsOwnLimitAtTheCallsAndWhenTheClientIsClosed(@TempDir final Path dir)
             throws Exception {
         final List<SocketChannel> held = new ArrayList<>();

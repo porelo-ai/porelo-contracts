@@ -144,6 +144,10 @@ class HttpClientTransferTest {
     @ValueSource(booleans = {true, false})
     void aRefusalGivenBeforeTheFileWasSentIsRead(final boolean closes, @TempDir final Path dir)
             throws Exception {
+        // Windows drops what a server said when it closes with a body unread.
+        org.junit.jupiter.api.Assumptions.assumeFalse(
+                closes && org.junit.jupiter.api.condition.OS.WINDOWS.isCurrentOs(),
+                "the answer outlives its connection");
         try (RawServer server =
                         new RawServer(
                                 dir,

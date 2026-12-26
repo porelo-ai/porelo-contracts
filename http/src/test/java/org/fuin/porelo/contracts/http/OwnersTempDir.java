@@ -15,8 +15,13 @@ public final class OwnersTempDir implements TempDirFactory {
     public Path createTempDirectory(
             final AnnotatedElementContext element, final ExtensionContext context)
             throws Exception {
+        final HostSystem system = HostSystem.here();
+        if (system == HostSystem.MACOS) {
+            // The account's own there is so deep that hardly a socket's path fits.
+            return Files.createTempDirectory(Path.of("/tmp"), "junit-");
+        }
         final Path made = Files.createTempDirectory("junit-");
-        if (HostSystem.here() != HostSystem.WINDOWS) {
+        if (system != HostSystem.WINDOWS) {
             return made;
         }
         final WindowsCalls windows = new WindowsCalls();

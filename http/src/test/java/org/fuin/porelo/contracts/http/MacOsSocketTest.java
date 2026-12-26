@@ -1,5 +1,6 @@
 package org.fuin.porelo.contracts.http;
 
+import static java.nio.charset.StandardCharsets.US_ASCII;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
@@ -19,12 +20,13 @@ class MacOsSocketTest {
         final Path dir = Files.createTempDirectory(Path.of("/tmp"), "porelo-");
         final Path folder = dir.resolve("s");
         try (Served served = Served.by(folder, (call, answers) -> answers.last(new Text("pong")))) {
-            for (final Path each : new Path[] {dir, folder, served.socket()}) {
+            Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwxr-xr-x"));
+            for (final Path each : new Path[] {folder, served.socket()}) {
                 Files.setPosixFilePermissions(each, PosixFilePermissions.fromString("rwxrwxrwx"));
             }
             assertThat(SecondAccount.callsOnMacOs(served.socket())).doesNotContain("HTTP/1.1");
-            // The counter-proof: the same call and socket, and no rule on who calls.
         }
+        // The counter-proof: the same call and socket, and no rule on who calls.
         try (Served served =
                 Served.by(
                         folder,
@@ -39,5 +41,12 @@ class MacOsSocketTest {
             Files.deleteIfExists(folder);
             Files.deleteIfExists(dir);
         }
+    }
+
+    @Test
+    void theOwnUserIsTheOneTheSystemNames() throws Exception {
+        final Process id = new ProcessBuilder("id", "-u").start();
+        final String named = new String(id.getInputStream().readAllBytes(), US_ASCII).strip();
+        assertThat(SocketDirectory.ownUserByAFile()).isEqualTo(Long.parseLong(named));
     }
 }

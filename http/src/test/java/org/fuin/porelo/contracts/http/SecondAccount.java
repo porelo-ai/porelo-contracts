@@ -45,9 +45,7 @@ final class SecondAccount {
                         + " $b = [byte[]]::new(4096); $n = $s.Receive($b);"
                         + " 'RECEIVED ' + [Text.Encoding]::ASCII.GetString($b, 0, $n)"
                         + " } catch { 'FAILED ' + $_.Exception.GetBaseException().SocketErrorCode }";
-        final String encoded =
-                java.util.Base64.getEncoder()
-                        .encodeToString(inner.getBytes(StandardCharsets.UTF_16LE));
+        final String encoded = encoded(inner);
         final String outer =
                 "$ErrorActionPreference = 'Stop';"
                         + " $p = ConvertTo-SecureString $env:"
@@ -59,7 +57,16 @@ final class SecondAccount {
                         + encoded
                         + "' -Credential $c -WorkingDirectory C:\\ -PassThru -Wait"
                         + " -RedirectStandardOutput $o; Get-Content -Raw $o";
-        return said(new ProcessBuilder(List.of("pwsh", "-NoProfile", "-Command", outer)), "");
+        return said(
+                new ProcessBuilder(
+                        List.of("pwsh", "-NoProfile", "-EncodedCommand", encoded(outer))),
+                "");
+    }
+
+    /** The one form that needs no quoting on the way through two command lines. */
+    private static String encoded(final String script) {
+        return java.util.Base64.getEncoder()
+                .encodeToString(script.getBytes(StandardCharsets.UTF_16LE));
     }
 
     private static String said(final ProcessBuilder program, final String input) throws Exception {
