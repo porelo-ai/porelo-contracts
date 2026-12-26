@@ -745,7 +745,8 @@ public record ProjectsClient(HttpClient http) {
      * kept or made whether its branch moved, never one only suggested, whose movedWhy says so;
      * writes nothing. submodules names the submodules at the checkout's HEAD, which refuse a start
      * beside a subtree. origin is the checkout's own address without a credential, "" when it has
-     * none, and branch the one checked out, "" when none is.
+     * none or when a credential in it cannot be told apart, and branch the one checked out, "" when
+     * none is.
      *
      * @param request The request.
      * @param limits How long and how much.

@@ -14925,7 +14925,7 @@
   "/Projects/Subtrees": {
    "post": {
     "operationId": "Subtrees",
-    "description": "The subtrees of a checkout, from the git-subtree lines of its history, by directory, each with its address, its\nbranch and whether it was squashed. Exactly one of checkout, a path on this machine, and project with repository is\ngiven, else InvalidParameter. Asks each address kept or made whether its branch moved, never one only suggested, whose\nmovedWhy says so; writes nothing. submodules names the submodules at the checkout's HEAD, which refuse a start beside a subtree. origin is the checkout's own address\nwithout a credential, \"\" when it has none, and branch the one checked out, \"\" when none is.",
+    "description": "The subtrees of a checkout, from the git-subtree lines of its history, by directory, each with its address, its\nbranch and whether it was squashed. Exactly one of checkout, a path on this machine, and project with repository is\ngiven, else InvalidParameter. Asks each address kept or made whether its branch moved, never one only suggested, whose\nmovedWhy says so; writes nothing. submodules names the submodules at the checkout's HEAD, which refuse a start beside a subtree. origin is the checkout's own address\nwithout a credential, \"\" when it has none or when a credential in it cannot be told apart, and branch the one checked out, \"\" when none is.",
     "parameters": [],
     "responses": {
      "200": {
@@ -23624,7 +23624,7 @@
   "/Vault/UnlockWithShare": {
    "post": {
     "operationId": "UnlockWithShare",
-    "description": "Opens the vault with a share.\n\nA device's share is held in the kernel keyring with a timeout. A host vault's share is held in\nthe daemon's locked memory until lock or exit, and refuses minutes. The unwrapped master key\nis not retained, since it would outlive every revocation.\nAn SSH share for a vault containing other slot kinds is refused with NotAHostVault.",
+    "description": "Opens the vault with a share.\n\nA device's share is held in the kernel keyring with a timeout. A host vault's share refuses minutes\nand is held until it is locked or cleared, its vault is replaced or rekeyed, or the machine restarts:\nin the daemon's locked memory and in the account's kernel keyring, from which a restarted daemon takes\nit back. Where the kernel refuses the keyring, it is held until the daemon exits. The unwrapped master key\nis not retained, since it would outlive every revocation.\nAn SSH share for a vault containing other slot kinds is refused with NotAHostVault.",
     "parameters": [],
     "responses": {
      "200": {
@@ -39438,7 +39438,7 @@
      },
      "provider": {
       "type": "string",
-      "description": "Provider to route through. Omitted, the agent's own declared default."
+      "description": "Provider to route through. Omitted, the one Start would take."
      },
      "credentialType": {
       "type": "string",
@@ -42417,7 +42417,7 @@
      },
      "provider": {
       "type": "string",
-      "description": "Provider to route through. Default: the one a chosen agent was found signed in to, else the\nagent's own declared default, or an error when it declares none. A project file may name a\nrepository's agent, never a provider."
+      "description": "Provider to route through; one named here is never replaced. Default, the same whether the agent is\nnamed or not: the agent's own declared default when the vault holds its credential, else a provider\nthe agent can use whose credential the vault holds, else the declared default, or an error when it\ndeclares none. A project file may name a repository's agent, never a provider."
      },
      "credentialType": {
       "type": "string",
@@ -55196,7 +55196,7 @@
      },
      "state": {
       "type": "string",
-      "description": "Whether the vault holds the credential its sign-in makes, as a start reads it: SIGNED_IN,\nNOT_SIGNED_IN, VAULT_LOCKED (shut: unknown until it is opened, never missing) or CANNOT_SAY (its\ndefault provider cannot be used, so which credential a start needs is the start's choice)."
+      "description": "Whether the vault holds the credential of a provider the agent can use, as a start reads it: SIGNED_IN\n(of any of them), NOT_SIGNED_IN (of none), VAULT_LOCKED (shut: unknown until it is opened, never\nmissing) or CANNOT_SAY (no provider of the agent can be judged)."
      },
      "running": {
       "type": "string",

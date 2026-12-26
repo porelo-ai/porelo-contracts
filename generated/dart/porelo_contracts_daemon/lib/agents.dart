@@ -156,9 +156,9 @@ final class AgentSignIn {
   /// The agent, as Agents names it.
   final String agent;
 
-  /// Whether the vault holds the credential its sign-in makes, as a start reads it: SIGNED_IN, NOT_SIGNED_IN,
-  /// VAULT_LOCKED (shut: unknown until it is opened, never missing) or CANNOT_SAY (its default provider cannot be used,
-  /// so which credential a start needs is the start's choice).
+  /// Whether the vault holds the credential of a provider the agent can use, as a start reads it: SIGNED_IN (of any of
+  /// them), NOT_SIGNED_IN (of none), VAULT_LOCKED (shut: unknown until it is opened, never missing) or CANNOT_SAY (no
+  /// provider of the agent can be judged).
   final String state;
 
   /// The container of its sign-in that runs now, from a window or a terminal; "" while one is being prepared and has no

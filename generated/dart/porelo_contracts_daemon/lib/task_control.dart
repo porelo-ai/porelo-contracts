@@ -944,7 +944,7 @@ final class CanStartRequest {
   /// Agent to run. Omitted, the agent the project file names for the repository, else the only one installed.
   final String? agent;
 
-  /// Provider to route through. Omitted, the agent's own declared default.
+  /// Provider to route through. Omitted, the one Start would take.
   final String? provider;
 
   /// Overrides the stored credential kind for this question, as Start takes it.
@@ -2569,8 +2569,10 @@ final class StartRequest {
   /// them all when that does not decide.
   final String? agent;
 
-  /// Provider to route through. Default: the one a chosen agent was found signed in to, else the agent's own declared
-  /// default, or an error when it declares none. A project file may name a repository's agent, never a provider.
+  /// Provider to route through; one named here is never replaced. Default, the same whether the agent is named or not:
+  /// the agent's own declared default when the vault holds its credential, else a provider the agent can use whose
+  /// credential the vault holds, else the declared default, or an error when it declares none. A project file may name
+  /// a repository's agent, never a provider.
   final String? provider;
 
   /// Overrides the stored credential kind for this run.

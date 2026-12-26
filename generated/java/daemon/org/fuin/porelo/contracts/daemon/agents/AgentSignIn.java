@@ -13,10 +13,9 @@ import org.jspecify.annotations.Nullable;
  * One installed agent's sign-in on this machine.
  *
  * @param agent The agent, as Agents names it.
- * @param state Whether the vault holds the credential its sign-in makes, as a start reads it:
- *     SIGNED_IN, NOT_SIGNED_IN, VAULT_LOCKED (shut: unknown until it is opened, never missing) or
- *     CANNOT_SAY (its default provider cannot be used, so which credential a start needs is the
- *     start's choice).
+ * @param state Whether the vault holds the credential of a provider the agent can use, as a start
+ *     reads it: SIGNED_IN (of any of them), NOT_SIGNED_IN (of none), VAULT_LOCKED (shut: unknown
+ *     until it is opened, never missing) or CANNOT_SAY (no provider of the agent can be judged).
  * @param running The container of its sign-in that runs now, from a window or a terminal; "" while
  *     one is being prepared and has no container yet. Absent when none runs.
  */

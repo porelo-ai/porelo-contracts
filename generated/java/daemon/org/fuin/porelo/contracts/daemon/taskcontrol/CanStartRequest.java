@@ -49,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  *     task keeps its name. Container creation currently retains the legacy name.
  * @param agent Agent to run. Omitted, the agent the project file names for the repository, else the
  *     only one installed.
- * @param provider Provider to route through. Omitted, the agent's own declared default.
+ * @param provider Provider to route through. Omitted, the one Start would take.
  * @param credentialType Overrides the stored credential kind for this question, as Start takes it.
  * @param credentials The credentials the run would add, as Start takes them. Each the project or
  *     the run names must be for a destination declared here, or the answer is UNKNOWN_DESTINATION.

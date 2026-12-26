@@ -1329,7 +1329,7 @@
           },
           "state": {
             "type": "string",
-            "description": "Whether the vault holds the credential its sign-in makes, as a start reads it: SIGNED_IN,\nNOT_SIGNED_IN, VAULT_LOCKED (shut: unknown until it is opened, never missing) or CANNOT_SAY (its\ndefault provider cannot be used, so which credential a start needs is the start's choice)."
+            "description": "Whether the vault holds the credential of a provider the agent can use, as a start reads it: SIGNED_IN\n(of any of them), NOT_SIGNED_IN (of none), VAULT_LOCKED (shut: unknown until it is opened, never\nmissing) or CANNOT_SAY (no provider of the agent can be judged)."
           },
           "running": {
             "type": "string",

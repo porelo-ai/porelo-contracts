@@ -388,10 +388,13 @@ public interface VaultServer {
     /**
      * Opens the vault with a share.
      *
-     * <p>A device's share is held in the kernel keyring with a timeout. A host vault's share is
-     * held in the daemon's locked memory until lock or exit, and refuses minutes. The unwrapped
-     * master key is not retained, since it would outlive every revocation. An SSH share for a vault
-     * containing other slot kinds is refused with NotAHostVault.
+     * <p>A device's share is held in the kernel keyring with a timeout. A host vault's share
+     * refuses minutes and is held until it is locked or cleared, its vault is replaced or rekeyed,
+     * or the machine restarts: in the daemon's locked memory and in the account's kernel keyring,
+     * from which a restarted daemon takes it back. Where the kernel refuses the keyring, it is held
+     * until the daemon exits. The unwrapped master key is not retained, since it would outlive
+     * every revocation. An SSH share for a vault containing other slot kinds is refused with
+     * NotAHostVault.
      *
      * @param call The call.
      * @return The answer.

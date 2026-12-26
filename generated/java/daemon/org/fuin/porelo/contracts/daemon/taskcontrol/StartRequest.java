@@ -32,9 +32,11 @@ import org.jspecify.annotations.Nullable;
  * @param agent Agent to run, by the name Agents reports. Default: the agent the project file names
  *     for the repository (Repository.agent), else the one found signed in on this machine, else the
  *     only one installed, or an error naming them all when that does not decide.
- * @param provider Provider to route through. Default: the one a chosen agent was found signed in
- *     to, else the agent's own declared default, or an error when it declares none. A project file
- *     may name a repository's agent, never a provider.
+ * @param provider Provider to route through; one named here is never replaced. Default, the same
+ *     whether the agent is named or not: the agent's own declared default when the vault holds its
+ *     credential, else a provider the agent can use whose credential the vault holds, else the
+ *     declared default, or an error when it declares none. A project file may name a repository's
+ *     agent, never a provider.
  * @param credentialType Overrides the stored credential kind for this run.
  * @param waitForSignIn Waits on this agent's running sign-in when its selected model credential is
  *     missing. The wait has its own 30-minute limit, independent of minutes. Afterwards the vault

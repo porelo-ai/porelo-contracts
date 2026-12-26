@@ -1074,7 +1074,7 @@ model SubtreesAnswer {
  * branch and whether it was squashed. Exactly one of checkout, a path on this machine, and project with repository is
  * given, else InvalidParameter. Asks each address kept or made whether its branch moved, never one only suggested, whose
  * movedWhy says so; writes nothing. submodules names the submodules at the checkout's HEAD, which refuse a start beside a subtree. origin is the checkout's own address
- * without a credential, "" when it has none, and branch the one checked out, "" when none is.
+ * without a credential, "" when it has none or when a credential in it cannot be told apart, and branch the one checked out, "" when none is.
  */
 @post
 @route("/Projects/Subtrees")
