@@ -41,7 +41,7 @@ jobs:
             - name: The tests of http and http-stand-in
               run: |
                   set -euo pipefail
-                  export JAVA_HOME="${JAVA_HOME_25_ARM64:-${JAVA_HOME_25_X64:-}}"
+                  export JAVA_HOME="${JAVA_HOME_25_arm64:-${JAVA_HOME_25_X64:-}}"
                   [ -n "$JAVA_HOME" ] || { echo "::error::this runner has no Java 25"; exit 1; }
                   ./mvnw -B -s settings.xml -fae -Dspotless.check.skip=true -Dexec.skip=true \
                       -pl http,http-stand-in -am test
