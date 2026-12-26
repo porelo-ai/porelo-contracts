@@ -26,6 +26,8 @@ import org.fuin.porelo.contracts.http.HttpClient.PlainRequest;
 import org.fuin.porelo.contracts.http.HttpClient.Upload;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -146,8 +148,7 @@ class HttpClientTransferTest {
             throws Exception {
         // Windows drops what a server said when it closes with a body unread.
         org.junit.jupiter.api.Assumptions.assumeFalse(
-                closes && org.junit.jupiter.api.condition.OS.WINDOWS.isCurrentOs(),
-                "the answer outlives its connection");
+                closes && OS.WINDOWS.isCurrentOs(), "the answer outlives its connection");
         try (RawServer server =
                         new RawServer(
                                 dir,
@@ -174,6 +175,9 @@ class HttpClientTransferTest {
     }
 
     @Test
+    @DisabledOnOs(
+            value = OS.WINDOWS,
+            disabledReason = "Windows drops what a server said when it closes with a body unread")
     void aRefusalThatEndsWithItsConnectionIsReadToo(@TempDir final Path dir) throws Exception {
         try (RawServer server =
                         new RawServer(

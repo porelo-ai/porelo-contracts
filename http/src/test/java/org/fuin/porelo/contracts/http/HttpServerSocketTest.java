@@ -416,7 +416,7 @@ class HttpServerSocketTest {
                 for (int i = 0; i < HttpServer.MOST_CONNECTIONS; i++) {
                     held.add(connected(served.socket()));
                 }
-                try (RawCaller further = new RawCaller(served.socket())) {
+                try (RawCaller further = new RawCaller(connected(served.socket()))) {
                     assertThat(further.bytesUntilTheEnd()).as("closed, unanswered").isZero();
                 }
                 held.removeFirst().close();

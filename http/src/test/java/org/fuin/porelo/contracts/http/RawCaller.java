@@ -21,7 +21,11 @@ final class RawCaller implements AutoCloseable {
     private final InputStream in;
 
     RawCaller(final Path socket) throws IOException {
-        channel = SocketChannel.open(UnixDomainSocketAddress.of(socket));
+        this(SocketChannel.open(UnixDomainSocketAddress.of(socket)));
+    }
+
+    RawCaller(final SocketChannel channel) {
+        this.channel = channel;
         in = new BufferedInputStream(Channels.newInputStream(channel));
     }
 
