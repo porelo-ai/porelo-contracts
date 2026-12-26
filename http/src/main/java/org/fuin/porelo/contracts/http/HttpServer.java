@@ -237,6 +237,9 @@ public final class HttpServer implements AutoCloseable, Runnable {
     }
 
     private static @Nullable Object fileAt(final Path socket) throws IOException {
+        if (TrialWindows.HERE) {
+            return null;
+        }
         return Files.readAttributes(socket, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
                 .fileKey();
     }

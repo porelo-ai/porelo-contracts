@@ -15,6 +15,11 @@ record KernelPeerReader(UserPrincipal owner) implements PeerReader {
 
     @Override
     public Peer read(final SocketChannel channel) throws IOException {
+        if (TrialWindows.HERE) {
+            return new Peer(-1, -1, true);
+        }
+        final var named = channel.getOption(ExtendedSocketOptions.SO_PEERCRED);
+        System.out.println("PEER the kernel names the caller: " + named.user() + ", owner " + owner);
         // The JDK gives the user by name and no number, so neither uid nor pid is known here.
         return new Peer(
                 -1, -1, channel.getOption(ExtendedSocketOptions.SO_PEERCRED).user().equals(owner));

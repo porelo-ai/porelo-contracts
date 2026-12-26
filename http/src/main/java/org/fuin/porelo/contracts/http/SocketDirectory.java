@@ -65,6 +65,9 @@ final class SocketDirectory {
             final Path socket, final UidReader ownUid, final OwnerReader owners)
             throws IOException {
         final Path parent = directoryOf(socket);
+        if (TrialWindows.HERE) {
+            return TrialWindows.prepare(parent, socket);
+        }
         final long uid = ownUid.read();
         refuseForeignAbove(parent, uid);
         Files.createDirectories(parent, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
@@ -89,6 +92,9 @@ final class SocketDirectory {
 
     /** Makes a bound socket the owner's alone. */
     static void keepToTheOwner(final Path socket) throws IOException {
+        if (TrialWindows.HERE) {
+            return;
+        }
         Files.setPosixFilePermissions(socket, OWNER_ONLY);
     }
 
@@ -99,6 +105,15 @@ final class SocketDirectory {
      * @throws IOException If the kernel does not say.
      */
     static long ownUser() throws IOException {
+        if (!Files.exists(Path.of("/proc/self/status"))) {
+            final Path made = Files.createTempFile("own", ".uid");
+            try {
+                return Integer.toUnsignedLong(
+                        ((Number) Files.getAttribute(made, "unix:uid")).intValue());
+            } finally {
+                Files.delete(made);
+            }
+        }
         // A nondumpable process's /proc entries can be owned by root instead of its uid.
         for (final String line : Files.readAllLines(Path.of("/proc/self/status"))) {
             if (line.startsWith("Uid:")) {

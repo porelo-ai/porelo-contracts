@@ -1,0 +1,73 @@
+# A trial, on its own branch alone: the HTTP library's server and client over a Unix socket on macOS and Windows.
+name: Socket trial
+
+on:
+    push:
+        branches: [socket-trial]
+
+permissions:
+    contents: read
+
+jobs:
+    trial:
+        name: ${{ matrix.system }}
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - system: macOS
+                      runner: macos-15
+                      graalvm: macos-aarch64_bin.tar.gz
+                      sha256: 19ef5175f18fe2a957a5ec4cc3dd263a164e88ae621cf80ee1c715ede72469f0
+                    - system: Windows
+                      runner: windows-2025
+                      graalvm: windows-x64_bin.zip
+                      sha256: 1f534c46337f838880553c47f973a3d769b4058036288afcec930e2abddf06a1
+                    - system: Linux
+                      runner: ubuntu-24.04
+                      graalvm: linux-x64_bin.tar.gz
+                      sha256: d792848db26f1602f0a5cf2cd9279d9a652d32ab450d891ce616c9ca67e359d0
+        defaults:
+            run:
+                shell: bash
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: The trial
+              env:
+                  PORELO_PINNED_GITHUB_TOKEN: ${{ github.token }}
+                  GRAALVM_KIND: ${{ matrix.graalvm }}
+                  GRAALVM_SHA256: ${{ matrix.sha256 }}
+              run: |
+                  set -euo pipefail
+                  . .github/actions/porelo-fetch/pinned.sh
+                  # macOS has no /proc/uptime and may have no sha256sum.
+                  pinned_now() { echo "$SECONDS"; }
+                  command -v sha256sum >/dev/null || sha256sum() { shasum -a 256 "$@"; }
+                  # Not below the runner's home, which the second account may not enter.
+                  tools=/tmp/porelo-tools
+                  [ "$RUNNER_OS" != Windows ] || tools=/c/porelo-tools
+                  mkdir -p "$tools/graalvm"
+                  file=graalvm-community-jdk-25i6-25.0.5.1_$GRAALVM_KIND
+                  pinned_fetch \
+                      "https://github.com/graalvm/graalvm-ce-builds/releases/download/graal-25.6.5.1/$file" \
+                      "$GRAALVM_SHA256" "$tools/$file"
+                  pinned_fetch \
+                      https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.jar \
+                      1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab "$tools/jspecify-1.0.0.jar"
+                  case $file in
+                      # Git Bash has no unzip, and Windows' own tar opens a zip.
+                      *.zip)
+                          "$(cygpath -u "$SYSTEMROOT")/System32/tar.exe" -xf "$(cygpath -m "$tools/$file")" \
+                              -C "$(cygpath -m "$tools/graalvm")"
+                          ;;
+                      *) tar -xzf "$tools/$file" -C "$tools/graalvm" ;;
+                  esac
+                  home=$(echo "$tools"/graalvm/*)
+                  [ ! -d "$home/Contents/Home" ] || home=$home/Contents/Home
+                  [ "$RUNNER_OS" = Windows ] || chmod -R a+rX "$tools"
+                  JAVA_HOME=$home bash trial/run.sh "$tools/jspecify-1.0.0.jar" 2>&1
