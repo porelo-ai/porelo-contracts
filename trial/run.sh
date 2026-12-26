@@ -34,7 +34,8 @@ second() { # <socket>: calls it as a second account
         TRIAL_PROGRAM=$(cygpath -w "$program") TRIAL_LINE=$line TRIAL_OUT=$(cygpath -w "$work/second.out") \
             powershell -NoProfile -ExecutionPolicy Bypass -File trial/as-second.ps1 2>&1
     elif sudo -n true 2>/dev/null; then
-        sudo -n -u nobody "${command[@]}" probe "$1"
+        # From the root folder: the second account may not enter the runner's own.
+        (cd / && sudo -n -u nobody "${command[@]}" probe "$1")
     else
         echo "no second account here"
     fi
