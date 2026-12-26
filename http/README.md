@@ -12,6 +12,8 @@ on a Unix socket only its owner can reach. It is no general HTTP library, and it
   `native-image`. The library brings what a native image has to know of the calls.
 - `HttpClient.upload` and `download` pass a file through as a stream, one small piece in memory at a time; a transfer
   gets a client of its own, since one client runs one call at a time.
+- On Windows a server's answer to an upload it has not read to its end is lost when it then closes the connection: the
+  caller sees the connection end instead of the reason. `HttpServer` itself reads a request it refuses to its end there.
 - A call can carry a trace: a `ClientTracer` given to `HttpClient.of` gives it for each call of a contract, and
   `Call.trace()` hands it to the handler. The library knows the two headers of the W3C Trace Context and no tracing
   system.
