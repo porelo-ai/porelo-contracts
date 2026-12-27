@@ -17,8 +17,8 @@ public interface MachineServer {
 
     /**
      * A checkout on this machine: the branch it is on, "" when it is on none, and the address of
-     * its remote origin without a credential, "" when it has none. Asks no remote address. A path
-     * that is not absolute answers InvalidParameter.
+     * its remote origin without a credential, "" when it has none. Reads the disk alone and asks no
+     * remote address. A path that is not absolute answers InvalidParameter.
      *
      * @param call The call.
      * @return The answer.

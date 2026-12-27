@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.8.
+/// The contract TaskControl 1.9.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -108,12 +108,15 @@ export 'common.dart'
         TaskSource,
         TaskWorkspace,
         ToolAccess,
-        ToolGrant;
+        ToolGrant,
+        WorkPullRequest,
+        WorkTarget,
+        WorkTargetKind;
 
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 8;
+  static const major = 1, minor = 9;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -360,7 +363,8 @@ final class TaskControlClient {
   /// refused with exitCode 69, reason "central_behind", before anything is made unless the host's copy of the
   /// repository then holds central's main: a copy behind central that the follow could not move (a change of its
   /// workflows), one that diverged from it, or a standing that cannot be read. Its line names the way back. A task
-  /// brought back is not asked. CanStart does not ask the host to follow and does not answer this.
+  /// brought back is not asked, and neither is a guarded start from a checkout in 'default', which uses nothing of the
+  /// host's copy. CanStart does not ask the host to follow and does not answer this.
   ///
   /// The task outlives this call and this connection either way. Closing the socket mid-build does not cancel it; List
   /// shows it afterwards.
@@ -673,6 +677,9 @@ final class CanStartAnswer {
     required this.commit,
     required this.sources,
     this.checkoutReason,
+    this.target,
+    this.missingForgeCredential,
+    required this.addKeyCommand,
   });
 
   factory CanStartAnswer.fromJson(Object? document, [String place = '']) {
@@ -699,6 +706,9 @@ final class CanStartAnswer {
       commit: members.required('commit', Members.text),
       sources: members.required('sources', Members.listOf(SourceCheck.fromJson)),
       checkoutReason: members.optional('checkoutReason', Members.text),
+      target: members.optional('target', WorkTarget.fromJson),
+      missingForgeCredential: members.optional('missingForgeCredential', MissingForgeCredential.fromJson),
+      addKeyCommand: members.required('addKeyCommand', Members.listOf(Members.text)),
     );
   }
 
@@ -775,14 +785,25 @@ final class CanStartAnswer {
 
   /// One check for each source: for a call with sources, one entry for each of them in the call's order, two that share
   /// a directory included; otherwise one for each subtree of the repository's checkout and, beside subtrees, for each
-  /// submodule, by directory. Empty for a start on one repository without subtrees, and where the question never got
-  /// that far. Nothing is fetched or made, so a chosen repository's submodule is found by Start alone.
+  /// submodule, by directory. Empty for a guarded start in a checkout, whose subtrees' repositories get nothing, for a
+  /// start on one repository without subtrees, and where the question never got that far. Nothing is fetched or made,
+  /// so a chosen repository's submodule is found by Start alone.
   final List<SourceCheck> sources;
 
   /// With CHECKOUT_REFUSED.
   ///
   /// One of [CheckoutReason], or a word this code does not know.
   final String? checkoutReason;
+
+  /// Where the task's work would go. Set as soon as the repository is settled, whatever the outcome; absent before, for
+  /// noGate, readOnly and allRepositories, and in an offline project.
+  final WorkTarget? target;
+
+  /// With FORGE_CREDENTIAL_MISSING.
+  final MissingForgeCredential? missingForgeCredential;
+
+  /// With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise.
+  final List<String> addKeyCommand;
 
   Map<String, Object?> toJson() => {
     'ready': ready,
@@ -806,11 +827,14 @@ final class CanStartAnswer {
     'commit': commit,
     'sources': [for (final e1 in sources) e1.toJson()],
     'checkoutReason': ?checkoutReason,
+    'target': ?target?.toJson(),
+    'missingForgeCredential': ?missingForgeCredential?.toJson(),
+    'addKeyCommand': addKeyCommand,
   };
 
   @override
   String toString() =>
-      'CanStartAnswer(ready, missing, outcome, agent, provider, credential, storeCommand, importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail, host, hostKeys, settingsToAllow, settingsHash, file, commit, sources, checkoutReason)';
+      'CanStartAnswer(ready, missing, outcome, agent, provider, credential, storeCommand, importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail, host, hostKeys, settingsToAllow, settingsHash, file, commit, sources, checkoutReason, target, missingForgeCredential, addKeyCommand)';
 }
 
 /// The request of CanStart.
@@ -834,6 +858,7 @@ final class CanStartRequest {
     this.credentials,
     this.parameters,
     this.branch,
+    this.online,
     this.from,
     this.fromLanded,
     this.goesOnIn,
@@ -865,6 +890,7 @@ final class CanStartRequest {
       credentials: members.optional('credentials', Members.mapOf(Members.text)),
       parameters: members.optional('parameters', Members.mapOf(ParameterValue.fromJson)),
       branch: members.optional('branch', Members.text),
+      online: members.optional('online', Members.flag),
       from: members.optional('from', Members.text),
       fromLanded: members.optional('fromLanded', LandedBase.fromJson),
       goesOnIn: members.optional('goesOnIn', Members.text),
@@ -888,6 +914,7 @@ final class CanStartRequest {
     'credentials': 'Vault',
     'parameters': 'Projects',
     'branch': 'Gate',
+    'online': 'Gate',
     'from': 'Gate',
     'fromLanded': 'Gate',
     'goesOnIn': 'Gate',
@@ -958,9 +985,13 @@ final class CanStartRequest {
   /// PARAMETER_REFUSED.
   final Map<String, ParameterValue>? parameters;
 
-  /// The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's branch scheme
-  /// makes. One its pattern refuses is BRANCH_REFUSED.
+  /// The task's branch at the forge, named outright, as Start takes it. Omitted, the one Start would settle. One its
+  /// pattern refuses is BRANCH_REFUSED.
   final String? branch;
+
+  /// Whether the task would be online, as Start takes it. One that cannot be is ONLINE_REFUSED, and beside goesOnIn it
+  /// is PULL_REQUEST_REFUSED.
+  final bool? online;
 
   /// The explicit starting branch, as Start takes it; only checked, nothing started.
   final String? from;
@@ -976,7 +1007,7 @@ final class CanStartRequest {
   /// The upstream override, as Start takes it; only checked, nothing started.
   final String? upstream;
 
-  /// The run's rights, as Start takes them; refused by the same errors.
+  /// The run's rights, as Start takes them, push at a pull request in 'default' among them; refused by the same errors.
   ///
   /// One of [Right], or a word this code does not know.
   final List<String>? rights;
@@ -1018,6 +1049,7 @@ final class CanStartRequest {
     'credentials': ?credentials,
     if (parameters case final v1?) 'parameters': {for (final e2 in v1.entries) e2.key: e2.value.toJson()},
     'branch': ?branch,
+    'online': ?online,
     'from': ?from,
     'fromLanded': ?fromLanded?.toJson(),
     'goesOnIn': ?goesOnIn,
@@ -1033,7 +1065,7 @@ final class CanStartRequest {
 
   @override
   String toString() =>
-      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, agent, provider, credentialType, credentials, parameters, branch, from, fromLanded, goesOnIn, upstream, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, agent, provider, credentialType, credentials, parameters, branch, online, from, fromLanded, goesOnIn, upstream, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// What a start asks a person's computer to certify: the key of the one principal, until the end.
@@ -1213,6 +1245,15 @@ final class DescribeRequest {
 
   @override
   String toString() => 'DescribeRequest()';
+}
+
+/// The known words; a later version may add one.
+abstract final class ForgeNeed {
+  static const fetch = 'FETCH';
+  static const push = 'PUSH';
+  static const review = 'REVIEW';
+
+  static const values = [fetch, push, review];
 }
 
 /// How an agent signs its work.
@@ -1489,6 +1530,34 @@ final class ListRequest {
 
   @override
   String toString() => 'ListRequest()';
+}
+
+/// The forge credential a start would need and this machine does not have.
+final class MissingForgeCredential {
+  const MissingForgeCredential({required this.need, required this.address, required this.command});
+
+  factory MissingForgeCredential.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return MissingForgeCredential(
+      need: members.required('need', Members.text),
+      address: members.required('address', Members.text),
+      command: members.required('command', Members.listOf(Members.text)),
+    );
+  }
+
+  /// One of [ForgeNeed], or a word this code does not know.
+  final String need;
+
+  /// The forge's address, without a credential.
+  final String address;
+
+  /// The one command to run ON THAT MACHINE, as arguments; never a secret among them.
+  final List<String> command;
+
+  Map<String, Object?> toJson() => {'need': need, 'address': address, 'command': command};
+
+  @override
+  String toString() => 'MissingForgeCredential(need, address, command)';
 }
 
 /// The known words; a later version may add one.
@@ -2184,39 +2253,41 @@ final class StartAnswer {
   /// the host; nothing was made. "memory_short" (75): too little of the memory the host gives each person is free for
   /// one more task, or for one brought back; nothing was made, and a later try can succeed. "task_predates_restart"
   /// (69): the machine restarted since the task ran, and it cannot come back. "helpers_not_up" (70): the task's helpers
-  /// did not all come up. "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes
-  /// nowhere. "host_never_met" (69): this machine has never met the host the repository is at. "upstream_unreadable"
-  /// (69): the repository's upstream cannot be read, and no mirror stands in. "agent_missing" (69): no agent is
-  /// installed to attach to or to run the prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or
-  /// built. "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and
-  /// why. "checkout_refused" (64): the new checkout cannot be made at that place. "branch_taken" (64): another task of
-  /// this machine works on the task's branch. "earlier_work" (65): earlier work under the task's name waits at its
-  /// gate. "landed_moved" (65): the landed work fromLanded names is another commit than the one it pins; nothing was
-  /// made. "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing was made.
-  /// "pull_request_moved" (65): the branch of the pull request goesOnIn names is not at the head its forge answered;
-  /// nothing was made. "secrets_found" (65): what the task would be given holds a secret. "gate_not_open" (69): the
-  /// task needs its gate, and the gate did not open. "conversations_unreachable" (69): the task cannot take part in the
-  /// conversation its start names. "nothing_to_read" (69): no repository the task was to read could be read.
-  /// "host_refused" (65): the Porelo host refused the task. "host_unreachable" (69): the Porelo host's helper could not
-  /// be run. "certification_refused" (65): the task would run without a certificate, and that is not allowed.
-  /// "certificates_refused" (70): the certificates the task is handed cannot be read or placed. "broker_down" (70): the
-  /// credential broker the task asked for did not come up. "mcp_missing" (69): the task's MCP endpoint needs something
-  /// this machine does not have or reach. "mcp_failed" (70): the task's MCP endpoint did not come up.
-  /// "profile_not_kept" (70): the session end chosen for the task cannot be recorded. "command_failed" (70): a command
-  /// the start ran failed. "setup_failed" (70): a file or helper the task needs could not be set up. "start_failed"
-  /// (70): the start failed for a reason no other word names. "no_prompt" (2): the task was started without a prompt,
-  /// so its agent has nothing to run. "binary_refused" (70): the agent's binary in the task cannot be trusted or
-  /// checked. "run_not_begun" (70): the run could not begin. "effort_gone" (64): the task was started with an effort
-  /// its agent no longer takes. "container_gone" (69): the task's container is gone, so there is nothing to bring back.
-  /// "network_block_open" (69): a probe from inside the task, as its agent's user, reached what the network block must
-  /// keep out; no agent's session came up, and the output names what was reached. "network_block_unreadable" (69): a
-  /// probe from inside the task could not show the network block holding; no agent's session came up, and the output
-  /// says why. "egress_rules_differ" (70): the egress rules loaded in the task are not the ones Porelo prepared, or
-  /// could not be compared with them; the task was stopped and kept, no agent's session came up, and the output names
-  /// each difference. 'porelo doctor' checks the machine, and the task's hooks.log holds the same lines.
-  /// "record_unreadable" (69): the task's record or the runtime's listing of it could not be read. "given_withheld"
-  /// (65): the message filter withheld a given file; givenRefused names it. "given_unscreened" (69): a given file could
-  /// not be screened: the filter could not judge it or could not be reached; givenRefused names it.
+  /// did not all come up. "online_refused" (64): the task cannot be online, as ONLINE_REFUSED says; nothing was made.
+  /// "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes nowhere.
+  /// "host_never_met" (69): this machine has never met the host the repository is at. "upstream_unreadable" (69): the
+  /// repository's upstream cannot be read, and no mirror stands in. "agent_missing" (69): no agent is installed to
+  /// attach to or to run the prompt. "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
+  /// "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and why.
+  /// "checkout_refused" (64): the new checkout cannot be made at that place. "branch_taken" (64): another task of this
+  /// machine works on the task's branch, or an online task may not take it, as BranchTaken says. "earlier_work" (65):
+  /// earlier work under the task's name waits at its gate. "landed_moved" (65): the landed work fromLanded names is
+  /// another commit than the one it pins; nothing was made. "pull_request_ended" (65): the pull request goesOnIn names
+  /// is merged or closed; nothing was made. "pull_request_moved" (65): the branch of the pull request goesOnIn names is
+  /// not at the head its forge answered; nothing was made. "secrets_found" (65): what the task would be given holds a
+  /// secret. "gate_not_open" (69): the task needs its gate, and the gate did not open. "conversations_unreachable"
+  /// (69): the task cannot take part in the conversation its start names. "nothing_to_read" (69): no repository the
+  /// task was to read could be read. "host_refused" (65): the Porelo host refused the task. "host_unreachable" (69):
+  /// the Porelo host's helper could not be run. "certification_refused" (65): the task would run without a certificate,
+  /// and that is not allowed; for an online task also that the person's ssh agent holds no Ed25519 key, as
+  /// SIGNING_KEY_MISSING says. "certificates_refused" (70): the certificates the task is handed cannot be read or
+  /// placed. "broker_down" (70): the credential broker the task asked for did not come up. "mcp_missing" (69): the
+  /// task's MCP endpoint needs something this machine does not have or reach. "mcp_failed" (70): the task's MCP
+  /// endpoint did not come up. "profile_not_kept" (70): the session end chosen for the task cannot be recorded.
+  /// "command_failed" (70): a command the start ran failed. "setup_failed" (70): a file or helper the task needs could
+  /// not be set up. "start_failed" (70): the start failed for a reason no other word names. "no_prompt" (2): the task
+  /// was started without a prompt, so its agent has nothing to run. "binary_refused" (70): the agent's binary in the
+  /// task cannot be trusted or checked. "run_not_begun" (70): the run could not begin. "effort_gone" (64): the task was
+  /// started with an effort its agent no longer takes. "container_gone" (69): the task's container is gone, so there is
+  /// nothing to bring back. "network_block_open" (69): a probe from inside the task, as its agent's user, reached what
+  /// the network block must keep out; no agent's session came up, and the output names what was reached.
+  /// "network_block_unreadable" (69): a probe from inside the task could not show the network block holding; no agent's
+  /// session came up, and the output says why. "egress_rules_differ" (70): the egress rules loaded in the task are not
+  /// the ones Porelo prepared, or could not be compared with them; the task was stopped and kept, no agent's session
+  /// came up, and the output names each difference. 'porelo doctor' checks the machine, and the task's hooks.log holds
+  /// the same lines. "record_unreadable" (69): the task's record or the runtime's listing of it could not be read.
+  /// "given_withheld" (65): the message filter withheld a given file; givenRefused names it. "given_unscreened" (69): a
+  /// given file could not be screened: the filter could not judge it or could not be reached; givenRefused names it.
   /// "filter_being_taken_out" (75): the message filter is being taken out of this installation; nothing was made.
   /// "forge_being_taken_out" (75): this host's forge is being taken out; nothing was made. "gvisor_being_taken_out"
   /// (75): gVisor, which the project asks for, is being taken out of this machine; nothing was made.
@@ -2366,6 +2437,9 @@ abstract final class StartOutcome {
   static const checkoutRefused = 'CHECKOUT_REFUSED';
   static const memoryShort = 'MEMORY_SHORT';
   static const runtimeUnavailable = 'RUNTIME_UNAVAILABLE';
+  static const onlineRefused = 'ONLINE_REFUSED';
+  static const forgeCredentialMissing = 'FORGE_CREDENTIAL_MISSING';
+  static const signingKeyMissing = 'SIGNING_KEY_MISSING';
 
   static const values = [
     ready,
@@ -2408,6 +2482,9 @@ abstract final class StartOutcome {
     checkoutRefused,
     memoryShort,
     runtimeUnavailable,
+    onlineRefused,
+    forgeCredentialMissing,
+    signingKeyMissing,
   ];
 }
 
@@ -2434,6 +2511,7 @@ final class StartRequest {
     this.credentials,
     this.parameters,
     this.branch,
+    this.online,
     this.from,
     this.fromLanded,
     this.goesOnIn,
@@ -2488,6 +2566,7 @@ final class StartRequest {
       credentials: members.optional('credentials', Members.mapOf(Members.text)),
       parameters: members.optional('parameters', Members.mapOf(ParameterValue.fromJson)),
       branch: members.optional('branch', Members.text),
+      online: members.optional('online', Members.flag),
       from: members.optional('from', Members.text),
       fromLanded: members.optional('fromLanded', LandedBase.fromJson),
       goesOnIn: members.optional('goesOnIn', Members.text),
@@ -2534,6 +2613,7 @@ final class StartRequest {
     'credentials': 'Vault',
     'parameters': 'Projects',
     'branch': 'Gate',
+    'online': 'Gate',
     'from': 'Gate',
     'fromLanded': 'Gate',
     'goesOnIn': 'Gate',
@@ -2628,9 +2708,18 @@ final class StartRequest {
 
   /// The task's branch at the forge, named outright: what an online task's push arrives as, and where a guarded task's
   /// approval goes by default in a project with a branch block. Omitted, project.yml's branch.template makes it
-  /// (porelo/<task> without one). It must match branch.pattern; CanStart answers BRANCH_REFUSED for one that does not.
-  /// Settled at the start and kept: a task brought back keeps it.
+  /// (porelo/<task> without one), but for an online start from a checkout: that takes the branch the checkout is on,
+  /// unless it is on none or on the repository's default branch. It must match branch.pattern; CanStart answers
+  /// BRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.
   final String? branch;
+
+  /// Makes this one task online: what it pushes, and each comment it signed with its certified key, goes on to the
+  /// central forge at once, with no approval; a comment no certified key signed is held all the same. The forge is the
+  /// one the checkout's own files configure, else the checkout's origin; CanStart's target names it before anything is
+  /// made. Absent or false the task is guarded, in 'default'; a project's file decides for its own tasks. Its class is
+  /// recorded: a task brought back keeps it and refuses online beside its name. What cannot be online is refused with
+  /// reason "online_refused", as ONLINE_REFUSED says. Not offered through a task's MCP start.
+  final bool? online;
 
   /// Starting branch; a remote caller supplies its local checkout branch explicitly. Otherwise base_branch in
   /// project.yml, then the repository default. A resume keeps its base.
@@ -2653,10 +2742,10 @@ final class StartRequest {
   /// included, with "branch_taken". One of another repository, from a fork, whose forge does not say its branch or that
   /// branch's owner, on the repository's default branch, or on a branch branch.pattern does not match is refused with
   /// exitCode 64. So are every pull request of a repository made of subtrees, whose sources have branches of their own,
-  /// and goesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources, checkout or a
-  /// place at another task's work. An address that is none is InvalidParameter; a forge that is not known or cannot be
-  /// read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its branch
-  /// and takes no new one. Not offered through a task's MCP start.
+  /// and goesOnIn in 'default' or beside online, from, fromLanded, branch, upstream, noGate, allRepositories, readOnly,
+  /// sources, checkout or a place at another task's work. An address that is none is InvalidParameter; a forge that is
+  /// not known or cannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought
+  /// back keeps its branch and takes no new one. Not offered through a task's MCP start.
   final String? goesOnIn;
 
   /// Runs with no workspace and no git gate: the agent gets an empty directory and can commit nowhere. On a daemon that
@@ -2843,10 +2932,16 @@ final class StartRequest {
   /// The rights the run holds, actions and judgments in one list. Absent takes the default set, push and reply, for own
   /// work alone; with readOnly, allRepositories or noGate absent is the empty set, and push named there is refused as
   /// StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start holding no right and never becomes the
-  /// default set. A start whose place is another task's work has no default: absent there is refused as StartRuleBroken
-  /// with the rule foreignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as
-  /// StartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start names none;
-  /// one naming other parts is refused as RightsChanged.
+  /// default set. A start from a checkout in 'default' at a pull request may name push, whoever wrote it. Guarded, its
+  /// commits go into the checkout, on the target's branch, once approved, also for a pull request from a fork. Online,
+  /// they go to the pull request's branch at once, only over the head the task started from or what this gate put
+  /// there; one from a fork, from the repository's default branch, or whose branch the forge does not say, is then
+  /// refused as StartRuleBroken with the rule foreignWorkLeadsOut. Every other limit of a task at another's work stays:
+  /// no project services, no added credentials, no tool grants and no clearance of allow or off. Anywhere else at
+  /// another's work, in a named project too, push is refused with that rule. A start whose place is another task's work
+  /// has no default: absent there is refused as StartRuleBroken with the rule foreignWorkNamesNoRights. A list that
+  /// breaks one of Porelo's own start rules is refused as StartRuleBroken before anything is made. A task brought back
+  /// keeps its recorded parts when the start names none; one naming other parts is refused as RightsChanged.
   ///
   /// One of [Right], or a word this code does not know.
   final List<String>? rights;
@@ -2877,9 +2972,12 @@ final class StartRequest {
 
   /// Where the run works. Absent means the task's own gate push. A gate push or pull request of another task of the
   /// same project makes the run's workspace that task's work, frozen at its head and read only; no field of its own
-  /// names that kind. A pull request the forge does not know as NoSuchPullRequest; a place that cannot be read as
-  /// PlaceUnreadable. A further run at the same place is a further Start of the same task: there is no round or
-  /// sequence. A task that is running answers as it does without a place.
+  /// names that kind. In 'default' a start from a checkout takes a pull request of its origin's repository, whose head
+  /// is fetched from the forge, never from the checkout; there the right push lets the task commit on top. One of
+  /// another repository, or any for a checkout without an origin, is refused before a credential is used. A pull
+  /// request the forge does not know as NoSuchPullRequest; a place that cannot be read as PlaceUnreadable. A further
+  /// run at the same place is a further Start of the same task: there is no round or sequence. A task that is running
+  /// answers as it does without a place.
   final Place? place;
 
   /// The repositories of a new checkout, from the person's forges (project "default") or from the project's own. Each
@@ -2910,6 +3008,7 @@ final class StartRequest {
     'credentials': ?credentials,
     if (parameters case final v1?) 'parameters': {for (final e2 in v1.entries) e2.key: e2.value.toJson()},
     'branch': ?branch,
+    'online': ?online,
     'from': ?from,
     'fromLanded': ?fromLanded?.toJson(),
     'goesOnIn': ?goesOnIn,
@@ -2948,7 +3047,7 @@ final class StartRequest {
 
   @override
   String toString() =>
-      'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+      'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// One step of a start, as the start takes it. The interface shows text, waitingOn and cause, and writes none of its
@@ -3400,9 +3499,9 @@ final class Task {
   /// Ref its work goes to, such as refs/porelo/incoming/shell. "" when it has no gate.
   final String branch;
 
-  /// The branch its work carries beyond the gate, as its start settled it from the project's branch scheme or --branch:
-  /// what an online task's push arrives as at the forge, and where a guarded task's approval goes by default in a
-  /// project with a branch block. porelo/<task> for a task started before it was recorded; "" when it has no gate.
+  /// The branch its work carries beyond the gate, as its start settled it (Start's branch): what an online task's push
+  /// arrives as at the forge, and where a guarded task's approval goes by default in a project with a branch block.
+  /// porelo/<task> for a task started before it was recorded; "" when it has no gate.
   final String forgeBranch;
 
   /// The time limit in minutes its last unattended run was given (Start's minutes, default 30). 0 for an attended
@@ -3485,8 +3584,9 @@ final class Task {
   final int reports;
 
   /// The kind of workspace Porelo recorded for the task, so a reader derives nothing: own (its own branch and a gate),
-  /// foreign (another task's push or pull request, frozen and read only), readOnly (one repository under /workspace/
-  /// read only, no gate), allRepositories (every repository read only, no gate) or none (an empty directory, no gate).
+  /// foreign (another task's push or pull request, frozen; read only but for push at a pull request in 'default'),
+  /// readOnly (one repository under /workspace/ read only, no gate), allRepositories (every repository read only, no
+  /// gate) or none (an empty directory, no gate).
   ///
   /// One of [TaskWorkspace], or a word this code does not know.
   final String workspace;

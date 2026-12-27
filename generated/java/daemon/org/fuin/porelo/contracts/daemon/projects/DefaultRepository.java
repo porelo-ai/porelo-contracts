@@ -14,16 +14,17 @@ import org.jspecify.annotations.Nullable;
  *
  * @param name What Start's 'repository' takes.
  * @param upstream Where its approved work goes.
- * @param checkout The checkout it was added from on this machine, or "" when it was added by
- *     address.
+ * @param checkout The checkout on this machine it was added from, whose own files give its
+ *     settings; "" when it was added by address.
  * @param source Where its history comes from and its approved work goes, one place both ways:
  *     CHECKOUT (the checkout it was started in, whose remote the person pulls and pushes
- *     themselves; upstream is then that checkout's path) or REMOTE (an address; no checkout is part
- *     of it).
+ *     themselves; upstream is then that checkout's path) or REMOTE (an address). The entry an
+ *     online task from a checkout works on is REMOTE too: upstream is then the central address, and
+ *     checkout still names the checkout whose own files give its settings.
  * @param remote The checkout's origin when it was added from one, shown only and never reached;
  *     else the address.
- * @param claimedBy The placed project that names the same repository, or "". Its tasks then start
- *     there, and an interface offers to take the repository out of 'default'.
+ * @param claimedBy The placed project that names the same repository, or "". It changes nothing
+ *     here: a task goes into that project only when its start names it.
  * @param proposal Whether a proposal is still to be offered for it: UNASKED (never answered), ASKED
  *     (TakeProposal took the person's answer, whichever it was) or CONFIGURED (a porelo.yml or
  *     .porelo.yml in its checkout, or a project of the organization naming it). CONFIGURED is

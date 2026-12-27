@@ -1,7 +1,8 @@
 # Gate
 
-The review of what tasks pushed. What a guarded task pushes leaves the machine only after a person approved it here;
-what an online task pushes goes on to its forge at once.
+The review of what tasks pushed. What a guarded task pushes waits here until a person approved it, and then goes to
+its target: the checkout a task of `default` was started in, else its forge or its sources. What an online task pushes
+goes on to its forge at once.
 
 **Served by** `porelod`. **Called by** [the daemon's clients](../contracts.md#what-the-daemon-serves).
 
@@ -14,13 +15,13 @@ For example, `POST /Gate/Approve` with
 is answered with
 
 ```json
-{"forwarded": "0123456789abcdef0123456789abcdef01234567", "branch": "porelo/fix-login"}
+{"forwarded": "fix-login", "branch": "porelo/fix-login"}
 ```
 
 ## What it does
 
 - **`Pending`** lists what waits, and **`Review`** shows what one push contains.
-- **`Approve`** sends it on, **`Reject`** drops the request, and **`Landed`** clears what was merged elsewhere.
+- **`Approve`** brings it to its target, **`Reject`** drops the request, and **`Landed`** clears what was merged elsewhere.
 - **`Comment`**, **`Reply`**, **`ResolveThread`** and **`Comments`** hold the conversation about it.
 - **`HeldItems`** and **`DecideItem`** decide what a task wants to write at a pull request.
 - **`PullRequests`** lists the pull requests of a project at its forge, and **`WatchPullRequests`** follows them.
@@ -31,9 +32,18 @@ is answered with
 ## What to know
 
 - **`Approve` needs the commit the person read**, as `Review` answered it. If the push has moved since, it is refused.
-- **`Approve` sends work out.** If the forge then refuses the pull request, `Failed` says so, and the push has happened.
-  `PushToCentral` and `DecideItem` send something out too: approved work to the central forge, and a held comment to its
-  pull request.
+- **`target` of a waiting push says where `Approve` brings it.** Judge by its `kind`, never by the form of the address:
+    - `CHECKOUT`: into the checkout, and nothing leaves the machine. The person pushes on; at a pull request, `pullRequest`
+      says where to.
+    - `FORGE`: to the central forge. A host with its own forge gets it there first, and `PushToCentral` brings it on.
+    - `SOURCES`: each directory to its own repository, whose address the task's row names.
+- **`Approve` to a forge sends work out.** If the forge then refuses the pull request, `Failed` says so, and the push has
+  happened. `PushToCentral` and `DecideItem` send something out too: approved work to the central forge, and a held
+  comment to its pull request.
+- **`Approve` never replaces somebody else's commit.** Three refusals write nothing and ask for different things:
+    - `BranchMoved`: the branch moved at the forge. The work has to be brought up to date first; offer no other name.
+    - `BranchExists`: `porelo/<task>`, or a branch in the checkout, holds other work. Offer the next free name.
+    - `BranchCheckedOut`: the branch is checked out in the folder `checkout` names. Offer another name.
 - **A signed merge is seen whole before it is signed.** `SignedMergePrepare` answers the address, the two commits and the
   whole diff; `SignedMergeMake` merges exactly those, and refuses as `BranchMoved` when the branch has moved.
 - **A gate belongs to one repository**; without `repository` it is the one the project file lies in.

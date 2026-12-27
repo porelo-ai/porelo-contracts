@@ -14,7 +14,10 @@ public enum Operation implements ContractOperation {
      * credential is stored.
      */
     ADAPTERS("Adapters", "Gate", false, false),
-    /** Forwards a pending push upstream. */
+    /**
+     * Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its
+     * task was started in, to the central forge, or to each source.
+     */
     APPROVE(
             "Approve",
             "Gate",

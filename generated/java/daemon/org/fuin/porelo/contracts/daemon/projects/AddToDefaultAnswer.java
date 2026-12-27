@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * The answer of AddToDefault.
  *
- * @param repository One repository of 'default'.
+ * @param repository The entry, new or already there; never looked for by the address that was sent.
  */
 public record AddToDefaultAnswer(DefaultRepository repository) implements WireRecord {
 

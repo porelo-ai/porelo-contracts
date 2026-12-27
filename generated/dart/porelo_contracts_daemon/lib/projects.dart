@@ -1,4 +1,4 @@
-/// The contract Projects 1.1.
+/// The contract Projects 2.0.
 ///
 /// The projects of this machine and their repositories.
 library;
@@ -31,7 +31,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class ProjectsContract {
   static const name = 'Projects';
-  static const major = 1, minor = 1;
+  static const major = 2, minor = 0;
 
   static const calls = [
     ContractCall('AddToDefault', '/Projects/AddToDefault'),
@@ -95,7 +95,6 @@ abstract final class ProjectsContract {
     ListedError('NotAllowed', 403),
     ListedError('NotItsOwn', 403),
     ListedError('NotProposable', 409),
-    ListedError('NotThatCheckout', 422),
     ListedError('NotThatSource', 422),
     ListedError('NotTheTasksPush', 403),
     ListedError('PictureTooLarge', 422),
@@ -116,10 +115,10 @@ final class ProjectsClient {
   ProjectsClient(Transport transport) : _caller = Caller(transport);
   final Caller _caller;
 
-  /// Adds a repository to 'default' by its address - named by hand or picked from a forge's list. The same address
-  /// again answers the entry already there. Refused with Failed for a name that is taken or is not a repository name,
-  /// and with a checkout when the record of kept addresses cannot be read, with nothing added, or not written: the
-  /// repository is then added, and the same call again takes over.
+  /// Adds a repository to 'default': by its address, named by hand or picked from a forge's list, or by a checkout on
+  /// this machine. The same address or the same checkout again answers the entry already there. Refused with Failed for
+  /// a name that is taken or is not a repository name, and with a checkout when the record of kept addresses cannot be
+  /// read, with nothing added, or not written: the repository is then added, and the same call again takes over.
   Future<AddToDefaultAnswer> addToDefault(AddToDefaultRequest request) =>
       _caller.once(ProjectsContract.name, 'AddToDefault', request.toJson(), AddToDefaultAnswer.fromJson);
 
@@ -165,18 +164,18 @@ final class ProjectsClient {
       _caller.once(ProjectsContract.name, 'Clear', request.toJson(), ClearAnswer.fromJson);
 
   /// A person's yes to the text a hash names: writes a new porelo.yml into the checkout, adds the checkout to 'default'
-  /// and allows what its repository settings ask, so the following start asks nothing again. For an existing
-  /// project.yml it makes this machine's copy the project, which a start by the project's name reads whatever the
-  /// checkout then holds. A No has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no
-  /// longer kept is made anew, through proxy as FirstStart takes it, and a text that changed with it is MOVED_ON.
+  /// and allows what its repository settings ask, so the following start asks nothing again. It takes no project.yml. A
+  /// No has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no longer kept is made anew,
+  /// through proxy as FirstStart takes it, and a text that changed with it is MOVED_ON.
   Future<ConfirmFirstStartAnswer> confirmFirstStart(ConfirmFirstStartRequest request) =>
       _caller.once(ProjectsContract.name, 'ConfirmFirstStart', request.toJson(), ConfirmFirstStartAnswer.fromJson);
 
-  /// The repositories of the project 'default': where work goes on a repository that no other project names. Every
-  /// machine has 'default', its settings are Porelo's ('guarded', nothing reachable beyond the agent's provider,
-  /// blocked connections refused, no conversation), and it is never removed. A task is started in it with
-  /// Start(project: "default", repository: <name>) like any other. Removing it, giving its tasks egress or a
-  /// credential, and choosing another upstream are refused, naming a project repository as the way.
+  /// The repositories of the project 'default': where every task runs whose start names no other project, also one in a
+  /// checkout whose origin a project names. Every machine has 'default', its settings are Porelo's ('guarded' unless a
+  /// start chooses online, nothing reachable beyond the agent's provider, blocked connections refused, no
+  /// conversation), and it is never removed. A task is started in it with Start(project: "default", repository: <name>)
+  /// like any other. Removing it, giving its tasks egress or a credential, and choosing another upstream are refused,
+  /// naming a project repository as the way.
   Future<DefaultRepositoriesAnswer> defaultRepositories(DefaultRepositoriesRequest request) =>
       _caller.once(ProjectsContract.name, 'DefaultRepositories', request.toJson(), DefaultRepositoriesAnswer.fromJson);
 
@@ -194,27 +193,20 @@ final class ProjectsClient {
       _caller.once(ProjectsContract.name, 'DeployKey', request.toJson(), DeployKeyAnswer.fromJson);
 
   /// What a first start in a checkout on this computer is to do, changing no checkout or project. outcome is ASK_NEW
-  /// (nothing is configured and something was recognized), ASK_UNKNOWN_FILE (a project.yml this machine has not
-  /// approved), KNOWN (nothing to ask), NOT_DEFAULT (a repository of an organization's project), NO_PLUGIN or
-  /// NOTHING_RECOGNIZED. A new draft is porelo.yml and project is 'default'; an existing porelo.yml is KNOWN, with its
-  /// settings still checked by CanStart. An existing local project keeps its project.yml approval and the files it
-  /// names. found, hosts and marked are for a person to read before a yes, and 'marked' names the hosts only the
-  /// checkout names, in no curated set, for which a yes is not the default. file is the text that would be written; for
-  /// a project.yml already there, every line of it and of each file it names, under a line '--- <name> ---', made
-  /// printable. hash is what the answer names: exactly the draft's text and filename, or an existing project file and
-  /// each file it names, with their names. An interface then starts as usual, by the project's name. refusal says why a
-  /// project.yml here cannot be taken, for a person to read as a warning, and "" otherwise: the outcome is then
-  /// ASK_UNKNOWN_FILE with no file and no hash, and the start goes on in 'default' without it. notes are for a person
-  /// to read above the question, for any outcome: an adapter that failed or was refused, what an adapter read and could
-  /// place nowhere, and a lookup that failed. An approved local project's checkout gets one line of advice about
-  /// porelo.yml, once per checkout on this machine, remembered in state. A note is not part of what a hash names. Where
-  /// a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a
-  /// connection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its
-  /// hash. proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment
-  /// has them; only these names are read, and only an adapter's process gets them. They never appear in an answer, a
-  /// note or a log. Without proxy, an adapter looks up with none. fileName names the file a yes writes or approves:
-  /// "porelo.yml" for a new repository draft in 'default', "project.yml" for an existing local project, or "" when no
-  /// file is named.
+  /// (nothing is configured and something was recognized), KNOWN (nothing to ask), NO_PLUGIN or NOTHING_RECOGNIZED.
+  /// project is always 'default', and what would be written is a new porelo.yml; an existing porelo.yml is KNOWN, with
+  /// its settings still checked by CanStart. A project.yml in the checkout is not looked at: a checkout that holds that
+  /// alone is answered as one without a file, and a project counts only when a start names it. found, hosts and marked
+  /// are for a person to read before a yes, and 'marked' names the hosts only the checkout names, in no curated set,
+  /// for which a yes is not the default. file is the text that would be written, and hash names exactly that text and
+  /// its filename. An interface then starts as usual, in 'default'. notes are for a person to read above the question,
+  /// for any outcome: an adapter that failed or was refused, what an adapter read and could place nowhere, and a lookup
+  /// that failed. A note is not part of what a hash names. Where a file would be made, each adapter first looks up what
+  /// it read (Resolve), the one time an adapter opens a connection for its answer: the lines it fetched are in found,
+  /// each 'image line' whole, and in the file and its hash. proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY
+  /// and their lower-case forms, as its environment has them; only these names are read, and only an adapter's process
+  /// gets them. They never appear in an answer, a note or a log. Without proxy, an adapter looks up with none. fileName
+  /// names the file a yes writes, "porelo.yml", or is "" when none would be written.
   Future<FirstStartAnswer> firstStart(FirstStartRequest request) =>
       _caller.once(ProjectsContract.name, 'FirstStart', request.toJson(), FirstStartAnswer.fromJson);
 
@@ -263,9 +255,9 @@ final class ProjectsClient {
       _caller.once(ProjectsContract.name, 'LeaveDefault', request.toJson(), LeaveDefaultAnswer.fromJson);
 
   /// The repositories of 'default' that a project of the organization names: the project that names the checkout's
-  /// origin (or the address) and its key for the repository there. A start from such a checkout goes into that project;
-  /// the repository stays in 'default' until the person takes it out with LeaveDefault, which an interface offers
-  /// beside this row. Empty when the organization names none of them.
+  /// origin (or the address) and its key for the repository there. For a person to know: a start in such a checkout
+  /// stays in 'default', and only one that names the project goes into it. Empty when the organization names none of
+  /// them.
   Future<NamedDefaultRepositoriesAnswer> namedDefaultRepositories(NamedDefaultRepositoriesRequest request) =>
       _caller.once(
         ProjectsContract.name,
@@ -436,6 +428,7 @@ final class AddToDefaultAnswer {
     return AddToDefaultAnswer(repository: members.required('repository', DefaultRepository.fromJson));
   }
 
+  /// The entry, new or already there; never looked for by the address that was sent.
   final DefaultRepository repository;
 
   Map<String, Object?> toJson() => {'repository': repository.toJson()};
@@ -444,35 +437,36 @@ final class AddToDefaultAnswer {
   String toString() => 'AddToDefaultAnswer(repository)';
 }
 
-/// The request of AddToDefault.
+/// The request of AddToDefault: exactly one of upstream and checkout; both or neither is InvalidParameter.
 final class AddToDefaultRequest {
-  const AddToDefaultRequest({required this.upstream, this.name, this.checkout});
+  const AddToDefaultRequest({this.upstream, this.name, this.checkout});
 
   factory AddToDefaultRequest.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return AddToDefaultRequest(
-      upstream: members.required('upstream', Members.text),
+      upstream: members.optional('upstream', Members.text),
       name: members.optional('name', Members.text),
       checkout: members.optional('checkout', Members.text),
     );
   }
 
-  /// Where its approved work goes: an ssh or https address, or a path on this machine.
-  final String upstream;
+  /// An address its history comes from and its approved work goes to: ssh or https, or a path on this machine.
+  final String? upstream;
 
   /// What to call it. Default: after its address.
   final String? name;
 
-  /// The checkout on this machine the repository was found by: an absolute path in it. What KeepSubtreeSource kept for
-  /// its subtrees, or Porelo made it with, is then kept for the repository in 'default' too, so a start there does not
-  /// ask for it again - also for an entry already there. A directory the entry has an address for stays as it is, and
-  /// an address only suggested is never taken over. Refused, with nothing added or kept, as NoSuchCheckout when the
-  /// path is in no checkout, and as NotThatCheckout unless the checkout is the upstream itself or its origin is the
-  /// same repository as the upstream. Absent: nothing is taken over. A call made before CanStart lets its answer count
-  /// what is taken over.
+  /// A checkout on this machine to enter: an absolute path in it. The entry is the one a start in that checkout makes
+  /// on the command line: source is CHECKOUT, upstream and checkout are the checkout's top folder, and remote is its
+  /// origin without a credential, "" when it has none. What KeepSubtreeSource kept for its subtrees, or Porelo made it
+  /// with, is then kept for the repository in 'default' too, so a start there does not ask for it again - also for an
+  /// entry already there. A directory the entry has an address for stays as it is, and an address only suggested is
+  /// never taken over. Refused, with nothing added or kept, as NoSuchCheckout when the path is in no checkout, and as
+  /// InvalidParameter naming checkout when the checkout holds no commit yet. A call made before CanStart lets its
+  /// answer count what is taken over.
   final String? checkout;
 
-  Map<String, Object?> toJson() => {'upstream': upstream, 'name': ?name, 'checkout': ?checkout};
+  Map<String, Object?> toJson() => {'upstream': ?upstream, 'name': ?name, 'checkout': ?checkout};
 
   @override
   String toString() => 'AddToDefaultRequest(upstream, name, checkout)';
@@ -847,19 +841,21 @@ final class DefaultRepository {
   /// Where its approved work goes.
   final String upstream;
 
-  /// The checkout it was added from on this machine, or "" when it was added by address.
+  /// The checkout on this machine it was added from, whose own files give its settings; "" when it was added by
+  /// address.
   final String checkout;
 
   /// Where its history comes from and its approved work goes, one place both ways: CHECKOUT (the checkout it was
   /// started in, whose remote the person pulls and pushes themselves; upstream is then that checkout's path) or REMOTE
-  /// (an address; no checkout is part of it).
+  /// (an address). The entry an online task from a checkout works on is REMOTE too: upstream is then the central
+  /// address, and checkout still names the checkout whose own files give its settings.
   final String source;
 
   /// The checkout's origin when it was added from one, shown only and never reached; else the address.
   final String remote;
 
-  /// The placed project that names the same repository, or "". Its tasks then start there, and an interface offers to
-  /// take the repository out of 'default'.
+  /// The placed project that names the same repository, or "". It changes nothing here: a task goes into that project
+  /// only when its start names it.
   final String claimedBy;
 
   /// Whether a proposal is still to be offered for it: UNASKED (never answered), ASKED (TakeProposal took the person's
@@ -1084,7 +1080,6 @@ final class FirstStartAnswer {
     required this.project,
     required this.hash,
     required this.notes,
-    required this.refusal,
   });
 
   factory FirstStartAnswer.fromJson(Object? document, [String place = '']) {
@@ -1099,7 +1094,6 @@ final class FirstStartAnswer {
       project: members.required('project', Members.text),
       hash: members.required('hash', Members.text),
       notes: members.required('notes', Members.listOf(Members.text)),
-      refusal: members.required('refusal', Members.text),
     );
   }
 
@@ -1121,8 +1115,6 @@ final class FirstStartAnswer {
 
   final List<String> notes;
 
-  final String refusal;
-
   Map<String, Object?> toJson() => {
     'outcome': outcome,
     'found': [for (final e1 in found) e1.toJson()],
@@ -1133,11 +1125,10 @@ final class FirstStartAnswer {
     'project': project,
     'hash': hash,
     'notes': notes,
-    'refusal': refusal,
   };
 
   @override
-  String toString() => 'FirstStartAnswer(outcome, found, hosts, marked, file, fileName, project, hash, notes, refusal)';
+  String toString() => 'FirstStartAnswer(outcome, found, hosts, marked, file, fileName, project, hash, notes)';
 }
 
 /// The request of FirstStart.

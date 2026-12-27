@@ -11,9 +11,9 @@ using TypeSpec.Events;
 using TypeSpec.SSE;
 using Porelo.Common;
 
-/** The review of what tasks pushed, and the way of approved work to its forge. */
+/** The review of what tasks pushed, and the way of approved work into its checkout or to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.3" })
+@info(#{ version: "1.4" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -48,6 +48,7 @@ alias Errors =
     | BranchRequired
     | BranchRefused
     | BranchExists
+    | BranchCheckedOut
     | HeadNotInGate
     | NoSuchItem
     | DigestChanged
@@ -517,6 +518,11 @@ model PendingPush {
      * Text for a person, shown and not parsed: today "accepted" or "accepted, unsigned", and an open set.
      */
     arrival?: string;
+    /**
+     * Where Approve brings this work when its request names neither an upstream nor a branch: the target recorded at the
+     * task's start, or for work without a record the one its repository's entry gives. Absent in an offline project alone.
+     */
+    target?: WorkTarget;
 }
 
 /** One commit of a pending push, with who made it. */
@@ -821,13 +827,14 @@ model PushTooLarge {
 /** The request of Approve. */
 model ApproveRequest {
     project: string;
+    /** An address to bring the work to instead of its target (PendingPush.target). Absent: the target. */
     upstream?: string;
     /** Which repository of the project. Default: the project's own. */
     repository?: string;
     name: string;
     /**
-     * Branch to push to. Omitted or empty means the task's own branch (Task.forgeBranch), porelo/<task> for
-     * work whose task is no longer recorded; BranchRequired when neither is known. In a project with a branch
+     * The branch the work goes to. Omitted or empty means the target's (PendingPush.target); BranchRequired when it has
+     * none because no branch is known. In a project with a branch
      * block the task's must be recorded, and a named one must match its branch.pattern, or the answer is
      * BranchRefused.
      */
@@ -847,16 +854,20 @@ model ApproveRequest {
      * The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it.
      * Optional on the wire for compatibility; omitted or blank is refused as CommitNotNamed.
      * Refused as MovedSinceReview when the push has moved since, so what goes is what was read.
-     * Refused as BranchExists when 'branch' holds work the commit did not grow from, unless its head
-     * is, on the host's forge, the last commit this gate forwarded for this task; that head is then
-     * replaced with a lease.
+     * A branch that holds work the commit did not grow from is never written over: refused as BranchMoved for a
+     * branch at the forge that existed before the task and for a pull request's, and as BranchExists for porelo/<task>
+     * and for a branch in a checkout. A lease replaces a head only when it is the last commit this gate
+     * forwarded for this task, and only on a branch Porelo made for it, the host's own forge included, or on the branch of
+     * the pull request the task works at or goes on in; never on any other branch that existed before.
      */
     commit?: string;
 }
 
 /** The answer of Approve. */
 model ApproveAnswer {
+    /** The push's name. */
     forwarded: string;
+    /** The branch that holds the work now, at the forge or in the checkout. */
     branch: string;
     /** Address of the new or reused pull request on the host's forge; absent elsewhere. */
     pullRequest?: string;
@@ -869,22 +880,24 @@ model ApproveAnswer {
      * For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and
      * only once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only
      * where the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded
-     * and branch say; a checkout Porelo made goes nowhere itself, and both are "". In an offline project no source gets
-     * anything, and this is absent.
+     * and branch say; the checkout Porelo made at this task's start goes nowhere itself, and both are "". Absent in an offline project, where no
+     * source gets anything, and for work whose target is a checkout: its subtrees' directories go into it with the rest,
+     * and none of their repositories gets anything.
      */
     sources?: SourcePush[];
     /**
-     * In a checkout Porelo made, the changed files that lie in no source's directory, which no repository gets. Absent
-     * when there are none.
+     * In the checkout Porelo made at this task's start, the changed files that lie in no source's directory, which no
+     * repository gets. Absent when there are none, and for work whose target is a checkout, which gets every file.
      */
     outsideSources?: string[];
 }
 
 /**
- * Forwards a pending push upstream. The only call in this interface that sends anything
- * anywhere. Without a branch named it goes to the task's branch - porelo/<task> unless the task's start
- * named another - on every upstream, the host's own forge or a plain git remote alike; the starting
- * branch only when named. On the host's own forge approval opens or reuses a pull request with
+ * Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its task was started in, to the central
+ * forge, or to each source. An upstream the request names wins over the target, and a branch it names over the target's;
+ * the starting branch gets the work only when it is named. Into a checkout nothing leaves the machine: the answer holds
+ * forwarded and branch, no pull request is opened, and the person pushes on. A branch checked out there is refused as
+ * BranchCheckedOut. On the host's own forge approval opens or reuses a pull request with
  * the task's token, targeting the repository's default branch. If the API refuses, Failed says
  * the push happened and why the forge refused; the approval stays pending for a retry.
  */
@@ -1137,13 +1150,19 @@ model NoSigningKey {
     };
 }
 
-/** The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare anew. */
+/**
+ * The branch at the forge no longer stands where it did: nothing was pushed. now is the commit it stands at.
+ * SignedMergeMake answers it when branch is no longer at the commit shown: prepare anew. Approve answers it for a branch
+ * that existed before the task, or a pull request's, that no longer stands where the work grew from: the work has to be
+ * brought up to date first, and no other name is offered for it.
+ */
 @error
 @extension("x-porelo-kind", "conflict")
 model BranchMoved {
     @statusCode _: 409;
     error: "BranchMoved";
     parameters: {
+        branch: string;
         now: string;
     };
 }
@@ -1371,8 +1390,8 @@ model BranchRefused {
 }
 
 /**
- * Approve's branch holds work the reviewed commit did not grow from - earlier work of a task whose name came back:
- * nothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free
+ * Approve's branch, porelo/<task> or one in a checkout, holds work the reviewed commit did not grow from - such as earlier
+ * work of a task whose name came back: nothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free
  * '<branch>-2'; never a force over it, since it can be somebody's reviewed work.
  */
 @error
@@ -1383,6 +1402,22 @@ model BranchExists {
     parameters: {
         branch: string;
         at: string;
+    };
+}
+
+/**
+ * The branch Approve would write, named in the request or not, is checked out in the checkout or in one of its worktrees;
+ * checkout is the folder that has it. Nothing was written. Approve onto another branch, or switch that folder to another
+ * one first.
+ */
+@error
+@extension("x-porelo-kind", "conflict")
+model BranchCheckedOut {
+    @statusCode _: 409;
+    error: "BranchCheckedOut";
+    parameters: {
+        branch: string;
+        checkout: string;
     };
 }
 

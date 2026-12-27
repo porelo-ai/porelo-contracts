@@ -76,9 +76,19 @@ import org.jspecify.annotations.Nullable;
  *     a newline, in their order, and its guide names one line per value.
  * @param branch The task's branch at the forge, named outright: what an online task's push arrives
  *     as, and where a guarded task's approval goes by default in a project with a branch block.
- *     Omitted, project.yml's branch.template makes it (porelo/&lt;task&gt; without one). It must
- *     match branch.pattern; CanStart answers BRANCH_REFUSED for one that does not. Settled at the
- *     start and kept: a task brought back keeps it.
+ *     Omitted, project.yml's branch.template makes it (porelo/&lt;task&gt; without one), but for an
+ *     online start from a checkout: that takes the branch the checkout is on, unless it is on none
+ *     or on the repository's default branch. It must match branch.pattern; CanStart answers
+ *     BRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back
+ *     keeps it.
+ * @param online Makes this one task online: what it pushes, and each comment it signed with its
+ *     certified key, goes on to the central forge at once, with no approval; a comment no certified
+ *     key signed is held all the same. The forge is the one the checkout's own files configure,
+ *     else the checkout's origin; CanStart's target names it before anything is made. Absent or
+ *     false the task is guarded, in 'default'; a project's file decides for its own tasks. Its
+ *     class is recorded: a task brought back keeps it and refuses online beside its name. What
+ *     cannot be online is refused with reason "online_refused", as ONLINE_REFUSED says. Not offered
+ *     through a task's MCP start.
  * @param from Starting branch; a remote caller supplies its local checkout branch explicitly.
  *     Otherwise base_branch in project.yml, then the repository default. A resume keeps its base.
  * @param fromLanded Starts on work another task of this project landed in the same repository, in
@@ -99,11 +109,11 @@ import org.jspecify.annotations.Nullable;
  *     forge does not say its branch or that branch's owner, on the repository's default branch, or
  *     on a branch branch.pattern does not match is refused with exitCode 64. So are every pull
  *     request of a repository made of subtrees, whose sources have branches of their own, and
- *     goesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly,
- *     sources, checkout or a place at another task's work. An address that is none is
- *     InvalidParameter; a forge that is not known or cannot be read is UnknownForge,
- *     NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its branch
- *     and takes no new one. Not offered through a task's MCP start.
+ *     goesOnIn in 'default' or beside online, from, fromLanded, branch, upstream, noGate,
+ *     allRepositories, readOnly, sources, checkout or a place at another task's work. An address
+ *     that is none is InvalidParameter; a forge that is not known or cannot be read is
+ *     UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps
+ *     its branch and takes no new one. Not offered through a task's MCP start.
  * @param noGate Runs with no workspace and no git gate: the agent gets an empty directory and can
  *     commit nowhere. On a daemon that does not offer Gate, a start without it is refused as
  *     InvalidParameter naming noGate, unless it is readOnly or allRepositories, which have no gate.
@@ -266,8 +276,16 @@ import org.jspecify.annotations.Nullable;
  *     default set, push and reply, for own work alone; with readOnly, allRepositories or noGate
  *     absent is the empty set, and push named there is refused as StartRuleBroken with the rule
  *     pushWithoutOwnWork. An empty list is a start holding no right and never becomes the default
- *     set. A start whose place is another task's work has no default: absent there is refused as
- *     StartRuleBroken with the rule foreignWorkNamesNoRights. A list that breaks one of Porelo's
+ *     set. A start from a checkout in 'default' at a pull request may name push, whoever wrote it.
+ *     Guarded, its commits go into the checkout, on the target's branch, once approved, also for a
+ *     pull request from a fork. Online, they go to the pull request's branch at once, only over the
+ *     head the task started from or what this gate put there; one from a fork, from the
+ *     repository's default branch, or whose branch the forge does not say, is then refused as
+ *     StartRuleBroken with the rule foreignWorkLeadsOut. Every other limit of a task at another's
+ *     work stays: no project services, no added credentials, no tool grants and no clearance of
+ *     allow or off. Anywhere else at another's work, in a named project too, push is refused with
+ *     that rule. A start whose place is another task's work has no default: absent there is refused
+ *     as StartRuleBroken with the rule foreignWorkNamesNoRights. A list that breaks one of Porelo's
  *     own start rules is refused as StartRuleBroken before anything is made. A task brought back
  *     keeps its recorded parts when the start names none; one naming other parts is refused as
  *     RightsChanged.
@@ -297,10 +315,13 @@ import org.jspecify.annotations.Nullable;
  *     StartRuleBroken with the rule foreignWorkLeadsOut.
  * @param place Where the run works. Absent means the task's own gate push. A gate push or pull
  *     request of another task of the same project makes the run's workspace that task's work,
- *     frozen at its head and read only; no field of its own names that kind. A pull request the
- *     forge does not know as NoSuchPullRequest; a place that cannot be read as PlaceUnreadable. A
- *     further run at the same place is a further Start of the same task: there is no round or
- *     sequence. A task that is running answers as it does without a place.
+ *     frozen at its head and read only; no field of its own names that kind. In 'default' a start
+ *     from a checkout takes a pull request of its origin's repository, whose head is fetched from
+ *     the forge, never from the checkout; there the right push lets the task commit on top. One of
+ *     another repository, or any for a checkout without an origin, is refused before a credential
+ *     is used. A pull request the forge does not know as NoSuchPullRequest; a place that cannot be
+ *     read as PlaceUnreadable. A further run at the same place is a further Start of the same task:
+ *     there is no round or sequence. A task that is running answers as it does without a place.
  * @param sources The repositories of a new checkout, from the person's forges (project "default")
  *     or from the project's own. Each is added with git subtree add --squash, in this order; the
  *     task then starts in that checkout as in one on disk. No remote and no address of a source is
@@ -327,6 +348,7 @@ public record StartRequest(
         @Nullable Map<String, String> credentials,
         @Nullable Map<String, ParameterValue> parameters,
         @Nullable String branch,
+        @Nullable Boolean online,
         @Nullable String from,
         @Nullable LandedBase fromLanded,
         @Nullable String goesOnIn,
@@ -387,6 +409,7 @@ public record StartRequest(
                         final Map<String, ParameterValue> parameters =
                                 members_.optional("parameters", Shapes.map(ParameterValue.SHAPE));
                         final String branch = members_.optional("branch", Shapes.TEXT);
+                        final Boolean online = members_.optional("online", Shapes.TRUTH);
                         final String from = members_.optional("from", Shapes.TEXT);
                         final LandedBase fromLanded =
                                 members_.optional("fromLanded", LandedBase.SHAPE);
@@ -450,6 +473,7 @@ public record StartRequest(
                                 credentials,
                                 parameters,
                                 branch,
+                                online,
                                 from,
                                 fromLanded,
                                 goesOnIn,
@@ -555,6 +579,9 @@ public record StartRequest(
         }
         if (this.branch != null) {
             document.put("branch", this.branch);
+        }
+        if (this.online != null) {
+            document.put("online", this.online);
         }
         if (this.from != null) {
             document.put("from", this.from);
@@ -692,6 +719,7 @@ public record StartRequest(
                 .credentials(this.credentials)
                 .parameters(this.parameters)
                 .branch(this.branch)
+                .online(this.online)
                 .from(this.from)
                 .fromLanded(this.fromLanded)
                 .goesOnIn(this.goesOnIn)
@@ -733,11 +761,11 @@ public record StartRequest(
     public String toString() {
         return "StartRequest[task, short_, project, agent, provider, credentialType, waitForSignIn,"
                    + " stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials,"
-                   + " parameters, branch, from, fromLanded, goesOnIn, noGate, allRepositories,"
-                   + " readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode,"
-                   + " noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes,"
-                   + " callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants,"
-                   + " readLanded, projectServices, place, sources, checkout]";
+                   + " parameters, branch, online, from, fromLanded, goesOnIn, noGate,"
+                   + " allRepositories, readOnly, result, given, screenGiven, dryRun, clearance,"
+                   + " rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns,"
+                   + " subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps,"
+                   + " rights, toolGrants, readLanded, projectServices, place, sources, checkout]";
     }
 
     /** Builds the record. */
@@ -757,6 +785,7 @@ public record StartRequest(
         private @Nullable Map<String, String> credentials;
         private @Nullable Map<String, ParameterValue> parameters;
         private @Nullable String branch;
+        private @Nullable Boolean online;
         private @Nullable String from;
         private @Nullable LandedBase fromLanded;
         private @Nullable String goesOnIn;
@@ -956,6 +985,17 @@ public record StartRequest(
          */
         public Builder branch(final @Nullable String value) {
             this.branch = value;
+            return this;
+        }
+
+        /**
+         * Sets online.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder online(final @Nullable Boolean value) {
+            this.online = value;
             return this;
         }
 
@@ -1356,6 +1396,7 @@ public record StartRequest(
                     this.credentials,
                     this.parameters,
                     this.branch,
+                    this.online,
                     this.from,
                     this.fromLanded,
                     this.goesOnIn,

@@ -46,7 +46,7 @@ test("an input of Start and of CanStart names the same function in both", () => 
     const { components } = JSON.parse(readFileSync(join(root, "generated/openapi/daemon.json"), "utf8"));
     const [start, canStart] = ["StartRequest", "CanStartRequest"].map((name) => components.schemas[name].properties);
     const marks = (members) => Object.entries(members).map(([name, member]) => [name, member["x-porelo-function"]]);
-    assert.equal(marks(start).filter(([, name]) => name).length, 23);
+    assert.equal(marks(start).filter(([, name]) => name).length, 24);
     assert.deepEqual(marks(canStart), marks(canStart).map(([name]) => [name, start[name]["x-porelo-function"]]));
 });
 
@@ -68,7 +68,7 @@ test("the task's document lacks exactly the members marked as not offered to a t
                 if (!schema.required?.length) delete schema.required;
             }
         }
-        assert.equal(taken.length, 7, `the marked members: ${taken}`);
+        assert.equal(taken.length, 8, `the marked members: ${taken}`);
         const offered = readFileSync(task, "utf8");
         assert.deepEqual(JSON.parse(offered), expected);
         assert.doesNotMatch(offered, /x-porelo-task/);

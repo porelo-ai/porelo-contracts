@@ -24,7 +24,7 @@ and who serves and calls it.
 | [projects](projects/README.md) | The projects of this machine and their repositories | [Projects](../doc/contracts/projects.md) |
 | [egress](egress/README.md) | What a task may reach, and the questions about what it may not | [Egress](../doc/contracts/egress.md) |
 | [vault](vault/README.md) | The credentials of the account, never their values | [Vault](../doc/contracts/vault.md) |
-| [gate](gate/README.md) | The review of what tasks pushed, and the way of approved work to its forge | [Gate](../doc/contracts/gate.md) |
+| [gate](gate/README.md) | The review of what tasks pushed, and the way of approved work into its checkout or to its forge | [Gate](../doc/contracts/gate.md) |
 | [agents](agents/README.md) | The model providers, models, agents and ecosystems of this machine | [Agents](../doc/contracts/agents.md) |
 | [messaging](messaging/README.md) | The conversations of a project, and the messages held for a person | [Messaging](../doc/contracts/messaging.md) |
 | [machine](machine/README.md) | This machine: its checks, limits, installation and folders | [Machine](../doc/contracts/machine.md) |

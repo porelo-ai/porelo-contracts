@@ -8,6 +8,7 @@ import org.fuin.porelo.contracts.base.Reading;
 import org.fuin.porelo.contracts.base.Shape;
 import org.fuin.porelo.contracts.base.Shapes;
 import org.fuin.porelo.contracts.base.WireRecord;
+import org.fuin.porelo.contracts.daemon.common.WorkTarget;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -42,6 +43,9 @@ import org.jspecify.annotations.Nullable;
  *     none and nothing could judge it. A checker's verdict, never the task's word. Absent when no
  *     arrival of this commit is recorded, and from a daemon before this field. Text for a person,
  *     shown and not parsed: today "accepted" or "accepted, unsigned", and an open set.
+ * @param target Where Approve brings this work when its request names neither an upstream nor a
+ *     branch: the target recorded at the task's start, or for work without a record the one its
+ *     repository's entry gives. Absent in an offline project alone.
  */
 public record PendingPush(
         String name,
@@ -55,7 +59,8 @@ public record PendingPush(
         @Nullable String committer,
         @Nullable List<String> trailers,
         @Nullable String message,
-        @Nullable String arrival)
+        @Nullable String arrival,
+        @Nullable WorkTarget target)
         implements WireRecord {
 
     /** How it is read. */
@@ -76,6 +81,7 @@ public record PendingPush(
                                 members_.optional("trailers", Shapes.list(Shapes.TEXT));
                         final String message = members_.optional("message", Shapes.TEXT);
                         final String arrival = members_.optional("arrival", Shapes.TEXT);
+                        final WorkTarget target = members_.optional("target", WorkTarget.SHAPE);
                         if (!members_.sound()
                                 || name == null
                                 || commit == null
@@ -97,7 +103,8 @@ public record PendingPush(
                                 committer,
                                 trailers,
                                 message,
-                                arrival);
+                                arrival,
+                                target);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -148,6 +155,9 @@ public record PendingPush(
         if (this.arrival != null) {
             document.put("arrival", this.arrival);
         }
+        if (this.target != null) {
+            document.put("target", this.target.toDocument());
+        }
         return document;
     }
 
@@ -178,14 +188,15 @@ public record PendingPush(
                 .committer(this.committer)
                 .trailers(this.trailers)
                 .message(this.message)
-                .arrival(this.arrival);
+                .arrival(this.arrival)
+                .target(this.target);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "PendingPush[name, commit, subject, waiting, at, fetch, alreadyUpstream, author,"
-                   + " committer, trailers, message, arrival]";
+                   + " committer, trailers, message, arrival, target]";
     }
 
     /** Builds the record. */
@@ -202,6 +213,7 @@ public record PendingPush(
         private @Nullable List<String> trailers;
         private @Nullable String message;
         private @Nullable String arrival;
+        private @Nullable WorkTarget target;
 
         private Builder() {}
 
@@ -338,6 +350,17 @@ public record PendingPush(
         }
 
         /**
+         * Sets target.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder target(final @Nullable WorkTarget value) {
+            this.target = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -356,7 +379,8 @@ public record PendingPush(
                     this.committer,
                     this.trailers,
                     this.message,
-                    this.arrival);
+                    this.arrival,
+                    this.target);
         }
     }
 }

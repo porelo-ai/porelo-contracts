@@ -336,7 +336,8 @@ public record TaskControlClient(HttpClient http) {
      * made unless the host's copy of the repository then holds central's main: a copy behind
      * central that the follow could not move (a change of its workflows), one that diverged from
      * it, or a standing that cannot be read. Its line names the way back. A task brought back is
-     * not asked. CanStart does not ask the host to follow and does not answer this.
+     * not asked, and neither is a guarded start from a checkout in 'default', which uses nothing of
+     * the host's copy. CanStart does not ask the host to follow and does not answer this.
      *
      * <p>The task outlives this call and this connection either way. Closing the socket mid-build
      * does not cancel it; List shows it afterwards.
@@ -374,7 +375,8 @@ public record TaskControlClient(HttpClient http) {
      * made unless the host's copy of the repository then holds central's main: a copy behind
      * central that the follow could not move (a change of its workflows), one that diverged from
      * it, or a standing that cannot be read. Its line names the way back. A task brought back is
-     * not asked. CanStart does not ask the host to follow and does not answer this.
+     * not asked, and neither is a guarded start from a checkout in 'default', which uses nothing of
+     * the host's copy. CanStart does not ask the host to follow and does not answer this.
      *
      * <p>The task outlives this call and this connection either way. Closing the socket mid-build
      * does not cancel it; List shows it afterwards.

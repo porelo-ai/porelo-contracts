@@ -10,8 +10,11 @@ import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare
- * anew.
+ * The branch at the forge no longer stands where it did: nothing was pushed. now is the commit it
+ * stands at. SignedMergeMake answers it when branch is no longer at the commit shown: prepare anew.
+ * Approve answers it for a branch that existed before the task, or a pull request's, that no longer
+ * stands where the work grew from: the work has to be brought up to date first, and no other name
+ * is offered for it.
  */
 public final class BranchMoved extends ContractException {
 
@@ -20,21 +23,25 @@ public final class BranchMoved extends ContractException {
     private static final Shape<BranchMoved> SHAPE =
             Shapes.object(
                     members_ -> {
+                        final String branch = members_.required("branch", Shapes.TEXT);
                         final String now = members_.required("now", Shapes.TEXT);
-                        if (!members_.sound() || now == null) {
+                        if (!members_.sound() || branch == null || now == null) {
                             return null;
                         }
-                        return new BranchMoved(now);
+                        return new BranchMoved(branch, now);
                     });
+    private final transient String branch;
     private final transient String now;
 
     /**
      * Makes the error, for a handler to throw.
      *
+     * @param branch The member branch.
      * @param now The member now.
      */
-    public BranchMoved(final String now) {
-        super("BranchMoved", ErrorKind.CONFLICT.status(), parameters_(now));
+    public BranchMoved(final String branch, final String now) {
+        super("BranchMoved", ErrorKind.CONFLICT.status(), parameters_(branch, now));
+        this.branch = branch;
         this.now = now;
     }
 
@@ -54,6 +61,15 @@ public final class BranchMoved extends ContractException {
     }
 
     /**
+     * Gives branch.
+     *
+     * @return The member branch.
+     */
+    public String branch() {
+        return branch;
+    }
+
+    /**
      * Gives now.
      *
      * @return The member now.
@@ -62,8 +78,10 @@ public final class BranchMoved extends ContractException {
         return now;
     }
 
-    private static Map<String, @Nullable Object> parameters_(final String now) {
+    private static Map<String, @Nullable Object> parameters_(
+            final String branch, final String now) {
         final Map<String, @Nullable Object> document_ = new LinkedHashMap<>();
+        document_.put("branch", branch);
         document_.put("now", now);
         return document_;
     }

@@ -10,10 +10,8 @@ import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default',
- * another local project's, or a project approved for another host, port or path), NO_NAME,
- * FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named), NOTHING_ASKED or
- * NOT_WRITTEN; detail says it in words.
+ * A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, MOVED_ON (the text is no longer
+ * what the hash named), NOTHING_ASKED or NOT_WRITTEN; detail says it in words.
  */
 public final class FirstStartRefused extends ContractException {
 

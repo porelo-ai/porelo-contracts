@@ -13,13 +13,14 @@ import org.jspecify.annotations.Nullable;
  * The request of Approve.
  *
  * @param project The member project.
- * @param upstream The member upstream.
+ * @param upstream An address to bring the work to instead of its target (PendingPush.target).
+ *     Absent: the target.
  * @param repository Which repository of the project. Default: the project's own.
  * @param name The member name.
- * @param branch Branch to push to. Omitted or empty means the task's own branch (Task.forgeBranch),
- *     porelo/&lt;task&gt; for work whose task is no longer recorded; BranchRequired when neither is
- *     known. In a project with a branch block the task's must be recorded, and a named one must
- *     match its branch.pattern, or the answer is BranchRefused.
+ * @param branch The branch the work goes to. Omitted or empty means the target's
+ *     (PendingPush.target); BranchRequired when it has none because no branch is known. In a
+ *     project with a branch block the task's must be recorded, and a named one must match its
+ *     branch.pattern, or the answer is BranchRefused.
  * @param signed Merge the work onto the branch as a commit signed with the signing key the daemon's
  *     user has configured in git (user.signingkey; gpg.format ssh for an ssh key), and push that,
  *     rather than pushing the work as it is. For what the project's configuration is made of - a
@@ -32,9 +33,12 @@ import org.jspecify.annotations.Nullable;
  * @param commit The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit
  *     answers it. Optional on the wire for compatibility; omitted or blank is refused as
  *     CommitNotNamed. Refused as MovedSinceReview when the push has moved since, so what goes is
- *     what was read. Refused as BranchExists when 'branch' holds work the commit did not grow from,
- *     unless its head is, on the host's forge, the last commit this gate forwarded for this task;
- *     that head is then replaced with a lease.
+ *     what was read. A branch that holds work the commit did not grow from is never written over:
+ *     refused as BranchMoved for a branch at the forge that existed before the task and for a pull
+ *     request's, and as BranchExists for porelo/&lt;task&gt; and for a branch in a checkout. A
+ *     lease replaces a head only when it is the last commit this gate forwarded for this task, and
+ *     only on a branch Porelo made for it, the host's own forge included, or on the branch of the
+ *     pull request the task works at or goes on in; never on any other branch that existed before.
  */
 public record ApproveRequest(
         String project,

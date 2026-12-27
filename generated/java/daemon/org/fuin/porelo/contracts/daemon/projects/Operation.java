@@ -9,7 +9,8 @@ import org.fuin.porelo.contracts.http.ContractOperation;
 /** The calls of Projects. */
 public enum Operation implements ContractOperation {
     /**
-     * Adds a repository to 'default' by its address - named by hand or picked from a forge's list.
+     * Adds a repository to 'default': by its address, named by hand or picked from a forge's list,
+     * or by a checkout on this machine.
      */
     ADD_TO_DEFAULT("AddToDefault", "Projects", false, false, "upstream", "name", "checkout"),
     /**
@@ -33,8 +34,8 @@ public enum Operation implements ContractOperation {
      */
     CONFIRM_FIRST_START("ConfirmFirstStart", "Projects", false, false, "checkout", "hash", "proxy"),
     /**
-     * The repositories of the project 'default': where work goes on a repository that no other
-     * project names.
+     * The repositories of the project 'default': where every task runs whose start names no other
+     * project, also one in a checkout whose origin a project names.
      */
     DEFAULT_REPOSITORIES("DefaultRepositories", "Projects", false, false),
     /** Removes one backup: the bundle file and the record of it. */

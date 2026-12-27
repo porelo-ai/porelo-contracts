@@ -2,7 +2,6 @@ package org.fuin.porelo.contracts.daemon.projects;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
 import org.fuin.porelo.contracts.base.Shape;
 import org.fuin.porelo.contracts.base.Shapes;
@@ -10,39 +9,38 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The request of AddToDefault.
+ * The request of AddToDefault: exactly one of upstream and checkout; both or neither is
+ * InvalidParameter.
  *
- * @param upstream Where its approved work goes: an ssh or https address, or a path on this machine.
+ * @param upstream An address its history comes from and its approved work goes to: ssh or https, or
+ *     a path on this machine.
  * @param name What to call it. Default: after its address.
- * @param checkout The checkout on this machine the repository was found by: an absolute path in it.
- *     What KeepSubtreeSource kept for its subtrees, or Porelo made it with, is then kept for the
- *     repository in 'default' too, so a start there does not ask for it again - also for an entry
- *     already there. A directory the entry has an address for stays as it is, and an address only
- *     suggested is never taken over. Refused, with nothing added or kept, as NoSuchCheckout when
- *     the path is in no checkout, and as NotThatCheckout unless the checkout is the upstream itself
- *     or its origin is the same repository as the upstream. Absent: nothing is taken over. A call
- *     made before CanStart lets its answer count what is taken over.
+ * @param checkout A checkout on this machine to enter: an absolute path in it. The entry is the one
+ *     a start in that checkout makes on the command line: source is CHECKOUT, upstream and checkout
+ *     are the checkout's top folder, and remote is its origin without a credential, "" when it has
+ *     none. What KeepSubtreeSource kept for its subtrees, or Porelo made it with, is then kept for
+ *     the repository in 'default' too, so a start there does not ask for it again - also for an
+ *     entry already there. A directory the entry has an address for stays as it is, and an address
+ *     only suggested is never taken over. Refused, with nothing added or kept, as NoSuchCheckout
+ *     when the path is in no checkout, and as InvalidParameter naming checkout when the checkout
+ *     holds no commit yet. A call made before CanStart lets its answer count what is taken over.
  */
-public record AddToDefaultRequest(String upstream, @Nullable String name, @Nullable String checkout)
+public record AddToDefaultRequest(
+        @Nullable String upstream, @Nullable String name, @Nullable String checkout)
         implements WireRecord {
 
     /** How it is read. */
     public static final Shape<AddToDefaultRequest> SHAPE =
             Shapes.object(
                     members_ -> {
-                        final String upstream = members_.required("upstream", Shapes.TEXT);
+                        final String upstream = members_.optional("upstream", Shapes.TEXT);
                         final String name = members_.optional("name", Shapes.TEXT);
                         final String checkout = members_.optional("checkout", Shapes.TEXT);
-                        if (!members_.sound() || upstream == null) {
+                        if (!members_.sound()) {
                             return null;
                         }
                         return new AddToDefaultRequest(upstream, name, checkout);
                     });
-
-    /** Refuses a missing member and copies the lists. */
-    public AddToDefaultRequest {
-        Objects.requireNonNull(upstream, "upstream");
-    }
 
     /**
      * Reads a document already parsed.
@@ -57,7 +55,9 @@ public record AddToDefaultRequest(String upstream, @Nullable String name, @Nulla
     @Override
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
-        document.put("upstream", this.upstream);
+        if (this.upstream != null) {
+            document.put("upstream", this.upstream);
+        }
         if (this.name != null) {
             document.put("name", this.name);
         }
@@ -102,10 +102,10 @@ public record AddToDefaultRequest(String upstream, @Nullable String name, @Nulla
         /**
          * Sets upstream.
          *
-         * @param value The value.
+         * @param value The value, or {@code null} for none.
          * @return This builder.
          */
-        public Builder upstream(final String value) {
+        public Builder upstream(final @Nullable String value) {
             this.upstream = value;
             return this;
         }
@@ -139,8 +139,7 @@ public record AddToDefaultRequest(String upstream, @Nullable String name, @Nulla
          * @throws NullPointerException If a required member is not set; it names the member.
          */
         public AddToDefaultRequest build() {
-            return new AddToDefaultRequest(
-                    Objects.requireNonNull(this.upstream, "upstream"), this.name, this.checkout);
+            return new AddToDefaultRequest(this.upstream, this.name, this.checkout);
         }
     }
 }

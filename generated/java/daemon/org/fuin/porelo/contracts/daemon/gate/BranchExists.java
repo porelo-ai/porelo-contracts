@@ -10,10 +10,10 @@ import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Approve's branch holds work the reviewed commit did not grow from - earlier work of a task whose
- * name came back: nothing was pushed. 'at' is the commit the branch holds. Approve onto another
- * branch, such as the next free '&lt;branch&gt;-2'; never a force over it, since it can be
- * somebody's reviewed work.
+ * Approve's branch, porelo/&lt;task&gt; or one in a checkout, holds work the reviewed commit did
+ * not grow from - such as earlier work of a task whose name came back: nothing was pushed. 'at' is
+ * the commit the branch holds. Approve onto another branch, such as the next free
+ * '&lt;branch&gt;-2'; never a force over it, since it can be somebody's reviewed work.
  */
 public final class BranchExists extends ContractException {
 

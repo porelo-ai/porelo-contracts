@@ -1,4 +1,4 @@
-/// The contract Machine 1.2.
+/// The contract Machine 1.3.
 ///
 /// This machine: its checks, its limits, its installation and its folders.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MachineContract {
   static const name = 'Machine';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('AccountSettings', '/Machine/AccountSettings'),
@@ -72,8 +72,8 @@ final class MachineClient {
       _caller.once(MachineContract.name, 'AccountSettings', request.toJson(), AccountSettingsAnswer.fromJson);
 
   /// A checkout on this machine: the branch it is on, "" when it is on none, and the address of its remote origin
-  /// without a credential, "" when it has none. Asks no remote address. A path that is not absolute answers
-  /// InvalidParameter.
+  /// without a credential, "" when it has none. Reads the disk alone and asks no remote address. A path that is not
+  /// absolute answers InvalidParameter.
   Future<CheckoutAnswer> checkout(CheckoutRequest request) =>
       _caller.once(MachineContract.name, 'Checkout', request.toJson(), CheckoutAnswer.fromJson);
 
@@ -219,7 +219,7 @@ final class AccountSettingsRequest {
 
 /// The answer of Checkout.
 final class CheckoutAnswer {
-  const CheckoutAnswer({required this.path, required this.branch, required this.origin});
+  const CheckoutAnswer({required this.path, required this.branch, required this.origin, required this.central});
 
   factory CheckoutAnswer.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -227,6 +227,7 @@ final class CheckoutAnswer {
       path: members.required('path', Members.text),
       branch: members.required('branch', Members.text),
       origin: members.required('origin', Members.text),
+      central: members.required('central', Members.text),
     );
   }
 
@@ -236,10 +237,14 @@ final class CheckoutAnswer {
 
   final String origin;
 
-  Map<String, Object?> toJson() => {'path': path, 'branch': branch, 'origin': origin};
+  /// Where an online task from this checkout would send its work: the central address the checkout's own files
+  /// configure, else its origin, without a credential; "" when there is neither.
+  final String central;
+
+  Map<String, Object?> toJson() => {'path': path, 'branch': branch, 'origin': origin, 'central': central};
 
   @override
-  String toString() => 'CheckoutAnswer(path, branch, origin)';
+  String toString() => 'CheckoutAnswer(path, branch, origin, central)';
 }
 
 /// The request of Checkout.

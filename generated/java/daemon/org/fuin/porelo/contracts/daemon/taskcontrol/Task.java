@@ -85,10 +85,10 @@ import org.jspecify.annotations.Nullable;
  *     people have about a task that is over. "" for a shell, and for an attended task started
  *     without one.
  * @param branch Ref its work goes to, such as refs/porelo/incoming/shell. "" when it has no gate.
- * @param forgeBranch The branch its work carries beyond the gate, as its start settled it from the
- *     project's branch scheme or --branch: what an online task's push arrives as at the forge, and
- *     where a guarded task's approval goes by default in a project with a branch block.
- *     porelo/&lt;task&gt; for a task started before it was recorded; "" when it has no gate.
+ * @param forgeBranch The branch its work carries beyond the gate, as its start settled it (Start's
+ *     branch): what an online task's push arrives as at the forge, and where a guarded task's
+ *     approval goes by default in a project with a branch block. porelo/&lt;task&gt; for a task
+ *     started before it was recorded; "" when it has no gate.
  * @param minutes The time limit in minutes its last unattended run was given (Start's minutes,
  *     default 30). 0 for an attended session, which has none, and for a task whose run predates
  *     this field.
@@ -143,9 +143,10 @@ import org.jspecify.annotations.Nullable;
  * @param reports The sequence number of the task's last report, 0 before its first; it changes when
  *     a report arrives, so Watch sends the row again. Reports answers the reports themselves.
  * @param workspace The kind of workspace Porelo recorded for the task, so a reader derives nothing:
- *     own (its own branch and a gate), foreign (another task's push or pull request, frozen and
- *     read only), readOnly (one repository under /workspace/ read only, no gate), allRepositories
- *     (every repository read only, no gate) or none (an empty directory, no gate).
+ *     own (its own branch and a gate), foreign (another task's push or pull request, frozen; read
+ *     only but for push at a pull request in 'default'), readOnly (one repository under /workspace/
+ *     read only, no gate), allRepositories (every repository read only, no gate) or none (an empty
+ *     directory, no gate).
  * @param waitingFor What it is waiting to be told: a clearance question, or review while its work
  *     is on the gate's waiting list. A passed online push supplies no review reason. "" for a
  *     stopped task.

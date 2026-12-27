@@ -68,6 +68,7 @@ import org.jspecify.annotations.Nullable;
  *     person is free for one more task, or for one brought back; nothing was made, and a later try
  *     can succeed. "task_predates_restart" (69): the machine restarted since the task ran, and it
  *     cannot come back. "helpers_not_up" (70): the task's helpers did not all come up.
+ *     "online_refused" (64): the task cannot be online, as ONLINE_REFUSED says; nothing was made.
  *     "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes
  *     nowhere. "host_never_met" (69): this machine has never met the host the repository is at.
  *     "upstream_unreadable" (69): the repository's upstream cannot be read, and no mirror stands
@@ -75,53 +76,54 @@ import org.jspecify.annotations.Nullable;
  *     "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
  *     "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused
  *     says which and why. "checkout_refused" (64): the new checkout cannot be made at that place.
- *     "branch_taken" (64): another task of this machine works on the task's branch. "earlier_work"
- *     (65): earlier work under the task's name waits at its gate. "landed_moved" (65): the landed
- *     work fromLanded names is another commit than the one it pins; nothing was made.
- *     "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing was
- *     made. "pull_request_moved" (65): the branch of the pull request goesOnIn names is not at the
- *     head its forge answered; nothing was made. "secrets_found" (65): what the task would be given
- *     holds a secret. "gate_not_open" (69): the task needs its gate, and the gate did not open.
- *     "conversations_unreachable" (69): the task cannot take part in the conversation its start
- *     names. "nothing_to_read" (69): no repository the task was to read could be read.
- *     "host_refused" (65): the Porelo host refused the task. "host_unreachable" (69): the Porelo
- *     host's helper could not be run. "certification_refused" (65): the task would run without a
- *     certificate, and that is not allowed. "certificates_refused" (70): the certificates the task
- *     is handed cannot be read or placed. "broker_down" (70): the credential broker the task asked
- *     for did not come up. "mcp_missing" (69): the task's MCP endpoint needs something this machine
- *     does not have or reach. "mcp_failed" (70): the task's MCP endpoint did not come up.
- *     "profile_not_kept" (70): the session end chosen for the task cannot be recorded.
- *     "command_failed" (70): a command the start ran failed. "setup_failed" (70): a file or helper
- *     the task needs could not be set up. "start_failed" (70): the start failed for a reason no
- *     other word names. "no_prompt" (2): the task was started without a prompt, so its agent has
- *     nothing to run. "binary_refused" (70): the agent's binary in the task cannot be trusted or
- *     checked. "run_not_begun" (70): the run could not begin. "effort_gone" (64): the task was
- *     started with an effort its agent no longer takes. "container_gone" (69): the task's container
- *     is gone, so there is nothing to bring back. "network_block_open" (69): a probe from inside
- *     the task, as its agent's user, reached what the network block must keep out; no agent's
- *     session came up, and the output names what was reached. "network_block_unreadable" (69): a
- *     probe from inside the task could not show the network block holding; no agent's session came
- *     up, and the output says why. "egress_rules_differ" (70): the egress rules loaded in the task
- *     are not the ones Porelo prepared, or could not be compared with them; the task was stopped
- *     and kept, no agent's session came up, and the output names each difference. 'porelo doctor'
- *     checks the machine, and the task's hooks.log holds the same lines. "record_unreadable" (69):
- *     the task's record or the runtime's listing of it could not be read. "given_withheld" (65):
- *     the message filter withheld a given file; givenRefused names it. "given_unscreened" (69): a
- *     given file could not be screened: the filter could not judge it or could not be reached;
- *     givenRefused names it. "filter_being_taken_out" (75): the message filter is being taken out
- *     of this installation; nothing was made. "forge_being_taken_out" (75): this host's forge is
- *     being taken out; nothing was made. "gvisor_being_taken_out" (75): gVisor, which the project
- *     asks for, is being taken out of this machine; nothing was made.
- *     "conversation_being_taken_out" (75): a part of the installation the task's conversation needs
- *     is being taken out, so the task was not enrolled in it. "organization_refused" (64, 65, 66,
- *     69, 70 or 78): the organization's project refused the start; the output names the
- *     organization's word. The command line's start also ends with these four, which this method
- *     never answers: "task_not_chosen" (75): the checkout already has tasks of the project and
- *     nobody said which to go into. "host_answer_unreadable" (69): a start on a host did not answer
- *     one started or refusal object alone. "host_not_certified" (65): the host asked for a
- *     certificate this machine does not give. "host_key_mismatch" (77): the host showed another ssh
- *     host key than the organization's card of it pins. A client shows a word it does not know by
- *     itself; this list may grow.
+ *     "branch_taken" (64): another task of this machine works on the task's branch, or an online
+ *     task may not take it, as BranchTaken says. "earlier_work" (65): earlier work under the task's
+ *     name waits at its gate. "landed_moved" (65): the landed work fromLanded names is another
+ *     commit than the one it pins; nothing was made. "pull_request_ended" (65): the pull request
+ *     goesOnIn names is merged or closed; nothing was made. "pull_request_moved" (65): the branch
+ *     of the pull request goesOnIn names is not at the head its forge answered; nothing was made.
+ *     "secrets_found" (65): what the task would be given holds a secret. "gate_not_open" (69): the
+ *     task needs its gate, and the gate did not open. "conversations_unreachable" (69): the task
+ *     cannot take part in the conversation its start names. "nothing_to_read" (69): no repository
+ *     the task was to read could be read. "host_refused" (65): the Porelo host refused the task.
+ *     "host_unreachable" (69): the Porelo host's helper could not be run. "certification_refused"
+ *     (65): the task would run without a certificate, and that is not allowed; for an online task
+ *     also that the person's ssh agent holds no Ed25519 key, as SIGNING_KEY_MISSING says.
+ *     "certificates_refused" (70): the certificates the task is handed cannot be read or placed.
+ *     "broker_down" (70): the credential broker the task asked for did not come up. "mcp_missing"
+ *     (69): the task's MCP endpoint needs something this machine does not have or reach.
+ *     "mcp_failed" (70): the task's MCP endpoint did not come up. "profile_not_kept" (70): the
+ *     session end chosen for the task cannot be recorded. "command_failed" (70): a command the
+ *     start ran failed. "setup_failed" (70): a file or helper the task needs could not be set up.
+ *     "start_failed" (70): the start failed for a reason no other word names. "no_prompt" (2): the
+ *     task was started without a prompt, so its agent has nothing to run. "binary_refused" (70):
+ *     the agent's binary in the task cannot be trusted or checked. "run_not_begun" (70): the run
+ *     could not begin. "effort_gone" (64): the task was started with an effort its agent no longer
+ *     takes. "container_gone" (69): the task's container is gone, so there is nothing to bring
+ *     back. "network_block_open" (69): a probe from inside the task, as its agent's user, reached
+ *     what the network block must keep out; no agent's session came up, and the output names what
+ *     was reached. "network_block_unreadable" (69): a probe from inside the task could not show the
+ *     network block holding; no agent's session came up, and the output says why.
+ *     "egress_rules_differ" (70): the egress rules loaded in the task are not the ones Porelo
+ *     prepared, or could not be compared with them; the task was stopped and kept, no agent's
+ *     session came up, and the output names each difference. 'porelo doctor' checks the machine,
+ *     and the task's hooks.log holds the same lines. "record_unreadable" (69): the task's record or
+ *     the runtime's listing of it could not be read. "given_withheld" (65): the message filter
+ *     withheld a given file; givenRefused names it. "given_unscreened" (69): a given file could not
+ *     be screened: the filter could not judge it or could not be reached; givenRefused names it.
+ *     "filter_being_taken_out" (75): the message filter is being taken out of this installation;
+ *     nothing was made. "forge_being_taken_out" (75): this host's forge is being taken out; nothing
+ *     was made. "gvisor_being_taken_out" (75): gVisor, which the project asks for, is being taken
+ *     out of this machine; nothing was made. "conversation_being_taken_out" (75): a part of the
+ *     installation the task's conversation needs is being taken out, so the task was not enrolled
+ *     in it. "organization_refused" (64, 65, 66, 69, 70 or 78): the organization's project refused
+ *     the start; the output names the organization's word. The command line's start also ends with
+ *     these four, which this method never answers: "task_not_chosen" (75): the checkout already has
+ *     tasks of the project and nobody said which to go into. "host_answer_unreadable" (69): a start
+ *     on a host did not answer one started or refusal object alone. "host_not_certified" (65): the
+ *     host asked for a certificate this machine does not give. "host_key_mismatch" (77): the host
+ *     showed another ssh host key than the organization's card of it pins. A client shows a word it
+ *     does not know by itself; this list may grow.
  * @param givenRefused The name of the given file a screened start was refused for, on the final
  *     reply of a start whose reason is given_withheld or given_unscreened; absent otherwise. Never
  *     anything the file holds.

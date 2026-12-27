@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Machine 1.2. */
+/** The contract Machine 1.3. */
 public final class MachineContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class MachineContract {
                     "machine",
                     "Machine",
                     1,
-                    2,
+                    3,
                     List.of(
                             new Function(
                                     "Machine",

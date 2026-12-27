@@ -19,13 +19,15 @@ public interface GateServer {
     AdaptersAnswer adapters(Call<AdaptersRequest> call) throws IOException;
 
     /**
-     * Forwards a pending push upstream. The only call in this interface that sends anything
-     * anywhere. Without a branch named it goes to the task's branch - porelo/&lt;task&gt; unless
-     * the task's start named another - on every upstream, the host's own forge or a plain git
-     * remote alike; the starting branch only when named. On the host's own forge approval opens or
-     * reuses a pull request with the task's token, targeting the repository's default branch. If
-     * the API refuses, Failed says the push happened and why the forge refused; the approval stays
-     * pending for a retry.
+     * Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its
+     * task was started in, to the central forge, or to each source. An upstream the request names
+     * wins over the target, and a branch it names over the target's; the starting branch gets the
+     * work only when it is named. Into a checkout nothing leaves the machine: the answer holds
+     * forwarded and branch, no pull request is opened, and the person pushes on. A branch checked
+     * out there is refused as BranchCheckedOut. On the host's own forge approval opens or reuses a
+     * pull request with the task's token, targeting the repository's default branch. If the API
+     * refuses, Failed says the push happened and why the forge refused; the approval stays pending
+     * for a retry.
      *
      * @param call The call.
      * @return The answer.

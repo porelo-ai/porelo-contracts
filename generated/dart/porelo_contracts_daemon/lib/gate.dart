@@ -1,6 +1,6 @@
-/// The contract Gate 1.3.
+/// The contract Gate 1.4.
 ///
-/// The review of what tasks pushed, and the way of approved work to its forge.
+/// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
 
 import 'package:porelo_contracts_wire/wire.dart';
@@ -20,12 +20,15 @@ export 'common.dart'
         Place,
         PlaceUnreadableReason,
         SourcePush,
-        SourcePushState;
+        SourcePushState,
+        WorkPullRequest,
+        WorkTarget,
+        WorkTargetKind;
 
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 3;
+  static const major = 1, minor = 4;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -60,6 +63,7 @@ abstract final class GateContract {
     ListedError('AlreadyDecided', 409),
     ListedError('AlreadyUpstream', 409),
     ListedError('AnchorOutsideBlob', 422),
+    ListedError('BranchCheckedOut', 409),
     ListedError('BranchExists', 409),
     ListedError('BranchMoved', 409),
     ListedError('BranchRefused', 422),
@@ -148,11 +152,13 @@ final class GateClient {
   Future<AdaptersAnswer> adapters(AdaptersRequest request) =>
       _caller.once(GateContract.name, 'Adapters', request.toJson(), AdaptersAnswer.fromJson);
 
-  /// Forwards a pending push upstream. The only call in this interface that sends anything anywhere. Without a branch
-  /// named it goes to the task's branch - porelo/<task> unless the task's start named another - on every upstream, the
-  /// host's own forge or a plain git remote alike; the starting branch only when named. On the host's own forge
-  /// approval opens or reuses a pull request with the task's token, targeting the repository's default branch. If the
-  /// API refuses, Failed says the push happened and why the forge refused; the approval stays pending for a retry.
+  /// Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its task was started in,
+  /// to the central forge, or to each source. An upstream the request names wins over the target, and a branch it names
+  /// over the target's; the starting branch gets the work only when it is named. Into a checkout nothing leaves the
+  /// machine: the answer holds forwarded and branch, no pull request is opened, and the person pushes on. A branch
+  /// checked out there is refused as BranchCheckedOut. On the host's own forge approval opens or reuses a pull request
+  /// with the task's token, targeting the repository's default branch. If the API refuses, Failed says the push
+  /// happened and why the forge refused; the approval stays pending for a retry.
   Future<ApproveAnswer> approve(ApproveRequest request) =>
       _caller.once(GateContract.name, 'Approve', request.toJson(), ApproveAnswer.fromJson);
 
@@ -605,8 +611,10 @@ final class ApproveAnswer {
     );
   }
 
+  /// The push's name.
   final String forwarded;
 
+  /// The branch that holds the work now, at the forge or in the checkout.
   final String branch;
 
   /// Address of the new or reused pull request on the host's forge; absent elsewhere.
@@ -619,12 +627,13 @@ final class ApproveAnswer {
   /// For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and
   /// only once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only where
   /// the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded and
-  /// branch say; a checkout Porelo made goes nowhere itself, and both are "". In an offline project no source gets
-  /// anything, and this is absent.
+  /// branch say; the checkout Porelo made at this task's start goes nowhere itself, and both are "". Absent in an
+  /// offline project, where no source gets anything, and for work whose target is a checkout: its subtrees' directories
+  /// go into it with the rest, and none of their repositories gets anything.
   final List<SourcePush>? sources;
 
-  /// In a checkout Porelo made, the changed files that lie in no source's directory, which no repository gets. Absent
-  /// when there are none.
+  /// In the checkout Porelo made at this task's start, the changed files that lie in no source's directory, which no
+  /// repository gets. Absent when there are none, and for work whose target is a checkout, which gets every file.
   final List<String>? outsideSources;
 
   Map<String, Object?> toJson() => {
@@ -667,6 +676,7 @@ final class ApproveRequest {
 
   final String project;
 
+  /// An address to bring the work to instead of its target (PendingPush.target). Absent: the target.
   final String? upstream;
 
   /// Which repository of the project. Default: the project's own.
@@ -674,9 +684,9 @@ final class ApproveRequest {
 
   final String name;
 
-  /// Branch to push to. Omitted or empty means the task's own branch (Task.forgeBranch), porelo/<task> for work whose
-  /// task is no longer recorded; BranchRequired when neither is known. In a project with a branch block the task's must
-  /// be recorded, and a named one must match its branch.pattern, or the answer is BranchRefused.
+  /// The branch the work goes to. Omitted or empty means the target's (PendingPush.target); BranchRequired when it has
+  /// none because no branch is known. In a project with a branch block the task's must be recorded, and a named one
+  /// must match its branch.pattern, or the answer is BranchRefused.
   final String? branch;
 
   /// Merge the work onto the branch as a commit signed with the signing key the daemon's user has configured in git
@@ -690,9 +700,12 @@ final class ApproveRequest {
 
   /// The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it. Optional on the wire
   /// for compatibility; omitted or blank is refused as CommitNotNamed. Refused as MovedSinceReview when the push has
-  /// moved since, so what goes is what was read. Refused as BranchExists when 'branch' holds work the commit did not
-  /// grow from, unless its head is, on the host's forge, the last commit this gate forwarded for this task; that head
-  /// is then replaced with a lease.
+  /// moved since, so what goes is what was read. A branch that holds work the commit did not grow from is never written
+  /// over: refused as BranchMoved for a branch at the forge that existed before the task and for a pull request's, and
+  /// as BranchExists for porelo/<task> and for a branch in a checkout. A lease replaces a head only when it is the last
+  /// commit this gate forwarded for this task, and only on a branch Porelo made for it, the host's own forge included,
+  /// or on the branch of the pull request the task works at or goes on in; never on any other branch that existed
+  /// before.
   final String? commit;
 
   Map<String, Object?> toJson() => {
@@ -1806,6 +1819,7 @@ final class PendingPush {
     this.trailers,
     this.message,
     this.arrival,
+    this.target,
   });
 
   factory PendingPush.fromJson(Object? document, [String place = '']) {
@@ -1823,6 +1837,7 @@ final class PendingPush {
       trailers: members.optional('trailers', Members.listOf(Members.text)),
       message: members.optional('message', Members.text),
       arrival: members.optional('arrival', Members.text),
+      target: members.optional('target', WorkTarget.fromJson),
     );
   }
 
@@ -1870,6 +1885,11 @@ final class PendingPush {
   /// field. Text for a person, shown and not parsed: today "accepted" or "accepted, unsigned", and an open set.
   final String? arrival;
 
+  /// Where Approve brings this work when its request names neither an upstream nor a branch: the target recorded at the
+  /// task's start, or for work without a record the one its repository's entry gives. Absent in an offline project
+  /// alone.
+  final WorkTarget? target;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'commit': commit,
@@ -1883,11 +1903,12 @@ final class PendingPush {
     'trailers': ?trailers,
     'message': ?message,
     'arrival': ?arrival,
+    'target': ?target?.toJson(),
   };
 
   @override
   String toString() =>
-      'PendingPush(name, commit, subject, waiting, at, fetch, alreadyUpstream, author, committer, trailers, message, arrival)';
+      'PendingPush(name, commit, subject, waiting, at, fetch, alreadyUpstream, author, committer, trailers, message, arrival, target)';
 }
 
 /// The request of Pending.

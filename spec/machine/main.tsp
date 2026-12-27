@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** This machine: its checks, its limits, its installation and its folders. */
 @service(#{ title: "Machine" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "machine",
     contract: "Machine",
@@ -402,11 +402,16 @@ model CheckoutAnswer {
     path: string;
     branch: string;
     origin: string;
+    /**
+     * Where an online task from this checkout would send its work: the central address the checkout's own files configure,
+     * else its origin, without a credential; "" when there is neither.
+     */
+    central: string;
 }
 
 /**
  * A checkout on this machine: the branch it is on, "" when it is on none, and the address of its remote origin without
- * a credential, "" when it has none. Asks no remote address. A path that is not absolute answers InvalidParameter.
+ * a credential, "" when it has none. Reads the disk alone and asks no remote address. A path that is not absolute answers InvalidParameter.
  */
 @post
 @route("/Machine/Checkout")

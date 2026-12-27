@@ -1957,3 +1957,84 @@ final class ToolGrant {
   @override
   String toString() => 'ToolGrant(service, tools, patterns, access, resources, prompts, sampling)';
 }
+
+/// The pull request a task's own commits are meant for.
+final class WorkPullRequest {
+  const WorkPullRequest({required this.url, this.owner, this.branch});
+
+  factory WorkPullRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return WorkPullRequest(
+      url: members.required('url', Members.text),
+      owner: members.optional('owner', Members.text),
+      branch: members.optional('branch', Members.text),
+    );
+  }
+
+  /// Its https address.
+  final String url;
+
+  /// Who owns the repository its branch is in: for one from a fork, not the owner of url's. Absent where the forge does
+  /// not say it.
+  final String? owner;
+
+  /// The branch it comes from. Absent where the forge does not say it.
+  final String? branch;
+
+  Map<String, Object?> toJson() => {'url': url, 'owner': ?owner, 'branch': ?branch};
+
+  @override
+  String toString() => 'WorkPullRequest(url, owner, branch)';
+}
+
+/// Where a task's work goes: at once for an online task, once approved for a guarded one.
+final class WorkTarget {
+  const WorkTarget({required this.kind, required this.address, required this.branch, this.pullRequest});
+
+  factory WorkTarget.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return WorkTarget(
+      kind: members.required('kind', Members.text),
+      address: members.required('address', Members.text),
+      branch: members.required('branch', Members.text),
+      pullRequest: members.optional('pullRequest', WorkPullRequest.fromJson),
+    );
+  }
+
+  /// One of [WorkTargetKind], or a word this code does not know.
+  final String kind;
+
+  /// With CHECKOUT the checkout's top folder on the daemon's machine, with FORGE the central forge's address without a
+  /// credential, with SOURCES "": each address stands in CanStart's sources before the start and in the task's own
+  /// (Task.sources) after it.
+  final String address;
+
+  /// The branch the work goes to when none is named. With CHECKOUT the branch named at the start, else porelo/<task>,
+  /// at a pull request too. With FORGE the branch of the pull request the task works at or goes on in, else the branch
+  /// recorded for the task, else porelo/<task>. "" with SOURCES, and where Approve would answer BranchRequired or
+  /// BranchRefused.
+  final String branch;
+
+  /// The pull request the task was placed at with the right push, with CHECKOUT and FORGE alike; absent otherwise. With
+  /// CHECKOUT it says where the person pushes the approved branch to.
+  final WorkPullRequest? pullRequest;
+
+  Map<String, Object?> toJson() => {
+    'kind': kind,
+    'address': address,
+    'branch': branch,
+    'pullRequest': ?pullRequest?.toJson(),
+  };
+
+  @override
+  String toString() => 'WorkTarget(kind, address, branch, pullRequest)';
+}
+
+/// The known words; a later version may add one.
+abstract final class WorkTargetKind {
+  static const checkout = 'CHECKOUT';
+  static const forge = 'FORGE';
+  static const sources = 'SOURCES';
+
+  static const values = [checkout, forge, sources];
+}

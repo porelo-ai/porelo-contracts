@@ -547,6 +547,63 @@ model Subtree {
 @extension("x-porelo-words", #["pushed", "unchanged", "refused", "uncertain"])
 scalar SourcePushState extends string;
 
+/**
+ * What kind of place approved work goes to. It alone decides what a screen says, never the form of the address; an
+ * unknown one is shown by its address.
+ *
+ * One of `CHECKOUT`, `FORGE`, `SOURCES`.
+ *
+ * - `CHECKOUT`: The work of a guarded task of 'default' started in a checkout on this machine, one Porelo made at an earlier start
+ *   included, goes back into that checkout, its subtrees' directories with it. Nothing leaves the machine; the person
+ *   pushes on.
+ * - `FORGE`: The work of an online task, or of a guarded one started without a checkout, goes to the central forge; on
+ *   a host with its own forge an approval brings it to that forge first, and PushToCentral on to the central one. A
+ *   start that names a project other than 'default' is one of these, also when it is made in a checkout.
+ * - `SOURCES`: The work of a guarded task whose start made its checkout from several addresses goes to each of them, for
+ *   its directory.
+ */
+@friendlyName("WorkTargetKind")
+@extension("x-porelo-common", true)
+@extension("x-porelo-words", #["CHECKOUT", "FORGE", "SOURCES"])
+scalar WorkTargetKind extends string;
+
+/** Where a task's work goes: at once for an online task, once approved for a guarded one. */
+@friendlyName("WorkTarget")
+@extension("x-porelo-common", true)
+model WorkTarget {
+    kind: WorkTargetKind;
+    /**
+     * With CHECKOUT the checkout's top folder on the daemon's machine, with FORGE the central forge's address without a
+     * credential, with SOURCES "": each address stands in CanStart's sources before the start and in the task's own
+     * (Task.sources) after it.
+     */
+    address: string;
+    /**
+     * The branch the work goes to when none is named. With CHECKOUT the branch named at the start, else porelo/<task>, at a
+     * pull request too. With FORGE the branch of the pull request the task works at or goes on in, else the branch
+     * recorded for the task, else porelo/<task>. "" with SOURCES, and where Approve would answer BranchRequired or
+     * BranchRefused.
+     */
+    branch: string;
+    /**
+     * The pull request the task was placed at with the right push, with CHECKOUT and FORGE alike; absent otherwise. With
+     * CHECKOUT it says where the person pushes the approved branch to.
+     */
+    pullRequest?: WorkPullRequest;
+}
+
+/** The pull request a task's own commits are meant for. */
+@friendlyName("WorkPullRequest")
+@extension("x-porelo-common", true)
+model WorkPullRequest {
+    /** Its https address. */
+    url: string;
+    /** Who owns the repository its branch is in: for one from a fork, not the owner of url's. Absent where the forge does not say it. */
+    owner?: string;
+    /** The branch it comes from. Absent where the forge does not say it. */
+    branch?: string;
+}
+
 /** What one source got from a release of the task's work. */
 @friendlyName("SourcePush")
 @extension("x-porelo-common", true)
@@ -1307,8 +1364,7 @@ model NoSuchProject {
 }
 
 /**
- * A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another
- * local project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),
+ * A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, MOVED_ON (the text is no longer what the hash named),
  * NOTHING_ASKED or NOT_WRITTEN; detail says it in words.
  */
 @friendlyName("FirstStartRefused")

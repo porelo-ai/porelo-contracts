@@ -56,7 +56,9 @@ import org.jspecify.annotations.Nullable;
  * @param parameters The values Start would be handed, as it takes them. One the project's
  *     declaration does not allow is PARAMETER_REFUSED.
  * @param branch The task's branch at the forge, named outright, as Start takes it. Omitted, the one
- *     project.yml's branch scheme makes. One its pattern refuses is BRANCH_REFUSED.
+ *     Start would settle. One its pattern refuses is BRANCH_REFUSED.
+ * @param online Whether the task would be online, as Start takes it. One that cannot be is
+ *     ONLINE_REFUSED, and beside goesOnIn it is PULL_REQUEST_REFUSED.
  * @param from The explicit starting branch, as Start takes it; only checked, nothing started.
  * @param fromLanded The landed work the run would start on, as Start takes it; only checked,
  *     nothing started. One Start would refuse is LANDED_REFUSED.
@@ -64,7 +66,8 @@ import org.jspecify.annotations.Nullable;
  *     forge, nothing started. One Start would refuse is PULL_REQUEST_REFUSED; a forge that cannot
  *     be read is the same error as at Start.
  * @param upstream The upstream override, as Start takes it; only checked, nothing started.
- * @param rights The run's rights, as Start takes them; refused by the same errors.
+ * @param rights The run's rights, as Start takes them, push at a pull request in 'default' among
+ *     them; refused by the same errors.
  * @param toolGrants What the run may call of the project's services and outside MCP servers, as
  *     Start takes it; absent and empty mean what they mean there: absent takes everything the
  *     project file releases, or through a task's own endpoint the grant of the task that asks, at
@@ -94,6 +97,7 @@ public record CanStartRequest(
         @Nullable Map<String, String> credentials,
         @Nullable Map<String, ParameterValue> parameters,
         @Nullable String branch,
+        @Nullable Boolean online,
         @Nullable String from,
         @Nullable LandedBase fromLanded,
         @Nullable String goesOnIn,
@@ -131,6 +135,7 @@ public record CanStartRequest(
                         final Map<String, ParameterValue> parameters =
                                 members_.optional("parameters", Shapes.map(ParameterValue.SHAPE));
                         final String branch = members_.optional("branch", Shapes.TEXT);
+                        final Boolean online = members_.optional("online", Shapes.TRUTH);
                         final String from = members_.optional("from", Shapes.TEXT);
                         final LandedBase fromLanded =
                                 members_.optional("fromLanded", LandedBase.SHAPE);
@@ -168,6 +173,7 @@ public record CanStartRequest(
                                 credentials,
                                 parameters,
                                 branch,
+                                online,
                                 from,
                                 fromLanded,
                                 goesOnIn,
@@ -251,6 +257,9 @@ public record CanStartRequest(
         if (this.branch != null) {
             document.put("branch", this.branch);
         }
+        if (this.online != null) {
+            document.put("online", this.online);
+        }
         if (this.from != null) {
             document.put("from", this.from);
         }
@@ -318,6 +327,7 @@ public record CanStartRequest(
                 .credentials(this.credentials)
                 .parameters(this.parameters)
                 .branch(this.branch)
+                .online(this.online)
                 .from(this.from)
                 .fromLanded(this.fromLanded)
                 .goesOnIn(this.goesOnIn)
@@ -336,7 +346,7 @@ public record CanStartRequest(
     public String toString() {
         return "CanStartRequest[project, repository, noGate, allRepositories, readOnly, given,"
                    + " effort, task, short_, agent, provider, credentialType, credentials,"
-                   + " parameters, branch, from, fromLanded, goesOnIn, upstream, rights,"
+                   + " parameters, branch, online, from, fromLanded, goesOnIn, upstream, rights,"
                    + " toolGrants, readLanded, projectServices, place, sources, checkout]";
     }
 
@@ -357,6 +367,7 @@ public record CanStartRequest(
         private @Nullable Map<String, String> credentials;
         private @Nullable Map<String, ParameterValue> parameters;
         private @Nullable String branch;
+        private @Nullable Boolean online;
         private @Nullable String from;
         private @Nullable LandedBase fromLanded;
         private @Nullable String goesOnIn;
@@ -537,6 +548,17 @@ public record CanStartRequest(
         }
 
         /**
+         * Sets online.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder online(final @Nullable Boolean value) {
+            this.online = value;
+            return this;
+        }
+
+        /**
          * Sets from.
          *
          * @param value The value, or {@code null} for none.
@@ -680,6 +702,7 @@ public record CanStartRequest(
                     this.credentials,
                     this.parameters,
                     this.branch,
+                    this.online,
                     this.from,
                     this.fromLanded,
                     this.goesOnIn,

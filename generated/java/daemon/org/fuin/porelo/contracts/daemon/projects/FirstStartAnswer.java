@@ -22,7 +22,6 @@ import org.jspecify.annotations.Nullable;
  * @param project The member project.
  * @param hash The member hash.
  * @param notes The member notes.
- * @param refusal The member refusal.
  */
 public record FirstStartAnswer(
         String outcome,
@@ -33,8 +32,7 @@ public record FirstStartAnswer(
         String fileName,
         String project,
         String hash,
-        List<String> notes,
-        String refusal)
+        List<String> notes)
         implements WireRecord {
 
     /** How it is read. */
@@ -54,7 +52,6 @@ public record FirstStartAnswer(
                         final String hash = members_.required("hash", Shapes.TEXT);
                         final List<String> notes =
                                 members_.required("notes", Shapes.list(Shapes.TEXT));
-                        final String refusal = members_.required("refusal", Shapes.TEXT);
                         if (!members_.sound()
                                 || outcome == null
                                 || found == null
@@ -64,13 +61,12 @@ public record FirstStartAnswer(
                                 || fileName == null
                                 || project == null
                                 || hash == null
-                                || notes == null
-                                || refusal == null) {
+                                || notes == null) {
                             return null;
                         }
                         return new FirstStartAnswer(
-                                outcome, found, hosts, marked, file, fileName, project, hash, notes,
-                                refusal);
+                                outcome, found, hosts, marked, file, fileName, project, hash,
+                                notes);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -84,7 +80,6 @@ public record FirstStartAnswer(
         Objects.requireNonNull(project, "project");
         Objects.requireNonNull(hash, "hash");
         notes = List.copyOf(notes);
-        Objects.requireNonNull(refusal, "refusal");
     }
 
     /**
@@ -109,7 +104,6 @@ public record FirstStartAnswer(
         document.put("project", this.project);
         document.put("hash", this.hash);
         document.put("notes", this.notes);
-        document.put("refusal", this.refusal);
         return document;
     }
 
@@ -137,15 +131,14 @@ public record FirstStartAnswer(
                 .fileName(this.fileName)
                 .project(this.project)
                 .hash(this.hash)
-                .notes(this.notes)
-                .refusal(this.refusal);
+                .notes(this.notes);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "FirstStartAnswer[outcome, found, hosts, marked, file, fileName, project, hash,"
-                   + " notes, refusal]";
+                   + " notes]";
     }
 
     /** Builds the record. */
@@ -159,7 +152,6 @@ public record FirstStartAnswer(
         private @Nullable String project;
         private @Nullable String hash;
         private @Nullable List<String> notes;
-        private @Nullable String refusal;
 
         private Builder() {}
 
@@ -263,17 +255,6 @@ public record FirstStartAnswer(
         }
 
         /**
-         * Sets refusal.
-         *
-         * @param value The value.
-         * @return This builder.
-         */
-        public Builder refusal(final String value) {
-            this.refusal = value;
-            return this;
-        }
-
-        /**
          * Builds the record.
          *
          * @return The record.
@@ -289,8 +270,7 @@ public record FirstStartAnswer(
                     Objects.requireNonNull(this.fileName, "fileName"),
                     Objects.requireNonNull(this.project, "project"),
                     Objects.requireNonNull(this.hash, "hash"),
-                    Objects.requireNonNull(this.notes, "notes"),
-                    Objects.requireNonNull(this.refusal, "refusal"));
+                    Objects.requireNonNull(this.notes, "notes"));
         }
     }
 }

@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.8" })
+@info(#{ version: "1.9" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -377,8 +377,7 @@ model Task {
     /** Ref its work goes to, such as refs/porelo/incoming/shell. "" when it has no gate. */
     branch: string;
     /**
-     * The branch its work carries beyond the gate, as its start settled it from the project's branch
-     * scheme or --branch: what an online task's push arrives as at the forge, and where a guarded
+     * The branch its work carries beyond the gate, as its start settled it (Start's branch): what an online task's push arrives as at the forge, and where a guarded
      * task's approval goes by default in a project with a branch block. porelo/<task> for a task
      * started before it was recorded; "" when it has no gate.
      */
@@ -475,7 +474,7 @@ model Task {
     reports: int64;
     /**
      * The kind of workspace Porelo recorded for the task, so a reader derives nothing: own (its own
-     * branch and a gate), foreign (another task's push or pull request, frozen and read only), readOnly
+     * branch and a gate), foreign (another task's push or pull request, frozen; read only but for push at a pull request in 'default'), readOnly
      * (one repository under /workspace/ read only, no gate), allRepositories (every repository read
      * only, no gate) or none (an empty directory, no gate).
      */
@@ -1187,11 +1186,23 @@ model StartRequest {
     /**
      * The task's branch at the forge, named outright: what an online task's push arrives as, and where a
      * guarded task's approval goes by default in a project with a branch block. Omitted, project.yml's
-     * branch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers
-     * BRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.
+     * branch.template makes it (porelo/<task> without one), but for an online start from a checkout: that takes the
+     * branch the checkout is on, unless it is on none or on the repository's default branch. It must match
+     * branch.pattern; CanStart answers BRANCH_REFUSED for one that does not. Settled at the start and kept: a task
+     * brought back keeps it.
      */
     @extension("x-porelo-function", "Gate")
     branch?: string;
+    /**
+     * Makes this one task online: what it pushes, and each comment it signed with its certified key, goes on to the
+     * central forge at once, with no approval; a comment no certified key signed is held all the same. The forge is the one the checkout's own files configure, else the checkout's origin; CanStart's target names it before
+     * anything is made. Absent or false the task is guarded, in 'default'; a project's file decides for its own tasks. Its
+     * class is recorded: a task brought back keeps it and refuses online beside its name. What cannot be online is refused
+     * with reason "online_refused", as ONLINE_REFUSED says. Not offered through a task's MCP start.
+     */
+    @extension("x-porelo-task", "false whether work goes out unread is the person's choice")
+    @extension("x-porelo-function", "Gate")
+    online?: boolean;
     /**
      * Starting branch; a remote caller supplies its local checkout branch explicitly.
      * Otherwise base_branch in project.yml, then the repository default. A resume keeps its base.
@@ -1218,8 +1229,8 @@ model StartRequest {
      * "branch_taken". One of another repository, from a fork, whose forge does not say its branch or that branch's owner, on
      * the repository's default branch, or on a branch branch.pattern does not match is refused with exitCode 64. So are
      * every pull request of a repository made of subtrees, whose sources have branches of their own, and
-     * goesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources, checkout or a place at
-     * another task's work. An address that is none is InvalidParameter; a forge that is not known or
+     * goesOnIn in 'default' or beside online, from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources,
+     * checkout or a place at another task's work. An address that is none is InvalidParameter; a forge that is not known or
      * cannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its
      * branch and takes no new one. Not offered through a task's MCP start.
      */
@@ -1452,7 +1463,13 @@ model StartRequest {
      * The rights the run holds, actions and judgments in one list. Absent takes the default set, push and
      * reply, for own work alone; with readOnly, allRepositories or noGate absent is the empty set, and push
      * named there is refused as StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start
-     * holding no right and never becomes the default set. A start whose
+     * holding no right and never becomes the default set. A start from a checkout in 'default' at a pull request may name
+     * push, whoever wrote it. Guarded, its commits go into the checkout, on the target's branch, once approved, also for a pull
+     * request from a fork. Online, they go to the pull request's branch at once, only over the head the task started from
+     * or what this gate put there; one from a fork, from the repository's default branch, or whose branch the forge does not say, is then refused
+     * as StartRuleBroken with the rule foreignWorkLeadsOut. Every other limit of a task at another's work stays: no
+     * project services, no added credentials, no tool grants and no clearance of allow or off. Anywhere else at another's
+     * work, in a named project too, push is refused with that rule. A start whose
      * place is another task's work has no default: absent there is refused as StartRuleBroken with the rule
      * foreignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as
      * StartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start
@@ -1493,7 +1510,10 @@ model StartRequest {
     /**
      * Where the run works. Absent means the task's own gate push. A gate push or pull request of another
      * task of the same project makes the run's workspace that task's work, frozen at its head and read
-     * only; no field of its own names that kind. A pull request the forge does not know as NoSuchPullRequest; a
+     * only; no field of its own names that kind. In 'default' a start from a checkout takes a pull request of its origin's
+     * repository, whose head is fetched from the forge, never from the checkout; there the right push lets the task commit
+     * on top. One of another repository, or any for a checkout without an origin, is refused before a credential is
+     * used. A pull request the forge does not know as NoSuchPullRequest; a
      * place that cannot be read as PlaceUnreadable. A further
      * run at the same place is a further Start of the same task: there is no round or sequence.
      * A task that is running answers as it does without a place.
@@ -1591,6 +1611,7 @@ model StartAnswer {
      * one brought back; nothing was made, and a later try can succeed.
      * "task_predates_restart" (69): the machine restarted since the task ran, and it cannot come back.
      * "helpers_not_up" (70): the task's helpers did not all come up.
+     * "online_refused" (64): the task cannot be online, as ONLINE_REFUSED says; nothing was made.
      * "credential_refused" (69): a credential the task needs is missing, cannot be lent, or goes nowhere.
      * "host_never_met" (69): this machine has never met the host the repository is at.
      * "upstream_unreadable" (69): the repository's upstream cannot be read, and no mirror stands in.
@@ -1598,7 +1619,8 @@ model StartAnswer {
      * "agent_unavailable" (69): the task's agent cannot be chosen, asked or built.
      * "sources_refused" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and why.
      * "checkout_refused" (64): the new checkout cannot be made at that place.
-     * "branch_taken" (64): another task of this machine works on the task's branch.
+     * "branch_taken" (64): another task of this machine works on the task's branch, or an online task may not take it, as
+     * BranchTaken says.
      * "earlier_work" (65): earlier work under the task's name waits at its gate.
      * "landed_moved" (65): the landed work fromLanded names is another commit than the one it pins; nothing was made.
      * "pull_request_ended" (65): the pull request goesOnIn names is merged or closed; nothing was made.
@@ -1610,7 +1632,8 @@ model StartAnswer {
      * "nothing_to_read" (69): no repository the task was to read could be read.
      * "host_refused" (65): the Porelo host refused the task.
      * "host_unreachable" (69): the Porelo host's helper could not be run.
-     * "certification_refused" (65): the task would run without a certificate, and that is not allowed.
+     * "certification_refused" (65): the task would run without a certificate, and that is not allowed; for an online task
+     * also that the person's ssh agent holds no Ed25519 key, as SIGNING_KEY_MISSING says.
      * "certificates_refused" (70): the certificates the task is handed cannot be read or placed.
      * "broker_down" (70): the credential broker the task asked for did not come up.
      * "mcp_missing" (69): the task's MCP endpoint needs something this machine does not have or reach.
@@ -1735,7 +1758,8 @@ union StartEvents {
  * refused with exitCode 69, reason "central_behind", before anything is made unless the host's copy of the
  * repository then holds central's main: a copy behind central that the follow could not move (a change of its
  * workflows), one that diverged from it, or a standing that cannot be read. Its line names the way back. A task
- * brought back is not asked. CanStart does not ask the host to follow and does not answer this.
+ * brought back is not asked, and neither is a guarded start from a checkout in 'default', which uses nothing of the
+ * host's copy. CanStart does not ask the host to follow and does not answer this.
  *
  * The task outlives this call and this connection either way. Closing the socket mid-build does not
  * cancel it; List shows it afterwards.
@@ -1965,6 +1989,18 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
  * - `RUNTIME_UNAVAILABLE`: The runtime the project asks for cannot run a task here: it is missing, unreadable, older than
  *   this Porelo accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it. 'detail' says
  *   which, and the command that helps where one does.
+ * - `ONLINE_REFUSED`: online was asked and the task cannot be online: its repository is not one of 'default', there is
+ *   neither a configured central forge nor an origin, the task is brought back, the machine is a host with its own
+ *   forge, or online stands beside noGate, readOnly or allRepositories. Also, for a guarded start too, when the
+ *   checkout's own files set security_class. 'detail' says which, in the words Start refuses with (exitCode 64).
+ * - `FORGE_CREDENTIAL_MISSING`: No credential of the person's answers what the task will need at its forge: PUSH for an
+ *   online start, REVIEW for one at a pull request, both for one that is both, the first one missing named. A guarded
+ *   start from a checkout at no pull request needs none, nor does a central repository that is a folder of this machine.
+ *   missingForgeCredential says which and the command that helps. Read from this machine's records alone, so one missing
+ *   for fetching alone does not hold a start back here. SIGNING_KEY_MISSING is answered before it. Start refuses
+ *   the same case with reason credential_refused (exitCode 69).
+ * - `SIGNING_KEY_MISSING`: An online start, and the person's ssh agent holds no Ed25519 key; a key of another type does not
+ *   count. addKeyCommand adds one. Start refuses the same case with reason certification_refused (exitCode 65).
  */
 @extension("x-porelo-words", #[
     "READY", "NO_PROJECT_FILE", "BAD_TASK_NAME", "PARAMETER_REFUSED", "BRANCH_REFUSED", "NO_REPOSITORY_CHOSEN",
@@ -1974,9 +2010,27 @@ op Remove(@body request: RemoveRequest): RemoveAnswer | Errors;
     "UNKNOWN_DESTINATION", "AUTHORIZATION_NEEDED", "HOST_SERVICES_NEED_A_GATE", "ALL_REPOSITORIES_REFUSED",
     "READ_ONLY_REFUSED", "LANDED_REFUSED", "PULL_REQUEST_REFUSED", "GIVEN_REFUSED", "EFFORT_REFUSED",
     "SUBAGENTS_REFUSED", "MODEL_REFUSED", "SETTINGS_NOT_ALLOWED", "SETTINGS_UNSIGNED", "HOST_UNREAD", "SOURCES_REFUSED",
-    "CHECKOUT_REFUSED", "MEMORY_SHORT", "RUNTIME_UNAVAILABLE",
+    "CHECKOUT_REFUSED", "MEMORY_SHORT", "RUNTIME_UNAVAILABLE", "ONLINE_REFUSED", "FORGE_CREDENTIAL_MISSING",
+    "SIGNING_KEY_MISSING",
 ])
 scalar StartOutcome extends string;
+
+/**
+ * What a task needs a forge credential for.
+ *
+ * One of `FETCH`, `PUSH`, `REVIEW`.
+ */
+@extension("x-porelo-words", #["FETCH", "PUSH", "REVIEW"])
+scalar ForgeNeed extends string;
+
+/** The forge credential a start would need and this machine does not have. */
+model MissingForgeCredential {
+    need: ForgeNeed;
+    /** The forge's address, without a credential. */
+    address: string;
+    /** The one command to run ON THAT MACHINE, as arguments; never a secret among them. */
+    command: string[];
+}
 
 /** One setting a repository's porelo.yml asks for that this machine has not allowed. */
 model SettingToAllow {
@@ -2070,11 +2124,17 @@ model CanStartRequest {
     @extension("x-porelo-function", "Projects")
     parameters?: Record<ParameterValue>;
     /**
-     * The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's
-     * branch scheme makes. One its pattern refuses is BRANCH_REFUSED.
+     * The task's branch at the forge, named outright, as Start takes it. Omitted, the one Start
+     * would settle. One its pattern refuses is BRANCH_REFUSED.
      */
     @extension("x-porelo-function", "Gate")
     branch?: string;
+    /**
+     * Whether the task would be online, as Start takes it. One that cannot be is ONLINE_REFUSED, and beside goesOnIn it is
+     * PULL_REQUEST_REFUSED.
+     */
+    @extension("x-porelo-function", "Gate")
+    online?: boolean;
     /** The explicit starting branch, as Start takes it; only checked, nothing started. */
     @extension("x-porelo-function", "Gate")
     from?: string;
@@ -2093,7 +2153,9 @@ model CanStartRequest {
     /** The upstream override, as Start takes it; only checked, nothing started. */
     @extension("x-porelo-function", "Gate")
     upstream?: string;
-    /** The run's rights, as Start takes them; refused by the same errors. */
+    /**
+     * The run's rights, as Start takes them, push at a pull request in 'default' among them; refused by the same errors.
+     */
     rights?: Right[];
     /**
      * What the run may call of the project's services and outside MCP servers, as Start takes it; absent and empty mean
@@ -2199,12 +2261,21 @@ model CanStartAnswer {
     /**
      * One check for each source: for a call with sources, one entry for each of them in the call's order, two that
      * share a directory included; otherwise one for each subtree of the repository's checkout and, beside subtrees, for
-     * each submodule, by directory. Empty for a start on one repository without subtrees, and where the question never
-     * got that far. Nothing is fetched or made, so a chosen repository's submodule is found by Start alone.
+     * each submodule, by directory. Empty for a guarded start in a checkout, whose subtrees' repositories get nothing, for
+     * a start on one repository without subtrees, and where the question never got that far. Nothing is fetched or made, so a chosen repository's submodule is found by Start alone.
      */
     sources: SourceCheck[];
     /** With CHECKOUT_REFUSED. */
     checkoutReason?: CheckoutReason;
+    /**
+     * Where the task's work would go. Set as soon as the repository is settled, whatever the outcome; absent before, for
+     * noGate, readOnly and allRepositories, and in an offline project.
+     */
+    target?: WorkTarget;
+    /** With FORGE_CREDENTIAL_MISSING. */
+    missingForgeCredential?: MissingForgeCredential;
+    /** With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise. */
+    addKeyCommand: string[];
 }
 
 /**
@@ -2343,9 +2414,9 @@ model EarlierWorkWaits {
 
 /**
  * Start of a task whose branch at the forge another task of the project's repository holds on this
- * machine, in every class; or of an online task whose branch the upstream holds already, or whose
- * project's branch.pattern matches the upstream's default branch, or when the upstream could not be
- * asked: nothing was created. Passing work on would replace what the branch holds. 'task' is the task's
+ * machine, in every class; or of an online task whose project's branch.pattern matches the upstream's default branch, or
+ * when the upstream could not be asked; or, outside 'default', of an online task whose branch the upstream holds already:
+ * nothing was created. In 'default' an online task goes on from such a branch, and its work only fast-forwards it. 'task' is the task's
  * name as Start settled it; 'detail' says which; name another branch with Start's 'branch' or other values.
  */
 @error
@@ -2573,8 +2644,9 @@ model AlreadyStarting {
 /**
  * A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is
  * foreignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is
- * not empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),
- * rejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more
+ * not empty, or a clearance of allow or off; push is taken at a pull request in 'default' for a task from a checkout,
+ * but for an online one at a pull request from a fork, from the default branch, or whose branch the forge does not say), foreignWorkNamesNoRights (another task's work and no rights named),
+ * rejectWithPush, rejectOverOwnWork, pushWithoutOwnWork (which gives way at such a pull request too), exceedsParent (a start through a task's endpoint asking more
  * than the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)
  * or toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that
  * breaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the

@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.8",
+  "version": "1.9",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -2479,7 +2479,7 @@
   "/TaskControl/Start": {
    "post": {
     "operationId": "Start",
-    "description": "Starts a task: creates one that is not there, or brings back one that is stopped.\n\nOne verb, because the caller cannot know which case they are in - and pressing is not how\nsomebody should find out. That is what startAction on the listing is for. A task that is already\nrunning is refused rather than started twice. One whose container is up but whose agent's run has\nended is run again (action RERUN, answered only when the agent ran).\n\nAsked for a stream it sends lines as they happen; steps: true adds step-only answers. An interface should show\nthem: building an image takes minutes, and showing nothing for that long is indistinguishable\nfrom having hung. Start answers when its start has ended, \"now\" given or not; meanwhile the task is\nin List and Watch with its phase set, and Tail reads the output.\n\nOn a host, a start that creates a task first has the host follow central once ('porelo host follow') and is\nrefused with exitCode 69, reason \"central_behind\", before anything is made unless the host's copy of the\nrepository then holds central's main: a copy behind central that the follow could not move (a change of its\nworkflows), one that diverged from it, or a standing that cannot be read. Its line names the way back. A task\nbrought back is not asked. CanStart does not ask the host to follow and does not answer this.\n\nThe task outlives this call and this connection either way. Closing the socket mid-build does not\ncancel it; List shows it afterwards.",
+    "description": "Starts a task: creates one that is not there, or brings back one that is stopped.\n\nOne verb, because the caller cannot know which case they are in - and pressing is not how\nsomebody should find out. That is what startAction on the listing is for. A task that is already\nrunning is refused rather than started twice. One whose container is up but whose agent's run has\nended is run again (action RERUN, answered only when the agent ran).\n\nAsked for a stream it sends lines as they happen; steps: true adds step-only answers. An interface should show\nthem: building an image takes minutes, and showing nothing for that long is indistinguishable\nfrom having hung. Start answers when its start has ended, \"now\" given or not; meanwhile the task is\nin List and Watch with its phase set, and Tail reads the output.\n\nOn a host, a start that creates a task first has the host follow central once ('porelo host follow') and is\nrefused with exitCode 69, reason \"central_behind\", before anything is made unless the host's copy of the\nrepository then holds central's main: a copy behind central that the follow could not move (a change of its\nworkflows), one that diverged from it, or a standing that cannot be read. Its line names the way back. A task\nbrought back is not asked, and neither is a guarded start from a checkout in 'default', which uses nothing of the\nhost's copy. CanStart does not ask the host to follow and does not answer this.\n\nThe task outlives this call and this connection either way. Closing the socket mid-build does not\ncancel it; List shows it afterwards.",
     "parameters": [],
     "responses": {
      "200": {
@@ -9297,7 +9297,7 @@
   "/Projects/AddToDefault": {
    "post": {
     "operationId": "AddToDefault",
-    "description": "Adds a repository to 'default' by its address - named by hand or picked from a forge's list. The\nsame address again answers the entry already there. Refused with Failed for a name that is taken\nor is not a repository name, and with a checkout when the record of kept addresses cannot be read,\nwith nothing added, or not written: the repository is then added, and the same call again takes over.",
+    "description": "Adds a repository to 'default': by its address, named by hand or picked from a forge's list, or by a checkout on this\nmachine. The same address or the same checkout again answers the entry already there. Refused with Failed for a name that is taken\nor is not a repository name, and with a checkout when the record of kept addresses cannot be read,\nwith nothing added, or not written: the repository is then added, and the same call again takes over.",
     "parameters": [],
     "responses": {
      "200": {
@@ -9435,9 +9435,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -9645,9 +9642,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -9851,9 +9845,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -10061,9 +10052,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -10269,9 +10257,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -10337,7 +10322,7 @@
   "/Projects/ConfirmFirstStart": {
    "post": {
     "operationId": "ConfirmFirstStart",
-    "description": "A person's yes to the text a hash names: writes a new porelo.yml into the checkout, adds the checkout to\n'default' and allows what its repository settings ask, so the following start asks nothing again.\nFor an existing project.yml it makes this machine's copy the project, which a start by the project's\nname reads whatever the checkout then holds. A\nNo has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no longer kept is made\nanew, through proxy as FirstStart takes it, and a text that changed with it is MOVED_ON.",
+    "description": "A person's yes to the text a hash names: writes a new porelo.yml into the checkout, adds the checkout to\n'default' and allows what its repository settings ask, so the following start asks nothing again.\nIt takes no project.yml. A No has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no longer kept is made\nanew, through proxy as FirstStart takes it, and a text that changed with it is MOVED_ON.",
     "parameters": [],
     "responses": {
      "200": {
@@ -10477,9 +10462,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -10545,7 +10527,7 @@
   "/Projects/DefaultRepositories": {
    "post": {
     "operationId": "DefaultRepositories",
-    "description": "The repositories of the project 'default': where work goes on a repository that no other project\nnames. Every machine has 'default', its settings are Porelo's\n('guarded', nothing reachable beyond the agent's provider, blocked connections refused, no\nconversation), and it is never removed. A task is started in it with Start(project: \"default\",\nrepository: <name>) like any other. Removing it, giving its\ntasks egress or a credential, and choosing another upstream are refused, naming a project\nrepository as the way.",
+    "description": "The repositories of the project 'default': where every task runs whose start names no other project, also one in a\ncheckout whose origin a project names. Every machine has 'default', its settings are Porelo's\n('guarded' unless a start chooses online, nothing reachable beyond the agent's provider, blocked connections refused, no\nconversation), and it is never removed. A task is started in it with Start(project: \"default\",\nrepository: <name>) like any other. Removing it, giving its\ntasks egress or a credential, and choosing another upstream are refused, naming a project\nrepository as the way.",
     "parameters": [],
     "responses": {
      "200": {
@@ -10683,9 +10665,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -10893,9 +10872,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -11101,9 +11077,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -11169,7 +11142,7 @@
   "/Projects/FirstStart": {
    "post": {
     "operationId": "FirstStart",
-    "description": "What a first start in a checkout on this computer is to do, changing no checkout or project. outcome is ASK_NEW\n(nothing is configured and something was recognized), ASK_UNKNOWN_FILE (a project.yml this machine has\nnot approved), KNOWN (nothing to ask), NOT_DEFAULT (a repository of an organization's project),\nNO_PLUGIN or NOTHING_RECOGNIZED. A new draft is porelo.yml and project is 'default'; an existing\nporelo.yml is KNOWN, with its settings still checked by CanStart. An existing local project keeps its\nproject.yml approval and the files it names. found, hosts and marked are for a person to read before a\nyes, and 'marked' names the hosts only the checkout names, in no curated set,\nfor which a yes is not the default. file is the text that would be written; for a project.yml already\nthere, every line of it and of each file it names, under a line '--- <name> ---', made printable. hash is\nwhat the answer names: exactly the draft's text and filename, or an existing project file and each\nfile it names, with their names. An interface then starts as usual, by the project's name.\nrefusal says why a project.yml here cannot be taken, for a person to read as a warning, and \"\" otherwise: the outcome is then\nASK_UNKNOWN_FILE with no file and no hash, and the start goes on in 'default' without it.\nnotes are for a person to read above the question, for any outcome: an adapter that failed or was refused, what an\nadapter read and could place nowhere, and a lookup that failed. An approved local project's checkout\ngets one line of advice about porelo.yml, once per checkout on this machine, remembered in state.\nA note is not part of what a hash names.\nWhere a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a\nconnection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its hash.\nproxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are\nread, and only an adapter's process gets them. They never appear in an answer, a note or a log. Without proxy, an\nadapter looks up with none.\nfileName names the file a yes writes or approves: \"porelo.yml\" for a new repository draft in 'default',\n\"project.yml\" for an existing local project, or \"\" when no file is named.",
+    "description": "What a first start in a checkout on this computer is to do, changing no checkout or project. outcome is ASK_NEW\n(nothing is configured and something was recognized), KNOWN (nothing to ask), NO_PLUGIN or\nNOTHING_RECOGNIZED. project is always 'default', and what would be written is a new porelo.yml; an existing\nporelo.yml is KNOWN, with its settings still checked by CanStart. A project.yml in the checkout is not looked at: a\ncheckout that holds that alone is answered as one without a file, and a project counts only when a start names it.\nfound, hosts and marked are for a person to read before a yes, and 'marked' names the hosts only the checkout names,\nin no curated set, for which a yes is not the default. file is the text that would be written, and hash names exactly\nthat text and its filename. An interface then starts as usual, in 'default'.\nnotes are for a person to read above the question, for any outcome: an adapter that failed or was refused, what an\nadapter read and could place nowhere, and a lookup that failed. A note is not part of what a hash names.\nWhere a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a\nconnection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its hash.\nproxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are\nread, and only an adapter's process gets them. They never appear in an answer, a note or a log. Without proxy, an\nadapter looks up with none.\nfileName names the file a yes writes, \"porelo.yml\", or is \"\" when none would be written.",
     "parameters": [],
     "responses": {
      "200": {
@@ -11307,9 +11280,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -11517,9 +11487,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -11723,9 +11690,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -11933,9 +11897,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -12139,9 +12100,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -12349,9 +12307,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -12557,9 +12512,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -12618,14 +12570,14 @@
       }
      }
     },
-    "x-mcp": "false the window's offer to take a repository out of default, on the person's word",
+    "x-mcp": "false the project's configuration is the person's",
     "x-porelo-function": "Projects"
    }
   },
   "/Projects/NamedDefaultRepositories": {
    "post": {
     "operationId": "NamedDefaultRepositories",
-    "description": "The repositories of 'default' that a project of the organization names: the project that names\nthe checkout's origin (or the address) and its key for the repository there. A start from such a\ncheckout goes into that project; the repository stays in 'default' until the person takes it out\nwith LeaveDefault, which an interface offers beside this row. Empty when the organization names\nnone of them.",
+    "description": "The repositories of 'default' that a project of the organization names: the project that names\nthe checkout's origin (or the address) and its key for the repository there. For a person to know: a start in such a\ncheckout stays in 'default', and only one that names the project goes into it. Empty when the organization names\nnone of them.",
     "parameters": [],
     "responses": {
      "200": {
@@ -12765,9 +12717,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -12826,7 +12775,7 @@
       }
      }
     },
-    "x-mcp": "false the window's offer to take a repository out of default, on the person's word",
+    "x-mcp": "false which repositories every project claims is the person's to read",
     "x-porelo-function": "Projects"
    }
   },
@@ -12971,9 +12920,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -13186,9 +13132,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -13395,9 +13338,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -13601,9 +13541,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -13816,9 +13753,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -14023,9 +13957,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -14233,9 +14164,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -14439,9 +14367,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -14649,9 +14574,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -14855,9 +14777,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -15065,9 +14984,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -15271,9 +15187,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -15481,9 +15394,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -15689,9 +15599,6 @@
            "$ref": "#/components/schemas/PictureTooLarge"
           },
           {
-           "$ref": "#/components/schemas/NotThatCheckout"
-          },
-          {
            "$ref": "#/components/schemas/NotThatSource"
           }
          ]
@@ -15895,9 +15802,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -16108,9 +16012,6 @@
           },
           {
            "$ref": "#/components/schemas/PictureTooLarge"
-          },
-          {
-           "$ref": "#/components/schemas/NotThatCheckout"
           },
           {
            "$ref": "#/components/schemas/NotThatSource"
@@ -24380,6 +24281,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -24546,7 +24450,7 @@
   "/Gate/Approve": {
    "post": {
     "operationId": "Approve",
-    "description": "Forwards a pending push upstream. The only call in this interface that sends anything\nanywhere. Without a branch named it goes to the task's branch - porelo/<task> unless the task's start\nnamed another - on every upstream, the host's own forge or a plain git remote alike; the starting\nbranch only when named. On the host's own forge approval opens or reuses a pull request with\nthe task's token, targeting the repository's default branch. If the API refuses, Failed says\nthe push happened and why the forge refused; the approval stays pending for a retry.",
+    "description": "Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its task was started in, to the central\nforge, or to each source. An upstream the request names wins over the target, and a branch it names over the target's;\nthe starting branch gets the work only when it is named. Into a checkout nothing leaves the machine: the answer holds\nforwarded and branch, no pull request is opened, and the person pushes on. A branch checked out there is refused as\nBranchCheckedOut. On the host's own forge approval opens or reuses a pull request with\nthe task's token, targeting the repository's default branch. If the API refuses, Failed says\nthe push happened and why the forge refused; the approval stays pending for a retry.",
     "parameters": [],
     "responses": {
      "200": {
@@ -24703,6 +24607,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -25030,6 +24937,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -25353,6 +25263,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -25680,6 +25593,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -26003,6 +25919,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -26330,6 +26249,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -26653,6 +26575,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -26980,6 +26905,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -27303,6 +27231,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -27630,6 +27561,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -27953,6 +27887,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -28280,6 +28217,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -28603,6 +28543,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -28935,6 +28878,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -29259,6 +29205,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -29586,6 +29535,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -29909,6 +29861,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -30236,6 +30191,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -30559,6 +30517,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -30886,6 +30847,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -31211,6 +31175,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -31534,6 +31501,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -31862,6 +31832,9 @@
            "$ref": "#/components/schemas/BranchExists"
           },
           {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
            "$ref": "#/components/schemas/HeadNotInGate"
           },
           {
@@ -32186,6 +32159,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -32516,6 +32492,9 @@
           },
           {
            "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
           },
           {
            "$ref": "#/components/schemas/HeadNotInGate"
@@ -36718,7 +36697,7 @@
   "/Machine/Checkout": {
    "post": {
     "operationId": "Checkout",
-    "description": "A checkout on this machine: the branch it is on, \"\" when it is on none, and the address of its remote origin without\na credential, \"\" when it has none. Asks no remote address. A path that is not absolute answers InvalidParameter.",
+    "description": "A checkout on this machine: the branch it is on, \"\" when it is on none, and the address of its remote origin without\na credential, \"\" when it has none. Reads the disk alone and asks no remote address. A path that is not absolute answers InvalidParameter.",
     "parameters": [],
     "responses": {
      "200": {
@@ -39103,7 +39082,7 @@
       ]
      }
     },
-    "description": "Start of a task whose branch at the forge another task of the project's repository holds on this\nmachine, in every class; or of an online task whose branch the upstream holds already, or whose\nproject's branch.pattern matches the upstream's default branch, or when the upstream could not be\nasked: nothing was created. Passing work on would replace what the branch holds. 'task' is the task's\nname as Start settled it; 'detail' says which; name another branch with Start's 'branch' or other values.",
+    "description": "Start of a task whose branch at the forge another task of the project's repository holds on this\nmachine, in every class; or of an online task whose project's branch.pattern matches the upstream's default branch, or\nwhen the upstream could not be asked; or, outside 'default', of an online task whose branch the upstream holds already:\nnothing was created. In 'default' an online task goes on from such a branch, and its work only fast-forwards it. 'task' is the task's\nname as Start settled it; 'detail' says which; name another branch with Start's 'branch' or other values.",
     "x-porelo-kind": "conflict"
    },
    "Build": {
@@ -39274,7 +39253,8 @@
      "settingsHash",
      "file",
      "commit",
-     "sources"
+     "sources",
+     "addKeyCommand"
     ],
     "properties": {
      "ready": {
@@ -39378,11 +39358,26 @@
       "items": {
        "$ref": "#/components/schemas/SourceCheck"
       },
-      "description": "One check for each source: for a call with sources, one entry for each of them in the call's order, two that\nshare a directory included; otherwise one for each subtree of the repository's checkout and, beside subtrees, for\neach submodule, by directory. Empty for a start on one repository without subtrees, and where the question never\ngot that far. Nothing is fetched or made, so a chosen repository's submodule is found by Start alone."
+      "description": "One check for each source: for a call with sources, one entry for each of them in the call's order, two that\nshare a directory included; otherwise one for each subtree of the repository's checkout and, beside subtrees, for\neach submodule, by directory. Empty for a guarded start in a checkout, whose subtrees' repositories get nothing, for\na start on one repository without subtrees, and where the question never got that far. Nothing is fetched or made, so a chosen repository's submodule is found by Start alone."
      },
      "checkoutReason": {
       "$ref": "#/components/schemas/CheckoutReason",
       "description": "With CHECKOUT_REFUSED."
+     },
+     "target": {
+      "$ref": "#/components/schemas/WorkTarget",
+      "description": "Where the task's work would go. Set as soon as the repository is settled, whatever the outcome; absent before, for\nnoGate, readOnly and allRepositories, and in an offline project."
+     },
+     "missingForgeCredential": {
+      "$ref": "#/components/schemas/MissingForgeCredential",
+      "description": "With FORGE_CREDENTIAL_MISSING."
+     },
+     "addKeyCommand": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise."
      }
     },
     "description": "The answer of CanStart."
@@ -39463,7 +39458,12 @@
      },
      "branch": {
       "type": "string",
-      "description": "The task's branch at the forge, named outright, as Start takes it. Omitted, the one project.yml's\nbranch scheme makes. One its pattern refuses is BRANCH_REFUSED.",
+      "description": "The task's branch at the forge, named outright, as Start takes it. Omitted, the one Start\nwould settle. One its pattern refuses is BRANCH_REFUSED.",
+      "x-porelo-function": "Gate"
+     },
+     "online": {
+      "type": "boolean",
+      "description": "Whether the task would be online, as Start takes it. One that cannot be is ONLINE_REFUSED, and beside goesOnIn it is\nPULL_REQUEST_REFUSED.",
       "x-porelo-function": "Gate"
      },
      "from": {
@@ -39491,7 +39491,7 @@
       "items": {
        "$ref": "#/components/schemas/Right"
       },
-      "description": "The run's rights, as Start takes them; refused by the same errors."
+      "description": "The run's rights, as Start takes them, push at a pull request in 'default' among them; refused by the same errors."
      },
      "toolGrants": {
       "type": "array",
@@ -40028,9 +40028,18 @@
       ]
      }
     },
-    "description": "A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another\nlocal project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),\nNOTHING_ASKED or NOT_WRITTEN; detail says it in words.",
+    "description": "A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, MOVED_ON (the text is no longer what the hash named),\nNOTHING_ASKED or NOT_WRITTEN; detail says it in words.",
     "x-porelo-kind": "refused",
     "x-porelo-common": true
+   },
+   "ForgeNeed": {
+    "type": "string",
+    "description": "What a task needs a forge credential for.\n\nOne of `FETCH`, `PUSH`, `REVIEW`.",
+    "x-porelo-words": [
+     "FETCH",
+     "PUSH",
+     "REVIEW"
+    ]
    },
    "GatePush": {
     "type": "object",
@@ -40557,6 +40566,31 @@
     },
     "description": "A credential this machine lacks for something beside the agent: what it is for, what is needed, and what to run\nON THAT MACHINE to make it. storeCommand reads nothing on standard input.",
     "x-porelo-common": true
+   },
+   "MissingForgeCredential": {
+    "type": "object",
+    "required": [
+     "need",
+     "address",
+     "command"
+    ],
+    "properties": {
+     "need": {
+      "$ref": "#/components/schemas/ForgeNeed"
+     },
+     "address": {
+      "type": "string",
+      "description": "The forge's address, without a credential."
+     },
+     "command": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "The one command to run ON THAT MACHINE, as arguments; never a secret among them."
+     }
+    },
+    "description": "The forge credential a start would need and this machine does not have."
    },
    "Mode": {
     "type": "string",
@@ -42268,7 +42302,7 @@
      },
      "reason": {
       "type": "string",
-      "description": "Why the start ended without a task, or without bringing back the task it named, as one word; set\non the final reply of such a start and absent otherwise. It names the cause; action names what an\ninterface may offer for it, and the typed errors stay as they are. Each word comes with one exit\ncode, but \"organization_refused\", which comes with the organization's own:\n\"wrong_use\" (64): the options, names or values given cannot go together or are not allowed.\n\"not_set_up\" (69): this machine is not set up for tasks yet.\n\"project_refused\" (2): the project file cannot be read, or the project refuses the start.\n\"central_behind\" (69): a new task on a host needs central's newest main, and this copy is behind.\n\"settings_refused\" (64): the repository's own settings or its image cannot be used.\n\"agent_refused\" (2): the agent or provider asked for cannot run this start.\n\"machine_unsupported\" (69): podman, OpenSSH or the commit hooks are below what a task needs, or the runtime the\nproject asks for cannot run a task here, as RUNTIME_UNAVAILABLE says; the output names it.\n\"tool_settings_refused\" (69): the tool repositories cannot be matched to a credential or set up.\n\"name_taken\" (64): another task already holds the container's name.\n\"caller_key_used\" (65): a task of the project has or had the caller's key, and none is made.\n\"no_certified_key\" (69): the project's stock holds no certified key of the start's purpose, and none is made.\n\"not_released\" (69): the stock's keys of the start's purpose are released for other repositories, and none is made.\n\"leftover_not_deleted\" (70): what an earlier start left under the name could not be deleted.\n\"vault_locked\" (69): the vault is shut and the start needs it open.\n\"vault_needed\" (77): the vault is shut and the task's messages or shell are not allowed without it.\n\"sign_in_needed\" (69): the agent's provider needs a sign-in first.\n\"task_running\" (65): the task is running, or its agent's run still goes.\n\"task_kept_as_made\" (64): the task was made another way than this start asks, and stays so.\n\"task_of_another_project\" (64): the task belongs to another project than the one named.\n\"parts_broken\" (64): what the task may do, as it recorded it, breaks a rule of Porelo's own.\n\"rights_changed\" (69): this start's parts or place are not the ones the task recorded.\n\"last_run_not_kept\" (70): what the task's last run left could not be kept.\n\"last_run_just_ended\" (75): the task's last run ended just now and how cannot be read yet.\n\"run_place_not_reached\" (69): the task's workspace could not be moved to where its run begins.\n\"starts_held\" (75): the account's unattended starts are held after a restart of the host; nothing was made.\n\"memory_short\" (75): too little of the memory the host gives each person is free for one more task, or for\none brought back; nothing was made, and a later try can succeed.\n\"task_predates_restart\" (69): the machine restarted since the task ran, and it cannot come back.\n\"helpers_not_up\" (70): the task's helpers did not all come up.\n\"credential_refused\" (69): a credential the task needs is missing, cannot be lent, or goes nowhere.\n\"host_never_met\" (69): this machine has never met the host the repository is at.\n\"upstream_unreadable\" (69): the repository's upstream cannot be read, and no mirror stands in.\n\"agent_missing\" (69): no agent is installed to attach to or to run the prompt.\n\"agent_unavailable\" (69): the task's agent cannot be chosen, asked or built.\n\"sources_refused\" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and why.\n\"checkout_refused\" (64): the new checkout cannot be made at that place.\n\"branch_taken\" (64): another task of this machine works on the task's branch.\n\"earlier_work\" (65): earlier work under the task's name waits at its gate.\n\"landed_moved\" (65): the landed work fromLanded names is another commit than the one it pins; nothing was made.\n\"pull_request_ended\" (65): the pull request goesOnIn names is merged or closed; nothing was made.\n\"pull_request_moved\" (65): the branch of the pull request goesOnIn names is not at the head its forge answered;\nnothing was made.\n\"secrets_found\" (65): what the task would be given holds a secret.\n\"gate_not_open\" (69): the task needs its gate, and the gate did not open.\n\"conversations_unreachable\" (69): the task cannot take part in the conversation its start names.\n\"nothing_to_read\" (69): no repository the task was to read could be read.\n\"host_refused\" (65): the Porelo host refused the task.\n\"host_unreachable\" (69): the Porelo host's helper could not be run.\n\"certification_refused\" (65): the task would run without a certificate, and that is not allowed.\n\"certificates_refused\" (70): the certificates the task is handed cannot be read or placed.\n\"broker_down\" (70): the credential broker the task asked for did not come up.\n\"mcp_missing\" (69): the task's MCP endpoint needs something this machine does not have or reach.\n\"mcp_failed\" (70): the task's MCP endpoint did not come up.\n\"profile_not_kept\" (70): the session end chosen for the task cannot be recorded.\n\"command_failed\" (70): a command the start ran failed.\n\"setup_failed\" (70): a file or helper the task needs could not be set up.\n\"start_failed\" (70): the start failed for a reason no other word names.\n\"no_prompt\" (2): the task was started without a prompt, so its agent has nothing to run.\n\"binary_refused\" (70): the agent's binary in the task cannot be trusted or checked.\n\"run_not_begun\" (70): the run could not begin.\n\"effort_gone\" (64): the task was started with an effort its agent no longer takes.\n\"container_gone\" (69): the task's container is gone, so there is nothing to bring back.\n\"network_block_open\" (69): a probe from inside the task, as its agent's user, reached what the network\nblock must keep out; no agent's session came up, and the output names what was reached.\n\"network_block_unreadable\" (69): a probe from inside the task could not show the network block holding; no\nagent's session came up, and the output says why.\n\"egress_rules_differ\" (70): the egress rules loaded in the task are not the ones Porelo prepared, or could\nnot be compared with them; the task was stopped and kept, no agent's session came up, and the output names\neach difference. 'porelo doctor' checks the machine, and the task's hooks.log holds the same lines.\n\"record_unreadable\" (69): the task's record or the runtime's listing of it could not be read.\n\"given_withheld\" (65): the message filter withheld a given file; givenRefused names it.\n\"given_unscreened\" (69): a given file could not be screened: the filter could not judge it or could not be\nreached; givenRefused names it.\n\"filter_being_taken_out\" (75): the message filter is being taken out of this installation; nothing was made.\n\"forge_being_taken_out\" (75): this host's forge is being taken out; nothing was made.\n\"gvisor_being_taken_out\" (75): gVisor, which the project asks for, is being taken out of this machine; nothing\nwas made.\n\"conversation_being_taken_out\" (75): a part of the installation the task's conversation needs is being taken\nout, so the task was not enrolled in it.\n\"organization_refused\" (64, 65, 66, 69, 70 or 78): the organization's project refused the start;\nthe output names the organization's word.\nThe command line's start also ends with these four, which this method never answers:\n\"task_not_chosen\" (75): the checkout already has tasks of the project and nobody said which to go into.\n\"host_answer_unreadable\" (69): a start on a host did not answer one started or refusal object alone.\n\"host_not_certified\" (65): the host asked for a certificate this machine does not give.\n\"host_key_mismatch\" (77): the host showed another ssh host key than the organization's card of it pins.\nA client shows a word it does not know by itself; this list may grow."
+      "description": "Why the start ended without a task, or without bringing back the task it named, as one word; set\non the final reply of such a start and absent otherwise. It names the cause; action names what an\ninterface may offer for it, and the typed errors stay as they are. Each word comes with one exit\ncode, but \"organization_refused\", which comes with the organization's own:\n\"wrong_use\" (64): the options, names or values given cannot go together or are not allowed.\n\"not_set_up\" (69): this machine is not set up for tasks yet.\n\"project_refused\" (2): the project file cannot be read, or the project refuses the start.\n\"central_behind\" (69): a new task on a host needs central's newest main, and this copy is behind.\n\"settings_refused\" (64): the repository's own settings or its image cannot be used.\n\"agent_refused\" (2): the agent or provider asked for cannot run this start.\n\"machine_unsupported\" (69): podman, OpenSSH or the commit hooks are below what a task needs, or the runtime the\nproject asks for cannot run a task here, as RUNTIME_UNAVAILABLE says; the output names it.\n\"tool_settings_refused\" (69): the tool repositories cannot be matched to a credential or set up.\n\"name_taken\" (64): another task already holds the container's name.\n\"caller_key_used\" (65): a task of the project has or had the caller's key, and none is made.\n\"no_certified_key\" (69): the project's stock holds no certified key of the start's purpose, and none is made.\n\"not_released\" (69): the stock's keys of the start's purpose are released for other repositories, and none is made.\n\"leftover_not_deleted\" (70): what an earlier start left under the name could not be deleted.\n\"vault_locked\" (69): the vault is shut and the start needs it open.\n\"vault_needed\" (77): the vault is shut and the task's messages or shell are not allowed without it.\n\"sign_in_needed\" (69): the agent's provider needs a sign-in first.\n\"task_running\" (65): the task is running, or its agent's run still goes.\n\"task_kept_as_made\" (64): the task was made another way than this start asks, and stays so.\n\"task_of_another_project\" (64): the task belongs to another project than the one named.\n\"parts_broken\" (64): what the task may do, as it recorded it, breaks a rule of Porelo's own.\n\"rights_changed\" (69): this start's parts or place are not the ones the task recorded.\n\"last_run_not_kept\" (70): what the task's last run left could not be kept.\n\"last_run_just_ended\" (75): the task's last run ended just now and how cannot be read yet.\n\"run_place_not_reached\" (69): the task's workspace could not be moved to where its run begins.\n\"starts_held\" (75): the account's unattended starts are held after a restart of the host; nothing was made.\n\"memory_short\" (75): too little of the memory the host gives each person is free for one more task, or for\none brought back; nothing was made, and a later try can succeed.\n\"task_predates_restart\" (69): the machine restarted since the task ran, and it cannot come back.\n\"helpers_not_up\" (70): the task's helpers did not all come up.\n\"online_refused\" (64): the task cannot be online, as ONLINE_REFUSED says; nothing was made.\n\"credential_refused\" (69): a credential the task needs is missing, cannot be lent, or goes nowhere.\n\"host_never_met\" (69): this machine has never met the host the repository is at.\n\"upstream_unreadable\" (69): the repository's upstream cannot be read, and no mirror stands in.\n\"agent_missing\" (69): no agent is installed to attach to or to run the prompt.\n\"agent_unavailable\" (69): the task's agent cannot be chosen, asked or built.\n\"sources_refused\" (65): a repository of the task's checkout cannot take part; SourcesRefused says which and why.\n\"checkout_refused\" (64): the new checkout cannot be made at that place.\n\"branch_taken\" (64): another task of this machine works on the task's branch, or an online task may not take it, as\nBranchTaken says.\n\"earlier_work\" (65): earlier work under the task's name waits at its gate.\n\"landed_moved\" (65): the landed work fromLanded names is another commit than the one it pins; nothing was made.\n\"pull_request_ended\" (65): the pull request goesOnIn names is merged or closed; nothing was made.\n\"pull_request_moved\" (65): the branch of the pull request goesOnIn names is not at the head its forge answered;\nnothing was made.\n\"secrets_found\" (65): what the task would be given holds a secret.\n\"gate_not_open\" (69): the task needs its gate, and the gate did not open.\n\"conversations_unreachable\" (69): the task cannot take part in the conversation its start names.\n\"nothing_to_read\" (69): no repository the task was to read could be read.\n\"host_refused\" (65): the Porelo host refused the task.\n\"host_unreachable\" (69): the Porelo host's helper could not be run.\n\"certification_refused\" (65): the task would run without a certificate, and that is not allowed; for an online task\nalso that the person's ssh agent holds no Ed25519 key, as SIGNING_KEY_MISSING says.\n\"certificates_refused\" (70): the certificates the task is handed cannot be read or placed.\n\"broker_down\" (70): the credential broker the task asked for did not come up.\n\"mcp_missing\" (69): the task's MCP endpoint needs something this machine does not have or reach.\n\"mcp_failed\" (70): the task's MCP endpoint did not come up.\n\"profile_not_kept\" (70): the session end chosen for the task cannot be recorded.\n\"command_failed\" (70): a command the start ran failed.\n\"setup_failed\" (70): a file or helper the task needs could not be set up.\n\"start_failed\" (70): the start failed for a reason no other word names.\n\"no_prompt\" (2): the task was started without a prompt, so its agent has nothing to run.\n\"binary_refused\" (70): the agent's binary in the task cannot be trusted or checked.\n\"run_not_begun\" (70): the run could not begin.\n\"effort_gone\" (64): the task was started with an effort its agent no longer takes.\n\"container_gone\" (69): the task's container is gone, so there is nothing to bring back.\n\"network_block_open\" (69): a probe from inside the task, as its agent's user, reached what the network\nblock must keep out; no agent's session came up, and the output names what was reached.\n\"network_block_unreadable\" (69): a probe from inside the task could not show the network block holding; no\nagent's session came up, and the output says why.\n\"egress_rules_differ\" (70): the egress rules loaded in the task are not the ones Porelo prepared, or could\nnot be compared with them; the task was stopped and kept, no agent's session came up, and the output names\neach difference. 'porelo doctor' checks the machine, and the task's hooks.log holds the same lines.\n\"record_unreadable\" (69): the task's record or the runtime's listing of it could not be read.\n\"given_withheld\" (65): the message filter withheld a given file; givenRefused names it.\n\"given_unscreened\" (69): a given file could not be screened: the filter could not judge it or could not be\nreached; givenRefused names it.\n\"filter_being_taken_out\" (75): the message filter is being taken out of this installation; nothing was made.\n\"forge_being_taken_out\" (75): this host's forge is being taken out; nothing was made.\n\"gvisor_being_taken_out\" (75): gVisor, which the project asks for, is being taken out of this machine; nothing\nwas made.\n\"conversation_being_taken_out\" (75): a part of the installation the task's conversation needs is being taken\nout, so the task was not enrolled in it.\n\"organization_refused\" (64, 65, 66, 69, 70 or 78): the organization's project refused the start;\nthe output names the organization's word.\nThe command line's start also ends with these four, which this method never answers:\n\"task_not_chosen\" (75): the checkout already has tasks of the project and nobody said which to go into.\n\"host_answer_unreadable\" (69): a start on a host did not answer one started or refusal object alone.\n\"host_not_certified\" (65): the host asked for a certificate this machine does not give.\n\"host_key_mismatch\" (77): the host showed another ssh host key than the organization's card of it pins.\nA client shows a word it does not know by itself; this list may grow."
      },
      "givenRefused": {
       "type": "string",
@@ -42352,7 +42386,7 @@
    },
    "StartOutcome": {
     "type": "string",
-    "description": "Why work could not start here, or that it could.\n\nNew values may appear; render an unrecognised one rather than throwing, by the same rule as\nevery other enumeration here. The three that mean different ACTIONS are NO_PROVIDER_CHOSEN\n(pick a provider), CREDENTIAL_MISSING (store a secret) and VAULT_LOCKED (unlock it) - showing\nany of those as another is telling somebody to do the wrong thing.\n\n- `READY`: Nothing is in the way.\n- `NO_PROJECT_FILE`: The project file is not there, or cannot be read.\n- `BAD_TASK_NAME`: The task name is one Start would refuse: lowercase letters, digits and inner hyphens, not\nonly digits, and 'porelo-<project>-<task>' at most 64 characters, which no shorter form of a\nnew task's container name exceeds. 'detail' says which.\n- `PARAMETER_REFUSED`: A value handed in is one project.yml's 'parameters:' does not allow, names no declaration, or a required\none is missing. 'detail' names it and what is allowed. Answered in every mode: no value nothing allows\nreaches a task.\n- `BRANCH_REFUSED`: The task's branch at the forge - named with 'branch', or made by project.yml's branch.template from\nthe task's name and values - is not one branch.pattern accepts or git can name, or the template names\na value the start does not give. 'detail' names the branch and the pattern.\n- `NO_REPOSITORY_CHOSEN`: No repository was named and Start never picks one, not even for a project that has exactly\none. Somebody chooses a REPOSITORY; Project.repositories lists them, its own first, and\n'detail' names them too. This is the outcome a start dialog turns into its required choice.\n- `UNKNOWN_REPOSITORY`: A repository was named and the project has none of that name. 'detail' lists what it has.\n- `UNKNOWN_HOST_KEY`: The chosen repository is reached over ssh at a host this machine never met. 'host' names it and\n'hostKeys' says what it offers now: a person confirms one with TrustHostKey\nagainst what its owner publishes, then asks again. Before, the start went ahead without a gate.\n- `UPSTREAM_KEY_REFUSED`: The chosen repository's upstream was read as the gate's clone would read it, and could not be,\nwith no mirror yet for the task to start from. Asked last, once everything else is ready, because\nit reaches the network. 'detail' says what was tried and ends with the command that fixes it.\nWith a mirror there, the start goes on from it and Start prints why among its output lines:\nCanStart answers READY and does not ask the network. A successful read counts for 30 seconds,\nso a dialog that asks again while a person chooses does not reach the upstream each time; a\nrefusal is never kept, so asking again after a fix sees it.\nThe host refused what was offered: no key it accepts, or a token it does not. 'detail' names\nwhat was offered - nothing stored, or which vault entry.\n- `UPSTREAM_NOT_FOUND`: The host answered and has no such repository, or none the credential may read.\n- `UPSTREAM_UNREACHABLE`: Nothing answered: no route, no such name, a timeout of ten seconds.\n- `UPSTREAM_UNREADABLE`: Anything else; 'detail' carries git's own last line.\n- `NO_AGENT`: Nothing is installed to run. A task with no agent can still be started as a plain shell, so\nthis is not \"the machine is broken\".\n- `UNKNOWN_AGENT`: A name was given and nothing is installed under it.\n- `SEVERAL_AGENTS`: Several are installed and none was named. Somebody chooses an agent.\n- `NO_PROVIDER_CHOSEN`: The agent names no default provider and none was chosen. Somebody chooses a PROVIDER - not a\nsecret, which is why this is not folded into CREDENTIAL_MISSING.\n- `UNKNOWN_PROVIDER`: The provider asked for is not declared on this machine.\n- `WRONG_DIALECT`: The provider is declared but does not serve the dialect this agent speaks.\n- `UNKNOWN_TO_AGENT`: The agent speaks each provider's own wire format ('native') and lists the providers it knows,\nand the one asked for is not among them: it would be told only the name, and fail inside the\ntask. 'detail' names the agent, the provider and the ones it knows.\n- `VAULT_LOCKED`: The vault cannot be read, so this question cannot be answered yet. NOT a missing credential:\nthe one thing that helps is unlocking, and telling somebody to store a secret they already\nhave is the instruction that cannot help them.\n- `CREDENTIAL_MISSING`: The vault is readable and holds nothing under the name this run would look for. 'credential'\nnames it.\n- `CREDENTIAL_UNUSABLE`: Something is stored and cannot be brokered - the wrong kind for this provider. 'detail' says\nwhat.\n- `UNKNOWN_DESTINATION`: A credential the project or the run names is for a destination nobody declared here, or the run points\none of the project's elsewhere. 'credential' names it; 'detail' says whether the project or the run\nnamed it. Start refuses the same case with NoSuchDestination, before anything is launched.\n- `AUTHORIZATION_NEEDED`: A credential the project or the run names is one a person grants (oauth-device, oauth-code), and\nnobody has granted it. 'credential' names the entry; 'detail' gives the command that grants it, and\nAuthorize is how an interface grants it. Start refuses an unattended or agent run for it; a shell\nstarts with a warning. A grant that ended at the service is not seen here: it is found when spent.\n- `HOST_SERVICES_NEED_A_GATE`: The start would have no gate (noGate), and the project declares host services, which a task\nreaches at the gate's address. 'detail' names them. Start refuses the same case before anything is\ncreated.\n- `ALL_REPOSITORIES_REFUSED`: allRepositories was asked beside an option that names one repository or its gate: repository,\nbranch or noGate. 'detail' names them, in the words Start refuses with (exitCode 64).\n- `READ_ONLY_REFUSED`: readOnly was asked beside an option it cannot go with: allRepositories, branch, from, noGate or\nupstream.\n'detail' names them, in the words Start refuses with (exitCode 64).\n- `LANDED_REFUSED`: fromLanded names work the task cannot start on: none that landed in this repository, several branches with none\nnamed, another commit than the one pinned, or an option it cannot go with. 'detail' says which, in the words\nStart refuses with (exitCode 64, or 65 for a commit that moved).\n- `PULL_REQUEST_REFUSED`: goesOnIn names a pull request the task cannot go on in, or stands beside an option it cannot go with. 'detail' says\nwhy, in the words Start refuses with (exitCode 64, or 65 for one that ended or moved).\n- `GIVEN_REFUSED`: given holds a name that is no file's, more than 16 files, one over 1 MiB, or more than one\nmessage carries. 'detail' says which, in the words Start refuses with (exitCode 64).\n- `EFFORT_REFUSED`: effort names a value the agent does not list in its efforts, or the agent lists none. 'detail'\nnames the agent and the values it takes, in the words Start refuses with (exitCode 64).\n- `SUBAGENTS_REFUSED`: project.yml's limits.subagents, or the repository's, asks the agent for more subagents at the same\ntime than its definition says it can enforce. 'detail' names the agent and where the number came\nfrom, in the words Start refuses with (exitCode 64).\n- `MODEL_REFUSED`: The model the start would settle - the repository's porelo.yml's or project.yml's for the\nprovider - is one the agent cannot take: its definition declares no model flag. 'detail' names\nthe model and the file. Start refuses the same case before anything is created (exitCode 2).\n- `SETTINGS_NOT_ALLOWED`: In 'default', the repository's porelo.yml, or the person's .porelo.yml beside it, sets something\nother than the project does, its image among it, and this machine has not allowed exactly that;\nor, in a project written on this machine, the repository's porelo.yml, which nobody signs, adds\na base image, a line or a variable to the image that this machine has not allowed.\nsettingsToAllow lists what is new, changed or removed since the last allowance (the first time,\nall of it); settingsHash names the whole state asked for now. AllowSettings with that hash allows\nit, and asking again answers READY until the files ask for something else. Start refuses the\nsame case, and asks in a terminal.\n- `SETTINGS_UNSIGNED`: In an organization's project, a commit that changed the repository's porelo.yml is not signed by\na project admin or a developer with access to that repository. 'file' and 'commit' name it,\n'detail' says it in words; a history rewritten under the change this machine took last is refused\nthe same way, with 'commit' \"\". Nothing here can allow it: a person signs with their own commit.\n- `HOST_UNREAD`: /etc/porelo-host holds a host.yml the installation's kind cannot be read from (not root's alone,\nnot YAML, or no installation local or host), or the directory's owner and mode cannot be read, so\nwhether this machine is a host cannot be said; the directory without host.yml is no host. 'detail'\nnames the file and why. Answered whatever else would be; Start refuses every start the same way\n(exitCode 65).\n- `SOURCES_REFUSED`: A source - chosen, or a subtree of the repository's checkout - cannot take part. 'sources' says which and why.\nStart refuses the same case as SourcesRefused.\n- `CHECKOUT_REFUSED`: The new checkout cannot be made where 'checkout' says. 'checkoutReason' says why. Start refuses the same case as\nCheckoutRefused.\n- `MEMORY_SHORT`: On a host where each person has a memory bound, too little of it is free for one more task. 'detail' says how much\nthe person may use, how much is in use and how much is free. Stopping a task helps. Wherever\nStart would refuse with reason memory_short (exitCode 75), this is answered before every other obstacle; what\nStart refuses before it looks at the memory, as with HOST_UNREAD, keeps its own answer.\n- `RUNTIME_UNAVAILABLE`: The runtime the project asks for cannot run a task here: it is missing, unreadable, older than\nthis Porelo accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it. 'detail' says\nwhich, and the command that helps where one does.",
+    "description": "Why work could not start here, or that it could.\n\nNew values may appear; render an unrecognised one rather than throwing, by the same rule as\nevery other enumeration here. The three that mean different ACTIONS are NO_PROVIDER_CHOSEN\n(pick a provider), CREDENTIAL_MISSING (store a secret) and VAULT_LOCKED (unlock it) - showing\nany of those as another is telling somebody to do the wrong thing.\n\n- `READY`: Nothing is in the way.\n- `NO_PROJECT_FILE`: The project file is not there, or cannot be read.\n- `BAD_TASK_NAME`: The task name is one Start would refuse: lowercase letters, digits and inner hyphens, not\nonly digits, and 'porelo-<project>-<task>' at most 64 characters, which no shorter form of a\nnew task's container name exceeds. 'detail' says which.\n- `PARAMETER_REFUSED`: A value handed in is one project.yml's 'parameters:' does not allow, names no declaration, or a required\none is missing. 'detail' names it and what is allowed. Answered in every mode: no value nothing allows\nreaches a task.\n- `BRANCH_REFUSED`: The task's branch at the forge - named with 'branch', or made by project.yml's branch.template from\nthe task's name and values - is not one branch.pattern accepts or git can name, or the template names\na value the start does not give. 'detail' names the branch and the pattern.\n- `NO_REPOSITORY_CHOSEN`: No repository was named and Start never picks one, not even for a project that has exactly\none. Somebody chooses a REPOSITORY; Project.repositories lists them, its own first, and\n'detail' names them too. This is the outcome a start dialog turns into its required choice.\n- `UNKNOWN_REPOSITORY`: A repository was named and the project has none of that name. 'detail' lists what it has.\n- `UNKNOWN_HOST_KEY`: The chosen repository is reached over ssh at a host this machine never met. 'host' names it and\n'hostKeys' says what it offers now: a person confirms one with TrustHostKey\nagainst what its owner publishes, then asks again. Before, the start went ahead without a gate.\n- `UPSTREAM_KEY_REFUSED`: The chosen repository's upstream was read as the gate's clone would read it, and could not be,\nwith no mirror yet for the task to start from. Asked last, once everything else is ready, because\nit reaches the network. 'detail' says what was tried and ends with the command that fixes it.\nWith a mirror there, the start goes on from it and Start prints why among its output lines:\nCanStart answers READY and does not ask the network. A successful read counts for 30 seconds,\nso a dialog that asks again while a person chooses does not reach the upstream each time; a\nrefusal is never kept, so asking again after a fix sees it.\nThe host refused what was offered: no key it accepts, or a token it does not. 'detail' names\nwhat was offered - nothing stored, or which vault entry.\n- `UPSTREAM_NOT_FOUND`: The host answered and has no such repository, or none the credential may read.\n- `UPSTREAM_UNREACHABLE`: Nothing answered: no route, no such name, a timeout of ten seconds.\n- `UPSTREAM_UNREADABLE`: Anything else; 'detail' carries git's own last line.\n- `NO_AGENT`: Nothing is installed to run. A task with no agent can still be started as a plain shell, so\nthis is not \"the machine is broken\".\n- `UNKNOWN_AGENT`: A name was given and nothing is installed under it.\n- `SEVERAL_AGENTS`: Several are installed and none was named. Somebody chooses an agent.\n- `NO_PROVIDER_CHOSEN`: The agent names no default provider and none was chosen. Somebody chooses a PROVIDER - not a\nsecret, which is why this is not folded into CREDENTIAL_MISSING.\n- `UNKNOWN_PROVIDER`: The provider asked for is not declared on this machine.\n- `WRONG_DIALECT`: The provider is declared but does not serve the dialect this agent speaks.\n- `UNKNOWN_TO_AGENT`: The agent speaks each provider's own wire format ('native') and lists the providers it knows,\nand the one asked for is not among them: it would be told only the name, and fail inside the\ntask. 'detail' names the agent, the provider and the ones it knows.\n- `VAULT_LOCKED`: The vault cannot be read, so this question cannot be answered yet. NOT a missing credential:\nthe one thing that helps is unlocking, and telling somebody to store a secret they already\nhave is the instruction that cannot help them.\n- `CREDENTIAL_MISSING`: The vault is readable and holds nothing under the name this run would look for. 'credential'\nnames it.\n- `CREDENTIAL_UNUSABLE`: Something is stored and cannot be brokered - the wrong kind for this provider. 'detail' says\nwhat.\n- `UNKNOWN_DESTINATION`: A credential the project or the run names is for a destination nobody declared here, or the run points\none of the project's elsewhere. 'credential' names it; 'detail' says whether the project or the run\nnamed it. Start refuses the same case with NoSuchDestination, before anything is launched.\n- `AUTHORIZATION_NEEDED`: A credential the project or the run names is one a person grants (oauth-device, oauth-code), and\nnobody has granted it. 'credential' names the entry; 'detail' gives the command that grants it, and\nAuthorize is how an interface grants it. Start refuses an unattended or agent run for it; a shell\nstarts with a warning. A grant that ended at the service is not seen here: it is found when spent.\n- `HOST_SERVICES_NEED_A_GATE`: The start would have no gate (noGate), and the project declares host services, which a task\nreaches at the gate's address. 'detail' names them. Start refuses the same case before anything is\ncreated.\n- `ALL_REPOSITORIES_REFUSED`: allRepositories was asked beside an option that names one repository or its gate: repository,\nbranch or noGate. 'detail' names them, in the words Start refuses with (exitCode 64).\n- `READ_ONLY_REFUSED`: readOnly was asked beside an option it cannot go with: allRepositories, branch, from, noGate or\nupstream.\n'detail' names them, in the words Start refuses with (exitCode 64).\n- `LANDED_REFUSED`: fromLanded names work the task cannot start on: none that landed in this repository, several branches with none\nnamed, another commit than the one pinned, or an option it cannot go with. 'detail' says which, in the words\nStart refuses with (exitCode 64, or 65 for a commit that moved).\n- `PULL_REQUEST_REFUSED`: goesOnIn names a pull request the task cannot go on in, or stands beside an option it cannot go with. 'detail' says\nwhy, in the words Start refuses with (exitCode 64, or 65 for one that ended or moved).\n- `GIVEN_REFUSED`: given holds a name that is no file's, more than 16 files, one over 1 MiB, or more than one\nmessage carries. 'detail' says which, in the words Start refuses with (exitCode 64).\n- `EFFORT_REFUSED`: effort names a value the agent does not list in its efforts, or the agent lists none. 'detail'\nnames the agent and the values it takes, in the words Start refuses with (exitCode 64).\n- `SUBAGENTS_REFUSED`: project.yml's limits.subagents, or the repository's, asks the agent for more subagents at the same\ntime than its definition says it can enforce. 'detail' names the agent and where the number came\nfrom, in the words Start refuses with (exitCode 64).\n- `MODEL_REFUSED`: The model the start would settle - the repository's porelo.yml's or project.yml's for the\nprovider - is one the agent cannot take: its definition declares no model flag. 'detail' names\nthe model and the file. Start refuses the same case before anything is created (exitCode 2).\n- `SETTINGS_NOT_ALLOWED`: In 'default', the repository's porelo.yml, or the person's .porelo.yml beside it, sets something\nother than the project does, its image among it, and this machine has not allowed exactly that;\nor, in a project written on this machine, the repository's porelo.yml, which nobody signs, adds\na base image, a line or a variable to the image that this machine has not allowed.\nsettingsToAllow lists what is new, changed or removed since the last allowance (the first time,\nall of it); settingsHash names the whole state asked for now. AllowSettings with that hash allows\nit, and asking again answers READY until the files ask for something else. Start refuses the\nsame case, and asks in a terminal.\n- `SETTINGS_UNSIGNED`: In an organization's project, a commit that changed the repository's porelo.yml is not signed by\na project admin or a developer with access to that repository. 'file' and 'commit' name it,\n'detail' says it in words; a history rewritten under the change this machine took last is refused\nthe same way, with 'commit' \"\". Nothing here can allow it: a person signs with their own commit.\n- `HOST_UNREAD`: /etc/porelo-host holds a host.yml the installation's kind cannot be read from (not root's alone,\nnot YAML, or no installation local or host), or the directory's owner and mode cannot be read, so\nwhether this machine is a host cannot be said; the directory without host.yml is no host. 'detail'\nnames the file and why. Answered whatever else would be; Start refuses every start the same way\n(exitCode 65).\n- `SOURCES_REFUSED`: A source - chosen, or a subtree of the repository's checkout - cannot take part. 'sources' says which and why.\nStart refuses the same case as SourcesRefused.\n- `CHECKOUT_REFUSED`: The new checkout cannot be made where 'checkout' says. 'checkoutReason' says why. Start refuses the same case as\nCheckoutRefused.\n- `MEMORY_SHORT`: On a host where each person has a memory bound, too little of it is free for one more task. 'detail' says how much\nthe person may use, how much is in use and how much is free. Stopping a task helps. Wherever\nStart would refuse with reason memory_short (exitCode 75), this is answered before every other obstacle; what\nStart refuses before it looks at the memory, as with HOST_UNREAD, keeps its own answer.\n- `RUNTIME_UNAVAILABLE`: The runtime the project asks for cannot run a task here: it is missing, unreadable, older than\nthis Porelo accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it. 'detail' says\nwhich, and the command that helps where one does.\n- `ONLINE_REFUSED`: online was asked and the task cannot be online: its repository is not one of 'default', there is\nneither a configured central forge nor an origin, the task is brought back, the machine is a host with its own\nforge, or online stands beside noGate, readOnly or allRepositories. Also, for a guarded start too, when the\ncheckout's own files set security_class. 'detail' says which, in the words Start refuses with (exitCode 64).\n- `FORGE_CREDENTIAL_MISSING`: No credential of the person's answers what the task will need at its forge: PUSH for an\nonline start, REVIEW for one at a pull request, both for one that is both, the first one missing named. A guarded\nstart from a checkout at no pull request needs none, nor does a central repository that is a folder of this machine.\nmissingForgeCredential says which and the command that helps. Read from this machine's records alone, so one missing\nfor fetching alone does not hold a start back here. SIGNING_KEY_MISSING is answered before it. Start refuses\nthe same case with reason credential_refused (exitCode 69).\n- `SIGNING_KEY_MISSING`: An online start, and the person's ssh agent holds no Ed25519 key; a key of another type does not\ncount. addKeyCommand adds one. Start refuses the same case with reason certification_refused (exitCode 65).",
     "x-porelo-words": [
      "READY",
      "NO_PROJECT_FILE",
@@ -42393,7 +42427,10 @@
      "SOURCES_REFUSED",
      "CHECKOUT_REFUSED",
      "MEMORY_SHORT",
-     "RUNTIME_UNAVAILABLE"
+     "RUNTIME_UNAVAILABLE",
+     "ONLINE_REFUSED",
+     "FORGE_CREDENTIAL_MISSING",
+     "SIGNING_KEY_MISSING"
     ]
    },
    "StartRequest": {
@@ -42457,7 +42494,7 @@
      },
      "branch": {
       "type": "string",
-      "description": "The task's branch at the forge, named outright: what an online task's push arrives as, and where a\nguarded task's approval goes by default in a project with a branch block. Omitted, project.yml's\nbranch.template makes it (porelo/<task> without one). It must match branch.pattern; CanStart answers\nBRANCH_REFUSED for one that does not. Settled at the start and kept: a task brought back keeps it.",
+      "description": "The task's branch at the forge, named outright: what an online task's push arrives as, and where a\nguarded task's approval goes by default in a project with a branch block. Omitted, project.yml's\nbranch.template makes it (porelo/<task> without one), but for an online start from a checkout: that takes the\nbranch the checkout is on, unless it is on none or on the repository's default branch. It must match\nbranch.pattern; CanStart answers BRANCH_REFUSED for one that does not. Settled at the start and kept: a task\nbrought back keeps it.",
       "x-porelo-function": "Gate"
      },
      "from": {
@@ -42472,7 +42509,7 @@
      },
      "goesOnIn": {
       "type": "string",
-      "description": "Goes on in an open pull request of this task's repository whose own task is gone, by its address as Place.pullRequest\ntakes one: the task works on that pull request's branch, starts from its head, and what it passes on goes to that same\nbranch, so no second pull request is made. Checked before anything is made: one that is merged or closed is refused\nwith reason \"pull_request_ended\", one whose branch no longer stands at the head its forge answered with\n\"pull_request_moved\", and one whose branch a task of this machine still holds, a stopped one included, with\n\"branch_taken\". One of another repository, from a fork, whose forge does not say its branch or that branch's owner, on\nthe repository's default branch, or on a branch branch.pattern does not match is refused with exitCode 64. So are\nevery pull request of a repository made of subtrees, whose sources have branches of their own, and\ngoesOnIn beside from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources, checkout or a place at\nanother task's work. An address that is none is InvalidParameter; a forge that is not known or\ncannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its\nbranch and takes no new one. Not offered through a task's MCP start.",
+      "description": "Goes on in an open pull request of this task's repository whose own task is gone, by its address as Place.pullRequest\ntakes one: the task works on that pull request's branch, starts from its head, and what it passes on goes to that same\nbranch, so no second pull request is made. Checked before anything is made: one that is merged or closed is refused\nwith reason \"pull_request_ended\", one whose branch no longer stands at the head its forge answered with\n\"pull_request_moved\", and one whose branch a task of this machine still holds, a stopped one included, with\n\"branch_taken\". One of another repository, from a fork, whose forge does not say its branch or that branch's owner, on\nthe repository's default branch, or on a branch branch.pattern does not match is refused with exitCode 64. So are\nevery pull request of a repository made of subtrees, whose sources have branches of their own, and\ngoesOnIn in 'default' or beside online, from, fromLanded, branch, upstream, noGate, allRepositories, readOnly, sources,\ncheckout or a place at another task's work. An address that is none is InvalidParameter; a forge that is not known or\ncannot be read is UnknownForge, NoSuchPullRequest or PlaceUnreadable, as for a place. A task brought back keeps its\nbranch and takes no new one. Not offered through a task's MCP start.",
       "x-porelo-function": "Gate"
      },
      "noGate": {
@@ -42567,7 +42604,7 @@
       "items": {
        "$ref": "#/components/schemas/Right"
       },
-      "description": "The rights the run holds, actions and judgments in one list. Absent takes the default set, push and\nreply, for own work alone; with readOnly, allRepositories or noGate absent is the empty set, and push\nnamed there is refused as StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start\nholding no right and never becomes the default set. A start whose\nplace is another task's work has no default: absent there is refused as StartRuleBroken with the rule\nforeignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as\nStartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start\nnames none; one naming other parts is refused as RightsChanged."
+      "description": "The rights the run holds, actions and judgments in one list. Absent takes the default set, push and\nreply, for own work alone; with readOnly, allRepositories or noGate absent is the empty set, and push\nnamed there is refused as StartRuleBroken with the rule pushWithoutOwnWork. An empty list is a start\nholding no right and never becomes the default set. A start from a checkout in 'default' at a pull request may name\npush, whoever wrote it. Guarded, its commits go into the checkout, on the target's branch, once approved, also for a pull\nrequest from a fork. Online, they go to the pull request's branch at once, only over the head the task started from\nor what this gate put there; one from a fork, from the repository's default branch, or whose branch the forge does not say, is then refused\nas StartRuleBroken with the rule foreignWorkLeadsOut. Every other limit of a task at another's work stays: no\nproject services, no added credentials, no tool grants and no clearance of allow or off. Anywhere else at another's\nwork, in a named project too, push is refused with that rule. A start whose\nplace is another task's work has no default: absent there is refused as StartRuleBroken with the rule\nforeignWorkNamesNoRights. A list that breaks one of Porelo's own start rules is refused as\nStartRuleBroken before anything is made. A task brought back keeps its recorded parts when the start\nnames none; one naming other parts is refused as RightsChanged."
      },
      "toolGrants": {
       "type": "array",
@@ -42591,7 +42628,7 @@
      },
      "place": {
       "$ref": "#/components/schemas/Place",
-      "description": "Where the run works. Absent means the task's own gate push. A gate push or pull request of another\ntask of the same project makes the run's workspace that task's work, frozen at its head and read\nonly; no field of its own names that kind. A pull request the forge does not know as NoSuchPullRequest; a\nplace that cannot be read as PlaceUnreadable. A further\nrun at the same place is a further Start of the same task: there is no round or sequence.\nA task that is running answers as it does without a place.",
+      "description": "Where the run works. Absent means the task's own gate push. A gate push or pull request of another\ntask of the same project makes the run's workspace that task's work, frozen at its head and read\nonly; no field of its own names that kind. In 'default' a start from a checkout takes a pull request of its origin's\nrepository, whose head is fetched from the forge, never from the checkout; there the right push lets the task commit\non top. One of another repository, or any for a checkout without an origin, is refused before a credential is\nused. A pull request the forge does not know as NoSuchPullRequest; a\nplace that cannot be read as PlaceUnreadable. A further\nrun at the same place is a further Start of the same task: there is no round or sequence.\nA task that is running answers as it does without a place.",
       "x-porelo-function": "Gate"
      },
      "sources": {
@@ -42639,7 +42676,7 @@
       ]
      }
     },
-    "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is\nnot empty, or a clearance of allow or off), foreignWorkNamesNoRights (another task's work and no rights named),\nrejectWithPush, rejectOverOwnWork, pushWithoutOwnWork, exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)\nor toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that\nbreaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the\nname, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that\nexceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's\nblank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,\n`access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,\n`prompts.patterns <pattern>` or `sampling true`.",
+    "description": "A Start or CanStart broke one of the rules Porelo keeps itself, refused before anything is made. 'rule' is\nforeignWorkLeadsOut (another task's work with project services, push, added credentials, a list of toolGrants that is\nnot empty, or a clearance of allow or off; push is taken at a pull request in 'default' for a task from a checkout,\nbut for an online one at a pull request from a fork, from the default branch, or whose branch the forge does not say), foreignWorkNamesNoRights (another task's work and no rights named),\nrejectWithPush, rejectOverOwnWork, pushWithoutOwnWork (which gives way at such a pull request too), exceedsParent (a start through a task's endpoint asking more\nthan the starting task holds), serverNotListed (toolGrants names a service or server the project file does not list)\nor toolNotReleased (toolGrants names an entry the project file does not release for it). 'detail' names the part that\nbreaks it, the first one found: `toolGrants` where they are what breaks foreignWorkLeadsOut, the name for serverNotListed, the\nname, a blank and the entry for toolNotReleased, and `toolGrants`, a blank and the same for a grant that\nexceedsParent, such as `toolGrants planner tools getStory`. No name holds a blank, so what stands after the name's\nblank is the entry. An entry is its place in ToolGrant, a blank and its value: `tools getStory`, `patterns set.*`,\n`access write`, `resources.names <name>`, `resources.patterns <pattern>`, `prompts.names <name>`,\n`prompts.patterns <pattern>` or `sampling true`.",
     "x-porelo-kind": "refused"
    },
    "StartStep": {
@@ -43101,7 +43138,7 @@
      },
      "forgeBranch": {
       "type": "string",
-      "description": "The branch its work carries beyond the gate, as its start settled it from the project's branch\nscheme or --branch: what an online task's push arrives as at the forge, and where a guarded\ntask's approval goes by default in a project with a branch block. porelo/<task> for a task\nstarted before it was recorded; \"\" when it has no gate."
+      "description": "The branch its work carries beyond the gate, as its start settled it (Start's branch): what an online task's push arrives as at the forge, and where a guarded\ntask's approval goes by default in a project with a branch block. porelo/<task> for a task\nstarted before it was recorded; \"\" when it has no gate."
      },
      "minutes": {
       "type": "integer",
@@ -43174,7 +43211,7 @@
      },
      "workspace": {
       "$ref": "#/components/schemas/TaskWorkspace",
-      "description": "The kind of workspace Porelo recorded for the task, so a reader derives nothing: own (its own\nbranch and a gate), foreign (another task's push or pull request, frozen and read only), readOnly\n(one repository under /workspace/ read only, no gate), allRepositories (every repository read\nonly, no gate) or none (an empty directory, no gate)."
+      "description": "The kind of workspace Porelo recorded for the task, so a reader derives nothing: own (its own\nbranch and a gate), foreign (another task's push or pull request, frozen; read only but for push at a pull request in 'default'), readOnly\n(one repository under /workspace/ read only, no gate), allRepositories (every repository read\nonly, no gate) or none (an empty directory, no gate)."
      },
      "waitingFor": {
       "type": "string",
@@ -43815,6 +43852,65 @@
    "WatchRequest": {
     "type": "object",
     "description": "The request of Watch."
+   },
+   "WorkPullRequest": {
+    "type": "object",
+    "required": [
+     "url"
+    ],
+    "properties": {
+     "url": {
+      "type": "string",
+      "description": "Its https address."
+     },
+     "owner": {
+      "type": "string",
+      "description": "Who owns the repository its branch is in: for one from a fork, not the owner of url's. Absent where the forge does not say it."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch it comes from. Absent where the forge does not say it."
+     }
+    },
+    "description": "The pull request a task's own commits are meant for.",
+    "x-porelo-common": true
+   },
+   "WorkTarget": {
+    "type": "object",
+    "required": [
+     "kind",
+     "address",
+     "branch"
+    ],
+    "properties": {
+     "kind": {
+      "$ref": "#/components/schemas/WorkTargetKind"
+     },
+     "address": {
+      "type": "string",
+      "description": "With CHECKOUT the checkout's top folder on the daemon's machine, with FORGE the central forge's address without a\ncredential, with SOURCES \"\": each address stands in CanStart's sources before the start and in the task's own\n(Task.sources) after it."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch the work goes to when none is named. With CHECKOUT the branch named at the start, else porelo/<task>, at a\npull request too. With FORGE the branch of the pull request the task works at or goes on in, else the branch\nrecorded for the task, else porelo/<task>. \"\" with SOURCES, and where Approve would answer BranchRequired or\nBranchRefused."
+     },
+     "pullRequest": {
+      "$ref": "#/components/schemas/WorkPullRequest",
+      "description": "The pull request the task was placed at with the right push, with CHECKOUT and FORGE alike; absent otherwise. With\nCHECKOUT it says where the person pushes the approved branch to."
+     }
+    },
+    "description": "Where a task's work goes: at once for an online task, once approved for a guarded one.",
+    "x-porelo-common": true
+   },
+   "WorkTargetKind": {
+    "type": "string",
+    "description": "What kind of place approved work goes to. It alone decides what a screen says, never the form of the address; an\nunknown one is shown by its address.\n\nOne of `CHECKOUT`, `FORGE`, `SOURCES`.\n\n- `CHECKOUT`: The work of a guarded task of 'default' started in a checkout on this machine, one Porelo made at an earlier start\nincluded, goes back into that checkout, its subtrees' directories with it. Nothing leaves the machine; the person\npushes on.\n- `FORGE`: The work of an online task, or of a guarded one started without a checkout, goes to the central forge; on\na host with its own forge an approval brings it to that forge first, and PushToCentral on to the central one. A\nstart that names a project other than 'default' is one of these, also when it is made in a checkout.\n- `SOURCES`: The work of a guarded task whose start made its checkout from several addresses goes to each of them, for\nits directory.",
+    "x-porelo-words": [
+     "CHECKOUT",
+     "FORGE",
+     "SOURCES"
+    ],
+    "x-porelo-common": true
    },
    "FileDiffers": {
     "type": "object",
@@ -46422,20 +46518,18 @@
     ],
     "properties": {
      "repository": {
-      "$ref": "#/components/schemas/DefaultRepository"
+      "$ref": "#/components/schemas/DefaultRepository",
+      "description": "The entry, new or already there; never looked for by the address that was sent."
      }
     },
     "description": "The answer of AddToDefault."
    },
    "AddToDefaultRequest": {
     "type": "object",
-    "required": [
-     "upstream"
-    ],
     "properties": {
      "upstream": {
       "type": "string",
-      "description": "Where its approved work goes: an ssh or https address, or a path on this machine."
+      "description": "An address its history comes from and its approved work goes to: ssh or https, or a path on this machine."
      },
      "name": {
       "type": "string",
@@ -46443,10 +46537,10 @@
      },
      "checkout": {
       "type": "string",
-      "description": "The checkout on this machine the repository was found by: an absolute path in it. What KeepSubtreeSource kept for\nits subtrees, or Porelo made it with, is then kept for the repository in 'default' too, so a start there does not\nask for it again - also for an entry already there. A directory the entry has an address for stays as it is, and an\naddress only suggested is never taken over. Refused, with nothing added or kept, as NoSuchCheckout when the path is\nin no checkout, and as NotThatCheckout unless the checkout is the upstream itself or its origin is the same\nrepository as the upstream. Absent: nothing is taken over. A call made before CanStart lets its answer count what is\ntaken over."
+      "description": "A checkout on this machine to enter: an absolute path in it. The entry is the one a start in that checkout makes on\nthe command line: source is CHECKOUT, upstream and checkout are the checkout's top folder, and remote is its origin\nwithout a credential, \"\" when it has none. What KeepSubtreeSource kept for its subtrees, or Porelo made it with, is\nthen kept for the repository in 'default' too, so a start there does not ask for it again - also for an entry\nalready there. A directory the entry has an address for stays as it is, and an address only suggested is never\ntaken over. Refused, with nothing added or kept, as NoSuchCheckout when the path is in no checkout, and as\nInvalidParameter naming checkout when the checkout holds no commit yet. A call made before CanStart lets its answer\ncount what is taken over."
      }
     },
-    "description": "The request of AddToDefault."
+    "description": "The request of AddToDefault: exactly one of upstream and checkout; both or neither is InvalidParameter."
    },
    "AllowSettingsAnswer": {
     "type": "object",
@@ -46804,11 +46898,11 @@
      },
      "checkout": {
       "type": "string",
-      "description": "The checkout it was added from on this machine, or \"\" when it was added by address."
+      "description": "The checkout on this machine it was added from, whose own files give its settings; \"\" when it was added by address."
      },
      "source": {
       "type": "string",
-      "description": "Where its history comes from and its approved work goes, one place both ways: CHECKOUT (the checkout it was\nstarted in, whose remote the person pulls and pushes themselves; upstream is then that checkout's path) or REMOTE\n(an address; no checkout is part of it)."
+      "description": "Where its history comes from and its approved work goes, one place both ways: CHECKOUT (the checkout it was\nstarted in, whose remote the person pulls and pushes themselves; upstream is then that checkout's path) or REMOTE\n(an address). The entry an online task from a checkout works on is REMOTE too: upstream is then the central\naddress, and checkout still names the checkout whose own files give its settings."
      },
      "remote": {
       "type": "string",
@@ -46816,7 +46910,7 @@
      },
      "claimedBy": {
       "type": "string",
-      "description": "The placed project that names the same repository, or \"\". Its tasks then start there, and an\ninterface offers to take the repository out of 'default'."
+      "description": "The placed project that names the same repository, or \"\". It changes nothing here: a task goes into that project\nonly when its start names it."
      },
      "proposal": {
       "type": "string",
@@ -47045,8 +47139,7 @@
      "fileName",
      "project",
      "hash",
-     "notes",
-     "refusal"
+     "notes"
     ],
     "properties": {
      "outcome": {
@@ -47087,9 +47180,6 @@
       "items": {
        "type": "string"
       }
-     },
-     "refusal": {
-      "type": "string"
      }
     },
     "description": "The answer of FirstStart."
@@ -47702,38 +47792,6 @@
     },
     "description": "ProposeProject or TakeProposal cannot read this repository: 'reason' is no-checkout (a repository\nwhose checkout is gone, or one added by address whose mirror holds no default branch yet - a\nmirror's default branch is read in its place), not-default (a project other than 'default') or,\nfrom TakeProposal alone, configured (a .porelo.yml is where the tools would be written). Nothing\nwas written or recorded.",
     "x-porelo-kind": "conflict"
-   },
-   "NotThatCheckout": {
-    "type": "object",
-    "required": [
-     "error",
-     "parameters"
-    ],
-    "properties": {
-     "error": {
-      "type": "string",
-      "enum": [
-       "NotThatCheckout"
-      ]
-     },
-     "parameters": {
-      "type": "object",
-      "properties": {
-       "checkout": {
-        "type": "string"
-       },
-       "origin": {
-        "type": "string"
-       }
-      },
-      "required": [
-       "checkout",
-       "origin"
-      ]
-     }
-    },
-    "description": "The checkout named is one of another repository: origin is its own address without a credential, \"\" when it has none.",
-    "x-porelo-kind": "invalid"
    },
    "NotThatSource": {
     "type": "object",
@@ -51610,10 +51668,12 @@
     ],
     "properties": {
      "forwarded": {
-      "type": "string"
+      "type": "string",
+      "description": "The push's name."
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "The branch that holds the work now, at the forge or in the checkout."
      },
      "pullRequest": {
       "type": "string",
@@ -51628,14 +51688,14 @@
       "items": {
        "$ref": "#/components/schemas/SourcePush"
       },
-      "description": "For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and\nonly once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only\nwhere the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded\nand branch say; a checkout Porelo made goes nowhere itself, and both are \"\". In an offline project no source gets\nanything, and this is absent."
+      "description": "For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and\nonly once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only\nwhere the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded\nand branch say; the checkout Porelo made at this task's start goes nowhere itself, and both are \"\". Absent in an offline project, where no\nsource gets anything, and for work whose target is a checkout: its subtrees' directories go into it with the rest,\nand none of their repositories gets anything."
      },
      "outsideSources": {
       "type": "array",
       "items": {
        "type": "string"
       },
-      "description": "In a checkout Porelo made, the changed files that lie in no source's directory, which no repository gets. Absent\nwhen there are none."
+      "description": "In the checkout Porelo made at this task's start, the changed files that lie in no source's directory, which no\nrepository gets. Absent when there are none, and for work whose target is a checkout, which gets every file."
      }
     },
     "description": "The answer of Approve."
@@ -51651,7 +51711,8 @@
       "type": "string"
      },
      "upstream": {
-      "type": "string"
+      "type": "string",
+      "description": "An address to bring the work to instead of its target (PendingPush.target). Absent: the target."
      },
      "repository": {
       "type": "string",
@@ -51662,7 +51723,7 @@
      },
      "branch": {
       "type": "string",
-      "description": "Branch to push to. Omitted or empty means the task's own branch (Task.forgeBranch), porelo/<task> for\nwork whose task is no longer recorded; BranchRequired when neither is known. In a project with a branch\nblock the task's must be recorded, and a named one must match its branch.pattern, or the answer is\nBranchRefused."
+      "description": "The branch the work goes to. Omitted or empty means the target's (PendingPush.target); BranchRequired when it has\nnone because no branch is known. In a project with a branch\nblock the task's must be recorded, and a named one must match its branch.pattern, or the answer is\nBranchRefused."
      },
      "signed": {
       "type": "boolean",
@@ -51670,7 +51731,7 @@
      },
      "commit": {
       "type": "string",
-      "description": "The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it.\nOptional on the wire for compatibility; omitted or blank is refused as CommitNotNamed.\nRefused as MovedSinceReview when the push has moved since, so what goes is what was read.\nRefused as BranchExists when 'branch' holds work the commit did not grow from, unless its head\nis, on the host's forge, the last commit this gate forwarded for this task; that head is then\nreplaced with a lease."
+      "description": "The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it.\nOptional on the wire for compatibility; omitted or blank is refused as CommitNotNamed.\nRefused as MovedSinceReview when the push has moved since, so what goes is what was read.\nA branch that holds work the commit did not grow from is never written over: refused as BranchMoved for a\nbranch at the forge that existed before the task and for a pull request's, and as BranchExists for porelo/<task>\nand for a branch in a checkout. A lease replaces a head only when it is the last commit this gate\nforwarded for this task, and only on a branch Porelo made for it, the host's own forge included, or on the branch of\nthe pull request the task works at or goes on in; never on any other branch that existed before."
      }
     },
     "description": "The request of Approve."
@@ -51830,6 +51891,38 @@
     },
     "description": "The request of BeginRun."
    },
+   "BranchCheckedOut": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "BranchCheckedOut"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "branch": {
+        "type": "string"
+       },
+       "checkout": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "branch",
+       "checkout"
+      ]
+     }
+    },
+    "description": "The branch Approve would write, named in the request or not, is checked out in the checkout or in one of its worktrees;\ncheckout is the folder that has it. Nothing was written. Approve onto another branch, or switch that folder to another\none first.",
+    "x-porelo-kind": "conflict"
+   },
    "BranchExists": {
     "type": "object",
     "required": [
@@ -51859,7 +51952,7 @@
       ]
      }
     },
-    "description": "Approve's branch holds work the reviewed commit did not grow from - earlier work of a task whose name came back:\nnothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free\n'<branch>-2'; never a force over it, since it can be somebody's reviewed work.",
+    "description": "Approve's branch, porelo/<task> or one in a checkout, holds work the reviewed commit did not grow from - such as earlier\nwork of a task whose name came back: nothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free\n'<branch>-2'; never a force over it, since it can be somebody's reviewed work.",
     "x-porelo-kind": "conflict"
    },
    "BranchMoved": {
@@ -51878,16 +51971,20 @@
      "parameters": {
       "type": "object",
       "properties": {
+       "branch": {
+        "type": "string"
+       },
        "now": {
         "type": "string"
        }
       },
       "required": [
+       "branch",
        "now"
       ]
      }
     },
-    "description": "The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare anew.",
+    "description": "The branch at the forge no longer stands where it did: nothing was pushed. now is the commit it stands at.\nSignedMergeMake answers it when branch is no longer at the commit shown: prepare anew. Approve answers it for a branch\nthat existed before the task, or a pull request's, that no longer stands where the work grew from: the work has to be\nbrought up to date first, and no other name is offered for it.",
     "x-porelo-kind": "conflict"
    },
    "BranchRefused": {
@@ -53715,6 +53812,10 @@
      "arrival": {
       "type": "string",
       "description": "What the gate decided when this commit arrived, as the account's event log records it: \"accepted\" when the\ntask's certificate judged it, \"accepted, unsigned\" when the task has none and nothing could judge it. A\nchecker's verdict, never the task's word. Absent when no arrival of this commit is recorded, and from a\ndaemon before this field.\nText for a person, shown and not parsed: today \"accepted\" or \"accepted, unsigned\", and an open set."
+     },
+     "target": {
+      "$ref": "#/components/schemas/WorkTarget",
+      "description": "Where Approve brings this work when its request names neither an upstream nor a branch: the target recorded at the\ntask's start, or for work without a record the one its repository's entry gives. Absent in an offline project alone."
      }
     },
     "description": "A push waiting at the gate for a decision."
@@ -56895,7 +56996,8 @@
     "required": [
      "path",
      "branch",
-     "origin"
+     "origin",
+     "central"
     ],
     "properties": {
      "path": {
@@ -56906,6 +57008,10 @@
      },
      "origin": {
       "type": "string"
+     },
+     "central": {
+      "type": "string",
+      "description": "Where an online task from this checkout would send its work: the central address the checkout's own files configure,\nelse its origin, without a credential; \"\" when there is neither."
      }
     },
     "description": "The answer of Checkout."
@@ -57599,7 +57705,7 @@
      "since": 0
     }
    ],
-   "version": "1.8"
+   "version": "1.9"
   },
   {
    "service": "task-files",
@@ -57671,7 +57777,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "2.0"
   },
   {
    "service": "egress",
@@ -57707,7 +57813,7 @@
      "since": 0
     }
    ],
-   "version": "1.3"
+   "version": "1.4"
   },
   {
    "service": "agents",
@@ -57743,7 +57849,7 @@
      "since": 0
     }
    ],
-   "version": "1.2"
+   "version": "1.3"
   },
   {
    "service": "events",

@@ -10,6 +10,7 @@ import org.fuin.porelo.contracts.base.Shapes;
 import org.fuin.porelo.contracts.base.WireRecord;
 import org.fuin.porelo.contracts.daemon.common.HostKey;
 import org.fuin.porelo.contracts.daemon.common.MissingCredential;
+import org.fuin.porelo.contracts.daemon.common.WorkTarget;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -130,7 +131,22 @@ import org.jspecify.annotations.Nullable;
  *     memory, as with HOST_UNREAD, keeps its own answer. - `RUNTIME_UNAVAILABLE`: The runtime the
  *     project asks for cannot run a task here: it is missing, unreadable, older than this Porelo
  *     accepts, not to be trusted or being taken out, or a task's bounds cannot be set under it.
- *     'detail' says which, and the command that helps where one does.
+ *     'detail' says which, and the command that helps where one does. - `ONLINE_REFUSED`: online
+ *     was asked and the task cannot be online: its repository is not one of 'default', there is
+ *     neither a configured central forge nor an origin, the task is brought back, the machine is a
+ *     host with its own forge, or online stands beside noGate, readOnly or allRepositories. Also,
+ *     for a guarded start too, when the checkout's own files set security_class. 'detail' says
+ *     which, in the words Start refuses with (exitCode 64). - `FORGE_CREDENTIAL_MISSING`: No
+ *     credential of the person's answers what the task will need at its forge: PUSH for an online
+ *     start, REVIEW for one at a pull request, both for one that is both, the first one missing
+ *     named. A guarded start from a checkout at no pull request needs none, nor does a central
+ *     repository that is a folder of this machine. missingForgeCredential says which and the
+ *     command that helps. Read from this machine's records alone, so one missing for fetching alone
+ *     does not hold a start back here. SIGNING_KEY_MISSING is answered before it. Start refuses the
+ *     same case with reason credential_refused (exitCode 69). - `SIGNING_KEY_MISSING`: An online
+ *     start, and the person's ssh agent holds no Ed25519 key; a key of another type does not count.
+ *     addKeyCommand adds one. Start refuses the same case with reason certification_refused
+ *     (exitCode 65).
  * @param agent The agent this was answered for. "" when none was settled.
  * @param provider The provider serving it. "" when the agent is not brokered, or none was settled.
  * @param credential The vault key this run would look for. "" when the question never got that far.
@@ -170,9 +186,16 @@ import org.jspecify.annotations.Nullable;
  * @param sources One check for each source: for a call with sources, one entry for each of them in
  *     the call's order, two that share a directory included; otherwise one for each subtree of the
  *     repository's checkout and, beside subtrees, for each submodule, by directory. Empty for a
- *     start on one repository without subtrees, and where the question never got that far. Nothing
- *     is fetched or made, so a chosen repository's submodule is found by Start alone.
+ *     guarded start in a checkout, whose subtrees' repositories get nothing, for a start on one
+ *     repository without subtrees, and where the question never got that far. Nothing is fetched or
+ *     made, so a chosen repository's submodule is found by Start alone.
  * @param checkoutReason With CHECKOUT_REFUSED.
+ * @param target Where the task's work would go. Set as soon as the repository is settled, whatever
+ *     the outcome; absent before, for noGate, readOnly and allRepositories, and in an offline
+ *     project.
+ * @param missingForgeCredential With FORGE_CREDENTIAL_MISSING.
+ * @param addKeyCommand With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as
+ *     arguments. Empty otherwise.
  */
 public record CanStartAnswer(
         boolean ready,
@@ -195,7 +218,10 @@ public record CanStartAnswer(
         String file,
         String commit,
         List<SourceCheck> sources,
-        @Nullable String checkoutReason)
+        @Nullable String checkoutReason,
+        @Nullable WorkTarget target,
+        @Nullable MissingForgeCredential missingForgeCredential,
+        List<String> addKeyCommand)
         implements WireRecord {
 
     /** How it is read. */
@@ -233,6 +259,12 @@ public record CanStartAnswer(
                                 members_.required("sources", Shapes.list(SourceCheck.SHAPE));
                         final String checkoutReason =
                                 members_.optional("checkoutReason", Shapes.TEXT);
+                        final WorkTarget target = members_.optional("target", WorkTarget.SHAPE);
+                        final MissingForgeCredential missingForgeCredential =
+                                members_.optional(
+                                        "missingForgeCredential", MissingForgeCredential.SHAPE);
+                        final List<String> addKeyCommand =
+                                members_.required("addKeyCommand", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || ready == null
                                 || missing == null
@@ -253,7 +285,8 @@ public record CanStartAnswer(
                                 || settingsHash == null
                                 || file == null
                                 || commit == null
-                                || sources == null) {
+                                || sources == null
+                                || addKeyCommand == null) {
                             return null;
                         }
                         return new CanStartAnswer(
@@ -277,7 +310,10 @@ public record CanStartAnswer(
                                 file,
                                 commit,
                                 sources,
-                                checkoutReason);
+                                checkoutReason,
+                                target,
+                                missingForgeCredential,
+                                addKeyCommand);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -301,6 +337,7 @@ public record CanStartAnswer(
         Objects.requireNonNull(file, "file");
         Objects.requireNonNull(commit, "commit");
         sources = List.copyOf(sources);
+        addKeyCommand = List.copyOf(addKeyCommand);
     }
 
     /**
@@ -340,6 +377,13 @@ public record CanStartAnswer(
         if (this.checkoutReason != null) {
             document.put("checkoutReason", this.checkoutReason);
         }
+        if (this.target != null) {
+            document.put("target", this.target.toDocument());
+        }
+        if (this.missingForgeCredential != null) {
+            document.put("missingForgeCredential", this.missingForgeCredential.toDocument());
+        }
+        document.put("addKeyCommand", this.addKeyCommand);
         return document;
     }
 
@@ -379,7 +423,10 @@ public record CanStartAnswer(
                 .file(this.file)
                 .commit(this.commit)
                 .sources(this.sources)
-                .checkoutReason(this.checkoutReason);
+                .checkoutReason(this.checkoutReason)
+                .target(this.target)
+                .missingForgeCredential(this.missingForgeCredential)
+                .addKeyCommand(this.addKeyCommand);
     }
 
     /** Names the members, never a value. */
@@ -388,7 +435,7 @@ public record CanStartAnswer(
         return "CanStartAnswer[ready, missing, outcome, agent, provider, credential, storeCommand,"
                    + " importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail,"
                    + " host, hostKeys, settingsToAllow, settingsHash, file, commit, sources,"
-                   + " checkoutReason]";
+                   + " checkoutReason, target, missingForgeCredential, addKeyCommand]";
     }
 
     /** Builds the record. */
@@ -414,6 +461,9 @@ public record CanStartAnswer(
         private @Nullable String commit;
         private @Nullable List<SourceCheck> sources;
         private @Nullable String checkoutReason;
+        private @Nullable WorkTarget target;
+        private @Nullable MissingForgeCredential missingForgeCredential;
+        private @Nullable List<String> addKeyCommand;
 
         private Builder() {}
 
@@ -649,6 +699,39 @@ public record CanStartAnswer(
         }
 
         /**
+         * Sets target.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder target(final @Nullable WorkTarget value) {
+            this.target = value;
+            return this;
+        }
+
+        /**
+         * Sets missingForgeCredential.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder missingForgeCredential(final @Nullable MissingForgeCredential value) {
+            this.missingForgeCredential = value;
+            return this;
+        }
+
+        /**
+         * Sets addKeyCommand.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder addKeyCommand(final List<String> value) {
+            this.addKeyCommand = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -676,7 +759,10 @@ public record CanStartAnswer(
                     Objects.requireNonNull(this.file, "file"),
                     Objects.requireNonNull(this.commit, "commit"),
                     Objects.requireNonNull(this.sources, "sources"),
-                    this.checkoutReason);
+                    this.checkoutReason,
+                    this.target,
+                    this.missingForgeCredential,
+                    Objects.requireNonNull(this.addKeyCommand, "addKeyCommand"));
         }
     }
 }

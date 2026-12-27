@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The projects of this machine and their repositories. */
 @service(#{ title: "Projects" })
-@info(#{ version: "1.1" })
+@info(#{ version: "2.0" })
 @extension("x-porelo-contract", #{
     service: "projects",
     contract: "Projects",
@@ -26,7 +26,6 @@ namespace Porelo.Projects;
 /** What every call of this contract may answer instead. */
 alias Errors =
     | CommonErrors
-    | NotThatCheckout
     | DefaultRepositoryInUse
     | NoSuchDefaultRepository
     | NotProposable
@@ -377,9 +376,9 @@ model DefaultRepositoriesAnswer {
 }
 
 /**
- * The repositories of the project 'default': where work goes on a repository that no other project
- * names. Every machine has 'default', its settings are Porelo's
- * ('guarded', nothing reachable beyond the agent's provider, blocked connections refused, no
+ * The repositories of the project 'default': where every task runs whose start names no other project, also one in a
+ * checkout whose origin a project names. Every machine has 'default', its settings are Porelo's
+ * ('guarded' unless a start chooses online, nothing reachable beyond the agent's provider, blocked connections refused, no
  * conversation), and it is never removed. A task is started in it with Start(project: "default",
  * repository: <name>) like any other. Removing it, giving its
  * tasks egress or a credential, and choosing another upstream are refused, naming a project
@@ -391,32 +390,34 @@ model DefaultRepositoriesAnswer {
 @extension("x-mcp", "false which repositories every project claims is the person's to read")
 op DefaultRepositories(@body request: DefaultRepositoriesRequest): DefaultRepositoriesAnswer | Errors;
 
-/** The request of AddToDefault. */
+/** The request of AddToDefault: exactly one of upstream and checkout; both or neither is InvalidParameter. */
 model AddToDefaultRequest {
-    /** Where its approved work goes: an ssh or https address, or a path on this machine. */
-    upstream: string;
+    /** An address its history comes from and its approved work goes to: ssh or https, or a path on this machine. */
+    upstream?: string;
     /** What to call it. Default: after its address. */
     name?: string;
     /**
-     * The checkout on this machine the repository was found by: an absolute path in it. What KeepSubtreeSource kept for
-     * its subtrees, or Porelo made it with, is then kept for the repository in 'default' too, so a start there does not
-     * ask for it again - also for an entry already there. A directory the entry has an address for stays as it is, and an
-     * address only suggested is never taken over. Refused, with nothing added or kept, as NoSuchCheckout when the path is
-     * in no checkout, and as NotThatCheckout unless the checkout is the upstream itself or its origin is the same
-     * repository as the upstream. Absent: nothing is taken over. A call made before CanStart lets its answer count what is
-     * taken over.
+     * A checkout on this machine to enter: an absolute path in it. The entry is the one a start in that checkout makes on
+     * the command line: source is CHECKOUT, upstream and checkout are the checkout's top folder, and remote is its origin
+     * without a credential, "" when it has none. What KeepSubtreeSource kept for its subtrees, or Porelo made it with, is
+     * then kept for the repository in 'default' too, so a start there does not ask for it again - also for an entry
+     * already there. A directory the entry has an address for stays as it is, and an address only suggested is never
+     * taken over. Refused, with nothing added or kept, as NoSuchCheckout when the path is in no checkout, and as
+     * InvalidParameter naming checkout when the checkout holds no commit yet. A call made before CanStart lets its answer
+     * count what is taken over.
      */
     checkout?: string;
 }
 
 /** The answer of AddToDefault. */
 model AddToDefaultAnswer {
+    /** The entry, new or already there; never looked for by the address that was sent. */
     repository: DefaultRepository;
 }
 
 /**
- * Adds a repository to 'default' by its address - named by hand or picked from a forge's list. The
- * same address again answers the entry already there. Refused with Failed for a name that is taken
+ * Adds a repository to 'default': by its address, named by hand or picked from a forge's list, or by a checkout on this
+ * machine. The same address or the same checkout again answers the entry already there. Refused with Failed for a name that is taken
  * or is not a repository name, and with a checkout when the record of kept addresses cannot be read,
  * with nothing added, or not written: the repository is then added, and the same call again takes over.
  */
@@ -425,20 +426,6 @@ model AddToDefaultAnswer {
 @extension("x-porelo-function", "Projects")
 @extension("x-mcp", "false the project's configuration is the person's")
 op AddToDefault(@body request: AddToDefaultRequest): AddToDefaultAnswer | Errors;
-
-/**
- * The checkout named is one of another repository: origin is its own address without a credential, "" when it has none.
- */
-@error
-@extension("x-porelo-kind", "invalid")
-model NotThatCheckout {
-    @statusCode _: 422;
-    error: "NotThatCheckout";
-    parameters: {
-        checkout: string;
-        origin: string;
-    };
-}
 
 /** The request of RemoveFromDefault. */
 model RemoveFromDefaultRequest {
@@ -475,15 +462,14 @@ model NamedDefaultRepositoriesAnswer {
 
 /**
  * The repositories of 'default' that a project of the organization names: the project that names
- * the checkout's origin (or the address) and its key for the repository there. A start from such a
- * checkout goes into that project; the repository stays in 'default' until the person takes it out
- * with LeaveDefault, which an interface offers beside this row. Empty when the organization names
+ * the checkout's origin (or the address) and its key for the repository there. For a person to know: a start in such a
+ * checkout stays in 'default', and only one that names the project goes into it. Empty when the organization names
  * none of them.
  */
 @post
 @route("/Projects/NamedDefaultRepositories")
 @extension("x-porelo-function", "Projects")
-@extension("x-mcp", "false the window's offer to take a repository out of default, on the person's word")
+@extension("x-mcp", "false which repositories every project claims is the person's to read")
 op NamedDefaultRepositories(@body request: NamedDefaultRepositoriesRequest): NamedDefaultRepositoriesAnswer | Errors;
 
 /** The request of LeaveDefault. */
@@ -508,7 +494,7 @@ model LeaveDefaultAnswer {
 @post
 @route("/Projects/LeaveDefault")
 @extension("x-porelo-function", "Projects")
-@extension("x-mcp", "false the window's offer to take a repository out of default, on the person's word")
+@extension("x-mcp", "false the project's configuration is the person's")
 op LeaveDefault(@body request: LeaveDefaultRequest): LeaveDefaultAnswer | Errors;
 
 /** A repository of 'default' that a project of the organization names. */
@@ -557,19 +543,22 @@ model DefaultRepository {
     name: string;
     /** Where its approved work goes. */
     upstream: string;
-    /** The checkout it was added from on this machine, or "" when it was added by address. */
+    /**
+     * The checkout on this machine it was added from, whose own files give its settings; "" when it was added by address.
+     */
     checkout: string;
     /**
      * Where its history comes from and its approved work goes, one place both ways: CHECKOUT (the checkout it was
      * started in, whose remote the person pulls and pushes themselves; upstream is then that checkout's path) or REMOTE
-     * (an address; no checkout is part of it).
+     * (an address). The entry an online task from a checkout works on is REMOTE too: upstream is then the central
+     * address, and checkout still names the checkout whose own files give its settings.
      */
     source: string;
     /** The checkout's origin when it was added from one, shown only and never reached; else the address. */
     remote: string;
     /**
-     * The placed project that names the same repository, or "". Its tasks then start there, and an
-     * interface offers to take the repository out of 'default'.
+     * The placed project that names the same repository, or "". It changes nothing here: a task goes into that project
+     * only when its start names it.
      */
     claimedBy: string;
     /**
@@ -1437,34 +1426,25 @@ model FirstStartAnswer {
     project: string;
     hash: string;
     notes: string[];
-    refusal: string;
 }
 
 /**
  * What a first start in a checkout on this computer is to do, changing no checkout or project. outcome is ASK_NEW
- * (nothing is configured and something was recognized), ASK_UNKNOWN_FILE (a project.yml this machine has
- * not approved), KNOWN (nothing to ask), NOT_DEFAULT (a repository of an organization's project),
- * NO_PLUGIN or NOTHING_RECOGNIZED. A new draft is porelo.yml and project is 'default'; an existing
- * porelo.yml is KNOWN, with its settings still checked by CanStart. An existing local project keeps its
- * project.yml approval and the files it names. found, hosts and marked are for a person to read before a
- * yes, and 'marked' names the hosts only the checkout names, in no curated set,
- * for which a yes is not the default. file is the text that would be written; for a project.yml already
- * there, every line of it and of each file it names, under a line '--- <name> ---', made printable. hash is
- * what the answer names: exactly the draft's text and filename, or an existing project file and each
- * file it names, with their names. An interface then starts as usual, by the project's name.
- * refusal says why a project.yml here cannot be taken, for a person to read as a warning, and "" otherwise: the outcome is then
- * ASK_UNKNOWN_FILE with no file and no hash, and the start goes on in 'default' without it.
+ * (nothing is configured and something was recognized), KNOWN (nothing to ask), NO_PLUGIN or
+ * NOTHING_RECOGNIZED. project is always 'default', and what would be written is a new porelo.yml; an existing
+ * porelo.yml is KNOWN, with its settings still checked by CanStart. A project.yml in the checkout is not looked at: a
+ * checkout that holds that alone is answered as one without a file, and a project counts only when a start names it.
+ * found, hosts and marked are for a person to read before a yes, and 'marked' names the hosts only the checkout names,
+ * in no curated set, for which a yes is not the default. file is the text that would be written, and hash names exactly
+ * that text and its filename. An interface then starts as usual, in 'default'.
  * notes are for a person to read above the question, for any outcome: an adapter that failed or was refused, what an
- * adapter read and could place nowhere, and a lookup that failed. An approved local project's checkout
- * gets one line of advice about porelo.yml, once per checkout on this machine, remembered in state.
- * A note is not part of what a hash names.
+ * adapter read and could place nowhere, and a lookup that failed. A note is not part of what a hash names.
  * Where a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a
  * connection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its hash.
  * proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are
  * read, and only an adapter's process gets them. They never appear in an answer, a note or a log. Without proxy, an
  * adapter looks up with none.
- * fileName names the file a yes writes or approves: "porelo.yml" for a new repository draft in 'default',
- * "project.yml" for an existing local project, or "" when no file is named.
+ * fileName names the file a yes writes, "porelo.yml", or is "" when none would be written.
  */
 @post
 @route("/Projects/FirstStart")
@@ -1487,9 +1467,7 @@ model ConfirmFirstStartAnswer {
 /**
  * A person's yes to the text a hash names: writes a new porelo.yml into the checkout, adds the checkout to
  * 'default' and allows what its repository settings ask, so the following start asks nothing again.
- * For an existing project.yml it makes this machine's copy the project, which a start by the project's
- * name reads whatever the checkout then holds. A
- * No has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no longer kept is made
+ * It takes no project.yml. A No has no call, and nothing is kept. The lookup FirstStart made answers the yes; one no longer kept is made
  * anew, through proxy as FirstStart takes it, and a text that changed with it is MOVED_ON.
  */
 @post

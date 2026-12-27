@@ -51,7 +51,6 @@ public final class ProjectsErrors {
             case "NotAllowed" -> org.fuin.porelo.contracts.daemon.common.NotAllowed.typed(answered);
             case "NotItsOwn" -> org.fuin.porelo.contracts.daemon.common.NotItsOwn.typed(answered);
             case "NotProposable" -> NotProposable.typed(answered);
-            case "NotThatCheckout" -> NotThatCheckout.typed(answered);
             case "NotThatSource" -> NotThatSource.typed(answered);
             case "NotTheTasksPush" ->
                     org.fuin.porelo.contracts.daemon.common.NotTheTasksPush.typed(answered);

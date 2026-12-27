@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Gate",
-    "version": "1.3",
-    "description": "The review of what tasks pushed, and the way of approved work to its forge."
+    "version": "1.4",
+    "description": "The review of what tasks pushed, and the way of approved work into its checkout or to its forge."
   },
   "tags": [],
   "paths": {
@@ -167,6 +167,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -335,7 +338,7 @@
     "/Gate/Approve": {
       "post": {
         "operationId": "Approve",
-        "description": "Forwards a pending push upstream. The only call in this interface that sends anything\nanywhere. Without a branch named it goes to the task's branch - porelo/<task> unless the task's start\nnamed another - on every upstream, the host's own forge or a plain git remote alike; the starting\nbranch only when named. On the host's own forge approval opens or reuses a pull request with\nthe task's token, targeting the repository's default branch. If the API refuses, Failed says\nthe push happened and why the forge refused; the approval stays pending for a retry.",
+        "description": "Brings a pending push to its target, PendingPush.target: into the checkout of 'default' its task was started in, to the central\nforge, or to each source. An upstream the request names wins over the target, and a branch it names over the target's;\nthe starting branch gets the work only when it is named. Into a checkout nothing leaves the machine: the answer holds\nforwarded and branch, no pull request is opened, and the person pushes on. A branch checked out there is refused as\nBranchCheckedOut. On the host's own forge approval opens or reuses a pull request with\nthe task's token, targeting the repository's default branch. If the API refuses, Failed says\nthe push happened and why the forge refused; the approval stays pending for a retry.",
         "parameters": [],
         "responses": {
           "200": {
@@ -492,6 +495,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -819,6 +825,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -1142,6 +1151,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -1469,6 +1481,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -1792,6 +1807,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -2119,6 +2137,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -2442,6 +2463,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -2769,6 +2793,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -3092,6 +3119,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -3419,6 +3449,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -3742,6 +3775,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -4069,6 +4105,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -4392,6 +4431,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -4724,6 +4766,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -5048,6 +5093,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -5375,6 +5423,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -5698,6 +5749,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -6025,6 +6079,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -6348,6 +6405,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -6675,6 +6735,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -7000,6 +7063,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -7323,6 +7389,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -7651,6 +7720,9 @@
                       "$ref": "#/components/schemas/BranchExists"
                     },
                     {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
+                    },
+                    {
                       "$ref": "#/components/schemas/HeadNotInGate"
                     },
                     {
@@ -7975,6 +8047,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -8305,6 +8380,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/BranchExists"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchCheckedOut"
                     },
                     {
                       "$ref": "#/components/schemas/HeadNotInGate"
@@ -8712,10 +8790,12 @@
         ],
         "properties": {
           "forwarded": {
-            "type": "string"
+            "type": "string",
+            "description": "The push's name."
           },
           "branch": {
-            "type": "string"
+            "type": "string",
+            "description": "The branch that holds the work now, at the forge or in the checkout."
           },
           "pullRequest": {
             "type": "string",
@@ -8730,14 +8810,14 @@
             "items": {
               "$ref": "#/components/schemas/SourcePush"
             },
-            "description": "For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and\nonly once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only\nwhere the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded\nand branch say; a checkout Porelo made goes nowhere itself, and both are \"\". In an offline project no source gets\nanything, and this is absent."
+            "description": "For a task with sources: what each got, by directory. They get theirs before the checkout's own repository, and\nonly once it would take the work: after MovedSinceReview no source got anything, and after BranchExists only\nwhere the branch was made while the sources got theirs. The checkout's own repository gets the work as forwarded\nand branch say; the checkout Porelo made at this task's start goes nowhere itself, and both are \"\". Absent in an offline project, where no\nsource gets anything, and for work whose target is a checkout: its subtrees' directories go into it with the rest,\nand none of their repositories gets anything."
           },
           "outsideSources": {
             "type": "array",
             "items": {
               "type": "string"
             },
-            "description": "In a checkout Porelo made, the changed files that lie in no source's directory, which no repository gets. Absent\nwhen there are none."
+            "description": "In the checkout Porelo made at this task's start, the changed files that lie in no source's directory, which no\nrepository gets. Absent when there are none, and for work whose target is a checkout, which gets every file."
           }
         },
         "description": "The answer of Approve."
@@ -8753,7 +8833,8 @@
             "type": "string"
           },
           "upstream": {
-            "type": "string"
+            "type": "string",
+            "description": "An address to bring the work to instead of its target (PendingPush.target). Absent: the target."
           },
           "repository": {
             "type": "string",
@@ -8764,7 +8845,7 @@
           },
           "branch": {
             "type": "string",
-            "description": "Branch to push to. Omitted or empty means the task's own branch (Task.forgeBranch), porelo/<task> for\nwork whose task is no longer recorded; BranchRequired when neither is known. In a project with a branch\nblock the task's must be recorded, and a named one must match its branch.pattern, or the answer is\nBranchRefused."
+            "description": "The branch the work goes to. Omitted or empty means the target's (PendingPush.target); BranchRequired when it has\nnone because no branch is known. In a project with a branch\nblock the task's must be recorded, and a named one must match its branch.pattern, or the answer is\nBranchRefused."
           },
           "signed": {
             "type": "boolean",
@@ -8772,7 +8853,7 @@
           },
           "commit": {
             "type": "string",
-            "description": "The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it.\nOptional on the wire for compatibility; omitted or blank is refused as CommitNotNamed.\nRefused as MovedSinceReview when the push has moved since, so what goes is what was read.\nRefused as BranchExists when 'branch' holds work the commit did not grow from, unless its head\nis, on the host's forge, the last commit this gate forwarded for this task; that head is then\nreplaced with a lease."
+            "description": "The full lowercase 40- or 64-digit commit the person reviewed, as Review.commit answers it.\nOptional on the wire for compatibility; omitted or blank is refused as CommitNotNamed.\nRefused as MovedSinceReview when the push has moved since, so what goes is what was read.\nA branch that holds work the commit did not grow from is never written over: refused as BranchMoved for a\nbranch at the forge that existed before the task and for a pull request's, and as BranchExists for porelo/<task>\nand for a branch in a checkout. A lease replaces a head only when it is the last commit this gate\nforwarded for this task, and only on a branch Porelo made for it, the host's own forge included, or on the branch of\nthe pull request the task works at or goes on in; never on any other branch that existed before."
           }
         },
         "description": "The request of Approve."
@@ -8932,6 +9013,38 @@
         },
         "description": "The request of BeginRun."
       },
+      "BranchCheckedOut": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "BranchCheckedOut"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "branch": {
+                "type": "string"
+              },
+              "checkout": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "branch",
+              "checkout"
+            ]
+          }
+        },
+        "description": "The branch Approve would write, named in the request or not, is checked out in the checkout or in one of its worktrees;\ncheckout is the folder that has it. Nothing was written. Approve onto another branch, or switch that folder to another\none first.",
+        "x-porelo-kind": "conflict"
+      },
       "BranchExists": {
         "type": "object",
         "required": [
@@ -8961,7 +9074,7 @@
             ]
           }
         },
-        "description": "Approve's branch holds work the reviewed commit did not grow from - earlier work of a task whose name came back:\nnothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free\n'<branch>-2'; never a force over it, since it can be somebody's reviewed work.",
+        "description": "Approve's branch, porelo/<task> or one in a checkout, holds work the reviewed commit did not grow from - such as earlier\nwork of a task whose name came back: nothing was pushed. 'at' is the commit the branch holds. Approve onto another branch, such as the next free\n'<branch>-2'; never a force over it, since it can be somebody's reviewed work.",
         "x-porelo-kind": "conflict"
       },
       "BranchMoved": {
@@ -8980,16 +9093,20 @@
           "parameters": {
             "type": "object",
             "properties": {
+              "branch": {
+                "type": "string"
+              },
               "now": {
                 "type": "string"
               }
             },
             "required": [
+              "branch",
               "now"
             ]
           }
         },
-        "description": "The branch is no longer at the commit shown: nothing was pushed. now is where it stands; prepare anew.",
+        "description": "The branch at the forge no longer stands where it did: nothing was pushed. now is the commit it stands at.\nSignedMergeMake answers it when branch is no longer at the commit shown: prepare anew. Approve answers it for a branch\nthat existed before the task, or a pull request's, that no longer stands where the work grew from: the work has to be\nbrought up to date first, and no other name is offered for it.",
         "x-porelo-kind": "conflict"
       },
       "BranchRefused": {
@@ -9843,7 +9960,7 @@
             ]
           }
         },
-        "description": "A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another\nlocal project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),\nNOTHING_ASKED or NOT_WRITTEN; detail says it in words.",
+        "description": "A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, MOVED_ON (the text is no longer what the hash named),\nNOTHING_ASKED or NOT_WRITTEN; detail says it in words.",
         "x-porelo-kind": "refused",
         "x-porelo-common": true
       },
@@ -11491,6 +11608,10 @@
           "arrival": {
             "type": "string",
             "description": "What the gate decided when this commit arrived, as the account's event log records it: \"accepted\" when the\ntask's certificate judged it, \"accepted, unsigned\" when the task has none and nothing could judge it. A\nchecker's verdict, never the task's word. Absent when no arrival of this commit is recorded, and from a\ndaemon before this field.\nText for a person, shown and not parsed: today \"accepted\" or \"accepted, unsigned\", and an open set."
+          },
+          "target": {
+            "$ref": "#/components/schemas/WorkTarget",
+            "description": "Where Approve brings this work when its request names neither an upstream nor a branch: the target recorded at the\ntask's start, or for work without a record the one its repository's entry gives. Absent in an offline project alone."
           }
         },
         "description": "A push waiting at the gate for a decision."
@@ -13316,6 +13437,65 @@
           }
         },
         "description": "The request of WatchPullRequests."
+      },
+      "WorkPullRequest": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Its https address."
+          },
+          "owner": {
+            "type": "string",
+            "description": "Who owns the repository its branch is in: for one from a fork, not the owner of url's. Absent where the forge does not say it."
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch it comes from. Absent where the forge does not say it."
+          }
+        },
+        "description": "The pull request a task's own commits are meant for.",
+        "x-porelo-common": true
+      },
+      "WorkTarget": {
+        "type": "object",
+        "required": [
+          "kind",
+          "address",
+          "branch"
+        ],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/WorkTargetKind"
+          },
+          "address": {
+            "type": "string",
+            "description": "With CHECKOUT the checkout's top folder on the daemon's machine, with FORGE the central forge's address without a\ncredential, with SOURCES \"\": each address stands in CanStart's sources before the start and in the task's own\n(Task.sources) after it."
+          },
+          "branch": {
+            "type": "string",
+            "description": "The branch the work goes to when none is named. With CHECKOUT the branch named at the start, else porelo/<task>, at a\npull request too. With FORGE the branch of the pull request the task works at or goes on in, else the branch\nrecorded for the task, else porelo/<task>. \"\" with SOURCES, and where Approve would answer BranchRequired or\nBranchRefused."
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/WorkPullRequest",
+            "description": "The pull request the task was placed at with the right push, with CHECKOUT and FORGE alike; absent otherwise. With\nCHECKOUT it says where the person pushes the approved branch to."
+          }
+        },
+        "description": "Where a task's work goes: at once for an online task, once approved for a guarded one.",
+        "x-porelo-common": true
+      },
+      "WorkTargetKind": {
+        "type": "string",
+        "description": "What kind of place approved work goes to. It alone decides what a screen says, never the form of the address; an\nunknown one is shown by its address.\n\nOne of `CHECKOUT`, `FORGE`, `SOURCES`.\n\n- `CHECKOUT`: The work of a guarded task of 'default' started in a checkout on this machine, one Porelo made at an earlier start\nincluded, goes back into that checkout, its subtrees' directories with it. Nothing leaves the machine; the person\npushes on.\n- `FORGE`: The work of an online task, or of a guarded one started without a checkout, goes to the central forge; on\na host with its own forge an approval brings it to that forge first, and PushToCentral on to the central one. A\nstart that names a project other than 'default' is one of these, also when it is made in a checkout.\n- `SOURCES`: The work of a guarded task whose start made its checkout from several addresses goes to each of them, for\nits directory.",
+        "x-porelo-words": [
+          "CHECKOUT",
+          "FORGE",
+          "SOURCES"
+        ],
+        "x-porelo-common": true
       }
     }
   },

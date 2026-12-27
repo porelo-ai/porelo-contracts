@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * The answer of Approve.
  *
- * @param forwarded The member forwarded.
- * @param branch The member branch.
+ * @param forwarded The push's name.
+ * @param branch The branch that holds the work now, at the forge or in the checkout.
  * @param pullRequest Address of the new or reused pull request on the host's forge; absent
  *     elsewhere.
  * @param endUnkept The push went, but its end could not be kept for the task that pushed it: a
@@ -23,11 +23,13 @@ import org.jspecify.annotations.Nullable;
  * @param sources For a task with sources: what each got, by directory. They get theirs before the
  *     checkout's own repository, and only once it would take the work: after MovedSinceReview no
  *     source got anything, and after BranchExists only where the branch was made while the sources
- *     got theirs. The checkout's own repository gets the work as forwarded and branch say; a
- *     checkout Porelo made goes nowhere itself, and both are "". In an offline project no source
- *     gets anything, and this is absent.
- * @param outsideSources In a checkout Porelo made, the changed files that lie in no source's
- *     directory, which no repository gets. Absent when there are none.
+ *     got theirs. The checkout's own repository gets the work as forwarded and branch say; the
+ *     checkout Porelo made at this task's start goes nowhere itself, and both are "". Absent in an
+ *     offline project, where no source gets anything, and for work whose target is a checkout: its
+ *     subtrees' directories go into it with the rest, and none of their repositories gets anything.
+ * @param outsideSources In the checkout Porelo made at this task's start, the changed files that
+ *     lie in no source's directory, which no repository gets. Absent when there are none, and for
+ *     work whose target is a checkout, which gets every file.
  */
 public record ApproveAnswer(
         String forwarded,

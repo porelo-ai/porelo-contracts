@@ -13,7 +13,12 @@ For example, `POST /Machine/Checkout` with
 is answered with
 
 ```json
-{"path": "/home/user/shop", "branch": "main", "origin": "https://git.example.org/shop/web.git"}
+{
+  "path": "/home/user/shop",
+  "branch": "main",
+  "origin": "https://git.example.org/shop/web.git",
+  "central": "https://git.example.org/shop/web.git"
+}
 ```
 
 ## What it does
@@ -29,6 +34,8 @@ is answered with
 - **Paths are those of the daemon's machine**, which need not be yours.
 - **Pass `line` of `Limits` on** as `--limits` to a Porelo program you start, and apply the factors to your own time
   limits.
+- **`central` of `Checkout` is where an online task's work from there would go**: the address the checkout's own files
+  configure, else its `origin`, and `""` when there is neither.
 - **`Installation` names each feature this Porelo knows once**, in a fixed order. Pass over a name you do not know.
 - **`Tighten` takes `dryRun`**, which only shows what it would change.
 

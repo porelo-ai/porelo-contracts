@@ -110,7 +110,20 @@ package org.fuin.porelo.contracts.daemon.taskcontrol;
  * answer. - `RUNTIME_UNAVAILABLE`: The runtime the project asks for cannot run a task here: it is
  * missing, unreadable, older than this Porelo accepts, not to be trusted or being taken out, or a
  * task's bounds cannot be set under it. 'detail' says which, and the command that helps where one
- * does.
+ * does. - `ONLINE_REFUSED`: online was asked and the task cannot be online: its repository is not
+ * one of 'default', there is neither a configured central forge nor an origin, the task is brought
+ * back, the machine is a host with its own forge, or online stands beside noGate, readOnly or
+ * allRepositories. Also, for a guarded start too, when the checkout's own files set security_class.
+ * 'detail' says which, in the words Start refuses with (exitCode 64). - `FORGE_CREDENTIAL_MISSING`:
+ * No credential of the person's answers what the task will need at its forge: PUSH for an online
+ * start, REVIEW for one at a pull request, both for one that is both, the first one missing named.
+ * A guarded start from a checkout at no pull request needs none, nor does a central repository that
+ * is a folder of this machine. missingForgeCredential says which and the command that helps. Read
+ * from this machine's records alone, so one missing for fetching alone does not hold a start back
+ * here. SIGNING_KEY_MISSING is answered before it. Start refuses the same case with reason
+ * credential_refused (exitCode 69). - `SIGNING_KEY_MISSING`: An online start, and the person's ssh
+ * agent holds no Ed25519 key; a key of another type does not count. addKeyCommand adds one. Start
+ * refuses the same case with reason certification_refused (exitCode 65).
  *
  * <p>The words known today; a reader passes over one it does not know.
  */
@@ -234,6 +247,15 @@ public final class StartOutcome {
 
     /** RUNTIME_UNAVAILABLE. */
     public static final String RUNTIME_UNAVAILABLE = "RUNTIME_UNAVAILABLE";
+
+    /** ONLINE_REFUSED. */
+    public static final String ONLINE_REFUSED = "ONLINE_REFUSED";
+
+    /** FORGE_CREDENTIAL_MISSING. */
+    public static final String FORGE_CREDENTIAL_MISSING = "FORGE_CREDENTIAL_MISSING";
+
+    /** SIGNING_KEY_MISSING. */
+    public static final String SIGNING_KEY_MISSING = "SIGNING_KEY_MISSING";
 
     private StartOutcome() {
         throw new UnsupportedOperationException("Utility class");

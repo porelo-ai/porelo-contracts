@@ -11,11 +11,11 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Start of a task whose branch at the forge another task of the project's repository holds on this
- * machine, in every class; or of an online task whose branch the upstream holds already, or whose
- * project's branch.pattern matches the upstream's default branch, or when the upstream could not be
- * asked: nothing was created. Passing work on would replace what the branch holds. 'task' is the
- * task's name as Start settled it; 'detail' says which; name another branch with Start's 'branch'
- * or other values.
+ * machine, in every class; or of an online task whose project's branch.pattern matches the
+ * upstream's default branch, or when the upstream could not be asked; or, outside 'default', of an
+ * online task whose branch the upstream holds already: nothing was created. In 'default' an online
+ * task goes on from such a branch, and its work only fast-forwards it. 'task' is the task's name as
+ * Start settled it; 'detail' says which; name another branch with Start's 'branch' or other values.
  */
 public final class BranchTaken extends ContractException {
 

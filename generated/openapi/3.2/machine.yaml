@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Machine
-  version: '1.2'
+  version: '1.3'
   description: 'This machine: its checks, its limits, its installation and its folders.'
 tags: []
 paths:
@@ -109,7 +109,7 @@ paths:
       operationId: Checkout
       description: |-
         A checkout on this machine: the branch it is on, "" when it is on none, and the address of its remote origin without
-        a credential, "" when it has none. Asks no remote address. A path that is not absolute answers InvalidParameter.
+        a credential, "" when it has none. Reads the disk alone and asks no remote address. A path that is not absolute answers InvalidParameter.
       parameters: []
       responses:
         '200':
@@ -1108,6 +1108,7 @@ components:
         - path
         - branch
         - origin
+        - central
       properties:
         path:
           type: string
@@ -1115,6 +1116,11 @@ components:
           type: string
         origin:
           type: string
+        central:
+          type: string
+          description: |-
+            Where an online task from this checkout would send its work: the central address the checkout's own files configure,
+            else its origin, without a credential; "" when there is neither.
       description: The answer of Checkout.
     CheckoutRequest:
       type: object
@@ -1270,8 +1276,7 @@ components:
             - reason
             - detail
       description: |-
-        A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, NAME_TAKEN (the name is 'default', another
-        local project's, or a project approved for another host, port or path), NO_NAME, FILE_UNREADABLE, MOVED_ON (the text is no longer what the hash named),
+        A first start's yes cannot be taken. reason is NOT_A_CHECKOUT, MOVED_ON (the text is no longer what the hash named),
         NOTHING_ASKED or NOT_WRITTEN; detail says it in words.
       x-porelo-kind: refused
       x-porelo-common: true

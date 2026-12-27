@@ -21,6 +21,7 @@ public final class GateErrors {
             case "AlreadyDecided" -> AlreadyDecided.typed(answered);
             case "AlreadyUpstream" -> AlreadyUpstream.typed(answered);
             case "AnchorOutsideBlob" -> AnchorOutsideBlob.typed(answered);
+            case "BranchCheckedOut" -> BranchCheckedOut.typed(answered);
             case "BranchExists" -> BranchExists.typed(answered);
             case "BranchMoved" -> BranchMoved.typed(answered);
             case "BranchRefused" -> BranchRefused.typed(answered);
