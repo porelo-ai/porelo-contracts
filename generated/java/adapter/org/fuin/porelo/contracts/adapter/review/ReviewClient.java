@@ -76,7 +76,10 @@ public record ReviewClient(HttpClient http) {
     /**
      * One page of a pull request's whole conversation: document is one profile 2 document of
      * porelo/documentKind page, which states its own completeness, at most 100 results and 1 MiB.
-     * cursor is absent for the first page; the answer's cursor is absent after the last one.
+     * cursor is absent for the first page; the answer's cursor is absent after the last one. Every
+     * item of a thread whose lines changed since it was written carries porelo/outdated and, in
+     * porelo/originalRevisionId, the commit it was written against; its lines and its side are
+     * those it was written on.
      *
      * @param request The request.
      * @param limits How long and how much.

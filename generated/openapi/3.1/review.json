@@ -421,7 +421,7 @@
     "/Review/Comments": {
       "post": {
         "operationId": "Comments",
-        "description": "One page of a pull request's whole conversation: document is one profile 2 document of porelo/documentKind page,\nwhich states its own completeness, at most 100 results and 1 MiB. cursor is absent for the first page; the answer's\ncursor is absent after the last one.",
+        "description": "One page of a pull request's whole conversation: document is one profile 2 document of porelo/documentKind page,\nwhich states its own completeness, at most 100 results and 1 MiB. cursor is absent for the first page; the answer's\ncursor is absent after the last one. Every item of a thread whose lines changed since it was written carries\nporelo/outdated and, in porelo/originalRevisionId, the commit it was written against; its lines and its side are\nthose it was written on.",
         "parameters": [],
         "responses": {
           "200": {

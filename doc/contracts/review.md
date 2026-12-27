@@ -36,7 +36,8 @@ is answered with
   `HeadMoved` and nothing is done.
 - **`WriteOutcomeUnknown` means it may have happened.** Read before you write again.
 - **A conversation is a document of its own form**, the [review profile](../using.md#you-use-another-language), not that
-  of a forge.
+  of a forge. A thread whose lines changed since it was written is marked `porelo/outdated`, with the commit it was
+  written against.
 - **The token goes only to the instance `api` names**; an address at another host is refused before any request.
 
 Every call, member and error:

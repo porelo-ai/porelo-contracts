@@ -212,7 +212,9 @@
               { "required": ["porelo/taskId"] },
               { "required": ["porelo/forgeAccountId"] },
               { "required": ["porelo/forgeAccountName"] },
-              { "required": ["porelo/createdAt"] }
+              { "required": ["porelo/createdAt"] },
+              { "required": ["porelo/outdated"] },
+              { "required": ["porelo/originalRevisionId"] }
             ]
           }
         }
@@ -320,6 +322,14 @@
               "$comment": "When the forge says the comment was written, never edited: UTC in whole seconds; that the day and time exist is the reader's check.",
               "type": "string",
               "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z(?![\\s\\S])"
+            },
+            "porelo/outdated": {
+              "$comment": "On every item of a thread whose lines changed since it was written: the region then holds the lines, and porelo/diffSide the side, the thread was written on. Absent otherwise, never false.",
+              "const": true
+            },
+            "porelo/originalRevisionId": {
+              "$comment": "The commit an outdated thread was written against.",
+              "$ref": "#/$defs/commit"
             }
           },
           "allOf": [
@@ -342,10 +352,17 @@
                   "anyOf": [
                     { "required": ["porelo/forgeAccountId"] },
                     { "required": ["porelo/forgeAccountName"] },
-                    { "required": ["porelo/createdAt"] }
+                    { "required": ["porelo/createdAt"] },
+                    { "required": ["porelo/outdated"] },
+                    { "required": ["porelo/originalRevisionId"] }
                   ]
                 }
               }
+            },
+            {
+              "if": { "required": ["porelo/outdated"] },
+              "then": { "required": ["porelo/originalRevisionId"] },
+              "else": { "not": { "required": ["porelo/originalRevisionId"] } }
             }
           ]
         }
@@ -382,7 +399,7 @@
             "properties": {
               "properties": {
                 "properties": { "porelo/diffSide": { "const": "new" } },
-                "not": { "required": ["porelo/replyTo"] }
+                "not": { "anyOf": [{ "required": ["porelo/replyTo"] }, { "required": ["porelo/outdated"] }] }
               }
             }
           }
