@@ -19,10 +19,13 @@ import org.jspecify.annotations.Nullable;
  * @param field The field by the name its item carries it under on the board (state, worker,
  *     priority, size, title, labels, blockedBy, issues, and plan, an issue's field Plan, which a
  *     save clears with no saved value), or for a value the board does not hold by its own name
- *     (reason, estimateMinutes, rank, and a text part such as whatMustBeTrue). An issue's or a
- *     story's own section is told as `section:` and its heading. A rename also gives `heading:` and
- *     its original heading, with the new heading in saved. A loose paragraph gives `paragraph:` and
- *     its exact original text, with its replacement in saved or no saved value for a removal.
+ *     (reason, estimateMinutes, rank, a text part such as whatMustBeTrue, and attachment). An
+ *     attachment is told by its file's name, one change for each file: in saved for a file the save
+ *     adds, and in now, with no saved value, for a file it removes; where no board was read, a
+ *     removal has neither. An issue's or a story's own section is told as `section:` and its
+ *     heading. A rename also gives `heading:` and its original heading, with the new heading in
+ *     saved. A loose paragraph gives `paragraph:` and its exact original text, with its replacement
+ *     in saved or no saved value for a removal.
  * @param now The value at the planner's last read; a list joined by a comma and a blank. Absent
  *     when not known or read empty.
  * @param nowUnset True when the value was read and empty; absent otherwise.

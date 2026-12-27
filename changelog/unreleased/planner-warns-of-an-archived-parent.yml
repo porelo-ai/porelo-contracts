@@ -1,0 +1,2 @@
+title: The planner's contract names the warning `ParentArchived` of an issue whose parent is archived, on which no work starts, says that a finished story breaks its rule while one of its issues is not closed, and names a held attachment by its file.
+type: changed

@@ -786,12 +786,13 @@ final class PlannerClient {
   /// reads the board again. On GitHub the issue is read again right before the write: one a person added to the
   /// project, closed or moved since the board was read is refused (ItemChanged, naming the issue), and one the board
   /// would show only as a warned issue no work starts on once added - a story outside the project's own repository, an
-  /// issue under an issue that is no item of the project, that the board does not place, that is a sub-issue itself or
-  /// that is of another repository, an issue blocked by a story or by an item the board does not place, a story that
-  /// blocks an item of the project - is refused (EditNotAllowed, field issue, naming the warning and what to repair),
-  /// each before anything is written. A refusal never repeats the tracker's title or text. A failure after GitHub added
-  /// the issue is PartlySaved, and the issue then stands outside the workflow until its state is moved. The JSON body
-  /// is at most 65536 bytes. The changes stream announces the new board as it does after any save.
+  /// issue under a story or an issue that is no item of the project, that is archived, or that the board does not place
+  /// otherwise, an issue under a sub-issue or under an issue of another repository, an issue blocked by a story or by
+  /// an item the board does not place, a story that blocks an item of the project - is refused (EditNotAllowed, field
+  /// issue, naming the warning and what to repair), each before anything is written. A refusal never repeats the
+  /// tracker's title or text. A failure after GitHub added the issue is PartlySaved, and the issue then stands outside
+  /// the workflow until its state is moved. The JSON body is at most 65536 bytes. The changes stream announces the new
+  /// board as it does after any save.
   Future<EditSaved> addUnlistedIssue(String project, ListIssueRequest request) => _caller.json(
     'addUnlistedIssue',
     'POST',
@@ -4312,7 +4313,9 @@ final class HeldChange {
 
   /// The field by the name its item carries it under on the board (state, worker, priority, size, title, labels,
   /// blockedBy, issues, and plan, an issue's field Plan, which a save clears with no saved value), or for a value the
-  /// board does not hold by its own name (reason, estimateMinutes, rank, and a text part such as whatMustBeTrue). An
+  /// board does not hold by its own name (reason, estimateMinutes, rank, a text part such as whatMustBeTrue, and
+  /// attachment). An attachment is told by its file's name, one change for each file: in saved for a file the save
+  /// adds, and in now, with no saved value, for a file it removes; where no board was read, a removal has neither. An
   /// issue's or a story's own section is told as `section:` and its heading. A rename also gives `heading:` and its
   /// original heading, with the new heading in saved. A loose paragraph gives `paragraph:` and its exact original text,
   /// with its replacement in saved or no saved value for a removal.
@@ -6380,11 +6383,12 @@ final class ItemUpdateParts {
 }
 
 /// What a store could not read in a story or an issue it still shows. A warning about the item's state, parent,
-/// blockers, id, kind, worker or risk holds it back, and every issue under it at any depth: no work starts on them, no
-/// edit changes them or adds them to a story or as a blocker or takes them out, and no move names them. A warning about
-/// the state alone still lets the item move, since a move into a state of the workflow sets it right, and lets each
-/// issue under it move too; so does the correction a store offers for it. ClosedUnderOpenState holds work alone, on the
-/// issue and on every issue under it: an edit and a move may still name them.
+/// blockers, id, kind, worker or risk, but for ParentArchived, holds it back, and every issue under it at any depth: no
+/// work starts on them, no edit changes them or adds them to a story or as a blocker or takes them out, and no move
+/// names them. A warning about the state alone still lets the item move, since a move into a state of the workflow sets
+/// it right, and lets each issue under it move too; so does the correction a store offers for it. ClosedUnderOpenState
+/// and ParentArchived hold work alone, on the issue and on every issue under it: an edit and a move may still name
+/// them.
 final class ItemWarning {
   const ItemWarning({
     required this.kind,
@@ -6406,7 +6410,7 @@ final class ItemWarning {
   }
 
   /// An open name of what is wrong; a window shows a kind it does not know as any other. Known kinds are
-  /// StateOutsideWorkflow, NoState, NoPriority, IdTwice, ParentOutsideProject, BlockerOutsideProject,
+  /// StateOutsideWorkflow, NoState, NoPriority, IdTwice, ParentOutsideProject, ParentArchived, BlockerOutsideProject,
   /// IssueOutsideProject, WrongParent, BodyNotSectioned, StoryOutsideOwnRepository, ParentInOtherRepository,
   /// BlockedByStory, ParentCircle, SubIssueOfSubIssue, PastOnePage, DependsOnUnplaced, UnknownWorker, UnknownRisk,
   /// StoryUnderIssue, AlsoNeedsNotOnBoard, BodyTooLong, UnknownSize, UnknownPriority, UnreadableNumber,
@@ -6415,10 +6419,12 @@ final class ItemWarning {
   /// starts on it. OpenUnderClosedState is an issue's that its tracker has open while its state is a closed one: it is
   /// shown in that state, counts as done and holds nothing back. Either is repaired by a move of the issue: into
   /// another state, which leaves an issue closed under an open state closed unless that state is a closed one, or into
-  /// the state it shows, which reopens or closes it on the tracker. IssueBehindStory is a story's: its words name each
-  /// of its issues that stands before the state its issues give it, such as an issue in Idea in a story being
-  /// implemented; it holds nothing back. UnknownLabel is a local item's whose file names a label outside the topic
-  /// labels, as a hand edit of the file may; the label is shown and kept, and it holds nothing back.
+  /// the state it shows, which reopens or closes it on the tracker. ParentArchived is an issue's whose parent, a story
+  /// or an issue, is archived on the tracker and so not shown: the issue is shown without it and no work starts on it,
+  /// while an edit and a move may still name it. IssueBehindStory is a story's: its words name each of its issues that
+  /// stands before the state its issues give it, such as an issue in Idea in a story being implemented; it holds
+  /// nothing back. UnknownLabel is a local item's whose file names a label outside the topic labels, as a hand edit of
+  /// the file may; the label is shown and kept, and it holds nothing back.
   final String kind;
 
   /// Words saying what is wrong, for a tooltip, shown as plain text. They are fixed but for the places a store names:
@@ -6427,15 +6433,15 @@ final class ItemWarning {
   final String text;
 
   /// Whether the planner holds back work on the item for this warning: no work starts on it, nor on any issue under it.
-  /// Every warning that holds a move and an edit holds work too; ClosedUnderOpenState holds work alone. Since kinds are
-  /// open, a window tells by this field which warning holds work.
+  /// Every warning that holds a move and an edit holds work too; ClosedUnderOpenState and ParentArchived hold work
+  /// alone. Since kinds are open, a window tells by this field which warning holds work.
   final bool holds;
 
   /// Whether the planner holds back the item's moves and edits for this warning: neither an edit nor a move names it,
   /// but for a move out of a state the workflow does not know. A warning that holds work but not change,
-  /// ClosedUnderOpenState, leaves an edit and a move of its issue taken, and a move into the state it shows is the
-  /// repair; OpenUnderClosedState holds neither. Since kinds are open, a window tells by this field which warning holds
-  /// a change.
+  /// ClosedUnderOpenState or ParentArchived, leaves an edit and a move of its issue taken; for ClosedUnderOpenState a
+  /// move into the state it shows is the repair. OpenUnderClosedState holds neither. Since kinds are open, a window
+  /// tells by this field which warning holds a change.
   final bool holdsChange;
 
   /// The one change the store offers to set the warning right, or null when it offers none: the store decides it when
@@ -13115,8 +13121,8 @@ abstract final class RightName {
 /// IssueFinishedOverOpenBlocker - an issue stands in the workflow's first closed state while an issue it waits on, on
 /// the board or outside it, is open; an issue closed as not planned waits on nothing. IssueClosedOverOpenSubIssue - an
 /// issue is closed while a sub-issue of its own is open. StoryFinishedOverOpenIssue - a story stands in the workflow's
-/// first closed state while one of its issues, its sub-issues included, is neither closed nor in review; a story whose
-/// issues are not all known is not judged.
+/// first closed state while one of its issues, its sub-issues included, is not closed; a story whose issues are not all
+/// known is not judged.
 final class RuleBreach {
   const RuleBreach({required this.item, required this.rule, required this.words});
 

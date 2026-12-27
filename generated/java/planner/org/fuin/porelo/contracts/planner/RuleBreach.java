@@ -17,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  * workflow's first closed state while an issue it waits on, on the board or outside it, is open; an
  * issue closed as not planned waits on nothing. IssueClosedOverOpenSubIssue - an issue is closed
  * while a sub-issue of its own is open. StoryFinishedOverOpenIssue - a story stands in the
- * workflow's first closed state while one of its issues, its sub-issues included, is neither closed
- * nor in review; a story whose issues are not all known is not judged.
+ * workflow's first closed state while one of its issues, its sub-issues included, is not closed; a
+ * story whose issues are not all known is not judged.
  *
  * @param item The story's or the issue's id.
  * @param rule The member rule.
