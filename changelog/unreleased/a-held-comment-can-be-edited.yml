@@ -1,0 +1,2 @@
+title: The contract Gate is 1.5. `EditItem` changes the text of a held comment or reply before it is released, and `HeldItem.edited` says that a person did.
+type: added

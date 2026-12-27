@@ -1,4 +1,4 @@
-/// The contract Gate 1.4.
+/// The contract Gate 1.5.
 ///
 /// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
@@ -28,7 +28,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 4;
+  static const major = 1, minor = 5;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -39,6 +39,7 @@ abstract final class GateContract {
     ContractCall('Comments', '/Gate/Comments'),
     ContractCall('CredentialTryPush', '/Gate/CredentialTryPush'),
     ContractCall('DecideItem', '/Gate/DecideItem'),
+    ContractCall('EditItem', '/Gate/EditItem'),
     ContractCall('HeldItems', '/Gate/HeldItems'),
     ContractCall('Landed', '/Gate/Landed'),
     ContractCall('Pending', '/Gate/Pending'),
@@ -203,6 +204,15 @@ final class GateClient {
   /// is empty; the item leaves HeldItems and Task.held. Never offered through MCP.
   Future<DecideItemAnswer> decideItem(DecideItemRequest request) =>
       _caller.once(GateContract.name, 'DecideItem', request.toJson(), DecideItemAnswer.fromJson);
+
+  /// Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text
+  /// changes: path, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release
+  /// with the earlier one fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule
+  /// and never the text, TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter.
+  /// Refused as NoSuchItem, DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is
+  /// changed. Never offered through MCP: the words that go out are the person's.
+  Future<EditItemAnswer> editItem(EditItemRequest request) =>
+      _caller.once(GateContract.name, 'EditItem', request.toJson(), EditItemAnswer.fromJson);
 
   /// The undecided held items, oldest first, in pages. Never offered through MCP: the decision is the owner account's.
   /// A cursor is refused as CursorRefused.
@@ -1246,6 +1256,54 @@ final class DeliveredOrigin {
   String toString() => 'DeliveredOrigin(kind, name, by, at, sha256, from)';
 }
 
+/// The answer of EditItem.
+final class EditItemAnswer {
+  const EditItemAnswer({required this.item});
+
+  factory EditItemAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return EditItemAnswer(item: members.required('item', HeldItem.fromJson));
+  }
+
+  /// The whole changed item, with its new digest.
+  final HeldItem item;
+
+  Map<String, Object?> toJson() => {'item': item.toJson()};
+
+  @override
+  String toString() => 'EditItemAnswer(item)';
+}
+
+/// The request of EditItem.
+final class EditItemRequest {
+  const EditItemRequest({required this.task, required this.id, required this.digest, required this.text});
+
+  factory EditItemRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return EditItemRequest(
+      task: members.required('task', Members.text),
+      id: members.required('id', Members.text),
+      digest: members.required('digest', Members.text),
+      text: members.required('text', Members.text),
+    );
+  }
+
+  final String task;
+
+  final String id;
+
+  /// The digest the person was shown.
+  final String digest;
+
+  /// The new text, whole and unescaped.
+  final String text;
+
+  Map<String, Object?> toJson() => {'task': task, 'id': id, 'digest': digest, 'text': text};
+
+  @override
+  String toString() => 'EditItemRequest(task, id, digest, text)';
+}
+
 /// One review item held for the owner account's decision. Outgoing items come from a task's run and go to its place
 /// once released; incoming items come from the place and reach the run once passed. Only undecided items are listed.
 final class HeldItem {
@@ -1267,6 +1325,7 @@ final class HeldItem {
     required this.digest,
     this.from,
     this.mark,
+    this.edited,
     required this.at,
     required this.run,
   });
@@ -1291,12 +1350,13 @@ final class HeldItem {
       digest: members.required('digest', Members.text),
       from: members.optional('from', Members.text),
       mark: members.optional('mark', Members.text),
+      edited: members.optional('edited', Members.flag),
       at: members.required('at', Members.text),
       run: members.required('run', Members.whole),
     );
   }
 
-  /// The hold's id, which DecideItem names.
+  /// The hold's id, which DecideItem and EditItem name.
   final String id;
 
   /// The task whose run it belongs to.
@@ -1343,8 +1403,8 @@ final class HeldItem {
   final String? text;
 
   /// SHA-256 of the item's content (operation, path, side, lines, thread, text, suggestion; for a resolve the place,
-  /// the pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem names the digest it was
-  /// shown, and a client never computes it.
+  /// the pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem and EditItem name the digest
+  /// they were shown, and a client never computes it.
   final String digest;
 
   /// The name of the forge account that wrote an incoming item, such as "octocat", which a client shows as "forge
@@ -1356,6 +1416,10 @@ final class HeldItem {
   ///
   /// One of [HeldItemMark], or a word this code does not know.
   final String? mark;
+
+  /// Present only as true: a person changed the text, so it is not the task's own wording. No part of the digest, as
+  /// mark is not, and mark stays as it was.
+  final bool? edited;
 
   /// When it was held, UTC, RFC 3339, whole seconds.
   final String at;
@@ -1381,13 +1445,14 @@ final class HeldItem {
     'digest': digest,
     'from': ?from,
     'mark': ?mark,
+    'edited': ?edited,
     'at': at,
     'run': run,
   };
 
   @override
   String toString() =>
-      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, text, digest, from, mark, at, run)';
+      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, text, digest, from, mark, edited, at, run)';
 }
 
 /// The known words; a later version may add one.

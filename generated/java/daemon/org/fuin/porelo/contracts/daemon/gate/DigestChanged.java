@@ -9,7 +9,7 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** The item's content is not the one its digest names; nothing was decided. */
+/** The item's content is not the one its digest names; nothing was decided or changed. */
 public final class DigestChanged extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

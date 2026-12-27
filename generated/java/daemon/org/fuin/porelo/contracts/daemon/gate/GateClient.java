@@ -193,6 +193,29 @@ public record GateClient(HttpClient http) {
     }
 
     /**
+     * Changes the text of one held outgoing comment or reply, if its content is still the one
+     * shown. Only the text changes: path, side, lines, thread and suggestion stay. The item stays
+     * held, and its new digest makes a release with the earlier one fail as DigestChanged. The text
+     * is judged as the task's own was: TextRefused names the rule and never the text, TooLarge the
+     * limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as
+     * NoSuchItem, DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it,
+     * nothing is changed. Never offered through MCP: the words that go out are the person's.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public EditItemAnswer editItem(final EditItemRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(Operation.EDIT_ITEM, request, EditItemAnswer::read, limits).value();
+        } catch (final ContractException ex) {
+            throw GateErrors.typed(ex);
+        }
+    }
+
+    /**
      * The undecided held items, oldest first, in pages. Never offered through MCP: the decision is
      * the owner account's. A cursor is refused as CursorRefused.
      *

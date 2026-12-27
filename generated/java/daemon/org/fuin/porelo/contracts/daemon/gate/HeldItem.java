@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
  * go to its place once released; incoming items come from the place and reach the run once passed.
  * Only undecided items are listed.
  *
- * @param id The hold's id, which DecideItem names.
+ * @param id The hold's id, which DecideItem and EditItem name.
  * @param task The task whose run it belongs to.
  * @param place The place's name: a pull request's https address, or a gate push's
  *     "&lt;repository&gt;/&lt;name&gt;".
@@ -37,12 +37,15 @@ import org.jspecify.annotations.Nullable;
  *     resolve, which says nothing.
  * @param digest SHA-256 of the item's content (operation, path, side, lines, thread, text,
  *     suggestion; for a resolve the place, the pinned commit and the thread) in lowercase hex, as
- *     Porelo computes it; DecideItem names the digest it was shown, and a client never computes it.
+ *     Porelo computes it; DecideItem and EditItem name the digest they were shown, and a client
+ *     never computes it.
  * @param from The name of the forge account that wrote an incoming item, such as "octocat", which a
  *     client shows as "forge account octocat"; absent for an outgoing one.
  * @param mark Absent: the item came through a message its task signed with its certified key.
  *     unsigned: no certified key of the task signed it, as for a reviewer task off a host. Only an
  *     outgoing item carries it.
+ * @param edited Present only as true: a person changed the text, so it is not the task's own
+ *     wording. No part of the digest, as mark is not, and mark stays as it was.
  * @param at When it was held, UTC, RFC 3339, whole seconds.
  * @param run The run's number at its place for its task, from 1.
  */
@@ -64,6 +67,7 @@ public record HeldItem(
         String digest,
         @Nullable String from,
         @Nullable String mark,
+        @Nullable Boolean edited,
         String at,
         long run)
         implements WireRecord {
@@ -89,6 +93,7 @@ public record HeldItem(
                         final String digest = members_.required("digest", Shapes.TEXT);
                         final String from = members_.optional("from", Shapes.TEXT);
                         final String mark = members_.optional("mark", Shapes.TEXT);
+                        final Boolean edited = members_.optional("edited", Shapes.TRUTH);
                         final String at = members_.required("at", Shapes.TEXT);
                         final Long run = members_.required("run", Shapes.WHOLE);
                         if (!members_.sound()
@@ -122,6 +127,7 @@ public record HeldItem(
                                 digest,
                                 from,
                                 mark,
+                                edited,
                                 at,
                                 run);
                     });
@@ -187,6 +193,9 @@ public record HeldItem(
         if (this.mark != null) {
             document.put("mark", this.mark);
         }
+        if (this.edited != null) {
+            document.put("edited", this.edited);
+        }
         document.put("at", this.at);
         document.put("run", this.run);
         return document;
@@ -225,6 +234,7 @@ public record HeldItem(
                 .digest(this.digest)
                 .from(this.from)
                 .mark(this.mark)
+                .edited(this.edited)
                 .at(this.at)
                 .run(this.run);
     }
@@ -233,7 +243,8 @@ public record HeldItem(
     @Override
     public String toString() {
         return "HeldItem[id, task, place, direction, destination, operation, path, side, startLine,"
-                   + " endLine, thread, suggestion, commit, text, digest, from, mark, at, run]";
+                   + " endLine, thread, suggestion, commit, text, digest, from, mark, edited, at,"
+                   + " run]";
     }
 
     /** Builds the record. */
@@ -255,6 +266,7 @@ public record HeldItem(
         private @Nullable String digest;
         private @Nullable String from;
         private @Nullable String mark;
+        private @Nullable Boolean edited;
         private @Nullable String at;
         private @Nullable Long run;
 
@@ -448,6 +460,17 @@ public record HeldItem(
         }
 
         /**
+         * Sets edited.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder edited(final @Nullable Boolean value) {
+            this.edited = value;
+            return this;
+        }
+
+        /**
          * Sets at.
          *
          * @param value The value.
@@ -494,6 +517,7 @@ public record HeldItem(
                     Objects.requireNonNull(this.digest, "digest"),
                     this.from,
                     this.mark,
+                    this.edited,
                     Objects.requireNonNull(this.at, "at"),
                     Objects.requireNonNull(this.run, "run"));
         }

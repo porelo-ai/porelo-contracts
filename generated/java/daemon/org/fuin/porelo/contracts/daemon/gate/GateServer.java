@@ -115,6 +115,21 @@ public interface GateServer {
     DecideItemAnswer decideItem(Call<DecideItemRequest> call) throws IOException;
 
     /**
+     * Changes the text of one held outgoing comment or reply, if its content is still the one
+     * shown. Only the text changes: path, side, lines, thread and suggestion stay. The item stays
+     * held, and its new digest makes a release with the earlier one fail as DigestChanged. The text
+     * is judged as the task's own was: TextRefused names the rule and never the text, TooLarge the
+     * limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as
+     * NoSuchItem, DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it,
+     * nothing is changed. Never offered through MCP: the words that go out are the person's.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    EditItemAnswer editItem(Call<EditItemRequest> call) throws IOException;
+
+    /**
      * The undecided held items, oldest first, in pages. Never offered through MCP: the decision is
      * the owner account's. A cursor is refused as CursorRefused.
      *

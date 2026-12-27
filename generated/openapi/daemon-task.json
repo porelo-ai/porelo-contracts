@@ -26743,6 +26743,335 @@
     "x-porelo-function": "Gate"
    }
   },
+  "/Gate/EditItem": {
+   "post": {
+    "operationId": "EditItem",
+    "description": "Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text changes:\npath, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release with the earlier\none fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule and never the text,\nTooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,\nDigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through\nMCP: the words that go out are the person's.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/EditItemAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralTokenRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostPullRequestsRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PushTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/SourcePushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/BundleTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PushRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CommitSignatureRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheProjectsRepository"
+          },
+          {
+           "$ref": "#/components/schemas/MergePushRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestsReadingGone"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchItem"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPush"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchThread"
+          },
+          {
+           "$ref": "#/components/schemas/PreparationGone"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/MissingCentralToken"
+          },
+          {
+           "$ref": "#/components/schemas/NothingToPush"
+          },
+          {
+           "$ref": "#/components/schemas/MissingHostForgeToken"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyUpstream"
+          },
+          {
+           "$ref": "#/components/schemas/MovedSinceReview"
+          },
+          {
+           "$ref": "#/components/schemas/NewerPushWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchExists"
+          },
+          {
+           "$ref": "#/components/schemas/BranchCheckedOut"
+          },
+          {
+           "$ref": "#/components/schemas/HeadNotInGate"
+          },
+          {
+           "$ref": "#/components/schemas/DigestChanged"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyDecided"
+          },
+          {
+           "$ref": "#/components/schemas/Lapsed"
+          },
+          {
+           "$ref": "#/components/schemas/IdReused"
+          },
+          {
+           "$ref": "#/components/schemas/MergeConflict"
+          },
+          {
+           "$ref": "#/components/schemas/MergeTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/NoAuthor"
+          },
+          {
+           "$ref": "#/components/schemas/MergeCredentialMissing"
+          },
+          {
+           "$ref": "#/components/schemas/NoSigningKey"
+          },
+          {
+           "$ref": "#/components/schemas/BranchMoved"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CommitNotNamed"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRequired"
+          },
+          {
+           "$ref": "#/components/schemas/BranchRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AnchorOutsideBlob"
+          },
+          {
+           "$ref": "#/components/schemas/NotARegularFile"
+          },
+          {
+           "$ref": "#/components/schemas/FixOutsideAnchor"
+          },
+          {
+           "$ref": "#/components/schemas/OldSideFix"
+          },
+          {
+           "$ref": "#/components/schemas/TextRefused"
+          },
+          {
+           "$ref": "#/components/schemas/TooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/CursorRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          },
+          {
+           "$ref": "#/components/schemas/CentralPushUncertain"
+          },
+          {
+           "$ref": "#/components/schemas/SigningFailed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/CentralVaultShut"
+          },
+          {
+           "$ref": "#/components/schemas/HostPushTokenUnavailable"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EditItemRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false held review items are the owner account's to decide",
+    "x-porelo-since": 5,
+    "x-porelo-function": "Gate"
+   }
+  },
   "/Gate/HeldItems": {
    "post": {
     "operationId": "HeldItems",
@@ -52632,8 +52961,47 @@
       ]
      }
     },
-    "description": "The item's content is not the one its digest names; nothing was decided.",
+    "description": "The item's content is not the one its digest names; nothing was decided or changed.",
     "x-porelo-kind": "conflict"
+   },
+   "EditItemAnswer": {
+    "type": "object",
+    "required": [
+     "item"
+    ],
+    "properties": {
+     "item": {
+      "$ref": "#/components/schemas/HeldItem",
+      "description": "The whole changed item, with its new digest."
+     }
+    },
+    "description": "The answer of EditItem."
+   },
+   "EditItemRequest": {
+    "type": "object",
+    "required": [
+     "task",
+     "id",
+     "digest",
+     "text"
+    ],
+    "properties": {
+     "task": {
+      "type": "string"
+     },
+     "id": {
+      "type": "string"
+     },
+     "digest": {
+      "type": "string",
+      "description": "The digest the person was shown."
+     },
+     "text": {
+      "type": "string",
+      "description": "The new text, whole and unescaped."
+     }
+    },
+    "description": "The request of EditItem."
    },
    "FixOutsideAnchor": {
     "type": "object",
@@ -52700,7 +53068,7 @@
     "properties": {
      "id": {
       "type": "string",
-      "description": "The hold's id, which DecideItem names."
+      "description": "The hold's id, which DecideItem and EditItem name."
      },
      "task": {
       "type": "string",
@@ -52756,7 +53124,7 @@
      },
      "digest": {
       "type": "string",
-      "description": "SHA-256 of the item's content (operation, path, side, lines, thread, text, suggestion; for a resolve the place,\nthe pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem names the digest it was\nshown, and a client never computes it."
+      "description": "SHA-256 of the item's content (operation, path, side, lines, thread, text, suggestion; for a resolve the place,\nthe pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem and EditItem name the digest\nthey were shown, and a client never computes it."
      },
      "from": {
       "type": "string",
@@ -52765,6 +53133,10 @@
      "mark": {
       "$ref": "#/components/schemas/HeldItemMark",
       "description": "Absent: the item came through a message its task signed with its certified key. unsigned: no certified key\nof the task signed it, as for a reviewer task off a host. Only an outgoing item carries it."
+     },
+     "edited": {
+      "type": "boolean",
+      "description": "Present only as true: a person changed the text, so it is not the task's own wording. No part of the digest, as mark\nis not, and mark stays as it was."
      },
      "at": {
       "type": "string",
@@ -53147,7 +53519,7 @@
       ]
      }
     },
-    "description": "A later run of its task began at its place, so it can no longer be decided.",
+    "description": "A later run of its task began at its place, so it can no longer be decided or changed.",
     "x-porelo-kind": "conflict"
    },
    "MergeConflict": {
@@ -57813,7 +58185,7 @@
      "since": 0
     }
    ],
-   "version": "1.4"
+   "version": "1.5"
   },
   {
    "service": "agents",

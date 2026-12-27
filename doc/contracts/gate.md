@@ -23,7 +23,8 @@ is answered with
 - **`Pending`** lists what waits, and **`Review`** shows what one push contains.
 - **`Approve`** brings it to its target, **`Reject`** drops the request, and **`Landed`** clears what was merged elsewhere.
 - **`Comment`**, **`Reply`**, **`ResolveThread`** and **`Comments`** hold the conversation about it.
-- **`HeldItems`** and **`DecideItem`** decide what a task wants to write at a pull request.
+- **`HeldItems`**, **`EditItem`** and **`DecideItem`** show, change and decide what a task wants to write at a pull
+  request.
 - **`PullRequests`** lists the pull requests of a project at its forge, and **`WatchPullRequests`** follows them.
 - **`SignedMergePrepare`** and **`SignedMergeMake`** merge what another machine holds on the person's own computer,
   signed with their key.
@@ -44,6 +45,8 @@ is answered with
     - `BranchMoved`: the branch moved at the forge. The work has to be brought up to date first; offer no other name.
     - `BranchExists`: `porelo/<task>`, or a branch in the checkout, holds other work. Offer the next free name.
     - `BranchCheckedOut`: the branch is checked out in the folder `checkout` names. Offer another name.
+- **`EditItem` changes only the text of a held comment or reply** and answers the whole item with its new `digest`, which
+  `DecideItem` then needs. Show an item with `edited` as one a person changed.
 - **A signed merge is seen whole before it is signed.** `SignedMergePrepare` answers the address, the two commits and the
   whole diff; `SignedMergeMake` merges exactly those, and refuses as `BranchMoved` when the branch has moved.
 - **A gate belongs to one repository**; without `repository` it is the one the project file lies in.

@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work into its checkout or to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.4" })
+@info(#{ version: "1.5" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -1751,7 +1751,7 @@ scalar HeldItemMark extends string;
  * are listed.
  */
 model HeldItem {
-    /** The hold's id, which DecideItem names. */
+    /** The hold's id, which DecideItem and EditItem name. */
     id: string;
     /** The task whose run it belongs to. */
     task: string;
@@ -1782,8 +1782,8 @@ model HeldItem {
     text?: string;
     /**
      * SHA-256 of the item's content (operation, path, side, lines, thread, text, suggestion; for a resolve the place,
-     * the pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem names the digest it was
-     * shown, and a client never computes it.
+     * the pinned commit and the thread) in lowercase hex, as Porelo computes it; DecideItem and EditItem name the digest
+     * they were shown, and a client never computes it.
      */
     digest: string;
     /**
@@ -1796,6 +1796,11 @@ model HeldItem {
      * of the task signed it, as for a reviewer task off a host. Only an outgoing item carries it.
      */
     mark?: HeldItemMark;
+    /**
+     * Present only as true: a person changed the text, so it is not the task's own wording. No part of the digest, as mark
+     * is not, and mark stays as it was.
+     */
+    edited?: boolean;
     /** When it was held, UTC, RFC 3339, whole seconds. */
     at: string;
     /** The run's number at its place for its task, from 1. */
@@ -1867,6 +1872,37 @@ model DecideItemAnswer {}
 @extension("x-mcp", "false held review items are the owner account's to decide")
 op DecideItem(@body request: DecideItemRequest): { @body answer: DecideItemAnswer } | Errors;
 
+/** The request of EditItem. */
+model EditItemRequest {
+    task: string;
+    id: string;
+    /** The digest the person was shown. */
+    digest: string;
+    /** The new text, whole and unescaped. */
+    text: string;
+}
+
+/** The answer of EditItem. */
+model EditItemAnswer {
+    /** The whole changed item, with its new digest. */
+    item: HeldItem;
+}
+
+/**
+ * Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text changes:
+ * path, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release with the earlier
+ * one fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule and never the text,
+ * TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,
+ * DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through
+ * MCP: the words that go out are the person's.
+ */
+@post
+@route("/Gate/EditItem")
+@extension("x-porelo-function", "Gate")
+@extension("x-porelo-since", 5)
+@extension("x-mcp", "false held review items are the owner account's to decide")
+op EditItem(@body request: EditItemRequest): EditItemAnswer | Errors;
+
 /** No held item of that id for that task. */
 @error
 @extension("x-porelo-kind", "unknown")
@@ -1878,7 +1914,7 @@ model NoSuchItem {
     };
 }
 
-/** The item's content is not the one its digest names; nothing was decided. */
+/** The item's content is not the one its digest names; nothing was decided or changed. */
 @error
 @extension("x-porelo-kind", "conflict")
 model DigestChanged {
@@ -1900,7 +1936,7 @@ model AlreadyDecided {
     };
 }
 
-/** A later run of its task began at its place, so it can no longer be decided. */
+/** A later run of its task began at its place, so it can no longer be decided or changed. */
 @error
 @extension("x-porelo-kind", "conflict")
 model Lapsed {

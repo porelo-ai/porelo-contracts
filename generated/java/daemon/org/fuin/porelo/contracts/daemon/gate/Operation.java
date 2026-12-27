@@ -76,6 +76,11 @@ public enum Operation implements ContractOperation {
             "id"),
     /** Decides one held item, if its content is still the one shown. */
     DECIDE_ITEM("DecideItem", "Gate", false, false, "task", "id", "digest", "decision"),
+    /**
+     * Changes the text of one held outgoing comment or reply, if its content is still the one
+     * shown.
+     */
+    EDIT_ITEM("EditItem", "Gate", false, false, "task", "id", "digest", "text"),
     /** The undecided held items, oldest first, in pages. */
     HELD_ITEMS("HeldItems", "Gate", false, false, "task", "cursor"),
     /**
