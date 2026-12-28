@@ -1,0 +1,730 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Setup",
+    "version": "1.0",
+    "description": "What porelo's setup script says and writes: what a run changed, what is on a machine, what stands before Porelo is taken off, and the\nrecord of what was added to the machine. The script is run as root by a person, by the setup of a server and by the\nwindow. It is served over no socket, so this contract has no calls: it holds the documents, and doc/setup.md the\ncommand line, the exit codes and the rules of the record.\n\nEvery document is one JSON object on one line. In the answers a kind or a part the reader does not know is shown by its name,\nnever dropped. A line of the record has one exact form, and one in another form is refused."
+  },
+  "tags": [],
+  "paths": {},
+  "components": {
+    "schemas": {
+      "AddedAccount": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "name",
+          "uid"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "account"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/PlainText"
+          },
+          "uid": {
+            "$ref": "#/components/schemas/UserId",
+            "description": "The uid the script chose for it. An account of this name with another uid is not the one it made."
+          }
+        },
+        "description": "A line of the record: an account that was made."
+      },
+      "AddedFirewall": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "path",
+          "unit"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "firewall"
+            ]
+          },
+          "path": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "The absolute path of the writer's own rule file."
+          },
+          "unit": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "The writer's own unit that loads it."
+          }
+        },
+        "description": "A line of the record: the firewall that was closed."
+      },
+      "AddedGroup": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "group"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/PlainText"
+          }
+        },
+        "description": "A line of the record: a group that was made."
+      },
+      "AddedLinger": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "account"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "linger"
+            ]
+          },
+          "account": {
+            "$ref": "#/components/schemas/PlainText"
+          }
+        },
+        "description": "A line of the record: linger, which was switched on for an account."
+      },
+      "AddedMember": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "group",
+          "account"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "member"
+            ]
+          },
+          "group": {
+            "$ref": "#/components/schemas/PlainText"
+          },
+          "account": {
+            "$ref": "#/components/schemas/PlainText"
+          }
+        },
+        "description": "A line of the record: an account that was put into a group."
+      },
+      "AddedPackage": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "name"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "package"
+            ]
+          },
+          "name": {
+            "$ref": "#/components/schemas/PlainText"
+          }
+        },
+        "description": "A line of the record: a package that was not installed before, a dependency included."
+      },
+      "AddedSource": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "path"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "source"
+            ]
+          },
+          "path": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "The file's absolute path."
+          }
+        },
+        "description": "A line of the record: one file of the package source, its list or its key."
+      },
+      "AddedSsh": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "path",
+          "passwords",
+          "root"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ssh"
+            ]
+          },
+          "path": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "The absolute path of the writer's own drop-in."
+          },
+          "passwords": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "What `sshd -T` said before for passwordauthentication; for a person to read."
+          },
+          "root": {
+            "$ref": "#/components/schemas/PlainText",
+            "description": "What `sshd -T` said before for permitrootlogin, such as prohibit-password or without-password; for a person to read."
+          }
+        },
+        "description": "A line of the record: the machine's SSH settings, which hold for every account."
+      },
+      "AddedSubids": {
+        "type": "object",
+        "required": [
+          "v",
+          "by",
+          "kind",
+          "account",
+          "ids",
+          "from",
+          "count"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "by": {
+            "$ref": "#/components/schemas/Writer"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "subids"
+            ]
+          },
+          "account": {
+            "$ref": "#/components/schemas/PlainText"
+          },
+          "ids": {
+            "$ref": "#/components/schemas/IdFile",
+            "description": "uid for /etc/subuid, gid for /etc/subgid."
+          },
+          "from": {
+            "$ref": "#/components/schemas/SubordinateIds"
+          },
+          "count": {
+            "$ref": "#/components/schemas/SubordinateIds"
+          }
+        },
+        "description": "A line of the record: one range of subordinate ids in one of the two files."
+      },
+      "Blocking": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "- task: a task runs; `account`, `name`.\n- commits: commits wait for a release; `account`, `project`, `task`, `count`.\n- unpushed: commits in a checkout were never pushed; `account`, `project`, `count`.\n- used: another account still uses Porelo, and --only-account was not given; `account`.\n- membership: a person is still a member on an organization's server, other than as its host administrator alone;\n`account`.\n- project: a project's work is not at its central forge; `name`.\n- feature: somebody still holds a feature of the server; `name`.\n- login: an account that stays, named in `name`, cannot log in with a key, so nobody could reach the server\nafterwards.\n- session: the taking off was started from a login of an account that goes, and would end itself; `account`.\n- unanswered: a part could not say what it holds; `part`.",
+            "x-porelo-words": [
+              "task",
+              "commits",
+              "unpushed",
+              "used",
+              "membership",
+              "project",
+              "feature",
+              "login",
+              "session",
+              "unanswered"
+            ]
+          },
+          "account": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the task, the project, the feature or the account that cannot log in."
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many commits."
+          },
+          "part": {
+            "type": "string",
+            "description": "Who did not answer: `porelo-host`, or `account:` and the account's name."
+          }
+        },
+        "description": "One thing that blocks the taking off. Which members it has, its kind says."
+      },
+      "ChangedPart": {
+        "type": "string",
+        "description": "A part of the machine a run changed.",
+        "x-porelo-words": [
+          "packages",
+          "key",
+          "source",
+          "porelo",
+          "filter",
+          "with",
+          "gvisor",
+          "account",
+          "linger",
+          "subids",
+          "between-users",
+          "drop",
+          "firewall",
+          "ssh"
+        ]
+      },
+      "FormVersion": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 1,
+        "description": "The version of a document's form: 1."
+      },
+      "Going": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "- package: `name`.\n- source: the package source with its key, once; no member.\n- linger: `account`.\n- subids: the subordinate ids of an account, once for both files; `account`.\n- group: `name`.\n- member: an account's place in a group; `group`, `account`.\n- feature: `name`, one of setup, telemetry, matrix, forge, kvm, vm-pool, filter and gvisor, or a later one.",
+            "x-porelo-words": [
+              "package",
+              "source",
+              "linger",
+              "subids",
+              "group",
+              "member",
+              "feature"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          }
+        },
+        "description": "One thing that is removed. Which members it has, its kind says."
+      },
+      "IdFile": {
+        "type": "string",
+        "enum": [
+          "uid",
+          "gid"
+        ],
+        "description": "Which file a range of subordinate ids stands in."
+      },
+      "InspectAnswer": {
+        "type": "object",
+        "required": [
+          "v",
+          "system",
+          "supported",
+          "systemd"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "system": {
+            "$ref": "#/components/schemas/OperatingSystem"
+          },
+          "supported": {
+            "type": "boolean",
+            "description": "Whether Porelo can be set up on this system."
+          },
+          "systemd": {
+            "type": "boolean",
+            "description": "Whether systemd is the running init."
+          },
+          "processors": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many processors it has."
+          },
+          "memory": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its memory in bytes."
+          },
+          "freeDisk": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The free disk in bytes where the accounts' homes lie."
+          },
+          "porelo": {
+            "$ref": "#/components/schemas/InstalledPorelo",
+            "description": "The Porelo installed; absent where none is."
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetUpAccount"
+            },
+            "description": "The accounts Porelo runs for; empty where it runs for none. Absent where they cannot be read whole, which is never\nread as none."
+          }
+        },
+        "description": "What is on a machine, as --inspect prints it. What cannot be read is left out, and never told as absent."
+      },
+      "InstalledPorelo": {
+        "type": "object",
+        "required": [
+          "version"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The version of its package."
+          }
+        },
+        "description": "The Porelo installed on the machine."
+      },
+      "Losing": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "- vault, settings, projects, tasks: Porelo's data in an account, tasks being what they said and printed; `account`.\n- account: an account Porelo made, with everything in it; `name`.\n- forge, homeserver, vms, telemetry: the data of a server's feature; no member.",
+            "x-porelo-words": [
+              "vault",
+              "settings",
+              "projects",
+              "tasks",
+              "account",
+              "forge",
+              "homeserver",
+              "vms",
+              "telemetry"
+            ]
+          },
+          "account": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "One thing that is lost for good. Which members it has, its kind says."
+      },
+      "OperatingSystem": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "processor"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its ID, such as \"debian\"."
+          },
+          "version": {
+            "type": "string",
+            "description": "Its VERSION_ID, such as \"13\"; absent where the system names none."
+          },
+          "name": {
+            "type": "string",
+            "description": "Its PRETTY_NAME, for a person."
+          },
+          "processor": {
+            "type": "string",
+            "description": "The processor's architecture as `uname -m` says it, such as \"x86_64\"."
+          }
+        },
+        "description": "The operating system, from /etc/os-release."
+      },
+      "PlainText": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9._+:@~/-]+$",
+        "description": "A text of the record: a fixed set of characters, so that a line is read and written without a JSON parser."
+      },
+      "SetUpAccount": {
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "vault": {
+            "type": "boolean",
+            "description": "Whether its vault is set up; absent where that cannot be read, which is never read as no."
+          }
+        },
+        "description": "An account Porelo runs for."
+      },
+      "SetUpAnswer": {
+        "type": "object",
+        "required": [
+          "v",
+          "changed",
+          "parts"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "Whether anything was changed."
+          },
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChangedPart"
+            },
+            "description": "The names of what was changed, each once; empty where nothing was."
+          }
+        },
+        "description": "What a run that sets a machine up changed, as --json prints it; with --show, what it would change."
+      },
+      "Staying": {
+        "type": "object",
+        "required": [
+          "kind",
+          "why"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "x-porelo-words": [
+              "package",
+              "source",
+              "linger",
+              "subids",
+              "group",
+              "member",
+              "feature"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "account": {
+            "type": "string"
+          },
+          "why": {
+            "type": "string",
+            "description": "before: it was there before Porelo. unrecorded: it was set up before there was a record, so nobody can say whose it\nis. used: something that stays still uses it.",
+            "x-porelo-words": [
+              "before",
+              "unrecorded",
+              "used"
+            ]
+          }
+        },
+        "description": "One thing that stays. Which members it has, its kind says, as Going has them."
+      },
+      "SubordinateIds": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 4294967295,
+        "description": "The first of a range of subordinate ids, or how many it has."
+      },
+      "TakeOffAnswer": {
+        "type": "object",
+        "required": [
+          "v",
+          "blocks",
+          "lost",
+          "goes",
+          "stays",
+          "undo"
+        ],
+        "properties": {
+          "v": {
+            "$ref": "#/components/schemas/FormVersion"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Blocking"
+            },
+            "description": "What blocks the taking off; while it holds anything, nothing is changed."
+          },
+          "lost": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Losing"
+            },
+            "description": "What is lost for good."
+          },
+          "goes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Going"
+            },
+            "description": "What is removed from the machine."
+          },
+          "stays": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Staying"
+            },
+            "description": "What stays on the machine, and why."
+          },
+          "undo": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Undoable"
+            },
+            "description": "What is undone only when it is asked for, and can be undone now."
+          }
+        },
+        "description": "What stands before Porelo is taken off, as --take-off --show prints it and --take-off where it does not go on. The five\nlists are always there, each empty where it has nothing to say."
+      },
+      "Undoable": {
+        "type": "string",
+        "description": "What --undo names.",
+        "x-porelo-words": [
+          "firewall",
+          "ssh"
+        ]
+      },
+      "UserId": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 4294967294,
+        "description": "The uid of an account that was made."
+      },
+      "Writer": {
+        "type": "string",
+        "enum": [
+          "porelo-setup",
+          "porelo-host"
+        ],
+        "description": "Who wrote a line of the record, and undoes what it names."
+      }
+    }
+  },
+  "x-porelo-contract": {
+    "service": "setup",
+    "contract": "Setup",
+    "functions": [
+      {
+        "name": "set-up",
+        "mandatory": true,
+        "since": 0,
+        "calls": []
+      },
+      {
+        "name": "inspect",
+        "mandatory": true,
+        "since": 0,
+        "calls": []
+      },
+      {
+        "name": "take-off",
+        "mandatory": true,
+        "since": 0,
+        "calls": []
+      },
+      {
+        "name": "record",
+        "mandatory": true,
+        "since": 0,
+        "calls": []
+      }
+    ]
+  }
+}

@@ -27,7 +27,7 @@
             "description": "How far the transport can confirm a message: \"handover\", \"receipt\" or \"read\"."
         },
         "max_bytes": {
-            "type": "string",
+            "type": "integer",
             "description": "The most bytes of a message it carries."
         },
         "shown": {

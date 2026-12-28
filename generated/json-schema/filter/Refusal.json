@@ -26,7 +26,7 @@
             "description": "The file's SHA-256, in lower-case hexadecimal digits."
         },
         "sourceSizeBytes": {
-            "type": "string"
+            "type": "integer"
         },
         "recoveredMessageId": {
             "type": "string",

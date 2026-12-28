@@ -62,7 +62,7 @@ reaches it.
 | Descriptions, summaries, tags, examples and `x-mcp` | neither | neither |
 | Anything else | major | major |
 
-- **What both sides write** takes the stricter of the two columns. Every document of `Transport` and `Filter` counts as
+- **What both sides write** takes the stricter of the two columns. Every document of `Transport`, `Filter` and `Setup` counts as
   such, since no call says who writes it.
 - **What no call of another contract reaches** is an event of a stream, so an answer.
 - **A new mandatory function is a break**, since a server of the same major that lacks it is no longer used.

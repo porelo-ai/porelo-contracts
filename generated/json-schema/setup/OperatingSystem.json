@@ -1,0 +1,29 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "OperatingSystem.json",
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Its ID, such as \"debian\"."
+        },
+        "version": {
+            "type": "string",
+            "description": "Its VERSION_ID, such as \"13\"; absent where the system names none."
+        },
+        "name": {
+            "type": "string",
+            "description": "Its PRETTY_NAME, for a person."
+        },
+        "processor": {
+            "type": "string",
+            "description": "The processor's architecture as `uname -m` says it, such as \"x86_64\"."
+        }
+    },
+    "required": [
+        "id",
+        "name",
+        "processor"
+    ],
+    "description": "The operating system, from /etc/os-release."
+}

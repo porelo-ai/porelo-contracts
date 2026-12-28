@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "InstalledPorelo.json",
+    "type": "object",
+    "properties": {
+        "version": {
+            "type": "string",
+            "description": "The version of its package."
+        }
+    },
+    "required": [
+        "version"
+    ],
+    "description": "The Porelo installed on the machine."
+}

@@ -46,6 +46,6 @@ spec/ (TypeSpec) ──▶ OpenAPI 3.2 and 3.1, JSON Schema ──▶ Java recor
   in, and every other form is generated from it and checked in. See [Changing a contract](changing-a-contract.md).
 - **HTTP on a local socket**: a call is a `POST` with a JSON document, but for the planner's, on a Unix socket only its
   owner can reach; what goes on for longer answers as a stream of events.
-- **Two contracts are command lines**: Porelo runs a [transport](transport.md) and a [filter](filter.md) as programs and
-  reads the JSON documents they print.
+- **Three contracts are command lines**: Porelo runs a [transport](transport.md) and a [filter](filter.md) as programs and
+  reads the JSON documents they print, and its own [setup script](setup.md) prepares a machine.
 - **Why it is built this way** is in the [decisions](decisions.md).

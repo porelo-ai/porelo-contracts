@@ -1,0 +1,6 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "ChangedPart.json",
+    "type": "string",
+    "description": "A part of the machine a run changed."
+}

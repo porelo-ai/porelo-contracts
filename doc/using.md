@@ -7,7 +7,7 @@ jar but JSpecify.
 
 | Artifact | What it holds |
 |---|---|
-| `porelo-contracts-daemon` | The daemon's contracts and `Clearance`: records, clients and server interfaces |
+| `porelo-contracts-daemon` | The daemon's contracts, `Clearance` and `Setup`: records, clients and server interfaces |
 | `porelo-contracts-adapter` | The adapters' contracts: the same |
 | `porelo-contracts-planner` | The planner's records; no client and no server interface |
 | `porelo-contracts-messaging` | The documents of `Transport` and `Filter`; nothing of HTTP |
@@ -50,7 +50,7 @@ dependencies:
 
 | Package | What it holds |
 |---|---|
-| `porelo_contracts_daemon` | The daemon's contracts and `Clearance`, a library for each |
+| `porelo_contracts_daemon` | The daemon's contracts, `Clearance` and `Setup`, a library for each |
 | `porelo_contracts_planner` | The planner's models and client |
 | `porelo_contracts_wire` | What both stand on; it comes with either, and each library exports it |
 
@@ -64,7 +64,7 @@ The packages open no socket: a program gives them a `Transport` of its own.
 | `generated/openapi/3.2/<contract>.yaml` | The whole description, the events of each stream included |
 | `generated/openapi/3.1/<contract>.yaml`, `.json` | A tool that does not read 3.2; a stream is plain text there |
 | `generated/openapi/daemon.json`, `daemon-task.json` | The daemon's contracts in one document, for a person's program and for a task's |
-| `generated/json-schema/transport/`, `filter/` | The documents a transport or a filter prints |
+| `generated/json-schema/transport/`, `filter/`, `setup/` | The documents a transport, a filter or the setup script prints, and the lines of the setup's record |
 | `spec/review/review-profile-<n>.schema.json` | The review documents that `Review` carries. They are kept as JSON Schema, not generated, since TypeSpec cannot say what they hold |
 
 A Java artifact carries the 3.1 files of its contracts too, as `porelo-contracts/<contract>.json`.

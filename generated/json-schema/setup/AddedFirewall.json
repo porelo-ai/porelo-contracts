@@ -1,0 +1,33 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedFirewall.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "firewall"
+        },
+        "path": {
+            "$ref": "PlainText.json",
+            "description": "The absolute path of the writer's own rule file."
+        },
+        "unit": {
+            "$ref": "PlainText.json",
+            "description": "The writer's own unit that loads it."
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "path",
+        "unit"
+    ],
+    "description": "A line of the record: the firewall that was closed."
+}

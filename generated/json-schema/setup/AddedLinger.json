@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedLinger.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "linger"
+        },
+        "account": {
+            "$ref": "PlainText.json"
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "account"
+    ],
+    "description": "A line of the record: linger, which was switched on for an account."
+}

@@ -5,3 +5,5 @@ options:
         file-type: "json"
         emitAllModels: true
         emitAllRefs: true
+        # Every contract writes a whole number as a number; the emitter's default is a text.
+        int64-strategy: "number"

@@ -1,0 +1,32 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedAccount.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "account"
+        },
+        "name": {
+            "$ref": "PlainText.json"
+        },
+        "uid": {
+            "$ref": "UserId.json",
+            "description": "The uid the script chose for it. An account of this name with another uid is not the one it made."
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "name",
+        "uid"
+    ],
+    "description": "A line of the record: an account that was made."
+}

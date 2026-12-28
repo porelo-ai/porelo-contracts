@@ -8,6 +8,7 @@ import 'package:porelo_contracts_daemon/gate.dart' as gate;
 import 'package:porelo_contracts_daemon/machine.dart' as machine;
 import 'package:porelo_contracts_daemon/messaging.dart' as messaging;
 import 'package:porelo_contracts_daemon/projects.dart' as projects;
+import 'package:porelo_contracts_daemon/setup.dart' as setup;
 import 'package:porelo_contracts_daemon/task_care.dart' as task_care;
 import 'package:porelo_contracts_daemon/task_certificates.dart' as task_certificates;
 import 'package:porelo_contracts_daemon/task_control.dart' as task_control;
@@ -172,6 +173,39 @@ void main() {
       emitsError(isA<events.ContractError>().having((error) => error.name, 'name', 'NoSuchTask')),
     );
     expect(transport.sent!.streaming, isTrue);
+  });
+
+  // Harm: what blocks the taking off is not shown, since a later script has a word for it this code does not know.
+  test('an answer before taking off keeps a kind not known, and an account whose vault nobody could read', () {
+    const before = {
+      'v': 1,
+      'blocks': [
+        {'kind': 'later', 'account': 'anna'},
+      ],
+      'lost': <Object?>[],
+      'goes': [
+        {'kind': 'source'},
+      ],
+      'stays': [
+        {'kind': 'package', 'name': 'podman', 'why': 'before'},
+      ],
+      'undo': ['ssh', 'later'],
+    };
+    final answer = setup.TakeOffAnswer.fromJson(before);
+    expect((answer.blocks.single.kind, answer.blocks.single.account), ('later', 'anna'));
+    expect(answer.toJson(), before);
+    const found = {
+      'v': 1,
+      'system': {'id': 'debian', 'version': '13', 'name': 'Debian GNU/Linux 13', 'processor': 'x86_64'},
+      'supported': true,
+      'systemd': true,
+      'accounts': [
+        {'name': 'agents'},
+      ],
+    };
+    final inspected = setup.InspectAnswer.fromJson(found);
+    expect((inspected.accounts!.single.vault, inspected.porelo, inspected.memory), (null, null, null));
+    expect(inspected.toJson(), found);
   });
 
   // Harm: a person who chose a guarded review is not told that the task there is online.

@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedSubids.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "subids"
+        },
+        "account": {
+            "$ref": "PlainText.json"
+        },
+        "ids": {
+            "$ref": "IdFile.json",
+            "description": "uid for /etc/subuid, gid for /etc/subgid."
+        },
+        "from": {
+            "$ref": "SubordinateIds.json"
+        },
+        "count": {
+            "$ref": "SubordinateIds.json"
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "account",
+        "ids",
+        "from",
+        "count"
+    ],
+    "description": "A line of the record: one range of subordinate ids in one of the two files."
+}

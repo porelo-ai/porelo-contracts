@@ -16,10 +16,15 @@
             "messaging",
             "machine",
             "events",
-            "clearance"
+            "clearance",
+            "setup"
         ],
         "apart": [
-            "clearance"
+            "clearance",
+            "setup"
+        ],
+        "schemas": [
+            "setup"
         ]
     },
     "adapter": {
@@ -38,6 +43,10 @@
     "messaging": {
         "package": "org.fuin.porelo.contracts.messaging",
         "contracts": [
+            "transport",
+            "filter"
+        ],
+        "schemas": [
             "transport",
             "filter"
         ]

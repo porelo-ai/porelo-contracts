@@ -1,0 +1,24 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Going.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "type": "string",
+            "description": "- package: `name`.\n- source: the package source with its key, once; no member.\n- linger: `account`.\n- subids: the subordinate ids of an account, once for both files; `account`.\n- group: `name`.\n- member: an account's place in a group; `group`, `account`.\n- feature: `name`, one of setup, telemetry, matrix, forge, kvm, vm-pool, filter and gvisor, or a later one."
+        },
+        "name": {
+            "type": "string"
+        },
+        "group": {
+            "type": "string"
+        },
+        "account": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "kind"
+    ],
+    "description": "One thing that is removed. Which members it has, its kind says."
+}

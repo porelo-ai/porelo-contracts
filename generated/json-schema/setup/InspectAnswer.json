@@ -1,0 +1,51 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "InspectAnswer.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "system": {
+            "$ref": "OperatingSystem.json"
+        },
+        "supported": {
+            "type": "boolean",
+            "description": "Whether Porelo can be set up on this system."
+        },
+        "systemd": {
+            "type": "boolean",
+            "description": "Whether systemd is the running init."
+        },
+        "processors": {
+            "type": "integer",
+            "description": "How many processors it has."
+        },
+        "memory": {
+            "type": "integer",
+            "description": "Its memory in bytes."
+        },
+        "freeDisk": {
+            "type": "integer",
+            "description": "The free disk in bytes where the accounts' homes lie."
+        },
+        "porelo": {
+            "$ref": "InstalledPorelo.json",
+            "description": "The Porelo installed; absent where none is."
+        },
+        "accounts": {
+            "type": "array",
+            "items": {
+                "$ref": "SetUpAccount.json"
+            },
+            "description": "The accounts Porelo runs for; empty where it runs for none. Absent where they cannot be read whole, which is never\nread as none."
+        }
+    },
+    "required": [
+        "v",
+        "system",
+        "supported",
+        "systemd"
+    ],
+    "description": "What is on a machine, as --inspect prints it. What cannot be read is left out, and never told as absent."
+}

@@ -1,0 +1,8 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SubordinateIds.json",
+    "type": "integer",
+    "minimum": 1,
+    "maximum": 4294967295,
+    "description": "The first of a range of subordinate ids, or how many it has."
+}

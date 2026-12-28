@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Blocking.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "type": "string",
+            "description": "- task: a task runs; `account`, `name`.\n- commits: commits wait for a release; `account`, `project`, `task`, `count`.\n- unpushed: commits in a checkout were never pushed; `account`, `project`, `count`.\n- used: another account still uses Porelo, and --only-account was not given; `account`.\n- membership: a person is still a member on an organization's server, other than as its host administrator alone;\n`account`.\n- project: a project's work is not at its central forge; `name`.\n- feature: somebody still holds a feature of the server; `name`.\n- login: an account that stays, named in `name`, cannot log in with a key, so nobody could reach the server\nafterwards.\n- session: the taking off was started from a login of an account that goes, and would end itself; `account`.\n- unanswered: a part could not say what it holds; `part`."
+        },
+        "account": {
+            "type": "string"
+        },
+        "project": {
+            "type": "string"
+        },
+        "task": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string",
+            "description": "The name of the task, the project, the feature or the account that cannot log in."
+        },
+        "count": {
+            "type": "integer",
+            "description": "How many commits."
+        },
+        "part": {
+            "type": "string",
+            "description": "Who did not answer: `porelo-host`, or `account:` and the account's name."
+        }
+    },
+    "required": [
+        "kind"
+    ],
+    "description": "One thing that blocks the taking off. Which members it has, its kind says."
+}

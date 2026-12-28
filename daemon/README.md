@@ -1,7 +1,8 @@
 # Porelo Contracts Daemon
 
-This published library, `porelo-contracts-daemon`, holds the contracts the daemon serves, and `Clearance`: a record for
-each model, and a client and a server interface for each contract. It holds nothing of the daemon itself.
+This published library, `porelo-contracts-daemon`, holds the contracts the daemon serves, `Clearance`, and
+`Setup`: a record for each model, and a client and a server interface for each contract that has calls. It holds nothing
+of the daemon itself.
 [The contracts](../doc/contracts.md#what-the-daemon-serves) lists them.
 
 - It must never depend on `porelo-contracts-adapter`: a client of the daemon knows no adapter. It needs

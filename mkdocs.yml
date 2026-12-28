@@ -34,6 +34,7 @@ nav:
           - Programs Porelo runs:
                 - Transport: transport.md
                 - Filter: filter.md
+                - Setup: setup.md
           - The planner:
                 - Planner: contracts/planner.md
     - Changing a contract: changing-a-contract.md

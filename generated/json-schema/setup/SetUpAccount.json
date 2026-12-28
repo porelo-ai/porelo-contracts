@@ -1,0 +1,18 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SetUpAccount.json",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "vault": {
+            "type": "boolean",
+            "description": "Whether its vault is set up; absent where that cannot be read, which is never read as no."
+        }
+    },
+    "required": [
+        "name"
+    ],
+    "description": "An account Porelo runs for."
+}

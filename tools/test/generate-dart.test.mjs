@@ -21,14 +21,25 @@ function run(change) {
             [join(here, "..", "generate-dart.mjs"), join(folder, "lib"), join(folder, "sample.json")],
             { encoding: "utf8" },
         );
-        const [lib, made] = [join(folder, "lib"), join(folder, "lib", "planner.dart")];
-        return { status, stderr, written: existsSync(lib), planner: existsSync(made) ? readFileSync(made, "utf8") : "" };
+        const lib = join(folder, "lib");
+        const text = (name) => (existsSync(join(lib, name)) ? readFileSync(join(lib, name), "utf8") : "");
+        return { status, stderr, written: existsSync(lib), planner: text("planner.dart"), sample: text("sample.dart") };
     } finally {
         rmSync(folder, { recursive: true });
     }
 }
 
 test("the sample itself is generated", () => assert.equal(run(() => {}).status, 0));
+
+test("a contract without calls has its documents and no client", () => {
+    const { status, sample } = run((document) => {
+        document.paths = {};
+    });
+    assert.equal(status, 0);
+    assert.match(sample, /static const calls = <ContractCall>\[/);
+    assert.match(sample, /factory \w+\.fromJson/);
+    assert.doesNotMatch(sample, /class \w+Client/);
+});
 
 /** Makes the sample a planner whose one path takes `sent` and answers `answered`. */
 const planner = (sent, answered) => (document) => {

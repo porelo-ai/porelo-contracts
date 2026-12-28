@@ -1,0 +1,31 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedMember.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "member"
+        },
+        "group": {
+            "$ref": "PlainText.json"
+        },
+        "account": {
+            "$ref": "PlainText.json"
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "group",
+        "account"
+    ],
+    "description": "A line of the record: an account that was put into a group."
+}

@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedSource.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "source"
+        },
+        "path": {
+            "$ref": "PlainText.json",
+            "description": "The file's absolute path."
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "path"
+    ],
+    "description": "A line of the record: one file of the package source, its list or its key."
+}

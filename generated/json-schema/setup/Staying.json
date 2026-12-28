@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Staying.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "group": {
+            "type": "string"
+        },
+        "account": {
+            "type": "string"
+        },
+        "why": {
+            "type": "string",
+            "description": "before: it was there before Porelo. unrecorded: it was set up before there was a record, so nobody can say whose it\nis. used: something that stays still uses it."
+        }
+    },
+    "required": [
+        "kind",
+        "why"
+    ],
+    "description": "One thing that stays. Which members it has, its kind says, as Going has them."
+}

@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "SetUpAnswer.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "changed": {
+            "type": "boolean",
+            "description": "Whether anything was changed."
+        },
+        "parts": {
+            "type": "array",
+            "items": {
+                "$ref": "ChangedPart.json"
+            },
+            "description": "The names of what was changed, each once; empty where nothing was."
+        }
+    },
+    "required": [
+        "v",
+        "changed",
+        "parts"
+    ],
+    "description": "What a run that sets a machine up changed, as --json prints it; with --show, what it would change."
+}

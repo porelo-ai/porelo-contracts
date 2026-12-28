@@ -1,0 +1,21 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "Losing.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "type": "string",
+            "description": "- vault, settings, projects, tasks: Porelo's data in an account, tasks being what they said and printed; `account`.\n- account: an account Porelo made, with everything in it; `name`.\n- forge, homeserver, vms, telemetry: the data of a server's feature; no member."
+        },
+        "account": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "kind"
+    ],
+    "description": "One thing that is lost for good. Which members it has, its kind says."
+}

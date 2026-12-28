@@ -11,7 +11,7 @@
             "description": "Whether that server listens on this machine's loopback; absent means it does not."
         },
         "port": {
-            "type": "string",
+            "type": "integer",
             "description": "The port, 1 to 65535; given when loopback is true, and the answer is refused without it then."
         }
     },

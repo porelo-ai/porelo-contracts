@@ -46,14 +46,16 @@ An adapter is a program of its own on a socket of its own.
 | [`Ecosystem`](contracts/ecosystem.md) | 5.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
 | [`Issues`](contracts/issues.md) | 3.0 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
 
-## Programs Porelo runs
+## Programs, run by a command line
 
-These have no calls and no socket: the contract is a command line and the JSON documents it prints.
+These have no calls and no socket: the contract is a command line and the JSON documents it prints. `Setup` also holds the
+record that porelo and porelo-host write.
 
 | Contract | Version | What it is | Served by | Run by |
 |---|---|---|---|---|
 | [`Transport`](transport.md) | 1.0 | Carries signed messages between Porelo installations | porelo-message-matrix | `porelod` |
 | [`Filter`](filter.md) | 1.0 | Judges a message before it goes on | porelo-message-sluice | `porelod` |
+| [`Setup`](setup.md) | 1.0 | Sets up a machine for Porelo, says what is on it, and takes Porelo off again | porelo | a person, porelo-host, the window |
 
 ## The planner
 

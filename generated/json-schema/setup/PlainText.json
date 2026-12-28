@@ -1,0 +1,7 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "PlainText.json",
+    "type": "string",
+    "pattern": "^[A-Za-z0-9._+:@~/-]+$",
+    "description": "A text of the record: a fixed set of characters, so that a line is read and written without a JSON parser."
+}

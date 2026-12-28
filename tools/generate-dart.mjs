@@ -540,7 +540,7 @@ abstract final class ${contract.name}Contract {
   static const name = ${quoted(contract.name)};
   static const major = ${contract.major}, minor = ${contract.minor};
 
-  static const calls = [\n${calls.join("")}  ];
+  static const calls = ${calls.length > 0 ? "" : "<ContractCall>"}[\n${calls.join("")}  ];
 ${listed}}
 `;
 }
@@ -628,6 +628,8 @@ function this_(parameter, place) {
 }
 
 function clientText(contract) {
+    // A command line has documents and no calls.
+    if (contract.calls.length === 0) return "";
     const caller = contract.planner ? "PlannerCaller" : "Caller";
     const made = contract.planner ? `PlannerCaller(transport, ${contract.name}Contract.name)` : "Caller(transport)";
     const about = contract.planner
@@ -661,7 +663,7 @@ function main([folder, ...files]) {
         if (clash.length > 0) fail(contract.file, `${clash} are models of its own and of Common`);
         const shown = [...contract.reached].sort().join(", ");
         const bytes = contract.calls.some((call) => call.file || call.answer?.kind === "bytes") ? "import 'dart:typed_data';\n\n" : "";
-        const parts = [contractText(contract), clientText(contract), ...libraryText(contract.own)];
+        const parts = [contractText(contract), clientText(contract), ...libraryText(contract.own)].filter((part) => part !== "");
         const code = parts.join("").replace(/^ *\/\/.*$/gm, "");
         const used = [...contract.reached].some((name) => new RegExp(`\\b${name}\\b`).test(code));
         const head =

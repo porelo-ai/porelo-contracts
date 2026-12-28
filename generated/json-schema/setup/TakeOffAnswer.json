@@ -1,0 +1,54 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "TakeOffAnswer.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "blocks": {
+            "type": "array",
+            "items": {
+                "$ref": "Blocking.json"
+            },
+            "description": "What blocks the taking off; while it holds anything, nothing is changed."
+        },
+        "lost": {
+            "type": "array",
+            "items": {
+                "$ref": "Losing.json"
+            },
+            "description": "What is lost for good."
+        },
+        "goes": {
+            "type": "array",
+            "items": {
+                "$ref": "Going.json"
+            },
+            "description": "What is removed from the machine."
+        },
+        "stays": {
+            "type": "array",
+            "items": {
+                "$ref": "Staying.json"
+            },
+            "description": "What stays on the machine, and why."
+        },
+        "undo": {
+            "type": "array",
+            "items": {
+                "$ref": "Undoable.json"
+            },
+            "description": "What is undone only when it is asked for, and can be undone now."
+        }
+    },
+    "required": [
+        "v",
+        "blocks",
+        "lost",
+        "goes",
+        "stays",
+        "undo"
+    ],
+    "description": "What stands before Porelo is taken off, as --take-off --show prints it and --take-off where it does not go on. The five\nlists are always there, each empty where it has nothing to say."
+}

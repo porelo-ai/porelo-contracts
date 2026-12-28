@@ -23,15 +23,15 @@
             "description": "The place in the message, when there is one."
         },
         "partIndex": {
-            "type": "string",
+            "type": "integer",
             "description": "The part's index, -1 for none."
         },
         "start": {
-            "type": "string",
+            "type": "integer",
             "description": "Where the match starts in the text, -1 for none."
         },
         "end": {
-            "type": "string",
+            "type": "integer",
             "description": "Where the match ends in the text, -1 for none."
         },
         "redactedExcerpt": {

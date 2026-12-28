@@ -44,12 +44,13 @@ and who serves and calls it.
 | [ecosystem](ecosystem/README.md) | What a build tool's project needs in a task | [Ecosystem](../doc/contracts/ecosystem.md) |
 | [issues](issues/README.md) | The issues of a tracker, read as views and changed by commands | [Issues](../doc/contracts/issues.md) |
 
-### Programs Porelo runs
+### Programs, run by a command line
 
 | Folder | What it describes | Its page |
 |---|---|---|
 | [transport](transport/README.md) | Carries signed messages between Porelo installations | [Transport](../doc/transport.md) |
 | [filter](filter/README.md) | Judges a message before it goes on | [Filter](../doc/filter.md) |
+| [setup](setup/README.md) | What the setup script says of a machine, and the record of what was added to it | [Setup](../doc/setup.md) |
 
 ### The planner
 

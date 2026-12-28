@@ -83,6 +83,7 @@
                     <include>machine.json</include>
                     <include>events.json</include>
                     <include>clearance.json</include>
+                    <include>setup.json</include>
                 </includes>
             </resource>
             <resource>

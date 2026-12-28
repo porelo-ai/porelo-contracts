@@ -48,7 +48,7 @@ for contract in $contracts; do
     [ $((count % 8)) -ne 0 ] || finish
 done
 finish
-for contract in $(list 'c.messaging ? c.messaging.contracts.join("\n") : ""'); do
+for contract in $(list 'Object.values(c).flatMap((jar) => jar.schemas ?? []).join("\n")'); do
     start "schema-$contract" schemas "$contract"
 done
 finish

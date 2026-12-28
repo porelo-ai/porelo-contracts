@@ -1,0 +1,38 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AddedSsh.json",
+    "type": "object",
+    "properties": {
+        "v": {
+            "$ref": "FormVersion.json"
+        },
+        "by": {
+            "$ref": "Writer.json"
+        },
+        "kind": {
+            "type": "string",
+            "const": "ssh"
+        },
+        "path": {
+            "$ref": "PlainText.json",
+            "description": "The absolute path of the writer's own drop-in."
+        },
+        "passwords": {
+            "$ref": "PlainText.json",
+            "description": "What `sshd -T` said before for passwordauthentication; for a person to read."
+        },
+        "root": {
+            "$ref": "PlainText.json",
+            "description": "What `sshd -T` said before for permitrootlogin, such as prohibit-password or without-password; for a person to read."
+        }
+    },
+    "required": [
+        "v",
+        "by",
+        "kind",
+        "path",
+        "passwords",
+        "root"
+    ],
+    "description": "A line of the record: the machine's SSH settings, which hold for every account."
+}
