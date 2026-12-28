@@ -2,8 +2,6 @@ package org.fuin.porelo.contracts.http.standin;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,9 +16,7 @@ final class Answered implements Answering {
 
     private static final int FAILED = 500;
 
-    private final SocketChannel channel;
-
-    private final OutputStream out;
+    private final Connection connection;
 
     private final Requests requests;
 
@@ -36,14 +32,9 @@ final class Answered implements Answering {
     /** Takes a script's failure that no answer can carry any more. */
     private final Consumer<Throwable> late;
 
-    Answered(
-            final SocketChannel channel,
-            final OutputStream out,
-            final Requests requests,
-            final Consumer<Throwable> late) {
+    Answered(final Connection connection, final Requests requests, final Consumer<Throwable> late) {
         this.late = late;
-        this.channel = channel;
-        this.out = out;
+        this.connection = connection;
         this.requests = requests;
     }
 
@@ -145,11 +136,7 @@ final class Answered implements Answering {
         over = true;
         kept = false;
         streaming = false;
-        try {
-            channel.close();
-        } catch (final IOException ex) {
-            // It is gone either way.
-        }
+        connection.close();
     }
 
     @Override
@@ -222,7 +209,7 @@ final class Answered implements Answering {
         for (final byte[] part : parts) {
             whole.writeBytes(part);
         }
-        out.write(whole.toByteArray());
+        connection.write(whole.toByteArray());
     }
 
     private static byte[] json(final Map<String, ? extends @Nullable Object> document) {

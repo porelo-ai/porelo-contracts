@@ -1,5 +1,6 @@
 package org.fuin.porelo.contracts.http;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -82,6 +83,8 @@ final class SecondAccount {
         final Process running = program.redirectErrorStream(true).start();
         try (var in = running.getOutputStream()) {
             in.write(input.getBytes(StandardCharsets.US_ASCII));
+        } catch (final IOException ex) {
+            // A refused program may have ended before it read its input: what it said counts.
         }
         final String said =
                 new String(running.getInputStream().readAllBytes(), StandardCharsets.UTF_8);

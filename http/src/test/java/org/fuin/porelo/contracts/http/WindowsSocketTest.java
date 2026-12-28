@@ -10,8 +10,14 @@ import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.AclEntry;
+import java.nio.file.attribute.AclEntryPermission;
+import java.nio.file.attribute.AclEntryType;
+import java.nio.file.attribute.AclFileAttributeView;
 import java.time.Duration;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
@@ -64,6 +70,37 @@ class WindowsSocketTest {
         }
     }
 
+    /**
+     * What stands there, or what Windows says instead: a list that names nobody keeps an ordinary
+     * account from looking at its own folder, and an administrator not.
+     */
+    private Object seen(final Path folder) {
+        try {
+            return Objects.requireNonNull(windows.look(folder));
+        } catch (final IOException ex) {
+            return Objects.requireNonNull(ex.getMessage());
+        }
+    }
+
+    private static AclFileAttributeView list(final Path folder) {
+        return Files.getFileAttributeView(folder, AclFileAttributeView.class);
+    }
+
+    /**
+     * Lets the test's folder be deleted: the list alone, which an owner may always change, where
+     * {@link WindowsCalls#set} asks to change the owner as well.
+     */
+    private static void openAgain(final Path folder) throws IOException {
+        final var view = list(folder);
+        view.setAcl(
+                List.of(
+                        AclEntry.newBuilder()
+                                .setType(AclEntryType.ALLOW)
+                                .setPrincipal(view.getOwner())
+                                .setPermissions(EnumSet.allOf(AclEntryPermission.class))
+                                .build()));
+    }
+
     @Test
     void aFolderWhoseListIsNotThisAccountsAloneIsRefusedAndLeftAsItIs(@TempDir Path dir)
             throws Exception {
@@ -71,14 +108,20 @@ class WindowsSocketTest {
             final Path folder = dir.resolve("f" + list.length());
             windows.makeFolder(folder, alone());
             windows.set(folder, list.startsWith("O:") ? list : "O:" + windows.ownSid() + list);
-            final WindowsFiles.Found before = windows.look(folder);
+            final Object before = seen(folder);
+            // An owner may read this in any case.
+            final List<AclEntry> entries = list(folder).getAcl();
             assertThatThrownBy(() -> bind(folder.resolve("d.sock")))
                     .as(list)
                     .hasRootCauseMessage(
-                            "The socket directory's access list must name this account alone, with"
-                                    + " full control that files and folders below inherit");
-            assertThat(windows.look(folder)).isEqualTo(before);
-            windows.set(folder, alone());
+                            before instanceof final String unseen
+                                    ? unseen
+                                    : "The socket directory's access list must name this account"
+                                            + " alone, with full control that files and folders"
+                                            + " below inherit");
+            assertThat(seen(folder)).isEqualTo(before);
+            assertThat(list(folder).getAcl()).isEqualTo(entries);
+            openAgain(folder);
         }
     }
 

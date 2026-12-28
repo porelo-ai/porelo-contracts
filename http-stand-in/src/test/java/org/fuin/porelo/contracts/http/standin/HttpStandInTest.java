@@ -3,6 +3,8 @@ package org.fuin.porelo.contracts.http.standin;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.UnixDomainSocketAddress;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
@@ -14,7 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.fuin.porelo.contracts.http.CallFailedException;
@@ -32,6 +36,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.EnabledOnOs;
 import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -69,6 +74,9 @@ class HttpStandInTest {
             return Set.of("text");
         }
     }
+
+    private static final String REQUEST =
+            "POST /Test/Echo HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\n\r\n{}";
 
     private static final Limits SOON = Limits.within(Duration.ofSeconds(10));
 
@@ -485,5 +493,141 @@ class HttpStandInTest {
                         ex ->
                                 assertThat(String.valueOf(ex.parameters().get("message")))
                                         .contains("not what was expected"));
+    }
+
+    @Test
+    void aLargeAnswerReachesACallerThatReadsLate() throws Exception {
+        final String large = "x".repeat(4 << 20);
+        standIn.on(
+                Operation.ECHO, (received, answering) -> answering.document(Map.of("text", large)));
+        try (SocketChannel caller =
+                SocketChannel.open(UnixDomainSocketAddress.of(standIn.socket()))) {
+            caller.write(ByteBuffer.wrap(bytes(REQUEST)));
+            Thread.sleep(300);
+            caller.shutdownOutput();
+            final String answer =
+                    new String(
+                            Channels.newInputStream(caller).readAllBytes(), StandardCharsets.UTF_8);
+            assertThat(answer).startsWith("HTTP/1.1 200").endsWith(large + "\"}");
+        }
+    }
+
+    /** A stream whose large event another thread writes, with no room for all of it yet. */
+    private void whileAnEventIsHalfWritten(final String large, final Script then) {
+        standIn.on(
+                Operation.TAIL,
+                (received, answering) -> {
+                    answering.more(Map.of("text", "1"));
+                    final Thread writing =
+                            Thread.ofPlatform()
+                                    .daemon()
+                                    .name("half-written")
+                                    .start(
+                                            () -> {
+                                                try {
+                                                    answering.event("more", large);
+                                                } catch (final IOException ex) {
+                                                    // What the caller sees is asserted.
+                                                }
+                                            });
+                    try {
+                        Thread.sleep(300);
+                        then.answer(received, answering);
+                        writing.join();
+                    } catch (final InterruptedException ex) {
+                        throw new IllegalStateException(ex);
+                    }
+                });
+    }
+
+    private String streamed(final Duration late) throws Exception {
+        try (SocketChannel caller =
+                SocketChannel.open(UnixDomainSocketAddress.of(standIn.socket()))) {
+            caller.write(ByteBuffer.wrap(bytes(REQUEST.replace("Echo", "Tail"))));
+            Thread.sleep(late);
+            caller.shutdownOutput();
+            return new String(
+                    Channels.newInputStream(caller).readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    @Test
+    void eventsWrittenByTwoThreadsNeverMix() throws Exception {
+        final String large = "x".repeat(4 << 20);
+        whileAnEventIsHalfWritten(large, (received, answering) -> answering.event("more", "2"));
+        assertThat(streamed(Duration.ofMillis(600)).contains(large)).as("in one piece").isTrue();
+    }
+
+    @Test
+    void anInterruptedWriteEndsTheConnection() throws Exception {
+        whileAnEventIsHalfWritten(
+                "x".repeat(4 << 20),
+                (received, answering) -> {
+                    Thread.getAllStackTraces().keySet().stream()
+                            .filter(each -> each.getName().equals("half-written"))
+                            .forEach(Thread::interrupt);
+                    // Else it waits for the caller, and the caller for the rest of the event.
+                    answering.nothing();
+                });
+        try (SocketChannel caller =
+                SocketChannel.open(UnixDomainSocketAddress.of(standIn.socket()))) {
+            caller.write(ByteBuffer.wrap(bytes(REQUEST.replace("Echo", "Tail"))));
+            Thread.sleep(600);
+            final var ended =
+                    CompletableFuture.supplyAsync(
+                            () -> {
+                                final ByteBuffer into = ByteBuffer.allocate(1 << 16);
+                                try {
+                                    while (caller.read(into.clear()) >= 0) {
+                                        // What was written before the interrupt.
+                                    }
+                                } catch (final IOException ex) {
+                                    // A reset, which is an end too.
+                                }
+                                return true;
+                            });
+            assertThat(ended.get(5, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.WINDOWS)
+    void noConnectionIsKeptThatItsCallerHasClosed() throws Exception {
+        // Windows misses an end only now and then, and mostly under load.
+        standIn.on(
+                Operation.ECHO, (received, answering) -> answering.document(Map.of("text", "b")));
+        final List<CompletableFuture<Void>> callers = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            callers.add(
+                    CompletableFuture.runAsync(
+                            this::callAndLeaveOften,
+                            Executors.newThreadPerTaskExecutor(
+                                    Thread.ofPlatform().daemon().factory())));
+        }
+        for (final CompletableFuture<Void> each : callers) {
+            each.get(25, TimeUnit.SECONDS);
+        }
+        final long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (standIn.open() > 0 && System.nanoTime() < until) {
+            Thread.sleep(50);
+        }
+        assertThat(standIn.open()).as("connections still kept").isZero();
+    }
+
+    private void callAndLeaveOften() {
+        for (int i = 0; i < 3000; i++) {
+            try (SocketChannel caller =
+                    SocketChannel.open(UnixDomainSocketAddress.of(standIn.socket()))) {
+                caller.write(ByteBuffer.wrap(bytes(REQUEST)));
+                final ByteBuffer into = ByteBuffer.allocate(1024);
+                String got = "";
+                while (!got.endsWith("{\"text\":\"b\"}")) {
+                    assertThat(caller.read(into)).as("read behind '%s'", got).isPositive();
+                    got = new String(into.array(), 0, into.position(), StandardCharsets.UTF_8);
+                }
+            } catch (final IOException ex) {
+                throw new UncheckedIOException(ex);
+            }
+        }
     }
 }

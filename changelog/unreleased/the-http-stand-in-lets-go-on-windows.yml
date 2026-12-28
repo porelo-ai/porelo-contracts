@@ -1,0 +1,2 @@
+title: On Windows the HTTP stand-in lets go of every connection its caller has closed. It kept a few of them until it was closed itself.
+type: fixed

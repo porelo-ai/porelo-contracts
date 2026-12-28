@@ -25,6 +25,10 @@ class MacOsSocketTest {
                 Files.setPosixFilePermissions(each, PosixFilePermissions.fromString("rwxrwxrwx"));
             }
             assertThat(SecondAccount.callsOnMacOs(served.socket())).doesNotContain("HTTP/1.1");
+            assertThat(served.said)
+                    .as("the server refused it, so the call did reach it")
+                    .containsExactly(
+                            "a caller was refused: The connection is not of the server's own user");
         }
         // The counter-proof: the same call and socket, and no rule on who calls.
         try (Served served =

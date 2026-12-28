@@ -4,7 +4,6 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
-import java.nio.channels.Channels;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +33,7 @@ public final class HttpStandIn implements AutoCloseable {
 
     private final List<Received> received = new CopyOnWriteArrayList<>();
 
-    private final Set<SocketChannel> connections = ConcurrentHashMap.newKeySet();
+    private final Set<Connection> connections = ConcurrentHashMap.newKeySet();
 
     private volatile Script otherwise = HttpStandIn::notFound;
 
@@ -143,12 +142,17 @@ public final class HttpStandIn implements AutoCloseable {
         return List.copyOf(received);
     }
 
+    /** How many connections are open, for this library's own test. */
+    int open() {
+        return connections.size();
+    }
+
     /**
      * Closes every connection open now, a kept one between two calls above all; the next one is
      * accepted. The caller sees the end as soon as this returns, on Windows a moment later.
      */
     public void closeConnections() {
-        connections.forEach(HttpStandIn::end);
+        connections.forEach(Connection::end);
     }
 
     /**
@@ -175,21 +179,6 @@ public final class HttpStandIn implements AutoCloseable {
         }
     }
 
-    private static void end(final SocketChannel connection) {
-        try {
-            // Closing alone takes effect only once the thread that reads has left the channel; the
-            // caller is to see the end as soon as this returns.
-            connection.shutdownOutput();
-        } catch (final IOException ex) {
-            // It has ended already.
-        }
-        try {
-            connection.close();
-        } catch (final IOException ex) {
-            // It is gone either way.
-        }
-    }
-
     private void accept() {
         while (true) {
             final SocketChannel connection;
@@ -205,12 +194,18 @@ public final class HttpStandIn implements AutoCloseable {
         }
     }
 
-    private void serve(final SocketChannel connection) {
+    private void serve(final SocketChannel accepted) {
+        final Connection connection;
+        try {
+            connection = new Connection(accepted);
+        } catch (final IOException ex) {
+            // The system's fault, not the caller's: the test is to hear of it.
+            late.add(ex);
+            return;
+        }
         connections.add(connection);
         try (connection) {
-            final var in = new BufferedInputStream(Channels.newInputStream(connection));
-            final var out = Channels.newOutputStream(connection);
-            final Requests requests = new Requests(in);
+            final Requests requests = new Requests(new BufferedInputStream(connection));
             boolean kept = !closed;
             while (kept) {
                 final Received request = requests.next();
@@ -218,9 +213,7 @@ public final class HttpStandIn implements AutoCloseable {
                     return;
                 }
                 received.add(request);
-                kept =
-                        new Answered(connection, out, requests, late::add)
-                                .by(script(request), request);
+                kept = new Answered(connection, requests, late::add).by(script(request), request);
             }
         } catch (final IOException | NumberFormatException ex) {
             // The caller went, or sent what is no request: the connection ends.
