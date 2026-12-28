@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * One review item held for the owner account's decision. Outgoing items come from a task's run and
  * go to its place once released; incoming items come from the place and reach the run once passed.
- * Only undecided items are listed.
+ * Only undecided items are listed, and released ones that did not arrive.
  *
  * @param id The hold's id, which DecideItem and EditItem name.
  * @param task The task whose run it belongs to.
@@ -48,6 +48,8 @@ import org.jspecify.annotations.Nullable;
  *     wording. No part of the digest, as mark is not, and mark stays as it was.
  * @param at When it was held, UTC, RFC 3339, whole seconds.
  * @param run The run's number at its place for its task, from 1.
+ * @param undelivered Absent: the item waits for its first decision. Otherwise it was released and
+ *     did not arrive.
  */
 public record HeldItem(
         String id,
@@ -69,7 +71,8 @@ public record HeldItem(
         @Nullable String mark,
         @Nullable Boolean edited,
         String at,
-        long run)
+        long run,
+        @Nullable HeldItemUndelivered undelivered)
         implements WireRecord {
 
     /** How it is read. */
@@ -96,6 +99,8 @@ public record HeldItem(
                         final Boolean edited = members_.optional("edited", Shapes.TRUTH);
                         final String at = members_.required("at", Shapes.TEXT);
                         final Long run = members_.required("run", Shapes.WHOLE);
+                        final HeldItemUndelivered undelivered =
+                                members_.optional("undelivered", HeldItemUndelivered.SHAPE);
                         if (!members_.sound()
                                 || id == null
                                 || task == null
@@ -129,7 +134,8 @@ public record HeldItem(
                                 mark,
                                 edited,
                                 at,
-                                run);
+                                run,
+                                undelivered);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -198,6 +204,9 @@ public record HeldItem(
         }
         document.put("at", this.at);
         document.put("run", this.run);
+        if (this.undelivered != null) {
+            document.put("undelivered", this.undelivered.toDocument());
+        }
         return document;
     }
 
@@ -236,7 +245,8 @@ public record HeldItem(
                 .mark(this.mark)
                 .edited(this.edited)
                 .at(this.at)
-                .run(this.run);
+                .run(this.run)
+                .undelivered(this.undelivered);
     }
 
     /** Names the members, never a value. */
@@ -244,7 +254,7 @@ public record HeldItem(
     public String toString() {
         return "HeldItem[id, task, place, direction, destination, operation, path, side, startLine,"
                    + " endLine, thread, suggestion, commit, text, digest, from, mark, edited, at,"
-                   + " run]";
+                   + " run, undelivered]";
     }
 
     /** Builds the record. */
@@ -269,6 +279,7 @@ public record HeldItem(
         private @Nullable Boolean edited;
         private @Nullable String at;
         private @Nullable Long run;
+        private @Nullable HeldItemUndelivered undelivered;
 
         private Builder() {}
 
@@ -493,6 +504,17 @@ public record HeldItem(
         }
 
         /**
+         * Sets undelivered.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder undelivered(final @Nullable HeldItemUndelivered value) {
+            this.undelivered = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -519,7 +541,8 @@ public record HeldItem(
                     this.mark,
                     this.edited,
                     Objects.requireNonNull(this.at, "at"),
-                    Objects.requireNonNull(this.run, "run"));
+                    Objects.requireNonNull(this.run, "run"),
+                    this.undelivered);
         }
     }
 }

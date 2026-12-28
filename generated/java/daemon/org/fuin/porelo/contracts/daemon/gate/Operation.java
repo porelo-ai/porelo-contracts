@@ -81,7 +81,9 @@ public enum Operation implements ContractOperation {
      * shown.
      */
     EDIT_ITEM("EditItem", "Gate", false, false, "task", "id", "digest", "text"),
-    /** The undecided held items, oldest first, in pages. */
+    /**
+     * The undecided held items and the released ones that did not arrive, oldest first, in pages.
+     */
     HELD_ITEMS("HeldItems", "Gate", false, false, "task", "cursor"),
     /**
      * Clears pending work that was merged elsewhere and pushed, once the upstream's 'branch' holds

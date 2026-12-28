@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Gate",
-    "version": "1.5",
+    "version": "1.6",
     "description": "The review of what tasks pushed, and the way of approved work into its checkout or to its forge."
   },
   "tags": [],
@@ -2306,7 +2306,7 @@
     "/Gate/DecideItem": {
       "post": {
         "operationId": "DecideItem",
-        "description": "Decides one held item, if its content is still the one shown. release and refuse are for an outgoing item,\npass and dismiss for an incoming one; another is InvalidParameter. A refusal carries no\nwords for the task. The reply is empty; the item leaves HeldItems and Task.held. Never offered through MCP.",
+        "description": "Decides one held item, if its content is still the one shown. release and refuse are for an outgoing item,\npass and dismiss for an incoming one; another is InvalidParameter. A refusal carries no\nwords for the task. The reply is empty; the item leaves HeldItems and Task.held. A released item returns to HeldItems\nwith undelivered when it did not arrive. The task's next run is told nothing of a refuse of an item whose outcome is\nunknown: it reads at the place whether the item stands there. Never offered through MCP.",
         "parameters": [],
         "responses": {
           "200": {
@@ -2634,7 +2634,7 @@
     "/Gate/EditItem": {
       "post": {
         "operationId": "EditItem",
-        "description": "Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text changes:\npath, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release with the earlier\none fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule and never the text,\nTooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,\nDigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through\nMCP: the words that go out are the person's.",
+        "description": "Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text changes:\npath, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release with the earlier\none fail as DigestChanged; undelivered stays until the item is released again or refused. The text is judged as the\ntask's own was: TextRefused names the rule and never the text, TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,\nDigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through\nMCP: the words that go out are the person's.",
         "parameters": [],
         "responses": {
           "200": {
@@ -2963,7 +2963,7 @@
     "/Gate/HeldItems": {
       "post": {
         "operationId": "HeldItems",
-        "description": "The undecided held items, oldest first, in pages. Never offered through MCP: the decision is the owner\naccount's. A cursor is refused as CursorRefused.",
+        "description": "The undecided held items and the released ones that did not arrive, oldest first, in pages. Never offered through\nMCP: the decision is the owner account's. A cursor is refused as CursorRefused.",
         "parameters": [],
         "responses": {
           "200": {
@@ -9060,7 +9060,7 @@
             ]
           }
         },
-        "description": "The item was decided before.",
+        "description": "The item was decided before. A released item that came back as refused can be decided and changed again; one that came\nback as unknown can only be refused.",
         "x-porelo-kind": "conflict"
       },
       "AlreadyUpstream": {
@@ -10497,9 +10497,13 @@
             "type": "integer",
             "format": "int64",
             "description": "The run's number at its place for its task, from 1."
+          },
+          "undelivered": {
+            "$ref": "#/components/schemas/HeldItemUndelivered",
+            "description": "Absent: the item waits for its first decision. Otherwise it was released and did not arrive."
           }
         },
-        "description": "One review item held for the owner account's decision. Outgoing items come from a task's run and go to its\nplace once released; incoming items come from the place and reach the run once passed. Only undecided items\nare listed."
+        "description": "One review item held for the owner account's decision. Outgoing items come from a task's run and go to its\nplace once released; incoming items come from the place and reach the run once passed. Only undecided items\nare listed, and released ones that did not arrive."
       },
       "HeldItemDirection": {
         "type": "string",
@@ -10531,6 +10535,31 @@
         "x-porelo-words": [
           "old",
           "new"
+        ]
+      },
+      "HeldItemUndelivered": {
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/HeldItemUndeliveredOutcome",
+            "description": "refused: it was not written, and may be released, edited or refused again. unknown: it was sent and no answer\ncame, so it may stand at its place; release and EditItem are refused as AlreadyDecided, and refuse takes it off\nthe list, while what may stand at the place stays there."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why, by rule; never the forge's own text. Always there for refused, absent for unknown. A text and no list of words:\nit begins with a rule's name, or is a whole sentence, and a client shows what it does not know as it stands. The\nnames: NotInProfile, NoSuchPullRequest, NoSuchThread, CredentialRefused,\nUnreachable and any other refusal of the forge's adapter; MovedSinceReview, NoSuchPush, PlaceUnreachable,\nResolveUnsupported, MissingForgeToken, ForgeAdapterMissing and any other reason why a place cannot be read; at a\nwaiting push also TextRefused, TooLarge, AnchorOutsideBlob, NotARegularFile, FixOutsideAnchor, OldSideFix and\nIdReused. A name may be followed by \": \" and a detail. Where the task lost a right, or its project no longer lets\nthe item go at once, it is a whole sentence instead."
+          }
+        },
+        "description": "How the release of an outgoing item ended when it did not arrive at its place. Such an item does not lapse: it stays\nin HeldItems over later runs until a person decides it, or until its task is removed."
+      },
+      "HeldItemUndeliveredOutcome": {
+        "type": "string",
+        "description": "What became of a released item that did not arrive.\n\nOne of `refused`, `unknown`.",
+        "x-porelo-words": [
+          "refused",
+          "unknown"
         ]
       },
       "HeldItemsAnswer": {
@@ -10922,7 +10951,7 @@
             ]
           }
         },
-        "description": "A later run of its task began at its place, so it can no longer be decided or changed.",
+        "description": "A later run of its task began at its place before it was ever decided, so it can no longer be decided or changed. A\nreleased item that did not arrive never lapses.",
         "x-porelo-kind": "conflict"
       },
       "MergeConflict": {
@@ -12885,7 +12914,7 @@
           "held": {
             "type": "integer",
             "format": "int64",
-            "description": "Review items held back from the run at this place."
+            "description": "Review items held back from the run at this place, the released ones that did not arrive included."
           },
           "complete": {
             "type": "boolean",

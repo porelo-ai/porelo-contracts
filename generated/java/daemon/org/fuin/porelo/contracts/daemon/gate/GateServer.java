@@ -105,8 +105,10 @@ public interface GateServer {
     /**
      * Decides one held item, if its content is still the one shown. release and refuse are for an
      * outgoing item, pass and dismiss for an incoming one; another is InvalidParameter. A refusal
-     * carries no words for the task. The reply is empty; the item leaves HeldItems and Task.held.
-     * Never offered through MCP.
+     * carries no words for the task. The reply is empty; the item leaves HeldItems and Task.held. A
+     * released item returns to HeldItems with undelivered when it did not arrive. The task's next
+     * run is told nothing of a refuse of an item whose outcome is unknown: it reads at the place
+     * whether the item stands there. Never offered through MCP.
      *
      * @param call The call.
      * @return The answer.
@@ -117,11 +119,12 @@ public interface GateServer {
     /**
      * Changes the text of one held outgoing comment or reply, if its content is still the one
      * shown. Only the text changes: path, side, lines, thread and suggestion stay. The item stays
-     * held, and its new digest makes a release with the earlier one fail as DigestChanged. The text
-     * is judged as the task's own was: TextRefused names the rule and never the text, TooLarge the
-     * limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as
-     * NoSuchItem, DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it,
-     * nothing is changed. Never offered through MCP: the words that go out are the person's.
+     * held, and its new digest makes a release with the earlier one fail as DigestChanged;
+     * undelivered stays until the item is released again or refused. The text is judged as the
+     * task's own was: TextRefused names the rule and never the text, TooLarge the limit. An
+     * incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,
+     * DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is
+     * changed. Never offered through MCP: the words that go out are the person's.
      *
      * @param call The call.
      * @return The answer.
@@ -130,8 +133,9 @@ public interface GateServer {
     EditItemAnswer editItem(Call<EditItemRequest> call) throws IOException;
 
     /**
-     * The undecided held items, oldest first, in pages. Never offered through MCP: the decision is
-     * the owner account's. A cursor is refused as CursorRefused.
+     * The undecided held items and the released ones that did not arrive, oldest first, in pages.
+     * Never offered through MCP: the decision is the owner account's. A cursor is refused as
+     * CursorRefused.
      *
      * @param call The call.
      * @return The answer.

@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work into its checkout or to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.5" })
+@info(#{ version: "1.6" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -1651,7 +1651,7 @@ model ReviewOpenAnswer {
     points: OpenPoint[];
     /** Findings no one answered, counted apart from points. */
     findings: int64;
-    /** Review items held back from the run at this place. */
+    /** Review items held back from the run at this place, the released ones that did not arrive included. */
     held: int64;
     /** False when part of the answer could not be read; reason then says which part. */
     complete: boolean;
@@ -1746,9 +1746,41 @@ scalar HeldItemSide extends string;
 scalar HeldItemMark extends string;
 
 /**
+ * What became of a released item that did not arrive.
+ *
+ * One of `refused`, `unknown`.
+ */
+@extension("x-porelo-words", #["refused", "unknown"])
+scalar HeldItemUndeliveredOutcome extends string;
+
+/**
+ * How the release of an outgoing item ended when it did not arrive at its place. Such an item does not lapse: it stays
+ * in HeldItems over later runs until a person decides it, or until its task is removed.
+ */
+model HeldItemUndelivered {
+    /**
+     * refused: it was not written, and may be released, edited or refused again. unknown: it was sent and no answer
+     * came, so it may stand at its place; release and EditItem are refused as AlreadyDecided, and refuse takes it off
+     * the list, while what may stand at the place stays there.
+     */
+    outcome: HeldItemUndeliveredOutcome;
+    /**
+     * Why, by rule; never the forge's own text. Always there for refused, absent for unknown. A text and no list of words:
+     * it begins with a rule's name, or is a whole sentence, and a client shows what it does not know as it stands. The
+     * names: NotInProfile, NoSuchPullRequest, NoSuchThread, CredentialRefused,
+     * Unreachable and any other refusal of the forge's adapter; MovedSinceReview, NoSuchPush, PlaceUnreachable,
+     * ResolveUnsupported, MissingForgeToken, ForgeAdapterMissing and any other reason why a place cannot be read; at a
+     * waiting push also TextRefused, TooLarge, AnchorOutsideBlob, NotARegularFile, FixOutsideAnchor, OldSideFix and
+     * IdReused. A name may be followed by ": " and a detail. Where the task lost a right, or its project no longer lets
+     * the item go at once, it is a whole sentence instead.
+     */
+    reason?: string;
+}
+
+/**
  * One review item held for the owner account's decision. Outgoing items come from a task's run and go to its
  * place once released; incoming items come from the place and reach the run once passed. Only undecided items
- * are listed.
+ * are listed, and released ones that did not arrive.
  */
 model HeldItem {
     /** The hold's id, which DecideItem and EditItem name. */
@@ -1805,6 +1837,8 @@ model HeldItem {
     at: string;
     /** The run's number at its place for its task, from 1. */
     run: int64;
+    /** Absent: the item waits for its first decision. Otherwise it was released and did not arrive. */
+    undelivered?: HeldItemUndelivered;
 }
 
 /** The request of HeldItems. */
@@ -1828,8 +1862,8 @@ model HeldItemsAnswer {
 }
 
 /**
- * The undecided held items, oldest first, in pages. Never offered through MCP: the decision is the owner
- * account's. A cursor is refused as CursorRefused.
+ * The undecided held items and the released ones that did not arrive, oldest first, in pages. Never offered through
+ * MCP: the decision is the owner account's. A cursor is refused as CursorRefused.
  */
 @post
 @route("/Gate/HeldItems")
@@ -1864,7 +1898,9 @@ model DecideItemAnswer {}
 /**
  * Decides one held item, if its content is still the one shown. release and refuse are for an outgoing item,
  * pass and dismiss for an incoming one; another is InvalidParameter. A refusal carries no
- * words for the task. The reply is empty; the item leaves HeldItems and Task.held. Never offered through MCP.
+ * words for the task. The reply is empty; the item leaves HeldItems and Task.held. A released item returns to HeldItems
+ * with undelivered when it did not arrive. The task's next run is told nothing of a refuse of an item whose outcome is
+ * unknown: it reads at the place whether the item stands there. Never offered through MCP.
  */
 @post
 @route("/Gate/DecideItem")
@@ -1891,8 +1927,8 @@ model EditItemAnswer {
 /**
  * Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text changes:
  * path, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release with the earlier
- * one fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule and never the text,
- * TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,
+ * one fail as DigestChanged; undelivered stays until the item is released again or refused. The text is judged as the
+ * task's own was: TextRefused names the rule and never the text, TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem,
  * DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through
  * MCP: the words that go out are the person's.
  */
@@ -1925,7 +1961,10 @@ model DigestChanged {
     };
 }
 
-/** The item was decided before. */
+/**
+ * The item was decided before. A released item that came back as refused can be decided and changed again; one that came
+ * back as unknown can only be refused.
+ */
 @error
 @extension("x-porelo-kind", "conflict")
 model AlreadyDecided {
@@ -1936,7 +1975,10 @@ model AlreadyDecided {
     };
 }
 
-/** A later run of its task began at its place, so it can no longer be decided or changed. */
+/**
+ * A later run of its task began at its place before it was ever decided, so it can no longer be decided or changed. A
+ * released item that did not arrive never lapses.
+ */
 @error
 @extension("x-porelo-kind", "conflict")
 model Lapsed {

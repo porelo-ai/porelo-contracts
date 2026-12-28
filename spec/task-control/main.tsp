@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.9" })
+@info(#{ version: "1.10" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -703,10 +703,18 @@ model Task {
      */
     pullRequestNumber?: int64;
     /**
-     * How many of the task's items, over its runs and places, wait for the owner account's decision. Absent
-     * while the task's hold journal cannot be read; the daemon's log and `porelo doctor` name it.
+     * How many of the task's items, over its runs and places, wait for the owner account's decision: as many as
+     * HeldItems of Gate lists for it, the released ones that did not arrive included. Absent while the task's hold journal
+     * cannot be read; the daemon's log and `porelo doctor` name it.
      */
     held?: int64;
+    /**
+     * Changes with every change of what HeldItems of Gate lists for this task: an item added, decided, edited, lapsed,
+     * or released and come back, also when it comes back as it was; it never returns to an earlier value. It may change
+     * while the list stays the same, as when an item is being sent. Opaque: a client compares it for equality alone and
+     * reads HeldItems again when it differs. Absent when held is.
+     */
+    heldRevision?: string;
     /**
      * The repositories its checkout holds as subtrees, by directory, as its start recorded them. Empty for a task on one
      * repository without subtrees, whose builds are in builds alone.
@@ -930,7 +938,7 @@ union WatchEvents {
  * would redraw every second forever.
  *
  * startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit
- * recorded, cleared or ended and a change of the deputy's state are each a change.
+ * recorded, cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.
  */
 @post
 @route("/TaskControl/Watch")

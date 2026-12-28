@@ -9,7 +9,10 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** The item was decided before. */
+/**
+ * The item was decided before. A released item that came back as refused can be decided and changed
+ * again; one that came back as unknown can only be refused.
+ */
 public final class AlreadyDecided extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

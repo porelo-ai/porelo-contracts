@@ -25,8 +25,8 @@ import org.jspecify.annotations.Nullable;
  *     no time for a report before the end.
  * @param place Where the task works, as PlanWorkTask gives it; absent for a new task's own gate
  *     push.
- * @param threads How many undecided held items Porelo's newest record of the task gives, as
- *     PlanWorkTask's `held` does; absent when it is unknown, never 0.
+ * @param threads How many held items that wait for the owner account Porelo's newest record of the
+ *     task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0.
  */
 public record ProjectWorkTask(
         String key,

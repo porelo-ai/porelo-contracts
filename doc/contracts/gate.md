@@ -47,6 +47,10 @@ is answered with
     - `BranchCheckedOut`: the branch is checked out in the folder `checkout` names. Offer another name.
 - **`EditItem` changes only the text of a held comment or reply** and answers the whole item with its new `digest`, which
   `DecideItem` then needs. Show an item with `edited` as one a person changed.
+- **A released item that did not arrive comes back in `HeldItems`** with `undelivered`. At `refused` it was not written:
+  show its `reason`, and let the person release, edit or refuse it again. At `unknown` it may stand at the pull request:
+  let the person look there, and offer only `refuse`, which takes it off the list. It stays over later runs until a
+  person decides it, and counts in `held` of `ReviewOpen` and of the task.
 - **A signed merge is seen whole before it is signed.** `SignedMergePrepare` answers the address, the two commits and the
   whole diff; `SignedMergeMake` merges exactly those, and refuses as `BranchMoved` when the branch has moved.
 - **A gate belongs to one repository**; without `repository` it is the one the project file lies in.

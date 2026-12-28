@@ -21296,7 +21296,7 @@
             "format": "int64",
             "minimum": 0,
             "maximum": 2147483647,
-            "description": "How many undecided held items Porelo's newest record of this task gives, as that record was read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the number is shown as served and nothing is judged from it."
+            "description": "How many held items that wait for the owner account Porelo's newest record of this task gives, as that record was read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the number is shown as served and nothing is judged from it."
           }
         }
       },
@@ -21930,7 +21930,7 @@
             "format": "int64",
             "minimum": 0,
             "maximum": 2147483647,
-            "description": "How many undecided held items Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0."
+            "description": "How many held items that wait for the owner account Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0."
           }
         }
       },

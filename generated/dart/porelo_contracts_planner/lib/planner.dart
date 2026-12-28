@@ -11825,10 +11825,10 @@ final class PlanWorkTask {
   /// opened by itself.
   final RunPlace? place;
 
-  /// How many undecided held items Porelo's newest record of this task gives, as that record was read since the planner
-  /// started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the
-  /// task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the
-  /// number is shown as served and nothing is judged from it.
+  /// How many held items that wait for the owner account Porelo's newest record of this task gives, as that record was
+  /// read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record
+  /// gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as
+  /// unknown, never as 0; the number is shown as served and nothing is judged from it.
   final int? held;
 
   Map<String, Object?> toJson() => {
@@ -12668,8 +12668,8 @@ final class ProjectWorkTask {
   /// Where the task works, as PlanWorkTask gives it; absent for a new task's own gate push.
   final RunPlace? place;
 
-  /// How many undecided held items Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when
-  /// it is unknown, never 0.
+  /// How many held items that wait for the owner account Porelo's newest record of the task gives, as PlanWorkTask's
+  /// `held` does; absent when it is unknown, never 0.
   final int? threads;
 
   Map<String, Object?> toJson() => {

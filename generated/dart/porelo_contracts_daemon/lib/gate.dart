@@ -1,4 +1,4 @@
-/// The contract Gate 1.5.
+/// The contract Gate 1.6.
 ///
 /// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
@@ -28,7 +28,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 5;
+  static const major = 1, minor = 6;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -201,21 +201,24 @@ final class GateClient {
 
   /// Decides one held item, if its content is still the one shown. release and refuse are for an outgoing item, pass
   /// and dismiss for an incoming one; another is InvalidParameter. A refusal carries no words for the task. The reply
-  /// is empty; the item leaves HeldItems and Task.held. Never offered through MCP.
+  /// is empty; the item leaves HeldItems and Task.held. A released item returns to HeldItems with undelivered when it
+  /// did not arrive. The task's next run is told nothing of a refuse of an item whose outcome is unknown: it reads at
+  /// the place whether the item stands there. Never offered through MCP.
   Future<DecideItemAnswer> decideItem(DecideItemRequest request) =>
       _caller.once(GateContract.name, 'DecideItem', request.toJson(), DecideItemAnswer.fromJson);
 
   /// Changes the text of one held outgoing comment or reply, if its content is still the one shown. Only the text
   /// changes: path, side, lines, thread and suggestion stay. The item stays held, and its new digest makes a release
-  /// with the earlier one fail as DigestChanged. The text is judged as the task's own was: TextRefused names the rule
-  /// and never the text, TooLarge the limit. An incoming item, and a resolve, which has no text, is InvalidParameter.
-  /// Refused as NoSuchItem, DigestChanged, AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is
-  /// changed. Never offered through MCP: the words that go out are the person's.
+  /// with the earlier one fail as DigestChanged; undelivered stays until the item is released again or refused. The
+  /// text is judged as the task's own was: TextRefused names the rule and never the text, TooLarge the limit. An
+  /// incoming item, and a resolve, which has no text, is InvalidParameter. Refused as NoSuchItem, DigestChanged,
+  /// AlreadyDecided or Lapsed as DecideItem is; whatever refuses it, nothing is changed. Never offered through MCP: the
+  /// words that go out are the person's.
   Future<EditItemAnswer> editItem(EditItemRequest request) =>
       _caller.once(GateContract.name, 'EditItem', request.toJson(), EditItemAnswer.fromJson);
 
-  /// The undecided held items, oldest first, in pages. Never offered through MCP: the decision is the owner account's.
-  /// A cursor is refused as CursorRefused.
+  /// The undecided held items and the released ones that did not arrive, oldest first, in pages. Never offered through
+  /// MCP: the decision is the owner account's. A cursor is refused as CursorRefused.
   Future<HeldItemsAnswer> heldItems(HeldItemsRequest request) =>
       _caller.once(GateContract.name, 'HeldItems', request.toJson(), HeldItemsAnswer.fromJson);
 
@@ -1305,7 +1308,8 @@ final class EditItemRequest {
 }
 
 /// One review item held for the owner account's decision. Outgoing items come from a task's run and go to its place
-/// once released; incoming items come from the place and reach the run once passed. Only undecided items are listed.
+/// once released; incoming items come from the place and reach the run once passed. Only undecided items are listed,
+/// and released ones that did not arrive.
 final class HeldItem {
   const HeldItem({
     required this.id,
@@ -1328,6 +1332,7 @@ final class HeldItem {
     this.edited,
     required this.at,
     required this.run,
+    this.undelivered,
   });
 
   factory HeldItem.fromJson(Object? document, [String place = '']) {
@@ -1353,6 +1358,7 @@ final class HeldItem {
       edited: members.optional('edited', Members.flag),
       at: members.required('at', Members.text),
       run: members.required('run', Members.whole),
+      undelivered: members.optional('undelivered', HeldItemUndelivered.fromJson),
     );
   }
 
@@ -1427,6 +1433,9 @@ final class HeldItem {
   /// The run's number at its place for its task, from 1.
   final int run;
 
+  /// Absent: the item waits for its first decision. Otherwise it was released and did not arrive.
+  final HeldItemUndelivered? undelivered;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'task': task,
@@ -1448,11 +1457,12 @@ final class HeldItem {
     'edited': ?edited,
     'at': at,
     'run': run,
+    'undelivered': ?undelivered?.toJson(),
   };
 
   @override
   String toString() =>
-      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, text, digest, from, mark, edited, at, run)';
+      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, text, digest, from, mark, edited, at, run, undelivered)';
 }
 
 /// The known words; a later version may add one.
@@ -1485,6 +1495,50 @@ abstract final class HeldItemSide {
   static const new_ = 'new';
 
   static const values = [old, new_];
+}
+
+/// How the release of an outgoing item ended when it did not arrive at its place. Such an item does not lapse: it stays
+/// in HeldItems over later runs until a person decides it, or until its task is removed.
+final class HeldItemUndelivered {
+  const HeldItemUndelivered({required this.outcome, this.reason});
+
+  factory HeldItemUndelivered.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HeldItemUndelivered(
+      outcome: members.required('outcome', Members.text),
+      reason: members.optional('reason', Members.text),
+    );
+  }
+
+  /// refused: it was not written, and may be released, edited or refused again. unknown: it was sent and no answer
+  /// came, so it may stand at its place; release and EditItem are refused as AlreadyDecided, and refuse takes it off
+  /// the list, while what may stand at the place stays there.
+  ///
+  /// One of [HeldItemUndeliveredOutcome], or a word this code does not know.
+  final String outcome;
+
+  /// Why, by rule; never the forge's own text. Always there for refused, absent for unknown. A text and no list of
+  /// words: it begins with a rule's name, or is a whole sentence, and a client shows what it does not know as it
+  /// stands. The names: NotInProfile, NoSuchPullRequest, NoSuchThread, CredentialRefused, Unreachable and any other
+  /// refusal of the forge's adapter; MovedSinceReview, NoSuchPush, PlaceUnreachable, ResolveUnsupported,
+  /// MissingForgeToken, ForgeAdapterMissing and any other reason why a place cannot be read; at a waiting push also
+  /// TextRefused, TooLarge, AnchorOutsideBlob, NotARegularFile, FixOutsideAnchor, OldSideFix and IdReused. A name may
+  /// be followed by ": " and a detail. Where the task lost a right, or its project no longer lets the item go at once,
+  /// it is a whole sentence instead.
+  final String? reason;
+
+  Map<String, Object?> toJson() => {'outcome': outcome, 'reason': ?reason};
+
+  @override
+  String toString() => 'HeldItemUndelivered(outcome, reason)';
+}
+
+/// The known words; a later version may add one.
+abstract final class HeldItemUndeliveredOutcome {
+  static const refused = 'refused';
+  static const unknown = 'unknown';
+
+  static const values = [refused, unknown];
 }
 
 /// The answer of HeldItems.
@@ -2759,7 +2813,7 @@ final class ReviewOpenAnswer {
   /// Findings no one answered, counted apart from points.
   final int findings;
 
-  /// Review items held back from the run at this place.
+  /// Review items held back from the run at this place, the released ones that did not arrive included.
   final int held;
 
   /// False when part of the answer could not be read; reason then says which part.

@@ -50,6 +50,8 @@ is answered with
     - `lacks` empty: the task lacks none.
     - Both absent: the task or the daemon is from before. Read the runtime as `standard`, and say that nothing is known of
       the protections, never that none is missing.
+- **`heldRevision` of a task says when to read `HeldItems` of [Gate](gate.md) again**: whenever it differs from the last
+  one seen. `held` can be the same although the list changed.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

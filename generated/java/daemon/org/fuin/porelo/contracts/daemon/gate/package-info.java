@@ -1,4 +1,4 @@
-/** Generated from the contract Gate 1.5. */
+/** Generated from the contract Gate 1.6. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.gate;
 

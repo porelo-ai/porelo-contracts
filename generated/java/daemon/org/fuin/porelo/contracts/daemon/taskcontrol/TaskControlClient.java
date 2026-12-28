@@ -480,8 +480,8 @@ public record TaskControlClient(HttpClient http) {
      * would redraw every second forever.
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
-     * lifted, a limit recorded, cleared or ended and a change of the deputy's state are each a
-     * change.
+     * lifted, a limit recorded, cleared or ended, a change of the deputy's state and one of a
+     * task's heldRevision are each a change.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -508,8 +508,8 @@ public record TaskControlClient(HttpClient http) {
      * would redraw every second forever.
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
-     * lifted, a limit recorded, cleared or ended and a change of the deputy's state are each a
-     * change.
+     * lifted, a limit recorded, cleared or ended, a change of the deputy's state and one of a
+     * task's heldRevision are each a change.
      *
      * @param request The request.
      * @param limits How long and how much.

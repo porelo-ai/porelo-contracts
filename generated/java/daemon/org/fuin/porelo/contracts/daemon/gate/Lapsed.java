@@ -9,7 +9,10 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** A later run of its task began at its place, so it can no longer be decided or changed. */
+/**
+ * A later run of its task began at its place before it was ever decided, so it can no longer be
+ * decided or changed. A released item that did not arrive never lapses.
+ */
 public final class Lapsed extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

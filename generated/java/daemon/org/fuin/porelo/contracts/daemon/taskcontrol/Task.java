@@ -278,8 +278,14 @@ import org.jspecify.annotations.Nullable;
  * @param pullRequestNumber The number of the pull request place names, as its forge's adapter
  *     answered it. Absent for any other place, and where the adapter did not say it.
  * @param held How many of the task's items, over its runs and places, wait for the owner account's
- *     decision. Absent while the task's hold journal cannot be read; the daemon's log and `porelo
+ *     decision: as many as HeldItems of Gate lists for it, the released ones that did not arrive
+ *     included. Absent while the task's hold journal cannot be read; the daemon's log and `porelo
  *     doctor` name it.
+ * @param heldRevision Changes with every change of what HeldItems of Gate lists for this task: an
+ *     item added, decided, edited, lapsed, or released and come back, also when it comes back as it
+ *     was; it never returns to an earlier value. It may change while the list stays the same, as
+ *     when an item is being sent. Opaque: a client compares it for equality alone and reads
+ *     HeldItems again when it differs. Absent when held is.
  * @param sources The repositories its checkout holds as subtrees, by directory, as its start
  *     recorded them. Empty for a task on one repository without subtrees, whose builds are in
  *     builds alone.
@@ -370,6 +376,7 @@ public record Task(
         @Nullable Place place,
         @Nullable Long pullRequestNumber,
         @Nullable Long held,
+        @Nullable String heldRevision,
         List<TaskSource> sources,
         @Nullable String built,
         @Nullable MadeCheckout checkoutMade)
@@ -479,6 +486,7 @@ public record Task(
                         final Long pullRequestNumber =
                                 members_.optional("pullRequestNumber", Shapes.WHOLE);
                         final Long held = members_.optional("held", Shapes.WHOLE);
+                        final String heldRevision = members_.optional("heldRevision", Shapes.TEXT);
                         final List<TaskSource> sources =
                                 members_.required("sources", Shapes.list(TaskSource.SHAPE));
                         final String built = members_.optional("built", Shapes.TEXT);
@@ -628,6 +636,7 @@ public record Task(
                                 place,
                                 pullRequestNumber,
                                 held,
+                                heldRevision,
                                 sources,
                                 built,
                                 checkoutMade);
@@ -815,6 +824,9 @@ public record Task(
         if (this.held != null) {
             document.put("held", this.held);
         }
+        if (this.heldRevision != null) {
+            document.put("heldRevision", this.heldRevision);
+        }
         document.put("sources", Shapes.each(this.sources, each1 -> each1.toDocument()));
         if (this.built != null) {
             document.put("built", this.built);
@@ -919,6 +931,7 @@ public record Task(
                 .place(this.place)
                 .pullRequestNumber(this.pullRequestNumber)
                 .held(this.held)
+                .heldRevision(this.heldRevision)
                 .sources(this.sources)
                 .built(this.built)
                 .checkoutMade(this.checkoutMade);
@@ -938,8 +951,8 @@ public record Task(
                    + " lastMessage, asked, askedFrom, session, sessionContinued, credentials,"
                    + " grants, parameters, run, handInLimit, files, builds, buildReader,"
                    + " buildProblem, buildsCredential, rights, toolGrants, readLanded,"
-                   + " projectServices, place, pullRequestNumber, held, sources, built,"
-                   + " checkoutMade]";
+                   + " projectServices, place, pullRequestNumber, held, heldRevision, sources,"
+                   + " built, checkoutMade]";
     }
 
     /** Builds the record. */
@@ -1022,6 +1035,7 @@ public record Task(
         private @Nullable Place place;
         private @Nullable Long pullRequestNumber;
         private @Nullable Long held;
+        private @Nullable String heldRevision;
         private @Nullable List<TaskSource> sources;
         private @Nullable String built;
         private @Nullable MadeCheckout checkoutMade;
@@ -1887,6 +1901,17 @@ public record Task(
         }
 
         /**
+         * Sets heldRevision.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder heldRevision(final @Nullable String value) {
+            this.heldRevision = value;
+            return this;
+        }
+
+        /**
          * Sets sources.
          *
          * @param value The value.
@@ -2005,6 +2030,7 @@ public record Task(
                     this.place,
                     this.pullRequestNumber,
                     this.held,
+                    this.heldRevision,
                     Objects.requireNonNull(this.sources, "sources"),
                     this.built,
                     this.checkoutMade);

@@ -1,0 +1,2 @@
+title: The contracts Gate is 1.6 and TaskControl 1.10. `HeldItem.undelivered` says that a released item did not arrive, and why; `Task.held` counts it, and `Task.heldRevision` changes with every change of the list.
+type: added

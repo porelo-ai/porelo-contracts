@@ -2600,7 +2600,7 @@ model ProjectWorkTask {
   /** Where the task works, as PlanWorkTask gives it; absent for a new task's own gate push. */
   place?: RunPlace;
 
-  /** How many undecided held items Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0. */
+  /** How many held items that wait for the owner account Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0. */
   @minValue(0) @maxValue(2147483647) threads?: int64;
 }
 
@@ -2734,7 +2734,7 @@ model PlanWorkTask {
   /** Where the run works, as the offer the task was bound to handed it to Start. Absent for a new task's own gate push, which Start takes as the default. A pull request is an address from outside, to be shown as plain text and never opened by itself. */
   place?: RunPlace;
 
-  /** How many undecided held items Porelo's newest record of this task gives, as that record was read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the number is shown as served and nothing is judged from it. */
+  /** How many held items that wait for the owner account Porelo's newest record of this task gives, as that record was read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the number is shown as served and nothing is judged from it. */
   @minValue(0) @maxValue(2147483647) held?: int64;
 }
 

@@ -39,7 +39,8 @@ import org.jspecify.annotations.Nullable;
  *     by that task, on a pull request not by the forge instance's account. Resolved threads and
  *     held items are none.
  * @param findings Findings no one answered, counted apart from points.
- * @param held Review items held back from the run at this place.
+ * @param held Review items held back from the run at this place, the released ones that did not
+ *     arrive included.
  * @param complete False when part of the answer could not be read; reason then says which part.
  * @param reason Why complete is false; absent when complete. TimeMissing: a forge answered no time
  *     for an item. JournalUnreadable: the review journal could not be read, so findings is 0. On a

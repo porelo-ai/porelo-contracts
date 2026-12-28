@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.9.
+/// The contract TaskControl 1.10.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 9;
+  static const major = 1, minor = 10;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -404,7 +404,7 @@ final class TaskControlClient {
   /// deliberately not a change: it moves on its own, and a view that redrew for it would redraw every second forever.
   ///
   /// startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit recorded,
-  /// cleared or ended and a change of the deputy's state are each a change.
+  /// cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.
   Future<WatchAnswer> watch(WatchRequest request) =>
       _caller.once(TaskControlContract.name, 'Watch', request.toJson(), WatchAnswer.fromJson);
 
@@ -3311,6 +3311,7 @@ final class Task {
     this.place,
     this.pullRequestNumber,
     this.held,
+    this.heldRevision,
     required this.sources,
     this.built,
     this.checkoutMade,
@@ -3397,6 +3398,7 @@ final class Task {
       place: members.optional('place', Place.fromJson),
       pullRequestNumber: members.optional('pullRequestNumber', Members.whole),
       held: members.optional('held', Members.whole),
+      heldRevision: members.optional('heldRevision', Members.text),
       sources: members.required('sources', Members.listOf(TaskSource.fromJson)),
       built: members.optional('built', Members.text),
       checkoutMade: members.optional('checkoutMade', MadeCheckout.fromJson),
@@ -3792,9 +3794,16 @@ final class Task {
   /// where the adapter did not say it.
   final int? pullRequestNumber;
 
-  /// How many of the task's items, over its runs and places, wait for the owner account's decision. Absent while the
-  /// task's hold journal cannot be read; the daemon's log and `porelo doctor` name it.
+  /// How many of the task's items, over its runs and places, wait for the owner account's decision: as many as
+  /// HeldItems of Gate lists for it, the released ones that did not arrive included. Absent while the task's hold
+  /// journal cannot be read; the daemon's log and `porelo doctor` name it.
   final int? held;
+
+  /// Changes with every change of what HeldItems of Gate lists for this task: an item added, decided, edited, lapsed,
+  /// or released and come back, also when it comes back as it was; it never returns to an earlier value. It may change
+  /// while the list stays the same, as when an item is being sent. Opaque: a client compares it for equality alone and
+  /// reads HeldItems again when it differs. Absent when held is.
+  final String? heldRevision;
 
   /// The repositories its checkout holds as subtrees, by directory, as its start recorded them. Empty for a task on one
   /// repository without subtrees, whose builds are in builds alone.
@@ -3891,6 +3900,7 @@ final class Task {
     'place': ?place?.toJson(),
     'pullRequestNumber': ?pullRequestNumber,
     'held': ?held,
+    'heldRevision': ?heldRevision,
     'sources': [for (final e1 in sources) e1.toJson()],
     'built': ?built,
     'checkoutMade': ?checkoutMade?.toJson(),
@@ -3898,7 +3908,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade)';
 }
 
 /// The known words; a later version may add one.
