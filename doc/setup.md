@@ -113,7 +113,8 @@ What blocks comes first: with something in `blocks` the code is 7, whether `--sh
   as well, and not while a membership stands, other than as host administrator alone.
 - **`undo` names only what can be undone now.** `ssh` is left out while an account that stays has no key in its
   `authorized_keys`.
-- **What nobody can assign for certain stays**, with `why` `unrecorded`.
+- **What nobody can assign for certain stays**, with `why` `unrecorded`, the account of a service such as `porelo-forge`
+  too.
 - **One state gives one line**: the entries stand in a fixed order, and nothing in the answer moves by itself, such as a
   time or a size.
 

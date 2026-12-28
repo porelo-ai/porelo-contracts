@@ -14,7 +14,7 @@ using TypeSpec.OpenAPI;
  * never dropped. A line of the record has one exact form, and one in another form is refused.
  */
 @service(#{ title: "Setup" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract", #{
     service: "setup",
     contract: "Setup",
@@ -175,9 +175,13 @@ model Going {
     account?: string;
 }
 
-/** One thing that stays. Which members it has, its kind says, as Going has them. */
+/** One thing that stays. Which members it has, its kind says. */
 model Staying {
-    @extension("x-porelo-words", #["package", "source", "linger", "subids", "group", "member", "feature"])
+    /**
+     * - account: the account of a service, such as porelo-forge; `name`.
+     * - every other kind: as Going has it.
+     */
+    @extension("x-porelo-words", #["package", "source", "linger", "subids", "group", "member", "feature", "account"])
     kind: string;
     name?: string;
     group?: string;

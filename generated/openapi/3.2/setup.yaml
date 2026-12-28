@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Setup
-  version: '1.0'
+  version: '1.1'
   description: |-
     What porelo's setup script says and writes: what a run changed, what is on a machine, what stands before Porelo is taken off, and the
     record of what was added to the machine. The script is run as root by a person, by the setup of a server and by the
@@ -462,6 +462,9 @@ components:
       properties:
         kind:
           type: string
+          description: |-
+            - account: the account of a service, such as porelo-forge; `name`.
+            - every other kind: as Going has it.
           x-porelo-words:
             - package
             - source
@@ -470,6 +473,7 @@ components:
             - group
             - member
             - feature
+            - account
         name:
           type: string
         group:
@@ -485,7 +489,7 @@ components:
             - before
             - unrecorded
             - used
-      description: One thing that stays. Which members it has, its kind says, as Going has them.
+      description: One thing that stays. Which members it has, its kind says.
     SubordinateIds:
       type: integer
       format: int64

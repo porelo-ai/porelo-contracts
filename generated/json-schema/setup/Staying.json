@@ -4,7 +4,8 @@
     "type": "object",
     "properties": {
         "kind": {
-            "type": "string"
+            "type": "string",
+            "description": "- account: the account of a service, such as porelo-forge; `name`.\n- every other kind: as Going has it."
         },
         "name": {
             "type": "string"
@@ -24,5 +25,5 @@
         "kind",
         "why"
     ],
-    "description": "One thing that stays. Which members it has, its kind says, as Going has them."
+    "description": "One thing that stays. Which members it has, its kind says."
 }

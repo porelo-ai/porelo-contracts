@@ -55,7 +55,7 @@ record that porelo and porelo-host write.
 |---|---|---|---|---|
 | [`Transport`](transport.md) | 1.0 | Carries signed messages between Porelo installations | porelo-message-matrix | `porelod` |
 | [`Filter`](filter.md) | 1.0 | Judges a message before it goes on | porelo-message-sluice | `porelod` |
-| [`Setup`](setup.md) | 1.0 | Sets up a machine for Porelo, says what is on it, and takes Porelo off again | porelo | a person, porelo-host, the window |
+| [`Setup`](setup.md) | 1.1 | Sets up a machine for Porelo, says what is on it, and takes Porelo off again | porelo | a person, porelo-host, the window |
 
 ## The planner
 

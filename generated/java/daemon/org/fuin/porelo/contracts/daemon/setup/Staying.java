@@ -10,9 +10,10 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One thing that stays. Which members it has, its kind says, as Going has them.
+ * One thing that stays. Which members it has, its kind says.
  *
- * @param kind The member kind.
+ * @param kind - account: the account of a service, such as porelo-forge; `name`. - every other
+ *     kind: as Going has it.
  * @param name The member name.
  * @param group The member group.
  * @param account The member account.
@@ -126,6 +127,9 @@ public record Staying(
 
         /** feature. */
         public static final String FEATURE = "feature";
+
+        /** account. */
+        public static final String ACCOUNT = "account";
 
         private KindWords() {
             throw new UnsupportedOperationException("Utility class");

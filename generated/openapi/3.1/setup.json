@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Setup",
-    "version": "1.0",
+    "version": "1.1",
     "description": "What porelo's setup script says and writes: what a run changed, what is on a machine, what stands before Porelo is taken off, and the\nrecord of what was added to the machine. The script is run as root by a person, by the setup of a server and by the\nwindow. It is served over no socket, so this contract has no calls: it holds the documents, and doc/setup.md the\ncommand line, the exit codes and the rules of the record.\n\nEvery document is one JSON object on one line. In the answers a kind or a part the reader does not know is shown by its name,\nnever dropped. A line of the record has one exact form, and one in another form is refused."
   },
   "tags": [],
@@ -582,6 +582,7 @@
         "properties": {
           "kind": {
             "type": "string",
+            "description": "- account: the account of a service, such as porelo-forge; `name`.\n- every other kind: as Going has it.",
             "x-porelo-words": [
               "package",
               "source",
@@ -589,7 +590,8 @@
               "subids",
               "group",
               "member",
-              "feature"
+              "feature",
+              "account"
             ]
           },
           "name": {
@@ -611,7 +613,7 @@
             ]
           }
         },
-        "description": "One thing that stays. Which members it has, its kind says, as Going has them."
+        "description": "One thing that stays. Which members it has, its kind says."
       },
       "SubordinateIds": {
         "type": "integer",

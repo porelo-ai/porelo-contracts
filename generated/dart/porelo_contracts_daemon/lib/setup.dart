@@ -1,4 +1,4 @@
-/// The contract Setup 1.0.
+/// The contract Setup 1.1.
 ///
 /// What porelo's setup script says and writes: what a run changed, what is on a machine, what stands before Porelo is
 /// taken off, and the record of what was added to the machine. The script is run as root by a person, by the setup of a
@@ -16,7 +16,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class SetupContract {
   static const name = 'Setup';
-  static const major = 1, minor = 0;
+  static const major = 1, minor = 1;
 
   static const calls = <ContractCall>[];
 }
@@ -805,7 +805,7 @@ final class SetUpAnswer {
   String toString() => 'SetUpAnswer(v, changed, parts)';
 }
 
-/// One thing that stays. Which members it has, its kind says, as Going has them.
+/// One thing that stays. Which members it has, its kind says.
 final class Staying {
   const Staying({required this.kind, this.name, this.group, this.account, required this.why});
 
@@ -820,6 +820,9 @@ final class Staying {
     );
   }
 
+  /// - account: the account of a service, such as porelo-forge; `name`.
+  /// - every other kind: as Going has it.
+  ///
   /// One of [StayingKind], or a word this code does not know.
   final String kind;
 
@@ -850,8 +853,9 @@ abstract final class StayingKind {
   static const group = 'group';
   static const member = 'member';
   static const feature = 'feature';
+  static const account = 'account';
 
-  static const values = [package, source, linger, subids, group, member, feature];
+  static const values = [package, source, linger, subids, group, member, feature, account];
 }
 
 /// The known words; a later version may add one.
