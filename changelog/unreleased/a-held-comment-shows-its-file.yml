@@ -1,0 +1,2 @@
+title: The contract Gate is 1.7. `HeldItemFile` answers the file a held comment is on, whole before and after the change, and `HeldItem.originalCommit` names the commit an outdated comment's lines are of.
+type: added

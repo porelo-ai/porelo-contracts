@@ -133,6 +133,20 @@ public interface GateServer {
     EditItemAnswer editItem(Call<EditItemRequest> call) throws IOException;
 
     /**
+     * The file a held comment is on, whole on both sides, each read at the comment's path. A side
+     * that cannot be shown says why, and the other is answered all the same. It answers for what
+     * HeldItems lists, the released items that did not arrive included; a lapsed item is refused as
+     * Lapsed, any other as AlreadyDecided, and an id the task never had as NoSuchItem. A reply and
+     * a resolve have no file and are InvalidParameter naming id. A mirror that is missing or cannot
+     * be read at all is PlaceUnreadable. Never offered through MCP.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    HeldItemFileAnswer heldItemFile(Call<HeldItemFileRequest> call) throws IOException;
+
+    /**
      * The undecided held items and the released ones that did not arrive, oldest first, in pages.
      * Never offered through MCP: the decision is the owner account's. A cursor is refused as
      * CursorRefused.

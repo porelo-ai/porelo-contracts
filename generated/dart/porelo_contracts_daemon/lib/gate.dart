@@ -1,4 +1,4 @@
-/// The contract Gate 1.6.
+/// The contract Gate 1.7.
 ///
 /// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
@@ -28,7 +28,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 6;
+  static const major = 1, minor = 7;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -40,6 +40,7 @@ abstract final class GateContract {
     ContractCall('CredentialTryPush', '/Gate/CredentialTryPush'),
     ContractCall('DecideItem', '/Gate/DecideItem'),
     ContractCall('EditItem', '/Gate/EditItem'),
+    ContractCall('HeldItemFile', '/Gate/HeldItemFile'),
     ContractCall('HeldItems', '/Gate/HeldItems'),
     ContractCall('Landed', '/Gate/Landed'),
     ContractCall('Pending', '/Gate/Pending'),
@@ -216,6 +217,14 @@ final class GateClient {
   /// words that go out are the person's.
   Future<EditItemAnswer> editItem(EditItemRequest request) =>
       _caller.once(GateContract.name, 'EditItem', request.toJson(), EditItemAnswer.fromJson);
+
+  /// The file a held comment is on, whole on both sides, each read at the comment's path. A side that cannot be shown
+  /// says why, and the other is answered all the same. It answers for what HeldItems lists, the released items that did
+  /// not arrive included; a lapsed item is refused as Lapsed, any other as AlreadyDecided, and an id the task never had
+  /// as NoSuchItem. A reply and a resolve have no file and are InvalidParameter naming id. A mirror that is missing or
+  /// cannot be read at all is PlaceUnreadable. Never offered through MCP.
+  Future<HeldItemFileAnswer> heldItemFile(HeldItemFileRequest request) =>
+      _caller.once(GateContract.name, 'HeldItemFile', request.toJson(), HeldItemFileAnswer.fromJson);
 
   /// The undecided held items and the released ones that did not arrive, oldest first, in pages. Never offered through
   /// MCP: the decision is the owner account's. A cursor is refused as CursorRefused.
@@ -1325,6 +1334,7 @@ final class HeldItem {
     this.thread,
     this.suggestion,
     required this.commit,
+    this.originalCommit,
     this.text,
     required this.digest,
     this.from,
@@ -1351,6 +1361,7 @@ final class HeldItem {
       thread: members.optional('thread', Members.text),
       suggestion: members.optional('suggestion', Members.text),
       commit: members.required('commit', Members.text),
+      originalCommit: members.optional('originalCommit', Members.text),
       text: members.optional('text', Members.text),
       digest: members.required('digest', Members.text),
       from: members.optional('from', Members.text),
@@ -1402,8 +1413,12 @@ final class HeldItem {
   /// A comment's proposed replacement of its lines, exact and unescaped; absent when it has none.
   final String? suggestion;
 
-  /// The commit the run pinned, in full; the item is written against it.
+  /// The commit the run pinned, in full; the item is written against it, but where originalCommit names another.
   final String commit;
+
+  /// The commit an incoming comment's path and lines are of, in full, when its thread is outdated: at commit, those
+  /// lines may hold other code. Absent otherwise. HeldItemFile answers it as its commit.
+  final String? originalCommit;
 
   /// The item's exact text, unescaped: what is released is exactly this; absent for a resolve, which says nothing.
   final String? text;
@@ -1450,6 +1465,7 @@ final class HeldItem {
     'thread': ?thread,
     'suggestion': ?suggestion,
     'commit': commit,
+    'originalCommit': ?originalCommit,
     'text': ?text,
     'digest': digest,
     'from': ?from,
@@ -1462,7 +1478,7 @@ final class HeldItem {
 
   @override
   String toString() =>
-      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, text, digest, from, mark, edited, at, run, undelivered)';
+      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, originalCommit, text, digest, from, mark, edited, at, run, undelivered)';
 }
 
 /// The known words; a later version may add one.
@@ -1471,6 +1487,98 @@ abstract final class HeldItemDirection {
   static const incoming = 'incoming';
 
   static const values = [outgoing, incoming];
+}
+
+/// The answer of HeldItemFile.
+final class HeldItemFileAnswer {
+  const HeldItemFileAnswer({required this.commit, this.base, this.old, this.new_});
+
+  factory HeldItemFileAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HeldItemFileAnswer(
+      commit: members.required('commit', Members.text),
+      base: members.optional('base', Members.text),
+      old: members.optional('old', HeldItemFileSide.fromJson),
+      new_: members.optional('new', HeldItemFileSide.fromJson),
+    );
+  }
+
+  /// The commit new is read at, in full: HeldItem.originalCommit where the item has one, whose base is not known, else
+  /// HeldItem.commit.
+  final String commit;
+
+  /// The commit old is read at, in full, as Porelo kept it when the item was held; named also when the mirror no longer
+  /// holds it. Absent when there is none to compare with, and old is absent then too, or when it is not known, and old
+  /// is withheld as commitGone.
+  final String? base;
+
+  /// The file at base. Absent only when it has none at the item's path, as for a file added or renamed, or without a
+  /// base.
+  final HeldItemFileSide? old;
+
+  /// The file at commit. Absent only when it has none at the item's path, as for a file removed or renamed.
+  final HeldItemFileSide? new_;
+
+  Map<String, Object?> toJson() => {'commit': commit, 'base': ?base, 'old': ?old?.toJson(), 'new': ?new_?.toJson()};
+
+  @override
+  String toString() => 'HeldItemFileAnswer(commit, base, old, new)';
+}
+
+/// The request of HeldItemFile.
+final class HeldItemFileRequest {
+  const HeldItemFileRequest({required this.task, required this.id});
+
+  factory HeldItemFileRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HeldItemFileRequest(task: members.required('task', Members.text), id: members.required('id', Members.text));
+  }
+
+  final String task;
+
+  final String id;
+
+  Map<String, Object?> toJson() => {'task': task, 'id': id};
+
+  @override
+  String toString() => 'HeldItemFileRequest(task, id)';
+}
+
+/// A held comment's file on one side: exactly one of content and withheld is there.
+final class HeldItemFileSide {
+  const HeldItemFileSide({this.content, this.withheld});
+
+  factory HeldItemFileSide.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HeldItemFileSide(
+      content: members.optional('content', Members.text),
+      withheld: members.optional('withheld', Members.text),
+    );
+  }
+
+  /// The whole file's bytes, standard base64, "" for an empty file. Nothing says their encoding, or that they are text.
+  final String? content;
+
+  /// tooLarge: above 1048576 bytes, or git's own limit of memory or time ended the reading, so it promises no size.
+  /// notARegularFile: a link, a submodule or a directory, or a path whose parent is a link; none is followed.
+  /// commitGone: the mirror no longer holds that side's commit, or, for old, the base is not known.
+  ///
+  /// One of [HeldItemFileWithheld], or a word this code does not know.
+  final String? withheld;
+
+  Map<String, Object?> toJson() => {'content': ?content, 'withheld': ?withheld};
+
+  @override
+  String toString() => 'HeldItemFileSide(content, withheld)';
+}
+
+/// The known words; a later version may add one.
+abstract final class HeldItemFileWithheld {
+  static const tooLarge = 'tooLarge';
+  static const notARegularFile = 'notARegularFile';
+  static const commitGone = 'commitGone';
+
+  static const values = [tooLarge, notARegularFile, commitGone];
 }
 
 /// The known words; a later version may add one.

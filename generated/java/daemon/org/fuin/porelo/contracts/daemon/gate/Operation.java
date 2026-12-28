@@ -81,6 +81,8 @@ public enum Operation implements ContractOperation {
      * shown.
      */
     EDIT_ITEM("EditItem", "Gate", false, false, "task", "id", "digest", "text"),
+    /** The file a held comment is on, whole on both sides, each read at the comment's path. */
+    HELD_ITEM_FILE("HeldItemFile", "Gate", false, false, "task", "id"),
     /**
      * The undecided held items and the released ones that did not arrive, oldest first, in pages.
      */

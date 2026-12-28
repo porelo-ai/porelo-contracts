@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Gate
-  version: '1.6'
+  version: '1.7'
   description: The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 tags: []
 paths:
@@ -1363,6 +1363,158 @@ paths:
               $ref: '#/components/schemas/EditItemRequest'
       x-mcp: false held review items are the owner account's to decide
       x-porelo-since: 5
+      x-porelo-function: Gate
+  /Gate/HeldItemFile:
+    post:
+      operationId: HeldItemFile
+      description: |-
+        The file a held comment is on, whole on both sides, each read at the comment's path. A side that cannot be shown says
+        why, and the other is answered all the same. It answers for what HeldItems lists, the released items that did not
+        arrive included; a lapsed item is refused as Lapsed, any other as AlreadyDecided, and an id the task never had as
+        NoSuchItem. A reply and a resolve have no file and are InvalidParameter naming id. A mirror that is missing or cannot be
+        read at all is PlaceUnreadable. Never offered through MCP.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeldItemFileAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+                  - $ref: '#/components/schemas/CentralTokenRefused'
+                  - $ref: '#/components/schemas/CentralPushRefused'
+                  - $ref: '#/components/schemas/HostPushRefused'
+                  - $ref: '#/components/schemas/HostPullRequestsRefused'
+                  - $ref: '#/components/schemas/ReviewTooLarge'
+                  - $ref: '#/components/schemas/PushTooLarge'
+                  - $ref: '#/components/schemas/SourcePushRefused'
+                  - $ref: '#/components/schemas/BundleTooLarge'
+                  - $ref: '#/components/schemas/PushRefused'
+                  - $ref: '#/components/schemas/CommitSignatureRefused'
+                  - $ref: '#/components/schemas/NotTheProjectsRepository'
+                  - $ref: '#/components/schemas/MergePushRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/PullRequestsReadingGone'
+                  - $ref: '#/components/schemas/NoSuchItem'
+                  - $ref: '#/components/schemas/NoSuchPush'
+                  - $ref: '#/components/schemas/NoSuchThread'
+                  - $ref: '#/components/schemas/PreparationGone'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UnknownHostKey'
+                  - $ref: '#/components/schemas/MissingCentralToken'
+                  - $ref: '#/components/schemas/NothingToPush'
+                  - $ref: '#/components/schemas/MissingHostForgeToken'
+                  - $ref: '#/components/schemas/AlreadyUpstream'
+                  - $ref: '#/components/schemas/MovedSinceReview'
+                  - $ref: '#/components/schemas/NewerPushWaits'
+                  - $ref: '#/components/schemas/BranchExists'
+                  - $ref: '#/components/schemas/BranchCheckedOut'
+                  - $ref: '#/components/schemas/HeadNotInGate'
+                  - $ref: '#/components/schemas/DigestChanged'
+                  - $ref: '#/components/schemas/AlreadyDecided'
+                  - $ref: '#/components/schemas/Lapsed'
+                  - $ref: '#/components/schemas/IdReused'
+                  - $ref: '#/components/schemas/MergeConflict'
+                  - $ref: '#/components/schemas/MergeTooLarge'
+                  - $ref: '#/components/schemas/NoAuthor'
+                  - $ref: '#/components/schemas/MergeCredentialMissing'
+                  - $ref: '#/components/schemas/NoSigningKey'
+                  - $ref: '#/components/schemas/BranchMoved'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+                  - $ref: '#/components/schemas/CommitNotNamed'
+                  - $ref: '#/components/schemas/BranchRequired'
+                  - $ref: '#/components/schemas/BranchRefused'
+                  - $ref: '#/components/schemas/AnchorOutsideBlob'
+                  - $ref: '#/components/schemas/NotARegularFile'
+                  - $ref: '#/components/schemas/FixOutsideAnchor'
+                  - $ref: '#/components/schemas/OldSideFix'
+                  - $ref: '#/components/schemas/TextRefused'
+                  - $ref: '#/components/schemas/TooLarge'
+                  - $ref: '#/components/schemas/CursorRefused'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+                  - $ref: '#/components/schemas/CentralPushUncertain'
+                  - $ref: '#/components/schemas/SigningFailed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+                  - $ref: '#/components/schemas/CentralVaultShut'
+                  - $ref: '#/components/schemas/HostPushTokenUnavailable'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeldItemFileRequest'
+      x-mcp: false held review items are the owner account's to decide
+      x-porelo-since: 7
       x-porelo-function: Gate
   /Gate/HeldItems:
     post:
@@ -5355,7 +5507,12 @@ components:
           description: A comment's proposed replacement of its lines, exact and unescaped; absent when it has none.
         commit:
           type: string
-          description: The commit the run pinned, in full; the item is written against it.
+          description: The commit the run pinned, in full; the item is written against it, but where originalCommit names another.
+        originalCommit:
+          type: string
+          description: |-
+            The commit an incoming comment's path and lines are of, in full, when its thread is outdated: at commit, those lines
+            may hold other code. Absent otherwise. HeldItemFile answers it as its commit.
         text:
           type: string
           description: "The item's exact text, unescaped: what is released is exactly this; absent for a resolve, which says nothing."
@@ -5403,6 +5560,63 @@ components:
       x-porelo-words:
         - outgoing
         - incoming
+    HeldItemFileAnswer:
+      type: object
+      required:
+        - commit
+      properties:
+        commit:
+          type: string
+          description: |-
+            The commit new is read at, in full: HeldItem.originalCommit where the item has one, whose base is not
+            known, else HeldItem.commit.
+        base:
+          type: string
+          description: |-
+            The commit old is read at, in full, as Porelo kept it when the item was held; named also when the mirror no
+            longer holds it. Absent when there is none to compare with, and old is absent then too, or when it is not known, and
+            old is withheld as commitGone.
+        old:
+          $ref: '#/components/schemas/HeldItemFileSide'
+          description: The file at base. Absent only when it has none at the item's path, as for a file added or renamed, or without a base.
+        new:
+          $ref: '#/components/schemas/HeldItemFileSide'
+          description: The file at commit. Absent only when it has none at the item's path, as for a file removed or renamed.
+      description: The answer of HeldItemFile.
+    HeldItemFileRequest:
+      type: object
+      required:
+        - task
+        - id
+      properties:
+        task:
+          type: string
+        id:
+          type: string
+      description: The request of HeldItemFile.
+    HeldItemFileSide:
+      type: object
+      properties:
+        content:
+          type: string
+          description: The whole file's bytes, standard base64, "" for an empty file. Nothing says their encoding, or that they are text.
+        withheld:
+          $ref: '#/components/schemas/HeldItemFileWithheld'
+          description: |-
+            tooLarge: above 1048576 bytes, or git's own limit of memory or time ended the reading, so it promises no size.
+            notARegularFile: a link, a submodule or a directory, or a path whose parent is a link; none is followed.
+            commitGone: the mirror no longer holds that side's commit, or, for old, the base is not known.
+      description: "A held comment's file on one side: exactly one of content and withheld is there."
+    HeldItemFileWithheld:
+      type: string
+      description: |-
+        Why a side's file comes without its content.
+
+        One of `tooLarge`, `notARegularFile`, `commitGone`.
+      x-porelo-words:
+        - tooLarge
+        - notARegularFile
+        - commitGone
     HeldItemMark:
       type: string
       description: |-

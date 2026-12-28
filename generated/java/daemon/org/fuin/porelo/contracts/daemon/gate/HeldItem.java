@@ -32,7 +32,11 @@ import org.jspecify.annotations.Nullable;
  *     comment.
  * @param suggestion A comment's proposed replacement of its lines, exact and unescaped; absent when
  *     it has none.
- * @param commit The commit the run pinned, in full; the item is written against it.
+ * @param commit The commit the run pinned, in full; the item is written against it, but where
+ *     originalCommit names another.
+ * @param originalCommit The commit an incoming comment's path and lines are of, in full, when its
+ *     thread is outdated: at commit, those lines may hold other code. Absent otherwise.
+ *     HeldItemFile answers it as its commit.
  * @param text The item's exact text, unescaped: what is released is exactly this; absent for a
  *     resolve, which says nothing.
  * @param digest SHA-256 of the item's content (operation, path, side, lines, thread, text,
@@ -65,6 +69,7 @@ public record HeldItem(
         @Nullable String thread,
         @Nullable String suggestion,
         String commit,
+        @Nullable String originalCommit,
         @Nullable String text,
         String digest,
         @Nullable String from,
@@ -92,6 +97,8 @@ public record HeldItem(
                         final String thread = members_.optional("thread", Shapes.TEXT);
                         final String suggestion = members_.optional("suggestion", Shapes.TEXT);
                         final String commit = members_.required("commit", Shapes.TEXT);
+                        final String originalCommit =
+                                members_.optional("originalCommit", Shapes.TEXT);
                         final String text = members_.optional("text", Shapes.TEXT);
                         final String digest = members_.required("digest", Shapes.TEXT);
                         final String from = members_.optional("from", Shapes.TEXT);
@@ -128,6 +135,7 @@ public record HeldItem(
                                 thread,
                                 suggestion,
                                 commit,
+                                originalCommit,
                                 text,
                                 digest,
                                 from,
@@ -189,6 +197,9 @@ public record HeldItem(
             document.put("suggestion", this.suggestion);
         }
         document.put("commit", this.commit);
+        if (this.originalCommit != null) {
+            document.put("originalCommit", this.originalCommit);
+        }
         if (this.text != null) {
             document.put("text", this.text);
         }
@@ -239,6 +250,7 @@ public record HeldItem(
                 .thread(this.thread)
                 .suggestion(this.suggestion)
                 .commit(this.commit)
+                .originalCommit(this.originalCommit)
                 .text(this.text)
                 .digest(this.digest)
                 .from(this.from)
@@ -253,8 +265,8 @@ public record HeldItem(
     @Override
     public String toString() {
         return "HeldItem[id, task, place, direction, destination, operation, path, side, startLine,"
-                   + " endLine, thread, suggestion, commit, text, digest, from, mark, edited, at,"
-                   + " run, undelivered]";
+                   + " endLine, thread, suggestion, commit, originalCommit, text, digest, from,"
+                   + " mark, edited, at, run, undelivered]";
     }
 
     /** Builds the record. */
@@ -272,6 +284,7 @@ public record HeldItem(
         private @Nullable String thread;
         private @Nullable String suggestion;
         private @Nullable String commit;
+        private @Nullable String originalCommit;
         private @Nullable String text;
         private @Nullable String digest;
         private @Nullable String from;
@@ -427,6 +440,17 @@ public record HeldItem(
         }
 
         /**
+         * Sets originalCommit.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder originalCommit(final @Nullable String value) {
+            this.originalCommit = value;
+            return this;
+        }
+
+        /**
          * Sets text.
          *
          * @param value The value, or {@code null} for none.
@@ -535,6 +559,7 @@ public record HeldItem(
                     this.thread,
                     this.suggestion,
                     Objects.requireNonNull(this.commit, "commit"),
+                    this.originalCommit,
                     this.text,
                     Objects.requireNonNull(this.digest, "digest"),
                     this.from,

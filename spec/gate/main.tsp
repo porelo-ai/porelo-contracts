@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work into its checkout or to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.6" })
+@info(#{ version: "1.7" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -1808,8 +1808,13 @@ model HeldItem {
     thread?: string;
     /** A comment's proposed replacement of its lines, exact and unescaped; absent when it has none. */
     suggestion?: string;
-    /** The commit the run pinned, in full; the item is written against it. */
+    /** The commit the run pinned, in full; the item is written against it, but where originalCommit names another. */
     commit: string;
+    /**
+     * The commit an incoming comment's path and lines are of, in full, when its thread is outdated: at commit, those lines
+     * may hold other code. Absent otherwise. HeldItemFile answers it as its commit.
+     */
+    originalCommit?: string;
     /** The item's exact text, unescaped: what is released is exactly this; absent for a resolve, which says nothing. */
     text?: string;
     /**
@@ -1938,6 +1943,65 @@ model EditItemAnswer {
 @extension("x-porelo-since", 5)
 @extension("x-mcp", "false held review items are the owner account's to decide")
 op EditItem(@body request: EditItemRequest): EditItemAnswer | Errors;
+
+/** The request of HeldItemFile. */
+model HeldItemFileRequest {
+    task: string;
+    id: string;
+}
+
+/**
+ * Why a side's file comes without its content.
+ *
+ * One of `tooLarge`, `notARegularFile`, `commitGone`.
+ */
+@extension("x-porelo-words", #["tooLarge", "notARegularFile", "commitGone"])
+scalar HeldItemFileWithheld extends string;
+
+/** A held comment's file on one side: exactly one of content and withheld is there. */
+model HeldItemFileSide {
+    /** The whole file's bytes, standard base64, "" for an empty file. Nothing says their encoding, or that they are text. */
+    content?: string;
+    /**
+     * tooLarge: above 1048576 bytes, or git's own limit of memory or time ended the reading, so it promises no size.
+     * notARegularFile: a link, a submodule or a directory, or a path whose parent is a link; none is followed.
+     * commitGone: the mirror no longer holds that side's commit, or, for old, the base is not known.
+     */
+    withheld?: HeldItemFileWithheld;
+}
+
+/** The answer of HeldItemFile. */
+model HeldItemFileAnswer {
+    /**
+     * The commit new is read at, in full: HeldItem.originalCommit where the item has one, whose base is not
+     * known, else HeldItem.commit.
+     */
+    commit: string;
+    /**
+     * The commit old is read at, in full, as Porelo kept it when the item was held; named also when the mirror no
+     * longer holds it. Absent when there is none to compare with, and old is absent then too, or when it is not known, and
+     * old is withheld as commitGone.
+     */
+    base?: string;
+    /** The file at base. Absent only when it has none at the item's path, as for a file added or renamed, or without a base. */
+    old?: HeldItemFileSide;
+    /** The file at commit. Absent only when it has none at the item's path, as for a file removed or renamed. */
+    new?: HeldItemFileSide;
+}
+
+/**
+ * The file a held comment is on, whole on both sides, each read at the comment's path. A side that cannot be shown says
+ * why, and the other is answered all the same. It answers for what HeldItems lists, the released items that did not
+ * arrive included; a lapsed item is refused as Lapsed, any other as AlreadyDecided, and an id the task never had as
+ * NoSuchItem. A reply and a resolve have no file and are InvalidParameter naming id. A mirror that is missing or cannot be
+ * read at all is PlaceUnreadable. Never offered through MCP.
+ */
+@post
+@route("/Gate/HeldItemFile")
+@extension("x-porelo-function", "Gate")
+@extension("x-porelo-since", 7)
+@extension("x-mcp", "false held review items are the owner account's to decide")
+op HeldItemFile(@body request: HeldItemFileRequest): HeldItemFileAnswer | Errors;
 
 /** No held item of that id for that task. */
 @error

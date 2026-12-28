@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Gate 1.6. */
+/** The contract Gate 1.7. */
 public final class GateContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class GateContract {
                     "gate",
                     "Gate",
                     1,
-                    6,
+                    7,
                     List.of(
                             new Function(
                                     "Gate",
@@ -29,6 +29,7 @@ public final class GateContract {
                                             "CredentialTryPush",
                                             "DecideItem",
                                             "EditItem",
+                                            "HeldItemFile",
                                             "HeldItems",
                                             "Landed",
                                             "Pending",

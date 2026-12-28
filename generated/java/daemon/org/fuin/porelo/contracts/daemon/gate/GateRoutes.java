@@ -111,6 +111,15 @@ public final class GateRoutes {
                                                                     call.as(
                                                                             EditItemRequest
                                                                                     .class))));
+                            case HELD_ITEM_FILE ->
+                                    OperationRoutes.Binding.of(
+                                            HeldItemFileRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.heldItemFile(
+                                                                    call.as(
+                                                                            HeldItemFileRequest
+                                                                                    .class))));
                             case HELD_ITEMS ->
                                     OperationRoutes.Binding.of(
                                             HeldItemsRequest::read,

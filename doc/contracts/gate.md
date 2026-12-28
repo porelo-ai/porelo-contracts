@@ -24,7 +24,7 @@ is answered with
 - **`Approve`** brings it to its target, **`Reject`** drops the request, and **`Landed`** clears what was merged elsewhere.
 - **`Comment`**, **`Reply`**, **`ResolveThread`** and **`Comments`** hold the conversation about it.
 - **`HeldItems`**, **`EditItem`** and **`DecideItem`** show, change and decide what a task wants to write at a pull
-  request.
+  request, and **`HeldItemFile`** answers the file a held comment is on.
 - **`PullRequests`** lists the pull requests of a project at its forge, and **`WatchPullRequests`** follows them.
 - **`SignedMergePrepare`** and **`SignedMergeMake`** merge what another machine holds on the person's own computer,
   signed with their key.
@@ -47,6 +47,11 @@ is answered with
     - `BranchCheckedOut`: the branch is checked out in the folder `checkout` names. Offer another name.
 - **`EditItem` changes only the text of a held comment or reply** and answers the whole item with its new `digest`, which
   `DecideItem` then needs. Show an item with `edited` as one a person changed.
+- **`HeldItemFile` answers each side for itself.** An absent `old` or `new` means that the side has no such file; one with
+  `withheld` cannot be shown, so say why, and never show the other side as added or removed.
+  `content` is the file's bytes: the caller finds the encoding, and whether it is text at all.
+- **An item with `originalCommit` has the lines of that commit**, not of `commit`: its thread is outdated. Mark it in no
+  file read at `commit`.
 - **A released item that did not arrive comes back in `HeldItems`** with `undelivered`. At `refused` it was not written:
   show its `reason`, and let the person release, edit or refuse it again. At `unknown` it may stand at the pull request:
   let the person look there, and offer only `refuse`, which takes it off the list. It stays over later runs until a
