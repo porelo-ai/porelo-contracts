@@ -460,7 +460,7 @@ final class Blocking {
   /// The name of the task, the project, the feature or the account that cannot log in.
   final String? name;
 
-  /// How many commits.
+  /// How many commits; absent where that is not known, or where what waits is no commit.
   final int? count;
 
   /// Who did not answer: `porelo-host`, or `account:` and the account's name.
@@ -637,7 +637,7 @@ final class InspectAnswer {
   /// The free disk in bytes where the accounts' homes lie.
   final int? freeDisk;
 
-  /// The Porelo installed; absent where none is.
+  /// The Porelo installed; absent where none is, or where the package manager could not be asked.
   final InstalledPorelo? porelo;
 
   /// The accounts Porelo runs for; empty where it runs for none. Absent where they cannot be read whole, which is never

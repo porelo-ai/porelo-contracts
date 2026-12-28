@@ -59,7 +59,7 @@ model InspectAnswer {
     memory?: int64;
     /** The free disk in bytes where the accounts' homes lie. */
     freeDisk?: int64;
-    /** The Porelo installed; absent where none is. */
+    /** The Porelo installed; absent where none is, or where the package manager could not be asked. */
     porelo?: InstalledPorelo;
     /**
      * The accounts Porelo runs for; empty where it runs for none. Absent where they cannot be read whole, which is never
@@ -138,7 +138,7 @@ model Blocking {
     task?: string;
     /** The name of the task, the project, the feature or the account that cannot log in. */
     name?: string;
-    /** How many commits. */
+    /** How many commits; absent where that is not known, or where what waits is no commit. */
     count?: int64;
     /** Who did not answer: `porelo-host`, or `account:` and the account's name. */
     part?: string;

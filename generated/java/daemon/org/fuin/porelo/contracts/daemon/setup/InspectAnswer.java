@@ -21,7 +21,8 @@ import org.jspecify.annotations.Nullable;
  * @param processors How many processors it has.
  * @param memory Its memory in bytes.
  * @param freeDisk The free disk in bytes where the accounts' homes lie.
- * @param porelo The Porelo installed; absent where none is.
+ * @param porelo The Porelo installed; absent where none is, or where the package manager could not
+ *     be asked.
  * @param accounts The accounts Porelo runs for; empty where it runs for none. Absent where they
  *     cannot be read whole, which is never read as none.
  */

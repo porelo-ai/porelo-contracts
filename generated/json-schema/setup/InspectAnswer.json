@@ -31,7 +31,7 @@
         },
         "porelo": {
             "$ref": "InstalledPorelo.json",
-            "description": "The Porelo installed; absent where none is."
+            "description": "The Porelo installed; absent where none is, or where the package manager could not be asked."
         },
         "accounts": {
             "type": "array",

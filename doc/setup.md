@@ -96,7 +96,7 @@ What blocks comes first: with something in `blocks` the code is 7, whether `--sh
 
 - **What cannot be read is left out, never told as "no".** Without `vault`, it is not known whether an account's vault
   is set up; without `accounts`, not for whom Porelo runs. An empty `accounts` says that it runs for nobody.
-- **Without `porelo`, none is installed.**
+- **Without `porelo`, none is installed, or the package manager could not be asked.**
 
 ## Before taking off
 
@@ -107,6 +107,8 @@ What blocks comes first: with something in `blocks` the code is 7, whether `--sh
 ```
 
 - **Show a kind you do not know by its name**, never leave it out, and take an unknown one in `blocks` as blocking.
+- **Without `count`, the number is not known**, such as where a task's note cannot be read, or what waits in `commits`
+  is no commit. It blocks all the same.
 - **Porelo's data in an account that stood before is lost too**: its vault, settings, copies of projects, and what its
   tasks said and printed. The account and the person's own files stay.
 - **An account Porelo made goes whole**, named as `account` in `lost`; on an organization's server the people's accounts

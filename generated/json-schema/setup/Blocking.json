@@ -22,7 +22,7 @@
         },
         "count": {
             "type": "integer",
-            "description": "How many commits."
+            "description": "How many commits; absent where that is not known, or where what waits is no commit."
         },
         "part": {
             "type": "string",

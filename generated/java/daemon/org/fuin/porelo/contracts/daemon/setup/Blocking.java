@@ -26,7 +26,7 @@ import org.jspecify.annotations.Nullable;
  * @param project The member project.
  * @param task The member task.
  * @param name The name of the task, the project, the feature or the account that cannot log in.
- * @param count How many commits.
+ * @param count How many commits; absent where that is not known, or where what waits is no commit.
  * @param part Who did not answer: `porelo-host`, or `account:` and the account's name.
  */
 public record Blocking(
