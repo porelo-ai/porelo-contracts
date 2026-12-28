@@ -23,7 +23,9 @@ import org.jspecify.annotations.Nullable;
  *     all repositories of the project.
  * @param until The end the analysis gets, which the release's keys are kept within: before its
  *     start, the time asked plus the work rules' analysis hours (one hour without rules); for an
- *     Extend, the new end it asks for; once started, the end it runs until.
+ *     Extend, the new end it asks for; once started, the end it runs until. Where it follows the
+ *     clock, the stream does not send the analysis again for it alone, so read the analysis anew
+ *     right before the release.
  */
 public record AnalysisRelease(
         String stock,

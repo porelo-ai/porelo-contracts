@@ -1,0 +1,2 @@
+title: The contract Planner is 6.0. `answerAnalysisQuestions` answers `AnalysisAnswered`, whose `answeredAlready` names the questions left out, and refuses a dated line as `TextDated`; a draft's check may be `ANALYSIS_NOT_MADE`; Porelo's hold after a restart is named; and an end set anew is at most 168 hours after now.
+type: changed

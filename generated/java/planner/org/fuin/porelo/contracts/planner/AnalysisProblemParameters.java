@@ -17,7 +17,9 @@ import org.jspecify.annotations.Nullable;
  * @param story The member story.
  * @param code For AnalysisRefused, what was refused.
  * @param reasons For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each
- *     reason.
+ *     reason: what still holds the acceptance, each issue the board refused with why, with the
+ *     issues written already where a write failed after others stood, or that the analysis is being
+ *     accepted.
  * @param release The values the person's key stock for the analysis, `planner/analysis/&lt;id&gt;`,
  *     is released with: the planner fills every one, so the person only confirms them.
  * @param operation The operation an OperationNotGranted refusal names, as this description names

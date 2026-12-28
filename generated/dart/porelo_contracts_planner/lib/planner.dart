@@ -1,4 +1,4 @@
-/// The contract Planner 5.0.
+/// The contract Planner 6.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -63,7 +63,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 5, minor = 0;
+  static const major = 6, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -308,15 +308,23 @@ final class PlannerClient {
   /// question to the person or between agents is open. Each issue's analysis as the person accepted it is written into
   /// the issue's sections Plan, To be checked and, where the analysis gave one, Acceptance, with its size and estimate,
   /// and each answered question that carries a SCOPE finding as one line under the issue's Operator decisions. All of
-  /// that is first checked against each issue's text as the board holds it: an issue whose text cannot take it is
-  /// refused the same way, NOT_ACCEPTABLE naming the issue, with nothing written and the analysis left open. Then every
-  /// agent's task is stopped and the analysis's key stock ends, and the story runs whose working state asked for the
-  /// analysis move their issues on, as one group of moves to the rule's done state; moves that fail or are cut off by a
-  /// stop leave the accept answered and the issues waiting with ANALYSIS_WAITS, and are tried again on the planner's
-  /// next poll of the analyses and when the project is opened, an issue standing in the done state already being only
-  /// recorded. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the
-  /// Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
-  /// InstallationUnreadable (503).
+  /// that is first checked against each issue's text as the board holds it, by the rules the board judges a text by:
+  /// where an issue cannot take it, such as for a dated line, the accept is refused the same way, NOT_ACCEPTABLE with
+  /// one reason for each such issue, naming it and why, with nothing written and the analysis left open; the person may
+  /// reject that issue's analysis and accept the rest. Where the board refuses a write after others stood, the reasons
+  /// name the issue, the board's refusal and the issues written already, and the analysis stays open to be accepted
+  /// again. While the accept writes, getAnalysis and the stream answer the analysis as it stood before; a second
+  /// accept, an answer, a block of answers, accept-all, again and extend are refused with NOT_ACCEPTABLE, whose reason
+  /// says that the analysis is being accepted. An end that comes meanwhile, such as by a change of its draft's stories,
+  /// is not refused but kept, and applied after the accept; a result an agent hands in meanwhile is kept too, and
+  /// applied where the accept failed. Then every agent's task is stopped and the analysis's key stock ends; where
+  /// Porelo does not answer for the stock, the accept stands and the planner's next polls end it, and the story runs
+  /// whose working state asked for the analysis move their issues on, as one group of moves to the rule's done state;
+  /// moves that fail or are cut off by a stop leave the accept answered and the issues waiting with ANALYSIS_WAITS, and
+  /// are tried again on the planner's next poll of the analyses and when the project is opened, an issue standing in
+  /// the done state already being only recorded. Answers the analysis. Answers NoAnalysis (404) for an analysis the
+  /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the
+  /// installation cannot be read InstallationUnreadable (503).
   Future<Analysis> acceptAnalysis(String project, String analysis) => _caller.json(
     'acceptAnalysis',
     'POST',
@@ -324,7 +332,8 @@ final class PlannerClient {
     Analysis.fromJson,
   );
 
-  /// Accepts every point of the analysis not yet accepted or rejected, of the issues and across issues; the changes it
+  /// Accepts every point of the analysis not yet accepted or rejected, of the issues and across issues; while the
+  /// analysis is being accepted it is refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE; the changes it
   /// applies on the board form one new revision, told to every running agent as one notice. Each point is kept as
   /// accepted as soon as its write stood, so a write refused midway leaves the points before it accepted and applies
   /// none twice when the person accepts again. Answers the analysis. Answers NoAnalysis (404) for an analysis the
@@ -341,9 +350,10 @@ final class PlannerClient {
   /// read anew, and stops the tasks they replace once the new ones started; the person's answers stay and are handed to
   /// the new agents in their file answers.md. While the analysis's stock holds fewer keys left than the agents it
   /// answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts
-  /// nothing. An analysis not started or accepted is AnalysisRefused (409). Answers the new tasks. Answers NoAnalysis
-  /// (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403),
-  /// and while the installation cannot be read InstallationUnreadable (503).
+  /// nothing. An analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the
+  /// code NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold.
+  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503).
   Future<AnalysisStarted> analyzeAgain(String project, String analysis) => _caller.json(
     'analyzeAgain',
     'POST',
@@ -358,10 +368,12 @@ final class PlannerClient {
   /// analysis is accepted. REJECT takes `reason`. DISCUSS puts the point's words into its agent's inbox and leaves it
   /// open, also a question to the person `point` names; it is refused while a bound stopped the agents. A point
   /// answered already is AnalysisRefused (409), except that a blocking finding accepted may still be rejected, which
-  /// lifts it. A point the analysis does not hold is AnalysisRefused (409) with the code UNKNOWN_POINT. Answers the
-  /// analysis. Answers NoAnalysis (404) for an analysis the project does not hold; a write on the board answers as the
-  /// board's writes do. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation
-  /// cannot be read InstallationUnreadable (503).
+  /// lifts it, and an issue's analysis accepted may still be rejected, so that the rest can be accepted without it.
+  /// While the analysis is being accepted, every answer is AnalysisRefused (409) with the code NOT_ACCEPTABLE. A point
+  /// the analysis does not hold is AnalysisRefused (409) with the code UNKNOWN_POINT. Answers the analysis. Answers
+  /// NoAnalysis (404) for an analysis the project does not hold; a write on the board answers as the board's writes do.
+  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503).
   Future<Analysis> answerAnalysisPoint(String project, String analysis, AnalysisAnswerRequest request) => _caller.json(
     'answerAnalysisPoint',
     'POST',
@@ -375,10 +387,10 @@ final class PlannerClient {
   /// chat with the person's answers. Hours or tokens out of range are refused as AnalysisRefused (409) with the code
   /// BOUNDS, and so is an Extend while the usage so far cannot be read. While the analysis's stock holds fewer keys
   /// left than the agents it answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's
-  /// new total, and starts nothing. An analysis no bound stopped is AnalysisRefused (409) with the code NOT_STOPPED.
-  /// Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
-  /// homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable
-  /// (503).
+  /// new total, and starts nothing. An analysis no bound stopped is AnalysisRefused (409) with the code NOT_STOPPED,
+  /// and one being accepted with NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the
+  /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the
+  /// installation cannot be read InstallationUnreadable (503).
   Future<AnalysisStarted> extendAnalysis(String project, String analysis, AnalysisExtendRequest request) =>
       _caller.json(
         'extendAnalysis',
@@ -390,17 +402,22 @@ final class PlannerClient {
 
   /// The person's answers to one block of the agents' questions, each a choice the question offers, the person's own
   /// words, or both; each answer goes into the asking agent's inbox, and a question left out of the block stays open. A
-  /// question answered already, or named twice, is AnalysisRefused (409) with the code ANSWERED; a question the
-  /// analysis does not hold UNKNOWN_POINT, a choice it does not offer UNKNOWN_CHOICE; none of them changes anything.
-  /// Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
-  /// homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable
-  /// (503).
-  Future<Analysis> answerAnalysisQuestions(String project, String analysis, AnalysisQuestionsRequest request) =>
+  /// question answered already is left out: its answer stands, what the block says to it is dropped, and
+  /// `answeredAlready` names it; a block whose questions were all answered already changes nothing and answers them all
+  /// there. A question named twice is AnalysisRefused (409) with the code ANSWERED, a question the analysis does not
+  /// hold UNKNOWN_POINT, a choice it does not offer UNKNOWN_CHOICE; none of them changes anything. The person's words
+  /// to a question that carries a finding are written into an issue at the acceptance, so a line of them that carries a
+  /// date refuses the whole block as TextDated (422), the first such line named: `item` is the question's key, `part`
+  /// is `answer`, `line` counts from 1 in the words sent, and `text` is the line as sent. While the analysis is being
+  /// accepted, the block is AnalysisRefused (409) with the code NOT_ACCEPTABLE. Answers the analysis with the questions
+  /// left out. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it
+  /// answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
+  Future<AnalysisAnswered> answerAnalysisQuestions(String project, String analysis, AnalysisQuestionsRequest request) =>
       _caller.json(
         'answerAnalysisQuestions',
         'POST',
         PlannerCaller.target(['projects', project, 'analyses', analysis, 'questions']),
-        Analysis.fromJson,
+        AnalysisAnswered.fromJson,
         body: request.toJson(),
       );
 
@@ -978,14 +995,14 @@ final class PlannerClient {
     PlanCandidates.fromJson,
   );
 
-  /// Lists every plan of the project, running or ended, in the order they started, the oldest first: each with its id,
-  /// its name where the person gave one, its state, when it started and, for an ended plan, when it ended. A plan
-  /// starts from the release of its draft and a Start on a story enters none, so several plans of one project may run
-  /// at once; a plan is read, ended, renamed, previewed and given inputs under `/projects/{project}/plans/{plan}`. A
-  /// project that never had a plan answers an empty list. A read never waits for a writer. The mock mode lists its
-  /// fixed plan. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and
-  /// while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode
-  /// answers as it always did.
+  /// Lists every plan of the project, running, ended or still a draft, in the order they started or, for a draft, were
+  /// drafted, the oldest first: each with its id, its name where the person gave one, its state, when it started and,
+  /// for an ended plan, when it ended; a deleted draft is left out. A plan starts from the release of its draft and a
+  /// Start on a story enters none, so several plans of one project may run at once; a plan is read, ended, renamed,
+  /// previewed and given inputs under `/projects/{project}/plans/{plan}`. A project that never had a plan answers an
+  /// empty list. A read never waits for a writer. The mock mode lists its fixed plan. Without the Matrix homeserver it
+  /// answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read; the mock mode answers as it always did.
   Future<PlanList> getProjectPlans(String project) =>
       _caller.json('getProjectPlans', 'GET', PlannerCaller.target(['projects', project, 'plans']), PlanList.fromJson);
 
@@ -1001,10 +1018,12 @@ final class PlannerClient {
   /// whose chat is the draft's `plan-<plan id>` and whose agents set the plan's order themselves; the person starts it
   /// from the analysis's page. A change of the draft's stories ends the analysis it had, its agents stopped, and makes
   /// a new one over the new stories, also after the old one was accepted; a draft of issues of no story alone has no
-  /// analysis. A draft whose id gives no chat name Porelo takes is refused as InvalidSettings (400), writing nothing.
-  /// An issue named twice, an id of no form, or more than 500 issues are refused as InvalidSettings (400). Without the
-  /// Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read
-  /// InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan (404).
+  /// analysis. An analysis that could not be made refuses nothing: the draft stands with the open check
+  /// ANALYSIS_NOT_MADE, and the person's next read of it and its release try again. A draft whose id gives no chat name
+  /// Porelo takes is refused as InvalidSettings (400), writing nothing. An issue named twice, an id of no form, or more
+  /// than 500 issues are refused as InvalidSettings (400). Without the Matrix homeserver it answers PlansNeedHomeserver
+  /// (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is
+  /// read. The mock mode keeps no draft and answers NoPlan (404).
   Future<PlanDraft> createDraft(String project, PlanDraftCreateRequest request) => _caller.json(
     'createDraft',
     'POST',
@@ -1052,18 +1071,22 @@ final class PlannerClient {
   /// this planner holds, by its run or by its scope before its runs are ordered, until that plan ends (STORY_HELD),
   /// and, last, where the work rules ask for an analysis and the draft holds a story, a draft whose analysis is not
   /// accepted (ANALYSIS_NOT_ACCEPTED, once, on the draft's first issue, naming the analysis, settled in the analysis by
-  /// its acceptance and not in the draft), each with what it names and how the person settles it. `draftAnalysis` names
-  /// the draft's analysis. Its agents set the plan's order as revisions of the draft by the planner: a move of an issue
+  /// its acceptance and not in the draft), or for which none could be made (ANALYSIS_NOT_MADE, once, on the draft's
+  /// first issue, with the reason where one is kept), each with what it names and how the person settles it.
+  /// `draftAnalysis` names the draft's analysis. Where the work rules ask for one, the draft holds a story and none
+  /// stands, the person's read tries once more to make it, starting nothing; a task's read makes none and answers the
+  /// check as it stands. Its agents set the plan's order as revisions of the draft by the planner: a move of an issue
   /// to a place in the order, and a blocker between two of its issues, which the draft keeps and its plan is placed by;
   /// the board is not written. Each such revision is one DRAFT_CHANGED event of the planner's whose reason names the
   /// agent. A story whose other issue a task of no plan, or of an ended plan, works is held by none: its issue starts
   /// in the plan beside that work. It also answers the plan a release now would start, placed as a running plan is,
   /// each open issue counted as ready to start: an open check stops no placement, and placing it writes nothing, no
-  /// event, no mark on the board and no order. A draft is the person's choice in the making: nothing of it runs, and it
-  /// is not to be acted on, by a task least of all, until the person releases it. Answers NoPlan (404) for a plan the
-  /// project does not hold, one that is no draft, and a deleted draft. Without the Matrix homeserver it answers
-  /// PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read
-  /// InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan (404).
+  /// event, no mark on the board and no order; a read writes nothing on the board. A draft is the person's choice in
+  /// the making: nothing of it runs, and it is not to be acted on, by a task least of all, until the person releases
+  /// it. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. Without
+  /// the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation
+  /// cannot be read InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers
+  /// NoPlan (404).
   Future<PlanDraft> getDraft(String project, String plan, {bool? placements}) => _caller.json(
     'getDraft',
     'GET',
@@ -1083,13 +1106,15 @@ final class PlannerClient {
   /// starting nothing, whose chat is the draft's `plan-<plan id>` and whose agents set the plan's order themselves,
   /// keeping the draft's modes; the person starts it from the analysis's page. A change of the draft's stories ends the
   /// analysis it had, its agents stopped, and makes a new one over the new stories, also after the old one was
-  /// accepted; a draft of issues of no story alone has no analysis. A draft whose id gives no chat name Porelo takes is
-  /// refused as InvalidSettings (400), writing nothing. An issue named twice, an id of no form, or more than 500
-  /// issues, and a mode for a run the issues do not name, named twice, or one its work rule does not offer are refused
-  /// as InvalidSettings (400). Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a
-  /// deleted draft; a new draft is made by createDraft. Without the Matrix homeserver it answers PlansNeedHomeserver
-  /// (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is
-  /// read. The mock mode keeps no draft and answers NoPlan (404).
+  /// accepted; a draft of issues of no story alone has no analysis. An analysis that could not be made refuses nothing:
+  /// the draft stands with the open check ANALYSIS_NOT_MADE, and the person's next read of it and its release try
+  /// again. A draft whose id gives no chat name Porelo takes is refused as InvalidSettings (400), writing nothing. An
+  /// issue named twice, an id of no form, or more than 500 issues, and a mode for a run the issues do not name, named
+  /// twice, or one its work rule does not offer are refused as InvalidSettings (400). Answers NoPlan (404) for a plan
+  /// the project does not hold, one that is no draft, and a deleted draft; a new draft is made by createDraft. Without
+  /// the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be
+  /// read InstallationUnreadable (503), before its request is read. The mock mode keeps no draft and answers NoPlan
+  /// (404).
   Future<PlanDraft> putDraft(String project, String plan, PlanDraftRequest request) => _caller.json(
     'putDraft',
     'PUT',
@@ -1177,14 +1202,15 @@ final class PlannerClient {
   /// per lane, the WIP limit, the end, the usage bound in tokens in total and per model, and per story how many issues
   /// and minutes the assistant may add; a member left out stays as it is. `seen` names the plan's revision the person
   /// saw; another revision is refused as PlanChanged (409). An issue of the order the plan does not hold or that is
-  /// named twice, or sub-agents above 4 for a lane, are refused as InvalidInput (400). The change is one INPUT_CHANGED
-  /// event of the person's; the groups are then placed anew, each change of a placement or of a story's forecast ends
-  /// one PLACED event of the planner's that names the INPUT_CHANGED event's revision in `movedBy`. Nothing is written
-  /// on the board: the order is the plan's own, and the board's priorities stay. Answers the placements the inputs
-  /// give, at the plan's revision after them. Answers NoPlan (404) for a plan the project does not hold or one that no
-  /// longer runs. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the
-  /// installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it
-  /// always did.
+  /// named twice, or sub-agents above 4 for a lane, are refused as InvalidInput (400), and an end other than the plan's
+  /// and more than 168 hours after now as InvalidSettings (400), also for a plan the project does not hold. The change
+  /// is one INPUT_CHANGED event of the person's; the groups are then placed anew, each change of a placement or of a
+  /// story's forecast ends one PLACED event of the planner's that names the INPUT_CHANGED event's revision in
+  /// `movedBy`. Nothing is written on the board: the order is the plan's own, and the board's priorities stay. Answers
+  /// the placements the inputs give, at the plan's revision after them. Answers NoPlan (404) for a plan the project
+  /// does not hold or one that no longer runs. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to
+  /// the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read;
+  /// the mock mode answers as it always did.
   Future<PlanPlacements> setPlanInputs(String project, String plan, PlanInputsRequest request) => _caller.json(
     'setPlanInputs',
     'PATCH',
@@ -1239,10 +1265,11 @@ final class PlannerClient {
   /// refused as PlanChanged (409): read the plan again and preview anew, never retry the same call. A story the board
   /// does not hold, an issue of the order that neither the plan nor the further story holds, one named twice, or
   /// sub-agents above 4 for a lane are refused as InvalidInput (400), a further story's id of no form as InvalidName
-  /// (400), a body of another shape as InvalidSettings (400). Answers NoPlan (404) for a plan the project does not hold
-  /// or one that no longer runs. The mock mode answers its fixed plan, nothing moved. Without the Matrix homeserver it
-  /// answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read
-  /// InstallationUnreadable (503), before its request is read; the mock mode answers as it always did.
+  /// (400), a body of another shape, or an end other than the plan's and more than 168 hours after now, as
+  /// InvalidSettings (400). Answers NoPlan (404) for a plan the project does not hold or one that no longer runs. The
+  /// mock mode answers its fixed plan, nothing moved. Without the Matrix homeserver it answers PlansNeedHomeserver
+  /// (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before
+  /// its request is read; the mock mode answers as it always did.
   Future<PlanPreview> previewPlan(String project, String plan, PlanPreviewRequest request, {bool? placements}) =>
       _caller.json(
         'previewPlan',
@@ -1271,36 +1298,42 @@ final class PlannerClient {
   /// id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as
   /// IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the
   /// project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an
-  /// end not later than now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its work
-  /// rule no longer offers, as InvalidSettings (400) before anything is written; a draft with an open check as
-  /// DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of
-  /// them changes anything. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is refused as
-  /// DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, or none while no analysis is made,
-  /// and that one check in `parameters.checks` as DraftNotReady names its checks; with other checks open it is
-  /// DraftNotReady naming that check among them. The blockers the draft's analysis set between its issues are written
-  /// to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan
-  /// starts; a refused write is refused as a mark is and releases nothing, though a write refused part-way may leave
-  /// some of them on the board. A release refused after that write writes each issue's blockers back as they stood
-  /// before, beside clearing its marks. STORY_HELD is judged once more where the plan's start is recorded, so of two
-  /// releases over one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is
-  /// cleared again. A story's order refused because another running plan holds it is named with PlanRunning, its
-  /// `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the
-  /// text field Plan of each of its issues that lacks it, checked against the board the draft was judged on; the plan
-  /// starts only once every one of its issues holds it, so no other planner drafts or starts them, and the plan starts
-  /// only an issue whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it
-  /// wrote is cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read
-  /// in a way that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan;
-  /// ItemChanged (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422)
-  /// naming the issue when its field names another plan or holds another text, or naming the field Plan when the
-  /// project's board has none, or the project is kept in a local directory, which keeps no such field; PartlySaved
-  /// (502) when a part of the marks stands and the rest may stand or is held for the owner account; Busy (503) when the
-  /// project stayed busy; Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A
-  /// release refused after its marks were written still tells the project's windows of the board it changed. Answers
-  /// NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. While the Matrix
-  /// homeserver is being removed from this computer, as Porelo answers it when asked for this release, it answers
-  /// HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no order is made. Without the
-  /// homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read
-  /// InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and answers NoPlan (404).
+  /// end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode
+  /// the draft chose that its work rule no longer offers, as InvalidSettings (400) before anything is written, a wrong
+  /// end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check
+  /// in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the
+  /// release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is
+  /// refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in
+  /// `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that
+  /// check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release
+  /// first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is
+  /// ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The
+  /// blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board
+  /// and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and
+  /// releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each
+  /// issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile
+  /// stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became,
+  /// they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where
+  /// the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as
+  /// DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds
+  /// it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host
+  /// id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board
+  /// the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or
+  /// starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves
+  /// the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue
+  /// changed on the tracker since that read in a way that opens a check, such as another planner's mark set first,
+  /// which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and
+  /// no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text,
+  /// or naming the field Plan when the project's board has none, or the project is kept in a local directory, which
+  /// keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the
+  /// owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read
+  /// the draft again and release anew. A release refused after its marks were written still tells the project's windows
+  /// of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a
+  /// deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked
+  /// for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no
+  /// order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the
+  /// installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and
+  /// answers NoPlan (404).
   Future<PlanReleased> releasePlan(String project, String plan, PlanReleaseRequest request) => _caller.json(
     'releasePlan',
     'POST',
@@ -1391,11 +1424,11 @@ final class PlannerClient {
   /// computes them. A plan keeps at most 10 variants, each of at most 64 KiB. The same name and inputs at an unchanged
   /// plan answer the variant as kept; another content under a kept name replaces it. It is no event, and the plan's
   /// revision stays. `seen` names the plan's revision the person saw; another revision is refused as PlanChanged (409).
-  /// Inputs are refused as setPlanInputs refuses them, and a name as renamePlan does, as InvalidInput (400). An
-  /// eleventh name is refused as VariantLimit (409), a variant over 64 KiB as VariantTooLarge (400), each with the
-  /// limit in `parameters.most`. Answers NoPlan (404) for a plan that does not run or that the project does not hold.
-  /// Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation
-  /// cannot be read InstallationUnreadable (503), before its request is read.
+  /// Inputs are refused as setPlanInputs refuses them, and a name as renamePlan does. An eleventh name is refused as
+  /// VariantLimit (409), a variant over 64 KiB as VariantTooLarge (400), each with the limit in `parameters.most`.
+  /// Answers NoPlan (404) for a plan that does not run or that the project does not hold. Without the Matrix homeserver
+  /// it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read.
   Future<PlanVariant> putVariant(String project, String plan, PlanVariantRequest request) => _caller.json(
     'putVariant',
     'PUT',
@@ -1419,7 +1452,8 @@ final class PlannerClient {
   /// groups placed anew. An issue the plan no longer holds is left out of the order; one the variant does not name
   /// keeps its place after the named ones. The variant stays. Refused as InvalidInput (400) are a name against the
   /// rules, a variant whose end differs from the plan's and is not after now, since taking it would end the plan, and a
-  /// change too large for one event of the plan's log. `seen` names the plan's revision the person saw; another
+  /// change too large for one event of the plan's log; a variant whose end differs from the plan's and is more than 168
+  /// hours after now is refused as InvalidSettings (400). `seen` names the plan's revision the person saw; another
   /// revision is refused as PlanChanged (409). Answers the placements the inputs give, at the plan's revision after
   /// them. Answers NoVariant (404) for a name the plan does not hold, and NoPlan (404) for a plan that does not run or
   /// that the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person,
@@ -2305,6 +2339,30 @@ final class AnalysisAnswerRequest {
   String toString() => 'AnalysisAnswerRequest(point, answer, reason)';
 }
 
+/// An analysis after a block of the person's answers.
+final class AnalysisAnswered {
+  const AnalysisAnswered({required this.analysis, required this.answeredAlready});
+
+  factory AnalysisAnswered.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisAnswered(
+      analysis: members.required('analysis', Analysis.fromJson),
+      answeredAlready: members.required('answeredAlready', Members.listOf(Members.text)),
+    );
+  }
+
+  final Analysis analysis;
+
+  /// The keys of the block's questions that were answered already, such as on an agent's console, in the order the
+  /// block sent them: what the block says to them is dropped, and the answer given before stands. Empty where none was.
+  final List<String> answeredAlready;
+
+  Map<String, Object?> toJson() => {'analysis': analysis.toJson(), 'answeredAlready': answeredAlready};
+
+  @override
+  String toString() => 'AnalysisAnswered(analysis, answeredAlready)';
+}
+
 /// An open question of one agent to another.
 final class AnalysisBetween {
   const AnalysisBetween({
@@ -2751,7 +2809,9 @@ final class AnalysisProblemParameters {
   /// One of [AnalysisProblemParametersCode], or a word this code does not know.
   final String? code;
 
-  /// For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason.
+  /// For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason: what still holds the
+  /// acceptance, each issue the board refused with why, with the issues written already where a write failed after
+  /// others stood, or that the analysis is being accepted.
   final List<String>? reasons;
 
   final AnalysisRelease? release;
@@ -2983,7 +3043,8 @@ final class AnalysisRelease {
 
   /// The end the analysis gets, which the release's keys are kept within: before its start, the time asked plus the
   /// work rules' analysis hours (one hour without rules); for an Extend, the new end it asks for; once started, the end
-  /// it runs until.
+  /// it runs until. Where it follows the clock, the stream does not send the analysis again for it alone, so read the
+  /// analysis anew right before the release.
   final String until;
 
   Map<String, Object?> toJson() => {
@@ -4602,7 +4663,7 @@ final class HeldGroup {
   /// and that may come back, works in its lane), PLAN_USAGE_REACHED (a usage bound of its plan is reached, which keeps
   /// a reading, a rework and an offer the person pressed for too) or NOT_PLACED (the plan does not place it yet, or
   /// cannot be read now, which keeps every offer of it); a code not known is shown by its text. Absent where the plan
-  /// places the group to start and only the plan's own reasons (`planHeld`), or Porelo's restart hold, keep it.
+  /// places the group to start and only the plan's own reasons (`planHeld`) keep it.
   final String? reason;
 
   /// The reason in words, present with `reason`.
@@ -7997,9 +8058,9 @@ final class PlanCandidate {
 }
 
 /// One thing that stands against an issue: a draft's check, without how it is settled in a draft. NO_PLAN_FIELD,
-/// NOT_IN_STORY and ANALYSIS_NOT_ACCEPTED never come here, since they are said of a draft. NOT_ON_BOARD comes for an id
-/// that two issues of the board share: it stands once among the candidates, without an estimate, neither built nor
-/// ready.
+/// NOT_IN_STORY, ANALYSIS_NOT_ACCEPTED and ANALYSIS_NOT_MADE never come here, since they are said of a draft.
+/// NOT_ON_BOARD comes for an id that two issues of the board share: it stands once among the candidates, without an
+/// estimate, neither built nor ready.
 final class PlanCandidateReason {
   const PlanCandidateReason({required this.kind, this.names});
 
@@ -8195,7 +8256,7 @@ final class PlanDraft {
   final String made;
 
   /// The id of the draft's analysis, which getAnalysis answers; absent where the work rules ask for none, the draft
-  /// holds no story, or none is made yet.
+  /// holds no story, or none could be made, which the check ANALYSIS_NOT_MADE says.
   final String? draftAnalysis;
 
   /// The draft's issues in the person's order.
@@ -8258,13 +8319,15 @@ final class PlanDraftCheck {
 
   /// What the check names besides: the field for NO_PLAN_FIELD, the state for NOT_IN_BACKLOG, the story for
   /// NOT_IN_STORY, the blocker for DEPENDENCY_OUTSIDE, the plan's id for HELD_BY_PLAN and STORY_HELD, or the field's
-  /// text where it is no plan's mark, the draft's analysis for ANALYSIS_NOT_ACCEPTED while one is made; absent for the
-  /// others.
+  /// text where it is no plan's mark, the draft's analysis for ANALYSIS_NOT_ACCEPTED, why none could be made for
+  /// ANALYSIS_NOT_MADE, in one line of the planner's words; absent for the others, and for ANALYSIS_NOT_MADE while no
+  /// reason is kept, as after a restart of the planner.
   final String? names;
 
   /// How the person may settle it in the draft, in this order; empty for a check settled outside the draft:
-  /// NO_PLAN_FIELD, which the person settles by adding the text field Plan to the project's board, and
-  /// ANALYSIS_NOT_ACCEPTED, which the person settles by accepting the draft's analysis.
+  /// NO_PLAN_FIELD, which the person settles by adding the text field Plan to the project's board,
+  /// ANALYSIS_NOT_ACCEPTED, which the person settles by accepting the draft's analysis, and ANALYSIS_NOT_MADE, which
+  /// goes once the planner made the analysis, tried again at the person's next read of the draft and at its release.
   ///
   /// One of [PlanDraftSettle], or a word this code does not know.
   final List<String> settles;
@@ -8286,6 +8349,7 @@ abstract final class PlanDraftCheckKind {
   static const heldByPlan = 'HELD_BY_PLAN';
   static const storyHeld = 'STORY_HELD';
   static const analysisNotAccepted = 'ANALYSIS_NOT_ACCEPTED';
+  static const analysisNotMade = 'ANALYSIS_NOT_MADE';
 
   static const values = [
     noPlanField,
@@ -8297,6 +8361,7 @@ abstract final class PlanDraftCheckKind {
     heldByPlan,
     storyHeld,
     analysisNotAccepted,
+    analysisNotMade,
   ];
 }
 
@@ -8667,8 +8732,8 @@ final class PlanEvents {
 }
 
 /// One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only the starts they
-/// name, and the rest of the plan goes on. Porelo's restart hold also keeps the starts back but is the host's and no
-/// reason of the plan: it is never named here, and where it is the only one, nothing is named.
+/// name, and the rest of the plan goes on. Porelo's hold after a restart is one of STARTS_HELD, named in `holds` like
+/// every other.
 final class PlanHeldReason {
   const PlanHeldReason({required this.code, required this.text, required this.holds});
 
@@ -8697,7 +8762,7 @@ final class PlanHeldReason {
   /// The reason in words.
   final String text;
 
-  /// For STARTS_HELD, each hold of the account's starts but Porelo's restart; empty otherwise.
+  /// For STARTS_HELD, each hold of the account's starts, Porelo's after a restart included; empty otherwise.
   final List<StartsHold> holds;
 
   Map<String, Object?> toJson() => {
@@ -8818,7 +8883,7 @@ final class PlanInputs {
   /// The most groups at work at once.
   final int? wip;
 
-  /// When the plan ends at the latest.
+  /// When the plan ends at the latest. One other than the plan's is at most 168 hours after now, else InvalidSettings.
   final String? end;
 
   final PlanTokens? usage;
@@ -8918,7 +8983,7 @@ final class PlanInputsRequest {
   /// The most tasks at work at once; an issue of a task already at work counts no further.
   final int? wip;
 
-  /// When the plan ends at the latest.
+  /// When the plan ends at the latest. One other than the plan's is at most 168 hours after now, else InvalidSettings.
   final String? end;
 
   final PlanTokens? usage;
@@ -9008,7 +9073,7 @@ final class PlanListed {
   /// One of [PlanListedState], or a word this code does not know.
   final String state;
 
-  /// When the plan started.
+  /// When the plan started; for a draft, when it was made.
   final String started;
 
   /// When the plan ended, for an ended plan alone.
@@ -9780,8 +9845,8 @@ final class PlanProblemParameters {
 
   /// The text part a refused text write is about, by its heading as the text writes it (What must be true, Plan), or
   /// `title`; empty when the write names no one part. For TextDated also a section's own heading, `paragraph` for a
-  /// loose paragraph, or `idea` for a discussion's words. For an InvalidName refusal of a page's continuation that
-  /// belongs to another selection, `next`, beside the project.
+  /// loose paragraph, `idea` for a discussion's words, or `answer` for the person's words to an analysis's question.
+  /// For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside the project.
   final String? part;
 
   /// What is wrong in the part a refused text write names.
@@ -9835,7 +9900,7 @@ final class PlanProblemParameters {
   final int? rounds;
 
   /// For DraftNotReady, each open check of the draft, as getDraft names it; for DraftAnalysisNotAccepted, the one check
-  /// ANALYSIS_NOT_ACCEPTED.
+  /// ANALYSIS_NOT_ACCEPTED or ANALYSIS_NOT_MADE.
   final List<PlanDraftCheck>? checks;
 
   /// For DraftAnalysisNotAccepted, the draft's analysis, absent while none is made.
@@ -10116,7 +10181,8 @@ final class PlanReleaseRequest {
 
   final PlanSeen seen;
 
-  /// When the plan ends, later than now; it is the plan's end in place of the work rules' hours.
+  /// When the plan ends, later than now and at most 168 hours after now, else InvalidSettings; it is the plan's end in
+  /// place of the work rules' hours.
   final String end;
 
   /// The most tokens the plan's tasks may use, cache reads included, in place of the work rules' bound: once they are
@@ -10929,8 +10995,8 @@ final class PlanSummary {
 
   /// For a draft, the checks that stand before its release over the board the store holds, empty when it may be
   /// released; absent for a plan that is no draft and while the store holds no board. The code is one of NO_PLAN_FIELD,
-  /// NOT_ON_BOARD, NOT_IN_STORY, NOT_IN_BACKLOG, NO_ESTIMATE, DEPENDENCY_OUTSIDE, HELD_BY_PLAN, STORY_HELD and
-  /// ANALYSIS_NOT_ACCEPTED; a reader shows the words of a code it does not know.
+  /// NOT_ON_BOARD, NOT_IN_STORY, NOT_IN_BACKLOG, NO_ESTIMATE, DEPENDENCY_OUTSIDE, HELD_BY_PLAN, STORY_HELD,
+  /// ANALYSIS_NOT_ACCEPTED and ANALYSIS_NOT_MADE; a reader shows the words of a code it does not know.
   final List<PlanReason>? checks;
 
   Map<String, Object?> toJson() => {
@@ -12584,9 +12650,10 @@ final class ProjectWorkRun {
   /// other issue; absent for the work of a story.
   final String? issue;
 
-  /// The end of the latest release the planner saw in the run's stock when it sent a Start, kept with the run so it
-  /// holds after a restart: a run that waits for a key with an end here used up what was released, one without was
-  /// never released. Absent while the planner saw no release for the run.
+  /// The latest end of a release the planner saw in the run's stock, whenever a pass read the stock, also while the
+  /// run's plan is held or its work waits; kept with the run so it holds after a restart: a run that waits for a key
+  /// with an end here had a release whose keys were used or expired; for one without, the planner saw none, which may
+  /// still have expired unseen. Absent while the planner saw no release for the run.
   final String? lastReleaseEnd;
 
   /// Each group of the run the plan holds back now, with its reason; absent or empty where none waits.
@@ -13693,8 +13760,8 @@ final class StartsHold {
     );
   }
 
-  /// emergency (the person's emergency stop), host (the host holds the starts), or a kind not known, shown by its word
-  /// and never as no hold.
+  /// emergency (the person's emergency stop), host (the host holds the starts), restart (Porelo holds the unattended
+  /// starts after a restart until the person lifts it), or a kind not known, shown by its word and never as no hold.
   final String kind;
 
   /// Names the hold, which its lift names.
@@ -15492,8 +15559,8 @@ final class TrackerProblemParameters {
 
   /// The text part a refused text write is about, by its heading as the text writes it (What must be true, Plan), or
   /// `title`; empty when the write names no one part. For TextDated also a section's own heading, `paragraph` for a
-  /// loose paragraph, or `idea` for a discussion's words. For an InvalidName refusal of a page's continuation that
-  /// belongs to another selection, `next`, beside the project.
+  /// loose paragraph, `idea` for a discussion's words, or `answer` for the person's words to an analysis's question.
+  /// For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside the project.
   final String? part;
 
   /// What is wrong in the part a refused text write names.

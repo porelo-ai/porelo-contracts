@@ -36,8 +36,7 @@ import org.jspecify.annotations.Nullable;
  *     (a usage bound of its plan is reached, which keeps a reading, a rework and an offer the
  *     person pressed for too) or NOT_PLACED (the plan does not place it yet, or cannot be read now,
  *     which keeps every offer of it); a code not known is shown by its text. Absent where the plan
- *     places the group to start and only the plan's own reasons (`planHeld`), or Porelo's restart
- *     hold, keep it.
+ *     places the group to start and only the plan's own reasons (`planHeld`) keep it.
  * @param reasonText The reason in words, present with `reason`.
  */
 public record HeldGroup(

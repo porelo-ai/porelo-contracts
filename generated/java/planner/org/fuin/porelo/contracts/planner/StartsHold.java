@@ -13,8 +13,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * One hold of the account's unattended starts, as Porelo lists it.
  *
- * @param kind emergency (the person's emergency stop), host (the host holds the starts), or a kind
- *     not known, shown by its word and never as no hold.
+ * @param kind emergency (the person's emergency stop), host (the host holds the starts), restart
+ *     (Porelo holds the unattended starts after a restart until the person lifts it), or a kind not
+ *     known, shown by its word and never as no hold.
  * @param id Names the hold, which its lift names.
  * @param since When it began; absent where Porelo gave no readable time.
  * @param by Who set it, as `&lt;kind&gt;:&lt;id&gt;` such as person:cli or host:porelo-host; absent

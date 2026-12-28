@@ -44,8 +44,8 @@ import org.jspecify.annotations.Nullable;
  * @param checks For a draft, the checks that stand before its release over the board the store
  *     holds, empty when it may be released; absent for a plan that is no draft and while the store
  *     holds no board. The code is one of NO_PLAN_FIELD, NOT_ON_BOARD, NOT_IN_STORY, NOT_IN_BACKLOG,
- *     NO_ESTIMATE, DEPENDENCY_OUTSIDE, HELD_BY_PLAN, STORY_HELD and ANALYSIS_NOT_ACCEPTED; a reader
- *     shows the words of a code it does not know.
+ *     NO_ESTIMATE, DEPENDENCY_OUTSIDE, HELD_BY_PLAN, STORY_HELD, ANALYSIS_NOT_ACCEPTED and
+ *     ANALYSIS_NOT_MADE; a reader shows the words of a code it does not know.
  */
 public record PlanSummary(
         String id,

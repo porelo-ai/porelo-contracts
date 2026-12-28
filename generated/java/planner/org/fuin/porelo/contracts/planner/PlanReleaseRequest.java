@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
  * Releases the draft the person saw, with the end and the bound on tokens the person read.
  *
  * @param seen The plan's revision the person saw.
- * @param end When the plan ends, later than now; it is the plan's end in place of the work rules'
- *     hours.
+ * @param end When the plan ends, later than now and at most 168 hours after now, else
+ *     InvalidSettings; it is the plan's end in place of the work rules' hours.
  * @param tokens The most tokens the plan's tasks may use, cache reads included, in place of the
  *     work rules' bound: once they are used it starts nothing more, and tasks at work go on.
  */

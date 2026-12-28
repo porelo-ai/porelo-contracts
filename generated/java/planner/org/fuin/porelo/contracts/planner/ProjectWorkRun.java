@@ -44,10 +44,11 @@ import org.jspecify.annotations.Nullable;
  *     of the project; present with `releaseRepositories`.
  * @param issue The one issue the run's work is for: the one its Start named, where it named exactly
  *     one and the run holds back no other issue; absent for the work of a story.
- * @param lastReleaseEnd The end of the latest release the planner saw in the run's stock when it
- *     sent a Start, kept with the run so it holds after a restart: a run that waits for a key with
- *     an end here used up what was released, one without was never released. Absent while the
- *     planner saw no release for the run.
+ * @param lastReleaseEnd The latest end of a release the planner saw in the run's stock, whenever a
+ *     pass read the stock, also while the run's plan is held or its work waits; kept with the run
+ *     so it holds after a restart: a run that waits for a key with an end here had a release whose
+ *     keys were used or expired; for one without, the planner saw none, which may still have
+ *     expired unseen. Absent while the planner saw no release for the run.
  * @param held Each group of the run the plan holds back now, with its reason; absent or empty where
  *     none waits.
  */

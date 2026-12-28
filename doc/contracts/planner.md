@@ -86,6 +86,16 @@ While it is `HELD`, `ending` says what to do:
   takes no new issue. Any other write of a task that holds `plan` answers `OperationNotGranted`.
 - **An assistant's call whose answer was lost may be sent again as it was.** It counts once. A split answers what
   became of the first, a changed input the first one's revision with the placements as they stand now.
+- **An end set anew is at most 168 hours after now**, at a release, in a plan's inputs, a preview and a variant; a later
+  one is `InvalidSettings`. An end a plan has already stays valid, also a later one.
+- **After a restart Porelo may hold the unattended starts**, until the person lifts it. That is one of the holds of
+  `STARTS_HELD`, of the kind `restart`; show it like the others.
+- **A block of answers may leave questions out.** `answeredAlready` names those that were answered already; tell the
+  person that the answer given before stands.
+- **An accept that is refused says why in `reasons`**, one for each issue the board refused. While an analysis is being
+  accepted, it can be read but not answered; try again in a moment.
+- **A draft may lack its analysis**: the check `ANALYSIS_NOT_MADE` says why. The person's next read of the draft and its
+  release try again; a task's read does not.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
 - **Errors are problem documents**, `application/problem+json`, unlike those of every other contract. A 401 may have an
   empty body.

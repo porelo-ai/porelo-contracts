@@ -33,6 +33,9 @@ public final class PlanDraftCheckKind {
     /** ANALYSIS_NOT_ACCEPTED. */
     public static final String ANALYSIS_NOT_ACCEPTED = "ANALYSIS_NOT_ACCEPTED";
 
+    /** ANALYSIS_NOT_MADE. */
+    public static final String ANALYSIS_NOT_MADE = "ANALYSIS_NOT_MADE";
+
     private PlanDraftCheckKind() {
         throw new UnsupportedOperationException("Utility class");
     }

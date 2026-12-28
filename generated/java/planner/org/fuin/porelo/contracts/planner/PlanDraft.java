@@ -20,7 +20,8 @@ import org.jspecify.annotations.Nullable;
  *     send it back as `seen`.
  * @param made When the draft was made; a later change of it does not move it.
  * @param draftAnalysis The id of the draft's analysis, which getAnalysis answers; absent where the
- *     work rules ask for none, the draft holds no story, or none is made yet.
+ *     work rules ask for none, the draft holds no story, or none could be made, which the check
+ *     ANALYSIS_NOT_MADE says.
  * @param issues The draft's issues in the person's order.
  * @param checks The open checks, in the draft's order and per issue in the order of their kinds;
  *     empty when it may be released.

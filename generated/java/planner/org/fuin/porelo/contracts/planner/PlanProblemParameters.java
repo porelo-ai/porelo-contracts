@@ -54,9 +54,10 @@ import org.jspecify.annotations.Nullable;
  *     fixed words.
  * @param part The text part a refused text write is about, by its heading as the text writes it
  *     (What must be true, Plan), or `title`; empty when the write names no one part. For TextDated
- *     also a section's own heading, `paragraph` for a loose paragraph, or `idea` for a discussion's
- *     words. For an InvalidName refusal of a page's continuation that belongs to another selection,
- *     `next`, beside the project.
+ *     also a section's own heading, `paragraph` for a loose paragraph, `idea` for a discussion's
+ *     words, or `answer` for the person's words to an analysis's question. For an InvalidName
+ *     refusal of a page's continuation that belongs to another selection, `next`, beside the
+ *     project.
  * @param fault What is wrong in the part a refused text write names.
  * @param found The line of the part that holds the fault, at most its first 200 characters, each
  *     control or text-turning character in it shown as U+FFFD; empty for LENGTH and SECTIONS. For a
@@ -83,7 +84,7 @@ import org.jspecify.annotations.Nullable;
  * @param event The member event.
  * @param rounds The member rounds.
  * @param checks For DraftNotReady, each open check of the draft, as getDraft names it; for
- *     DraftAnalysisNotAccepted, the one check ANALYSIS_NOT_ACCEPTED.
+ *     DraftAnalysisNotAccepted, the one check ANALYSIS_NOT_ACCEPTED or ANALYSIS_NOT_MADE.
  * @param analysis For DraftAnalysisNotAccepted, the draft's analysis, absent while none is made.
  * @param functions For FunctionsNotOffered, each function the work needs and this machine's Porelo
  *     does not offer, once, by the name Porelo's contract gives it, such as Gate; at least one. A

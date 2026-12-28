@@ -18,11 +18,14 @@ import org.jspecify.annotations.Nullable;
  * @param names What the check names besides: the field for NO_PLAN_FIELD, the state for
  *     NOT_IN_BACKLOG, the story for NOT_IN_STORY, the blocker for DEPENDENCY_OUTSIDE, the plan's id
  *     for HELD_BY_PLAN and STORY_HELD, or the field's text where it is no plan's mark, the draft's
- *     analysis for ANALYSIS_NOT_ACCEPTED while one is made; absent for the others.
+ *     analysis for ANALYSIS_NOT_ACCEPTED, why none could be made for ANALYSIS_NOT_MADE, in one line
+ *     of the planner's words; absent for the others, and for ANALYSIS_NOT_MADE while no reason is
+ *     kept, as after a restart of the planner.
  * @param settles How the person may settle it in the draft, in this order; empty for a check
  *     settled outside the draft: NO_PLAN_FIELD, which the person settles by adding the text field
- *     Plan to the project's board, and ANALYSIS_NOT_ACCEPTED, which the person settles by accepting
- *     the draft's analysis.
+ *     Plan to the project's board, ANALYSIS_NOT_ACCEPTED, which the person settles by accepting the
+ *     draft's analysis, and ANALYSIS_NOT_MADE, which goes once the planner made the analysis, tried
+ *     again at the person's next read of the draft and at its release.
  */
 public record PlanDraftCheck(
         String kind, String issue, @Nullable String names, List<String> settles)

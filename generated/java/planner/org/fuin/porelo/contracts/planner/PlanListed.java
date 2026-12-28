@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  * @param id The member id.
  * @param name The plan's name as the person gave it; absent while it has none.
  * @param state The member state.
- * @param started When the plan started.
+ * @param started When the plan started; for a draft, when it was made.
  * @param ended When the plan ended, for an ended plan alone.
  */
 public record PlanListed(

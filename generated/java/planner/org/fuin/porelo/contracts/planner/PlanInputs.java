@@ -17,7 +17,8 @@ import org.jspecify.annotations.Nullable;
  * @param issueOrder The plan's issues in the order the person set, each named once.
  * @param subAgents The sub-agents per lane, by the lane's repository, at most 4 each.
  * @param wip The most groups at work at once.
- * @param end When the plan ends at the latest.
+ * @param end When the plan ends at the latest. One other than the plan's is at most 168 hours after
+ *     now, else InvalidSettings.
  * @param usage A usage bound in tokens, cache reads included, in total and optionally per model.
  * @param storyBounds Per story, by its id, how many issues and minutes the assistant may add.
  */

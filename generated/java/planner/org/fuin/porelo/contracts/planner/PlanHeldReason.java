@@ -12,9 +12,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only
- * the starts they name, and the rest of the plan goes on. Porelo's restart hold also keeps the
- * starts back but is the host's and no reason of the plan: it is never named here, and where it is
- * the only one, nothing is named.
+ * the starts they name, and the rest of the plan goes on. Porelo's hold after a restart is one of
+ * STARTS_HELD, named in `holds` like every other.
  *
  * @param code STARTS_HELD: the account's unattended starts are held, `holds` names each, or none
  *     where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is
@@ -28,8 +27,8 @@ import org.jspecify.annotations.Nullable;
  *     what is in use and what is free. It keeps only the starts Porelo refused for it, stops no
  *     other offer and passes by itself.
  * @param text The reason in words.
- * @param holds For STARTS_HELD, each hold of the account's starts but Porelo's restart; empty
- *     otherwise.
+ * @param holds For STARTS_HELD, each hold of the account's starts, Porelo's after a restart
+ *     included; empty otherwise.
  */
 public record PlanHeldReason(String code, String text, List<StartsHold> holds)
         implements WireRecord {

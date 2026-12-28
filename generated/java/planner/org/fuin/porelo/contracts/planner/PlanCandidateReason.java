@@ -11,9 +11,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One thing that stands against an issue: a draft's check, without how it is settled in a draft.
- * NO_PLAN_FIELD, NOT_IN_STORY and ANALYSIS_NOT_ACCEPTED never come here, since they are said of a
- * draft. NOT_ON_BOARD comes for an id that two issues of the board share: it stands once among the
- * candidates, without an estimate, neither built nor ready.
+ * NO_PLAN_FIELD, NOT_IN_STORY, ANALYSIS_NOT_ACCEPTED and ANALYSIS_NOT_MADE never come here, since
+ * they are said of a draft. NOT_ON_BOARD comes for an id that two issues of the board share: it
+ * stands once among the candidates, without an estimate, neither built nor ready.
  *
  * @param kind DEPENDENCY_OUTSIDE comes once for each blocker a draft would be refused for. Picking
  *     the blocker, or the issue it is a part of, settles it, so it leaves the issue ready where one
