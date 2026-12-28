@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.10",
+  "version": "1.11",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -57,6 +57,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -157,6 +160,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -192,6 +204,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -232,6 +253,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -304,6 +328,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -404,6 +431,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -439,6 +475,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -479,6 +524,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -497,6 +545,278 @@
      }
     },
     "x-mcp": "false reaches the network or the person's forge with the person's credentials, and names vault entries",
+    "x-porelo-function": "TaskControl"
+   }
+  },
+  "/TaskControl/CheckoutPullRequests": {
+   "post": {
+    "operationId": "CheckoutPullRequests",
+    "description": "The pull requests open from a branch of a checkout's own repository, in pages. The forge is asked for every open one of\nthe repository, and the branch's own are picked out, so a page may be empty and still name a further one: that none is\nopen is known only once cursor is absent, and is an ordinary answer. One from a fork, or whose owner the forge does not\nsay, is left out. Reads alone; the forge is asked with the person's credential.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CheckoutPullRequestsAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooLong"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/ParameterNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/UnattendedOnly"
+          },
+          {
+           "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoResultNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/StartsHeld"
+          },
+          {
+           "$ref": "#/components/schemas/SourcesRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CheckoutRefused"
+          },
+          {
+           "$ref": "#/components/schemas/EarlierWorkWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ContainerNameTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ChildLimitReached"
+          },
+          {
+           "$ref": "#/components/schemas/CallerKeyUsed"
+          },
+          {
+           "$ref": "#/components/schemas/NoCertifiedKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotReleased"
+          },
+          {
+           "$ref": "#/components/schemas/MadeWithAnother"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyStarting"
+          },
+          {
+           "$ref": "#/components/schemas/NoAgent"
+          },
+          {
+           "$ref": "#/components/schemas/RightsChanged"
+          },
+          {
+           "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PromptRequired"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckoutPullRequestsRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false spends the person's forge identity on a checkout of theirs",
+    "x-porelo-since": 11,
     "x-porelo-function": "TaskControl"
    }
   },
@@ -551,6 +871,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -651,6 +974,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -686,6 +1018,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -726,6 +1067,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -798,6 +1142,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -898,6 +1245,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -933,6 +1289,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -973,6 +1338,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -1045,6 +1413,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -1145,6 +1516,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -1180,6 +1560,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -1220,6 +1609,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -1292,6 +1684,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -1392,6 +1787,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -1427,6 +1831,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -1467,6 +1880,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -1539,6 +1955,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -1639,6 +2058,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -1674,6 +2102,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -1714,6 +2151,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -1786,6 +2226,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -1886,6 +2329,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -1921,6 +2373,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -1961,6 +2422,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -2033,6 +2497,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -2133,6 +2600,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -2168,6 +2644,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -2208,6 +2693,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -2280,6 +2768,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -2380,6 +2871,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -2415,6 +2915,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -2455,6 +2964,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -2532,6 +3044,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -2632,6 +3147,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -2667,6 +3191,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -2707,6 +3240,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -2726,6 +3262,284 @@
     },
     "x-mcp": true,
     "x-porelo-stream": "asked",
+    "x-porelo-function": "TaskControl"
+   }
+  },
+  "/TaskControl/StartReview": {
+   "post": {
+    "operationId": "StartReview",
+    "description": "Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments wait\nfor release, a change of code for approval. The task of this checkout that reviews it already runs again; otherwise one\nis made, named review-<number> or the next free name after it. The checkout is added to 'default' when it is not in it\nyet. CanStart answers for a new review with the checkout, the pull request as place, and the rights reply, openThreads\nand push; for one that runs again without rights. It does not answer ReviewWorking or SeveralReviews.\n\nIt lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before\nthe start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason\nand exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of\nanother repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.\nSeveral tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StartReviewAnswer"
+        }
+       },
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooLong"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/ParameterNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/UnattendedOnly"
+          },
+          {
+           "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoResultNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/StartsHeld"
+          },
+          {
+           "$ref": "#/components/schemas/SourcesRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CheckoutRefused"
+          },
+          {
+           "$ref": "#/components/schemas/EarlierWorkWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ContainerNameTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ChildLimitReached"
+          },
+          {
+           "$ref": "#/components/schemas/CallerKeyUsed"
+          },
+          {
+           "$ref": "#/components/schemas/NoCertifiedKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotReleased"
+          },
+          {
+           "$ref": "#/components/schemas/MadeWithAnother"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyStarting"
+          },
+          {
+           "$ref": "#/components/schemas/NoAgent"
+          },
+          {
+           "$ref": "#/components/schemas/RightsChanged"
+          },
+          {
+           "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PromptRequired"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StartReviewRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false the person's own start, with their forge identity",
+    "x-porelo-stream": "asked",
+    "x-porelo-since": 11,
     "x-porelo-function": "TaskControl"
    }
   },
@@ -2780,6 +3594,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -2880,6 +3697,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -2915,6 +3741,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -2955,6 +3790,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -3032,6 +3870,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -3132,6 +3973,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -3167,6 +4017,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -3207,6 +4066,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -3285,6 +4147,9 @@
           },
           {
            "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
           }
          ]
         }
@@ -3385,6 +4250,15 @@
           },
           {
            "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
         }
@@ -3420,6 +4294,15 @@
           },
           {
            "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
           }
          ]
         }
@@ -3460,6 +4343,9 @@
           },
           {
            "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
           }
          ]
         }
@@ -39285,6 +40171,43 @@
     "description": "A Start named an agent, or a model of it, that 'mcp.agents' does not allow, or named no agent. 'model'\nis \"\" for none; 'allowed' names each allowed agent, as agent:model where its models are listed.",
     "x-porelo-kind": "refused"
    },
+   "AgentNotNamed": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "AgentNotNamed"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "agents": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "Their names, as Agents reports them."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "agents",
+       "detail"
+      ]
+     }
+    },
+    "description": "Several agents are installed and none was named; nothing was made.",
+    "x-porelo-kind": "invalid"
+   },
    "AgentsAnswer": {
     "type": "object",
     "required": [
@@ -39945,6 +40868,85 @@
     ],
     "x-porelo-common": true
    },
+   "CheckoutPullRequest": {
+    "type": "object",
+    "required": [
+     "number",
+     "url",
+     "title",
+     "working"
+    ],
+    "properties": {
+     "number": {
+      "type": "integer",
+      "format": "int64",
+      "description": "Its number at the forge."
+     },
+     "url": {
+      "type": "string",
+      "description": "Its https address, which StartReview takes."
+     },
+     "title": {
+      "type": "string",
+      "description": "Its title as the forge has it; may be \"\"."
+     },
+     "target": {
+      "type": "string",
+      "description": "The branch it goes into; absent where the forge does not say."
+     },
+     "task": {
+      "type": "string",
+      "description": "The task of this checkout that reviews it, such as \"review-128\"; absent when none does. Where several do, the one\nwhose agent works now, else the newest; StartReview then answers SeveralReviews."
+     },
+     "working": {
+      "type": "boolean",
+      "description": "Whether the agent of task works now, so that StartReview is refused; false without task."
+     }
+    },
+    "description": "One open pull request from a branch of a checkout's repository."
+   },
+   "CheckoutPullRequestsAnswer": {
+    "type": "object",
+    "required": [
+     "pullRequests"
+    ],
+    "properties": {
+     "pullRequests": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/CheckoutPullRequest"
+      },
+      "description": "Newest first, as the forge gives them; may be empty although cursor names a further page."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "The next page's cursor; absent on the last page."
+     }
+    },
+    "description": "The answer of CheckoutPullRequests."
+   },
+   "CheckoutPullRequestsRequest": {
+    "type": "object",
+    "required": [
+     "checkout",
+     "branch"
+    ],
+    "properties": {
+     "checkout": {
+      "type": "string",
+      "description": "The checkout's path on this machine; one that is not absolute is InvalidParameter."
+     },
+     "branch": {
+      "type": "string",
+      "description": "The branch the pull requests are open from; \"\" is InvalidParameter."
+     },
+     "cursor": {
+      "type": "string",
+      "description": "From the previous answer's cursor; absent for the first page."
+     }
+    },
+    "description": "The request of CheckoutPullRequests."
+   },
    "CheckoutReason": {
     "type": "string",
     "description": "Why a new checkout cannot be made at a place: the folder is not there or is no directory, cannot be written,\nalready holds the name, or the name is not one a checkout takes.\n\nOne of `FOLDER_MISSING`, `NOT_WRITABLE`, `NAME_TAKEN`, `NAME_REFUSED`.",
@@ -40361,6 +41363,40 @@
     "x-porelo-kind": "refused",
     "x-porelo-common": true
    },
+   "ForgeCredentialRefused": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ForgeCredentialRefused"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "host": {
+        "type": "string",
+        "description": "The forge's host."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "host",
+       "detail"
+      ]
+     }
+    },
+    "description": "The forge refused the person's credential: expired, revoked, wrong, or without the scope it needs.",
+    "x-porelo-kind": "refused"
+   },
    "ForgeNeed": {
     "type": "string",
     "description": "What a task needs a forge credential for.\n\nOne of `FETCH`, `PUSH`, `REVIEW`.",
@@ -40369,6 +41405,45 @@
      "PUSH",
      "REVIEW"
     ]
+   },
+   "ForgeRateLimited": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ForgeRateLimited"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "host": {
+        "type": "string",
+        "description": "The forge's host."
+       },
+       "retryAfter": {
+        "type": "integer",
+        "format": "int64",
+        "description": "Seconds until it may be asked again."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "host",
+       "detail"
+      ]
+     }
+    },
+    "description": "The forge limits how often it is asked; retryAfter is in seconds, absent when it did not say.",
+    "x-porelo-kind": "unavailable"
    },
    "GatePush": {
     "type": "object",
@@ -41279,6 +42354,40 @@
     "x-porelo-kind": "unknown",
     "x-porelo-common": true
    },
+   "NotACheckout": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NotACheckout"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "checkout": {
+        "type": "string",
+        "description": "The path as it was given."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "checkout",
+       "detail"
+      ]
+     }
+    },
+    "description": "The folder is no checkout of a repository, or is not there.",
+    "x-porelo-kind": "invalid"
+   },
    "NotAPicture": {
     "type": "object",
     "required": [
@@ -41448,6 +42557,35 @@
      "REMOVED",
      "STILL_RUNNING"
     ]
+   },
+   "PageCursorRefused": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "PageCursorRefused"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "detail"
+      ]
+     }
+    },
+    "description": "The cursor is not known, or no longer. Ask again from the first page.",
+    "x-porelo-kind": "invalid"
    },
    "ParameterNotAllowed": {
     "type": "object",
@@ -41843,6 +42981,40 @@
      "gate"
     ]
    },
+   "PullRequestEnded": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "PullRequestEnded"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string",
+        "description": "The pull request's address."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "url",
+       "detail"
+      ]
+     }
+    },
+    "description": "The pull request is merged or closed; nothing was made.",
+    "x-porelo-kind": "conflict"
+   },
    "RemoveAnswer": {
     "type": "object",
     "required": [
@@ -42120,6 +43292,40 @@
     },
     "description": "The request of Result."
    },
+   "ReviewWorking": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ReviewWorking"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "task": {
+        "type": "string",
+        "description": "The task's name."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "task",
+       "detail"
+      ]
+     }
+    },
+    "description": "The agent of the task that reviews the pull request works now; nothing was started.",
+    "x-porelo-kind": "conflict"
+   },
    "Right": {
     "type": "string",
     "enum": [
@@ -42309,6 +43515,48 @@
      }
     },
     "description": "One setting a repository's porelo.yml asks for that this machine has not allowed."
+   },
+   "SeveralReviews": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "SeveralReviews"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "url": {
+        "type": "string",
+        "description": "The pull request's address."
+       },
+       "tasks": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "description": "The tasks' names."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "url",
+       "tasks",
+       "detail"
+      ]
+     }
+    },
+    "description": "Several tasks of the checkout review the pull request; nothing was started. All but one have to be removed first.",
+    "x-porelo-kind": "conflict"
    },
    "ShadowedAgent": {
     "type": "object",
@@ -43024,6 +44272,65 @@
      }
     },
     "description": "The request of Start.\n\nA member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does\nnot offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read\nor made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,\nan empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to."
+   },
+   "StartReviewAnswer": {
+    "type": "object",
+    "required": [
+     "task",
+     "start"
+    ],
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "The review's task, on every reply."
+     },
+     "start": {
+      "$ref": "#/components/schemas/StartAnswer",
+      "description": "What Start answers with steps: true."
+     }
+    },
+    "description": "The answer of StartReview."
+   },
+   "StartReviewEvents": {
+    "anyOf": [
+     {
+      "$ref": "#/components/schemas/StartReviewAnswer"
+     },
+     {
+      "$ref": "#/components/schemas/StartReviewAnswer"
+     }
+    ],
+    "description": "The events of StartReview."
+   },
+   "StartReviewRequest": {
+    "type": "object",
+    "required": [
+     "checkout",
+     "url"
+    ],
+    "properties": {
+     "checkout": {
+      "type": "string",
+      "description": "The checkout's path on this machine; one that is not absolute is InvalidParameter."
+     },
+     "url": {
+      "type": "string",
+      "description": "The pull request's address, exactly as CheckoutPullRequest.url gave it."
+     },
+     "agent": {
+      "type": "string",
+      "description": "The agent that reviews, by the name Agents reports. May be left out where one is installed; left out\nwhere several are, it is AgentNotNamed."
+     },
+     "text": {
+      "type": "string",
+      "description": "What the person adds to the prompt every review is given."
+     },
+     "certify": {
+      "type": "boolean",
+      "description": "As Start's certify: asks the person's own computer for the task's certificate, on a stream only."
+     }
+    },
+    "description": "The request of StartReview."
    },
    "StartRuleBroken": {
     "type": "object",
@@ -58159,7 +59466,7 @@
      "since": 0
     }
    ],
-   "version": "1.10"
+   "version": "1.11"
   },
   {
    "service": "task-files",

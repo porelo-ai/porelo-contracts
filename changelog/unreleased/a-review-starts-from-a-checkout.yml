@@ -1,0 +1,2 @@
+title: The contract TaskControl is 1.11. `CheckoutPullRequests` finds the pull requests open from a branch of a checkout, and `StartReview` has an agent review one of them.
+type: added

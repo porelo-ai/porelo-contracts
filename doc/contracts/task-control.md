@@ -23,6 +23,8 @@ is answered with
   each change.
 - **`CanStart`** says whether a start would work and what is missing; **`Start`** makes a task, or brings back one that
   is stopped, and shows each step as a stream.
+- **`CheckoutPullRequests`** finds the pull requests open from a branch of a checkout, and **`StartReview`** has an agent
+  review one of them.
 - **`Tail`** follows one of a task's logs, **`Screen`** shows its terminal, and **`Result`** gives the file it hands
   back.
 - **`Stop`** ends a task and keeps its work; **`Remove`** takes it away with its workspace.
@@ -52,6 +54,10 @@ is answered with
       the protections, never that none is missing.
 - **`heldRevision` of a task says when to read `HeldItems` of [Gate](gate.md) again**: whenever it differs from the last
   one seen. `held` can be the same although the list changed.
+- **`CheckoutPullRequests` answers in pages, and a page may be empty.** Ask on with `cursor` until it is absent; only then
+  is it known that none is open.
+- **Ask for `StartReview` as a stream, as for `Start`**: `start` in its answer is what `Start` answers. A refusal of the
+  start itself stands there in `reason`; everything before is an error, with words to show where it has `detail`.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

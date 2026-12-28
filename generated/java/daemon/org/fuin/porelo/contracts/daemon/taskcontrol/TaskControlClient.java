@@ -61,6 +61,37 @@ public record TaskControlClient(HttpClient http) {
     }
 
     /**
+     * The pull requests open from a branch of a checkout's own repository, in pages. The forge is
+     * asked for every open one of the repository, and the branch's own are picked out, so a page
+     * may be empty and still name a further one: that none is open is known only once cursor is
+     * absent, and is an ordinary answer. One from a fork, or whose owner the forge does not say, is
+     * left out. Reads alone; the forge is asked with the person's credential.
+     *
+     * <p>A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable
+     * with MissingForgeToken, a forge that does not answer PlaceUnreadable with Unreachable, and a
+     * shut vault VaultLocked.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public CheckoutPullRequestsAnswer checkoutPullRequests(
+            final CheckoutPullRequestsRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(
+                            Operation.CHECKOUT_PULL_REQUESTS,
+                            request,
+                            CheckoutPullRequestsAnswer::read,
+                            limits)
+                    .value();
+        } catch (final ContractException ex) {
+            throw TaskControlErrors.typed(ex);
+        }
+    }
+
+    /**
      * What this daemon offers and what it protects a task with, in one answer. A method of the task
      * core, every daemon answers it, one that offers nothing but the core too; on the person's own
      * socket alone, never on a task's.
@@ -395,6 +426,84 @@ public record TaskControlClient(HttpClient http) {
         try {
             final HttpClient.Answered<StartAnswer> last =
                     http.stream(Operation.START, request, StartAnswer::read, limits, more);
+            return last == null ? null : last.value();
+        } catch (final ContractException ex) {
+            throw TaskControlErrors.typed(ex);
+        }
+    }
+
+    /**
+     * Has an agent review one open pull request of a checkout's repository, in a guarded task of
+     * 'default': its comments wait for release, a change of code for approval. The task of this
+     * checkout that reviews it already runs again; otherwise one is made, named
+     * review-&lt;number&gt; or the next free name after it. The checkout is added to 'default' when
+     * it is not in it yet. CanStart answers for a new review with the checkout, the pull request as
+     * place, and the rights reply, openThreads and push; for one that runs again without rights. It
+     * does not answer ReviewWorking or SeveralReviews.
+     *
+     * <p>It lasts as long as the agent's run and outlives this call, as a Start with a prompt does.
+     * Whatever refuses it before the start is an error, and nothing was made; what the start itself
+     * refuses is a final reply whose start carries reason and exitCode. A first start in the
+     * checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of another
+     * repository is PlaceUnreadable with NotInProject, one the forge does not know
+     * NoSuchPullRequest.
+     *
+     * <p>A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable
+     * with MissingForgeToken, a forge that does not answer PlaceUnreadable with Unreachable, and a
+     * shut vault VaultLocked. Several tasks that review it are SeveralReviews, also while the agent
+     * of one works; ReviewWorking is for the only one.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public StartReviewAnswer startReview(final StartReviewRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(Operation.START_REVIEW, request, StartReviewAnswer::read, limits)
+                    .value();
+        } catch (final ContractException ex) {
+            throw TaskControlErrors.typed(ex);
+        }
+    }
+
+    /**
+     * Has an agent review one open pull request of a checkout's repository, in a guarded task of
+     * 'default': its comments wait for release, a change of code for approval. The task of this
+     * checkout that reviews it already runs again; otherwise one is made, named
+     * review-&lt;number&gt; or the next free name after it. The checkout is added to 'default' when
+     * it is not in it yet. CanStart answers for a new review with the checkout, the pull request as
+     * place, and the rights reply, openThreads and push; for one that runs again without rights. It
+     * does not answer ReviewWorking or SeveralReviews.
+     *
+     * <p>It lasts as long as the agent's run and outlives this call, as a Start with a prompt does.
+     * Whatever refuses it before the start is an error, and nothing was made; what the start itself
+     * refuses is a final reply whose start carries reason and exitCode. A first start in the
+     * checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of another
+     * repository is PlaceUnreadable with NotInProject, one the forge does not know
+     * NoSuchPullRequest.
+     *
+     * <p>A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable
+     * with MissingForgeToken, a forge that does not answer PlaceUnreadable with Unreachable, and a
+     * shut vault VaultLocked. Several tasks that review it are SeveralReviews, also while the agent
+     * of one works; ReviewWorking is for the only one.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @param more Takes each answer that others follow and answers whether to read on.
+     * @return The last answer, or {@code null} when {@code more} ended the stream.
+     * @throws CallFailedException If the stream ended without last or error, or at a limit.
+     */
+    public @Nullable StartReviewAnswer startReview(
+            final StartReviewRequest request,
+            final Limits limits,
+            final Predicate<HttpClient.Answered<StartReviewAnswer>> more)
+            throws CallFailedException {
+        try {
+            final HttpClient.Answered<StartReviewAnswer> last =
+                    http.stream(
+                            Operation.START_REVIEW, request, StartReviewAnswer::read, limits, more);
             return last == null ? null : last.value();
         } catch (final ContractException ex) {
             throw TaskControlErrors.typed(ex);

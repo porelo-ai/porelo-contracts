@@ -46,6 +46,15 @@ public final class TaskControlRoutes {
                                                                     call.as(
                                                                             CanStartRequest
                                                                                     .class))));
+                            case CHECKOUT_PULL_REQUESTS ->
+                                    OperationRoutes.Binding.of(
+                                            CheckoutPullRequestsRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.checkoutPullRequests(
+                                                                    call.as(
+                                                                            CheckoutPullRequestsRequest
+                                                                                    .class))));
                             case DESCRIBE ->
                                     OperationRoutes.Binding.of(
                                             DescribeRequest::read,
@@ -112,6 +121,13 @@ public final class TaskControlRoutes {
                                             (call, answers) ->
                                                     server.start(
                                                             call.as(StartRequest.class), answers));
+                            case START_REVIEW ->
+                                    OperationRoutes.Binding.of(
+                                            StartReviewRequest::read,
+                                            (call, answers) ->
+                                                    server.startReview(
+                                                            call.as(StartReviewRequest.class),
+                                                            answers));
                             case STOP ->
                                     OperationRoutes.Binding.of(
                                             StopRequest::read,

@@ -19,6 +19,7 @@ public final class TaskControlErrors {
     public static ContractException typed(final ContractException answered) {
         return switch (answered.error()) {
             case "AgentNotAllowed" -> AgentNotAllowed.typed(answered);
+            case "AgentNotNamed" -> AgentNotNamed.typed(answered);
             case "AlreadyStarting" -> AlreadyStarting.typed(answered);
             case "BranchTaken" -> BranchTaken.typed(answered);
             case "CallerKeyUsed" -> CallerKeyUsed.typed(answered);
@@ -35,6 +36,8 @@ public final class TaskControlErrors {
                     org.fuin.porelo.contracts.daemon.common.FileNameRefused.typed(answered);
             case "FirstStartRefused" ->
                     org.fuin.porelo.contracts.daemon.common.FirstStartRefused.typed(answered);
+            case "ForgeCredentialRefused" -> ForgeCredentialRefused.typed(answered);
+            case "ForgeRateLimited" -> ForgeRateLimited.typed(answered);
             case "MadeWithAnother" -> MadeWithAnother.typed(answered);
             case "NoAgent" -> NoAgent.typed(answered);
             case "NoCertifiedKey" -> NoCertifiedKey.typed(answered);
@@ -51,6 +54,7 @@ public final class TaskControlErrors {
             case "NoSuchPullRequest" ->
                     org.fuin.porelo.contracts.daemon.common.NoSuchPullRequest.typed(answered);
             case "NoSuchTask" -> org.fuin.porelo.contracts.daemon.common.NoSuchTask.typed(answered);
+            case "NotACheckout" -> NotACheckout.typed(answered);
             case "NotAPicture" ->
                     org.fuin.porelo.contracts.daemon.common.NotAPicture.typed(answered);
             case "NotAllowed" -> org.fuin.porelo.contracts.daemon.common.NotAllowed.typed(answered);
@@ -58,6 +62,7 @@ public final class TaskControlErrors {
             case "NotReleased" -> NotReleased.typed(answered);
             case "NotTheTasksPush" ->
                     org.fuin.porelo.contracts.daemon.common.NotTheTasksPush.typed(answered);
+            case "PageCursorRefused" -> PageCursorRefused.typed(answered);
             case "ParameterNotAllowed" -> ParameterNotAllowed.typed(answered);
             case "PictureTooLarge" ->
                     org.fuin.porelo.contracts.daemon.common.PictureTooLarge.typed(answered);
@@ -68,9 +73,12 @@ public final class TaskControlErrors {
             case "ProjectRequired" ->
                     org.fuin.porelo.contracts.daemon.common.ProjectRequired.typed(answered);
             case "PromptRequired" -> PromptRequired.typed(answered);
+            case "PullRequestEnded" -> PullRequestEnded.typed(answered);
+            case "ReviewWorking" -> ReviewWorking.typed(answered);
             case "RightsChanged" -> RightsChanged.typed(answered);
             case "RunTooLong" -> RunTooLong.typed(answered);
             case "RunTooShort" -> RunTooShort.typed(answered);
+            case "SeveralReviews" -> SeveralReviews.typed(answered);
             case "SignInNeeded" -> SignInNeeded.typed(answered);
             case "SourcesRefused" -> SourcesRefused.typed(answered);
             case "StartRuleBroken" -> StartRuleBroken.typed(answered);

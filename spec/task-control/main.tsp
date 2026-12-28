@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.10" })
+@info(#{ version: "1.11" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -112,7 +112,15 @@ alias Errors =
     | StartRuleBroken
     | NoAgent
     | RightsChanged
-    | SignInNeeded;
+    | SignInNeeded
+    | NotACheckout
+    | ForgeCredentialRefused
+    | ForgeRateLimited
+    | PageCursorRefused
+    | PullRequestEnded
+    | ReviewWorking
+    | SeveralReviews
+    | AgentNotNamed;
 
 /**
  * What the work in a task is doing, as against what its container is doing.
@@ -1778,6 +1786,229 @@ union StartEvents {
 @extension("x-porelo-stream", "asked")
 @extension("x-mcp", true)
 op Start(@body request: StartRequest): StartAnswer | SSEStream<StartEvents> | Errors;
+
+/** The request of CheckoutPullRequests. */
+model CheckoutPullRequestsRequest {
+    /** The checkout's path on this machine; one that is not absolute is InvalidParameter. */
+    checkout: string;
+    /** The branch the pull requests are open from; "" is InvalidParameter. */
+    branch: string;
+    /** From the previous answer's cursor; absent for the first page. */
+    cursor?: string;
+}
+
+/** The answer of CheckoutPullRequests. */
+model CheckoutPullRequestsAnswer {
+    /** Newest first, as the forge gives them; may be empty although cursor names a further page. */
+    pullRequests: CheckoutPullRequest[];
+    /** The next page's cursor; absent on the last page. */
+    cursor?: string;
+}
+
+/** One open pull request from a branch of a checkout's repository. */
+model CheckoutPullRequest {
+    /** Its number at the forge. */
+    number: int64;
+    /** Its https address, which StartReview takes. */
+    url: string;
+    /** Its title as the forge has it; may be "". */
+    title: string;
+    /** The branch it goes into; absent where the forge does not say. */
+    target?: string;
+    /**
+     * The task of this checkout that reviews it, such as "review-128"; absent when none does. Where several do, the one
+     * whose agent works now, else the newest; StartReview then answers SeveralReviews.
+     */
+    task?: string;
+    /** Whether the agent of task works now, so that StartReview is refused; false without task. */
+    working: boolean;
+}
+
+/**
+ * The pull requests open from a branch of a checkout's own repository, in pages. The forge is asked for every open one of
+ * the repository, and the branch's own are picked out, so a page may be empty and still name a further one: that none is
+ * open is known only once cursor is absent, and is an ordinary answer. One from a fork, or whose owner the forge does not
+ * say, is left out. Reads alone; the forge is asked with the person's credential.
+ *
+ * A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge
+ * that does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.
+ */
+@post
+@route("/TaskControl/CheckoutPullRequests")
+@extension("x-porelo-function", "TaskControl")
+@extension("x-porelo-since", 11)
+@extension("x-mcp", "false spends the person's forge identity on a checkout of theirs")
+op CheckoutPullRequests(@body request: CheckoutPullRequestsRequest): CheckoutPullRequestsAnswer | Errors;
+
+/** The request of StartReview. */
+model StartReviewRequest {
+    /** The checkout's path on this machine; one that is not absolute is InvalidParameter. */
+    checkout: string;
+    /** The pull request's address, exactly as CheckoutPullRequest.url gave it. */
+    url: string;
+    /**
+     * The agent that reviews, by the name Agents reports. May be left out where one is installed; left out
+     * where several are, it is AgentNotNamed.
+     */
+    agent?: string;
+    /** What the person adds to the prompt every review is given. */
+    text?: string;
+    /** As Start's certify: asks the person's own computer for the task's certificate, on a stream only. */
+    certify?: boolean;
+}
+
+/** The answer of StartReview. */
+model StartReviewAnswer {
+    /** The review's task, on every reply. */
+    task: string;
+    /** What Start answers with steps: true. */
+    start: StartAnswer;
+}
+
+/** The events of StartReview. */
+@events
+union StartReviewEvents {
+    more: StartReviewAnswer,
+    last: StartReviewAnswer,
+}
+
+/**
+ * Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments wait
+ * for release, a change of code for approval. The task of this checkout that reviews it already runs again; otherwise one
+ * is made, named review-<number> or the next free name after it. The checkout is added to 'default' when it is not in it
+ * yet. CanStart answers for a new review with the checkout, the pull request as place, and the rights reply, openThreads
+ * and push; for one that runs again without rights. It does not answer ReviewWorking or SeveralReviews.
+ *
+ * It lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before
+ * the start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason
+ * and exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of
+ * another repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.
+ *
+ * A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge
+ * that does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.
+ * Several tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.
+ */
+@post
+@route("/TaskControl/StartReview")
+@extension("x-porelo-function", "TaskControl")
+@extension("x-porelo-since", 11)
+@extension("x-porelo-stream", "asked")
+@extension("x-mcp", "false the person's own start, with their forge identity")
+op StartReview(@body request: StartReviewRequest): StartReviewAnswer | SSEStream<StartReviewEvents> | Errors;
+
+/** The folder is no checkout of a repository, or is not there. */
+@error
+@extension("x-porelo-kind", "invalid")
+model NotACheckout {
+    @statusCode _: 422;
+    error: "NotACheckout";
+    parameters: {
+        /** The path as it was given. */
+        checkout: string;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** The forge refused the person's credential: expired, revoked, wrong, or without the scope it needs. */
+@error
+@extension("x-porelo-kind", "refused")
+model ForgeCredentialRefused {
+    @statusCode _: 403;
+    error: "ForgeCredentialRefused";
+    parameters: {
+        /** The forge's host. */
+        host: string;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** The forge limits how often it is asked; retryAfter is in seconds, absent when it did not say. */
+@error
+@extension("x-porelo-kind", "unavailable")
+model ForgeRateLimited {
+    @statusCode _: 503;
+    error: "ForgeRateLimited";
+    parameters: {
+        /** The forge's host. */
+        host: string;
+        /** Seconds until it may be asked again. */
+        retryAfter?: int64;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** The cursor is not known, or no longer. Ask again from the first page. */
+@error
+@extension("x-porelo-kind", "invalid")
+model PageCursorRefused {
+    @statusCode _: 422;
+    error: "PageCursorRefused";
+    parameters: {
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** The pull request is merged or closed; nothing was made. */
+@error
+@extension("x-porelo-kind", "conflict")
+model PullRequestEnded {
+    @statusCode _: 409;
+    error: "PullRequestEnded";
+    parameters: {
+        /** The pull request's address. */
+        url: string;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** The agent of the task that reviews the pull request works now; nothing was started. */
+@error
+@extension("x-porelo-kind", "conflict")
+model ReviewWorking {
+    @statusCode _: 409;
+    error: "ReviewWorking";
+    parameters: {
+        /** The task's name. */
+        task: string;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** Several tasks of the checkout review the pull request; nothing was started. All but one have to be removed first. */
+@error
+@extension("x-porelo-kind", "conflict")
+model SeveralReviews {
+    @statusCode _: 409;
+    error: "SeveralReviews";
+    parameters: {
+        /** The pull request's address. */
+        url: string;
+        /** The tasks' names. */
+        tasks: string[];
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/** Several agents are installed and none was named; nothing was made. */
+@error
+@extension("x-porelo-kind", "invalid")
+model AgentNotNamed {
+    @statusCode _: 422;
+    error: "AgentNotNamed";
+    parameters: {
+        /** Their names, as Agents reports them. */
+        agents: string[];
+        /** For a person. */
+        detail: string;
+    };
+}
 
 /** What a start asks a person's computer to certify: the key of the one principal, until the end. */
 model CertificateAsk {

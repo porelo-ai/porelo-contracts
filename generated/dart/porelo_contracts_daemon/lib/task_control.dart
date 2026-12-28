@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.10.
+/// The contract TaskControl 1.11.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,11 +116,12 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 10;
+  static const major = 1, minor = 11;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
     ContractCall('CanStart', '/TaskControl/CanStart'),
+    ContractCall('CheckoutPullRequests', '/TaskControl/CheckoutPullRequests'),
     ContractCall('Describe', '/TaskControl/Describe'),
     ContractCall('Info', '/TaskControl/Info'),
     ContractCall('List', '/TaskControl/List'),
@@ -130,6 +131,7 @@ abstract final class TaskControlContract {
     ContractCall('Screen', '/TaskControl/Screen'),
     ContractCall('Show', '/TaskControl/Show'),
     ContractCall('Start', '/TaskControl/Start', streams: Streams.asked),
+    ContractCall('StartReview', '/TaskControl/StartReview', streams: Streams.asked),
     ContractCall('Stop', '/TaskControl/Stop'),
     ContractCall('Tail', '/TaskControl/Tail', streams: Streams.asked),
     ContractCall('Watch', '/TaskControl/Watch', streams: Streams.asked),
@@ -137,6 +139,7 @@ abstract final class TaskControlContract {
 
   static const errors = [
     ListedError('AgentNotAllowed', 403),
+    ListedError('AgentNotNamed', 422),
     ListedError('AlreadyStarting', 409),
     ListedError('BranchTaken', 409),
     ListedError('CallerKeyUsed', 409),
@@ -149,6 +152,8 @@ abstract final class TaskControlContract {
     ListedError('Failed', 500),
     ListedError('FileNameRefused', 422),
     ListedError('FirstStartRefused', 403),
+    ListedError('ForgeCredentialRefused', 403),
+    ListedError('ForgeRateLimited', 503),
     ListedError('InvalidParameter', 422),
     ListedError('MadeWithAnother', 409),
     ListedError('MethodNotFound', 404),
@@ -162,20 +167,25 @@ abstract final class TaskControlContract {
     ListedError('NoSuchProject', 404),
     ListedError('NoSuchPullRequest', 404),
     ListedError('NoSuchTask', 404),
+    ListedError('NotACheckout', 422),
     ListedError('NotAPicture', 422),
     ListedError('NotAllowed', 403),
     ListedError('NotItsOwn', 403),
     ListedError('NotReleased', 409),
     ListedError('NotTheTasksPush', 403),
+    ListedError('PageCursorRefused', 422),
     ListedError('ParameterNotAllowed', 403),
     ListedError('PictureTooLarge', 422),
     ListedError('PlaceUnreadable', 503),
     ListedError('ProjectNotItsOwn', 403),
     ListedError('ProjectRequired', 422),
     ListedError('PromptRequired', 422),
+    ListedError('PullRequestEnded', 409),
+    ListedError('ReviewWorking', 409),
     ListedError('RightsChanged', 409),
     ListedError('RunTooLong', 403),
     ListedError('RunTooShort', 422),
+    ListedError('SeveralReviews', 409),
     ListedError('SignInNeeded', 409),
     ListedError('SourcesRefused', 409),
     ListedError('StartRuleBroken', 403),
@@ -212,6 +222,20 @@ final class TaskControlClient {
   /// is stored under the name this run would look for, which is a different claim.
   Future<CanStartAnswer> canStart(CanStartRequest request) =>
       _caller.once(TaskControlContract.name, 'CanStart', request.toJson(), CanStartAnswer.fromJson);
+
+  /// The pull requests open from a branch of a checkout's own repository, in pages. The forge is asked for every open
+  /// one of the repository, and the branch's own are picked out, so a page may be empty and still name a further one:
+  /// that none is open is known only once cursor is absent, and is an ordinary answer. One from a fork, or whose owner
+  /// the forge does not say, is left out. Reads alone; the forge is asked with the person's credential.
+  ///
+  /// A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a
+  /// forge that does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.
+  Future<CheckoutPullRequestsAnswer> checkoutPullRequests(CheckoutPullRequestsRequest request) => _caller.once(
+    TaskControlContract.name,
+    'CheckoutPullRequests',
+    request.toJson(),
+    CheckoutPullRequestsAnswer.fromJson,
+  );
 
   /// What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon
   /// answers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.
@@ -374,6 +398,29 @@ final class TaskControlClient {
   /// As [start], each answer as it comes.
   Stream<StartAnswer> startStream(StartRequest request) =>
       _caller.stream(TaskControlContract.name, 'Start', request.toJson(), StartAnswer.fromJson);
+
+  /// Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments
+  /// wait for release, a change of code for approval. The task of this checkout that reviews it already runs again;
+  /// otherwise one is made, named review-<number> or the next free name after it. The checkout is added to 'default'
+  /// when it is not in it yet. CanStart answers for a new review with the checkout, the pull request as place, and the
+  /// rights reply, openThreads and push; for one that runs again without rights. It does not answer ReviewWorking or
+  /// SeveralReviews.
+  ///
+  /// It lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it
+  /// before the start is an error, and nothing was made; what the start itself refuses is a final reply whose start
+  /// carries reason and exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and
+  /// ConfirmFirstStart. One of another repository is PlaceUnreadable with NotInProject, one the forge does not know
+  /// NoSuchPullRequest.
+  ///
+  /// A forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a
+  /// forge that does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked. Several tasks that
+  /// review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.
+  Future<StartReviewAnswer> startReview(StartReviewRequest request) =>
+      _caller.once(TaskControlContract.name, 'StartReview', request.toJson(), StartReviewAnswer.fromJson);
+
+  /// As [startReview], each answer as it comes.
+  Stream<StartReviewAnswer> startReviewStream(StartReviewRequest request) =>
+      _caller.stream(TaskControlContract.name, 'StartReview', request.toJson(), StartReviewAnswer.fromJson);
 
   /// Stops a task and the helpers Porelo started beside it.
   ///
@@ -1120,6 +1167,116 @@ final class CertificateAsk {
 
   @override
   String toString() => 'CertificateAsk(start, key, principal, key_id, valid_before, certifiers)';
+}
+
+/// One open pull request from a branch of a checkout's repository.
+final class CheckoutPullRequest {
+  const CheckoutPullRequest({
+    required this.number,
+    required this.url,
+    required this.title,
+    this.target,
+    this.task,
+    required this.working,
+  });
+
+  factory CheckoutPullRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return CheckoutPullRequest(
+      number: members.required('number', Members.whole),
+      url: members.required('url', Members.text),
+      title: members.required('title', Members.text),
+      target: members.optional('target', Members.text),
+      task: members.optional('task', Members.text),
+      working: members.required('working', Members.flag),
+    );
+  }
+
+  /// Its number at the forge.
+  final int number;
+
+  /// Its https address, which StartReview takes.
+  final String url;
+
+  /// Its title as the forge has it; may be "".
+  final String title;
+
+  /// The branch it goes into; absent where the forge does not say.
+  final String? target;
+
+  /// The task of this checkout that reviews it, such as "review-128"; absent when none does. Where several do, the one
+  /// whose agent works now, else the newest; StartReview then answers SeveralReviews.
+  final String? task;
+
+  /// Whether the agent of task works now, so that StartReview is refused; false without task.
+  final bool working;
+
+  Map<String, Object?> toJson() => {
+    'number': number,
+    'url': url,
+    'title': title,
+    'target': ?target,
+    'task': ?task,
+    'working': working,
+  };
+
+  @override
+  String toString() => 'CheckoutPullRequest(number, url, title, target, task, working)';
+}
+
+/// The answer of CheckoutPullRequests.
+final class CheckoutPullRequestsAnswer {
+  const CheckoutPullRequestsAnswer({required this.pullRequests, this.cursor});
+
+  factory CheckoutPullRequestsAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return CheckoutPullRequestsAnswer(
+      pullRequests: members.required('pullRequests', Members.listOf(CheckoutPullRequest.fromJson)),
+      cursor: members.optional('cursor', Members.text),
+    );
+  }
+
+  /// Newest first, as the forge gives them; may be empty although cursor names a further page.
+  final List<CheckoutPullRequest> pullRequests;
+
+  /// The next page's cursor; absent on the last page.
+  final String? cursor;
+
+  Map<String, Object?> toJson() => {
+    'pullRequests': [for (final e1 in pullRequests) e1.toJson()],
+    'cursor': ?cursor,
+  };
+
+  @override
+  String toString() => 'CheckoutPullRequestsAnswer(pullRequests, cursor)';
+}
+
+/// The request of CheckoutPullRequests.
+final class CheckoutPullRequestsRequest {
+  const CheckoutPullRequestsRequest({required this.checkout, required this.branch, this.cursor});
+
+  factory CheckoutPullRequestsRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return CheckoutPullRequestsRequest(
+      checkout: members.required('checkout', Members.text),
+      branch: members.required('branch', Members.text),
+      cursor: members.optional('cursor', Members.text),
+    );
+  }
+
+  /// The checkout's path on this machine; one that is not absolute is InvalidParameter.
+  final String checkout;
+
+  /// The branch the pull requests are open from; "" is InvalidParameter.
+  final String branch;
+
+  /// From the previous answer's cursor; absent for the first page.
+  final String? cursor;
+
+  Map<String, Object?> toJson() => {'checkout': checkout, 'branch': branch, 'cursor': ?cursor};
+
+  @override
+  String toString() => 'CheckoutPullRequestsRequest(checkout, branch, cursor)';
 }
 
 /// The known words; a later version may add one.
@@ -3048,6 +3205,73 @@ final class StartRequest {
   @override
   String toString() =>
       'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+}
+
+/// The answer of StartReview.
+final class StartReviewAnswer {
+  const StartReviewAnswer({required this.task, required this.start});
+
+  factory StartReviewAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return StartReviewAnswer(
+      task: members.required('task', Members.text),
+      start: members.required('start', StartAnswer.fromJson),
+    );
+  }
+
+  /// The review's task, on every reply.
+  final String task;
+
+  /// What Start answers with steps: true.
+  final StartAnswer start;
+
+  Map<String, Object?> toJson() => {'task': task, 'start': start.toJson()};
+
+  @override
+  String toString() => 'StartReviewAnswer(task, start)';
+}
+
+/// The request of StartReview.
+final class StartReviewRequest {
+  const StartReviewRequest({required this.checkout, required this.url, this.agent, this.text, this.certify});
+
+  factory StartReviewRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return StartReviewRequest(
+      checkout: members.required('checkout', Members.text),
+      url: members.required('url', Members.text),
+      agent: members.optional('agent', Members.text),
+      text: members.optional('text', Members.text),
+      certify: members.optional('certify', Members.flag),
+    );
+  }
+
+  /// The checkout's path on this machine; one that is not absolute is InvalidParameter.
+  final String checkout;
+
+  /// The pull request's address, exactly as CheckoutPullRequest.url gave it.
+  final String url;
+
+  /// The agent that reviews, by the name Agents reports. May be left out where one is installed; left out where several
+  /// are, it is AgentNotNamed.
+  final String? agent;
+
+  /// What the person adds to the prompt every review is given.
+  final String? text;
+
+  /// As Start's certify: asks the person's own computer for the task's certificate, on a stream only.
+  final bool? certify;
+
+  Map<String, Object?> toJson() => {
+    'checkout': checkout,
+    'url': url,
+    'agent': ?agent,
+    'text': ?text,
+    'certify': ?certify,
+  };
+
+  @override
+  String toString() => 'StartReviewRequest(checkout, url, agent, text, certify)';
 }
 
 /// One step of a start, as the start takes it. The interface shows text, waitingOn and cause, and writes none of its

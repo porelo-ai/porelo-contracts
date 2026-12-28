@@ -43,6 +43,9 @@ public enum Operation implements ContractOperation {
             "place",
             "sources",
             "checkout"),
+    /** The pull requests open from a branch of a checkout's own repository, in pages. */
+    CHECKOUT_PULL_REQUESTS(
+            "CheckoutPullRequests", "TaskControl", false, false, "checkout", "branch", "cursor"),
     /** What this daemon offers and what it protects a task with, in one answer. */
     DESCRIBE("Describe", "TaskControl", false, false),
     /** Who answers here, and which contracts it serves at which version. */
@@ -122,6 +125,20 @@ public enum Operation implements ContractOperation {
             "place",
             "sources",
             "checkout"),
+    /**
+     * Has an agent review one open pull request of a checkout's repository, in a guarded task of
+     * 'default': its comments wait for release, a change of code for approval.
+     */
+    START_REVIEW(
+            "StartReview",
+            "TaskControl",
+            true,
+            false,
+            "checkout",
+            "url",
+            "agent",
+            "text",
+            "certify"),
     /** Stops a task and the helpers Porelo started beside it. */
     STOP("Stop", "TaskControl", false, false, "task"),
     /** Reads one of a task's log files, and asked for a stream follows it as it is written. */
