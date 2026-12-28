@@ -2,14 +2,23 @@ package org.fuin.porelo.contracts.http;
 
 import java.io.IOException;
 import java.io.InterruptedIOException;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
+import java.nio.channels.ClosedByInterruptException;
+import java.nio.channels.ClosedChannelException;
+import java.nio.channels.SelectionKey;
 import java.nio.channels.SocketChannel;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 /**
  * One connection of a server: its calls are read and answered on one thread, and a watched call's
  * caller is read meanwhile on another. What a caller sends ahead while a call runs is kept up to a
  * bound.
+ *
+ * <p>Where a connection waits by a selector, its channel never blocks: on Windows a blocking read
+ * of a Unix socket is now and then never told that the peer closed, while a selector is, so such a
+ * connection would be held for good.
  */
 final class ServerConnection extends Incoming implements AutoCloseable {
 
@@ -39,6 +48,23 @@ final class ServerConnection extends Incoming implements AutoCloseable {
     /** The watch of the call that runs now, which the thread tells. Guarded by watchLock. */
     private @Nullable CallerWatch listening;
 
+    /** What it waits with, or {@code null} where the channel's own calls wait. */
+    private final @Nullable Selectors selectors;
+
+    private final Object waitLock = new Object();
+
+    /**
+     * Waits for what the peer sends. Made at the first wait, since a selector may have to be
+     * opened. Guarded by waitLock.
+     */
+    private @Nullable Readiness readable;
+
+    /** Waits for room to write, made at the first wait. Guarded by waitLock. */
+    private @Nullable Readiness writable;
+
+    /** Whether this was closed. Guarded by waitLock. */
+    private boolean closed;
+
     private final Object callLock = new Object();
 
     /** Whether a call is under way. Guarded by callLock. */
@@ -47,9 +73,29 @@ final class ServerConnection extends Incoming implements AutoCloseable {
     /** Whether the server has closed. Guarded by callLock. */
     private boolean ending;
 
-    ServerConnection(final SocketChannel channel, final int mostAhead) {
+    /**
+     * Takes a connection on.
+     *
+     * @param channel The connection, which is closed when this fails.
+     * @param mostAhead The most bytes kept of what a caller sends ahead.
+     * @param selectors What it waits with, the channel then never blocking, or {@code null} to wait
+     *     in the channel's own calls.
+     * @throws IOException If the connection is closed already.
+     */
+    ServerConnection(
+            final SocketChannel channel, final int mostAhead, final @Nullable Selectors selectors)
+            throws IOException {
         this.channel = channel;
         this.mostAhead = mostAhead;
+        this.selectors = selectors;
+        if (selectors != null) {
+            try {
+                channel.configureBlocking(false);
+            } catch (final IOException | RuntimeException ex) {
+                channel.close();
+                throw ex;
+            }
+        }
     }
 
     /**
@@ -91,7 +137,62 @@ final class ServerConnection extends Incoming implements AutoCloseable {
     void write(final byte[] bytes, final int length) throws IOException {
         int at = 0;
         while (at < length) {
-            at += channel.write(ByteBuffer.wrap(bytes, at, Math.min(PIECE, length - at)));
+            endIfInterrupted();
+            final int part =
+                    channel.write(ByteBuffer.wrap(bytes, at, Math.min(PIECE, length - at)));
+            if (part == 0) {
+                toWrite().await();
+            }
+            at += part;
+        }
+    }
+
+    private Readiness toRead() throws IOException {
+        synchronized (waitLock) {
+            if (readable == null) {
+                readable = readiness(SelectionKey.OP_READ);
+            }
+            return readable;
+        }
+    }
+
+    private Readiness toWrite() throws IOException {
+        synchronized (waitLock) {
+            if (writable == null) {
+                writable = readiness(SelectionKey.OP_WRITE);
+            }
+            return writable;
+        }
+    }
+
+    /** Only with the waitLock held, so none is made behind the close. */
+    private Readiness readiness(final int operation) throws IOException {
+        if (closed) {
+            throw new ClosedChannelException();
+        }
+        return new Readiness(Objects.requireNonNull(selectors), channel, operation);
+    }
+
+    /** Reads what the peer sends, waiting for it. */
+    private int read(final ByteBuffer into) throws IOException {
+        while (true) {
+            endIfInterrupted();
+            final int read = channel.read(into);
+            if (read != 0 || selectors == null) {
+                return read;
+            }
+            toRead().await();
+        }
+    }
+
+    /**
+     * Ends the connection of an interrupted thread, as a channel that blocks does by itself: a
+     * selector returns at once for it, so it would spin.
+     */
+    private void endIfInterrupted() throws IOException {
+        if (selectors != null && Thread.currentThread().isInterrupted()) {
+            close();
+            throw new ClosedByInterruptException();
         }
     }
 
@@ -104,7 +205,7 @@ final class ServerConnection extends Incoming implements AutoCloseable {
         channel.shutdownOutput();
         do {
             reading.clear();
-        } while (channel.read(reading) >= 0);
+        } while (read(reading) >= 0);
     }
 
     @Override
@@ -125,16 +226,29 @@ final class ServerConnection extends Incoming implements AutoCloseable {
             // The buffer is looked at again before the channel is read here.
             return 1;
         }
-        return readInto(reading);
+        reading.clear();
+        return kept(reading, read(reading));
     }
 
-    private int readInto(final ByteBuffer into) throws IOException {
-        into.clear();
-        final int read = channel.read(into);
+    /** Keeps what a read brought, and gives how much that was. */
+    private int kept(final ByteBuffer from, final int read) {
         if (read > 0) {
-            buffer().append(into.array(), 0, read);
+            buffer().append(from.array(), 0, read);
         }
         return read;
+    }
+
+    private int readWhatIsThere() throws IOException {
+        reading.clear();
+        if (selectors != null) {
+            return kept(reading, channel.read(reading));
+        }
+        channel.configureBlocking(false);
+        try {
+            return kept(reading, channel.read(reading));
+        } finally {
+            channel.configureBlocking(true);
+        }
     }
 
     private boolean tooFarAhead() {
@@ -145,8 +259,8 @@ final class ServerConnection extends Incoming implements AutoCloseable {
      * Tells whether the peer has closed its side, without waiting: what it sent meanwhile is kept
      * for the next call. A peer that sends more ahead than a call may have is taken for gone.
      *
-     * <p>Only on this connection's one thread: it switches the channel to non-blocking for one
-     * read.
+     * <p>Only on this connection's one thread: it switches a channel that blocks to non-blocking
+     * for one read.
      *
      * @return {@code true} once the peer has closed, or the connection cannot be read any more.
      */
@@ -164,12 +278,7 @@ final class ServerConnection extends Incoming implements AutoCloseable {
             }
         }
         try {
-            channel.configureBlocking(false);
-            try {
-                return readInto(reading) < 0 || tooFarAhead();
-            } finally {
-                channel.configureBlocking(true);
-            }
+            return readWhatIsThere() < 0 || tooFarAhead();
         } catch (final IOException ex) {
             return true;
         }
@@ -211,8 +320,15 @@ final class ServerConnection extends Incoming implements AutoCloseable {
         try {
             boolean ended;
             do {
-                ended = readInto(watched) < 0;
+                watched.clear();
+                ended = kept(watched, read(watched)) < 0;
             } while (readsOn(ended));
+        } catch (final UncheckedIOException ex) {
+            // The system cannot wait, which says nothing of the caller: its call runs on unwatched,
+            // and the read of the next one says what is wrong.
+            synchronized (watchLock) {
+                watchDone = true;
+            }
         } catch (final IOException | RuntimeException ex) {
             // A connection that cannot be read any more has no caller left to answer.
             readsOn(true);
@@ -262,6 +378,16 @@ final class ServerConnection extends Incoming implements AutoCloseable {
             channel.close();
         } catch (final IOException ex) {
             // Nothing is left to do with it.
+        }
+        // After the channel, which a selector still holds open: this ends the waits and frees it.
+        synchronized (waitLock) {
+            closed = true;
+            if (readable != null) {
+                readable.close();
+            }
+            if (writable != null) {
+                writable.close();
+            }
         }
     }
 }

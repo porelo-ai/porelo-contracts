@@ -1,0 +1,2 @@
+title: On Windows the HTTP server ends every connection its client has closed. It kept a few of them for good, since a waiting read there is now and then never told of the close, and took no further ones once 512 were kept.
+type: fixed

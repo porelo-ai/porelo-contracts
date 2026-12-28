@@ -3,10 +3,12 @@ package org.fuin.porelo.contracts.http;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.Serial;
+import java.io.UncheckedIOException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Consumer;
 import org.fuin.porelo.contracts.base.Json;
 import org.fuin.porelo.contracts.base.WireRecord;
@@ -231,6 +233,14 @@ final class Reply implements Answers<WireRecord> {
             finished = true;
             gone = true;
             throw new CallerGone(ex);
+        } catch (final UncheckedIOException ex) {
+            // Part of the answer may be written: a second one behind it would be read as its rest.
+            finished = true;
+            gone = true;
+            connection.close();
+            log.accept(
+                    "the answer was not written whole: " + ex.getMessage() + ": " + ex.getCause());
+            throw new CallerGone(Objects.requireNonNull(ex.getCause()));
         }
     }
 

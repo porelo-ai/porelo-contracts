@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.StandardProtocolFamily;
 import java.net.UnixDomainSocketAddress;
+import java.nio.channels.Selector;
 import java.nio.channels.ServerSocketChannel;
 import java.nio.channels.SocketChannel;
 import java.nio.file.Files;
@@ -89,6 +90,9 @@ public final class HttpServer implements AutoCloseable, Runnable {
 
     private final SocketGuard guard;
 
+    /** What connections wait with on Windows, or {@code null} where their own reads wait. */
+    private final @Nullable Selectors selectors;
+
     /** The socket's file as this server made it, to tell it from another server's. */
     private final @Nullable Object made;
 
@@ -97,12 +101,14 @@ public final class HttpServer implements AutoCloseable, Runnable {
             final ServerSocketChannel channel,
             final CallerSource callers,
             final SocketGuard guard,
-            final @Nullable Object made) {
+            final @Nullable Object made,
+            final @Nullable Selectors selectors) {
         this.settings = settings;
         this.channel = channel;
         this.callers = callers;
         this.guard = guard;
         this.made = made;
+        this.selectors = selectors;
     }
 
     /**
@@ -212,7 +218,13 @@ public final class HttpServer implements AutoCloseable, Runnable {
                 channel.close();
                 throw ex;
             }
-            return new HttpServer(settings, channel, callers, guard, made);
+            return new HttpServer(
+                    settings,
+                    channel,
+                    callers,
+                    guard,
+                    made,
+                    system == HostSystem.WINDOWS ? new Selectors(Selector::open) : null);
         } catch (final IOException ex) {
             throw new IOException(
                     "Cannot create the socket at " + socket + ": " + ex.getMessage(), ex);
@@ -300,6 +312,9 @@ public final class HttpServer implements AutoCloseable, Runnable {
         }
         end(channel);
         connections.forEach(ServerConnection::endAfterItsCall);
+        if (selectors != null) {
+            selectors.close();
+        }
     }
 
     private static void end(final Closeable channel) {
@@ -321,7 +336,8 @@ public final class HttpServer implements AutoCloseable, Runnable {
     private void serve(final SocketChannel client) {
         final long ahead = (long) settings.largestRequest() + Head.LARGEST_HEADERS;
         try (ServerConnection connection =
-                new ServerConnection(client, (int) Math.min(ahead, Integer.MAX_VALUE - 65536))) {
+                new ServerConnection(
+                        client, (int) Math.min(ahead, Integer.MAX_VALUE - 65536), selectors)) {
             connections.add(connection);
             try {
                 // Asked once, before a byte of the connection is read, when bound to it.
