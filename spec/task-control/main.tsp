@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.11" })
+@info(#{ version: "1.12" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -119,6 +119,7 @@ alias Errors =
     | PageCursorRefused
     | PullRequestEnded
     | ReviewWorking
+    | ReviewKeepsClass
     | SeveralReviews
     | AgentNotNamed;
 
@@ -1855,6 +1856,12 @@ model StartReviewRequest {
     text?: string;
     /** As Start's certify: asks the person's own computer for the task's certificate, on a stream only. */
     certify?: boolean;
+    /**
+     * Whether the review is online; absent or false is guarded, also where the task that reviews the pull request is
+     * online. A task that runs again keeps its class, so one that is online is named with true every time; the other class
+     * is ReviewKeepsClass.
+     */
+    online?: boolean;
 }
 
 /** The answer of StartReview. */
@@ -1873,11 +1880,26 @@ union StartReviewEvents {
 }
 
 /**
- * Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments wait
- * for release, a change of code for approval. The task of this checkout that reviews it already runs again; otherwise one
- * is made, named review-<number> or the next free name after it. The checkout is added to 'default' when it is not in it
- * yet. CanStart answers for a new review with the checkout, the pull request as place, and the rights reply, openThreads
- * and push; for one that runs again without rights. It does not answer ReviewWorking or SeveralReviews.
+ * Has an agent review one open pull request of a checkout's repository, in a task of 'default'. The task of this checkout
+ * that reviews it already runs again; otherwise one is made, named review-<number> or the next free name after it. The
+ * checkout is added to 'default' when it is not in it yet.
+ *
+ * The review is guarded or online, as online says:
+ * - guarded: its comments wait for release, a change of code for approval. A new one has the rights reply, openThreads and
+ *   push.
+ * - online: a comment signed with the task's key goes out at once, an unsigned one waits for release, and the agent may
+ *   change no code. A new one has the rights reply and openThreads.
+ *
+ * A task that runs again keeps its rights and its class. It runs only when online names that class; otherwise it is
+ * ReviewKeepsClass, in both directions, and nothing was made.
+ *
+ * CanStart answers for a new review with the checkout, the pull request as place, the rights of its class, and online for
+ * an online one; for a guarded one that runs again with its name and without rights. It does not answer ReviewWorking,
+ * ReviewKeepsClass or SeveralReviews. An online review needs the person's key, a new one and one that runs again: without
+ * it CanStart answers SIGNING_KEY_MISSING with addKeyCommand, and the start ends with reason certification_refused before
+ * anything is made. CanStart refuses online beside the name of a task that is there, so for an online one that runs again
+ * it is asked as for a new one: SIGNING_KEY_MISSING then holds for it too, while any other answer is about a new review and
+ * says nothing sure of this one.
  *
  * It lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before
  * the start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason
@@ -1975,6 +1997,29 @@ model ReviewWorking {
     parameters: {
         /** The task's name. */
         task: string;
+        /** For a person. */
+        detail: string;
+    };
+}
+
+/**
+ * The task that reviews the pull request has another class than StartReview's online asks for, and a task keeps its class;
+ * nothing was made or started. Naming its class runs it again, where securityClass has one; a review of the other class
+ * needs it removed first.
+ */
+@error
+@extension("x-porelo-kind", "conflict")
+model ReviewKeepsClass {
+    @statusCode _: 409;
+    error: "ReviewKeepsClass";
+    parameters: {
+        /** The task's name. */
+        task: string;
+        /**
+         * The class it has: guarded or online, or "" when it cannot be read. A task without a readable class runs again
+         * under neither value of online.
+         */
+        securityClass: string;
         /** For a person. */
         detail: string;
     };

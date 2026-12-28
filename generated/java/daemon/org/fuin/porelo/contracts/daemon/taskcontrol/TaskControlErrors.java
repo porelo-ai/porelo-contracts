@@ -74,6 +74,7 @@ public final class TaskControlErrors {
                     org.fuin.porelo.contracts.daemon.common.ProjectRequired.typed(answered);
             case "PromptRequired" -> PromptRequired.typed(answered);
             case "PullRequestEnded" -> PullRequestEnded.typed(answered);
+            case "ReviewKeepsClass" -> ReviewKeepsClass.typed(answered);
             case "ReviewWorking" -> ReviewWorking.typed(answered);
             case "RightsChanged" -> RightsChanged.typed(answered);
             case "RunTooLong" -> RunTooLong.typed(answered);

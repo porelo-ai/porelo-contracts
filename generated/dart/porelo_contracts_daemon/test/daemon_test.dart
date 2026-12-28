@@ -173,6 +173,26 @@ void main() {
     );
     expect(transport.sent!.streaming, isTrue);
   });
+
+  // Harm: a person who chose a guarded review is not told that the task there is online.
+  test('a review of the other class is refused with the task and the class it keeps', () async {
+    const kept = {'task': 'review-7', 'securityClass': 'online', 'detail': 'It keeps its class.'};
+    final transport = _Transport(
+      'application/json',
+      jsonEncode({'error': 'ReviewKeepsClass', 'parameters': kept}),
+      status: 409,
+    );
+    const request = task_control.StartReviewRequest(checkout: '/c', url: 'https://forge.example/pulls/7', online: false);
+    await expectLater(
+      task_control.TaskControlClient(transport).startReview(request),
+      throwsA(
+        isA<events.ContractError>()
+            .having((error) => (error.name, error.status), 'name and status', ('ReviewKeepsClass', 409))
+            .having((error) => error.parameters, 'parameters', kept),
+      ),
+    );
+    expect(jsonDecode(utf8.decode(transport.sent!.body!)), containsPair('online', false));
+  });
 }
 
 /// A task's row as a daemon answers it that says nothing beyond what every row says.
@@ -194,13 +214,14 @@ Map<String, Object?> _silentTask() {
 }
 
 final class _Transport implements events.Transport {
-  _Transport(this.type, this.body);
+  _Transport(this.type, this.body, {this.status = 200});
   final String type, body;
+  final int status;
   events.WireRequest? sent;
 
   @override
   Future<events.WireResponse> send(events.WireRequest request) async {
     sent = request;
-    return events.WireResponse(200, {'content-type': type}, Stream.value(utf8.encode(body)));
+    return events.WireResponse(status, {'content-type': type}, Stream.value(utf8.encode(body)));
   }
 }

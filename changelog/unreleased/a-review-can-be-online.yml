@@ -1,0 +1,2 @@
+title: The contract TaskControl is 1.12. `StartReview` takes `online`, absent means guarded, and the error `ReviewKeepsClass` says that the task that reviews the pull request has the other class.
+type: added

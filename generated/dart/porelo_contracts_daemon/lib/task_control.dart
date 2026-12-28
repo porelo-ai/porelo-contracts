@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.11.
+/// The contract TaskControl 1.12.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 11;
+  static const major = 1, minor = 12;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -181,6 +181,7 @@ abstract final class TaskControlContract {
     ListedError('ProjectRequired', 422),
     ListedError('PromptRequired', 422),
     ListedError('PullRequestEnded', 409),
+    ListedError('ReviewKeepsClass', 409),
     ListedError('ReviewWorking', 409),
     ListedError('RightsChanged', 409),
     ListedError('RunTooLong', 403),
@@ -399,12 +400,26 @@ final class TaskControlClient {
   Stream<StartAnswer> startStream(StartRequest request) =>
       _caller.stream(TaskControlContract.name, 'Start', request.toJson(), StartAnswer.fromJson);
 
-  /// Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments
-  /// wait for release, a change of code for approval. The task of this checkout that reviews it already runs again;
-  /// otherwise one is made, named review-<number> or the next free name after it. The checkout is added to 'default'
-  /// when it is not in it yet. CanStart answers for a new review with the checkout, the pull request as place, and the
-  /// rights reply, openThreads and push; for one that runs again without rights. It does not answer ReviewWorking or
-  /// SeveralReviews.
+  /// Has an agent review one open pull request of a checkout's repository, in a task of 'default'. The task of this
+  /// checkout that reviews it already runs again; otherwise one is made, named review-<number> or the next free name
+  /// after it. The checkout is added to 'default' when it is not in it yet.
+  ///
+  /// The review is guarded or online, as online says:
+  /// - guarded: its comments wait for release, a change of code for approval. A new one has the rights reply,
+  /// openThreads and push.
+  /// - online: a comment signed with the task's key goes out at once, an unsigned one waits for release, and the agent
+  /// may change no code. A new one has the rights reply and openThreads.
+  ///
+  /// A task that runs again keeps its rights and its class. It runs only when online names that class; otherwise it is
+  /// ReviewKeepsClass, in both directions, and nothing was made.
+  ///
+  /// CanStart answers for a new review with the checkout, the pull request as place, the rights of its class, and
+  /// online for an online one; for a guarded one that runs again with its name and without rights. It does not answer
+  /// ReviewWorking, ReviewKeepsClass or SeveralReviews. An online review needs the person's key, a new one and one that
+  /// runs again: without it CanStart answers SIGNING_KEY_MISSING with addKeyCommand, and the start ends with reason
+  /// certification_refused before anything is made. CanStart refuses online beside the name of a task that is there, so
+  /// for an online one that runs again it is asked as for a new one: SIGNING_KEY_MISSING then holds for it too, while
+  /// any other answer is about a new review and says nothing sure of this one.
   ///
   /// It lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it
   /// before the start is an error, and nothing was made; what the start itself refuses is a final reply whose start
@@ -3233,7 +3248,14 @@ final class StartReviewAnswer {
 
 /// The request of StartReview.
 final class StartReviewRequest {
-  const StartReviewRequest({required this.checkout, required this.url, this.agent, this.text, this.certify});
+  const StartReviewRequest({
+    required this.checkout,
+    required this.url,
+    this.agent,
+    this.text,
+    this.certify,
+    this.online,
+  });
 
   factory StartReviewRequest.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -3243,6 +3265,7 @@ final class StartReviewRequest {
       agent: members.optional('agent', Members.text),
       text: members.optional('text', Members.text),
       certify: members.optional('certify', Members.flag),
+      online: members.optional('online', Members.flag),
     );
   }
 
@@ -3262,16 +3285,22 @@ final class StartReviewRequest {
   /// As Start's certify: asks the person's own computer for the task's certificate, on a stream only.
   final bool? certify;
 
+  /// Whether the review is online; absent or false is guarded, also where the task that reviews the pull request is
+  /// online. A task that runs again keeps its class, so one that is online is named with true every time; the other
+  /// class is ReviewKeepsClass.
+  final bool? online;
+
   Map<String, Object?> toJson() => {
     'checkout': checkout,
     'url': url,
     'agent': ?agent,
     'text': ?text,
     'certify': ?certify,
+    'online': ?online,
   };
 
   @override
-  String toString() => 'StartReviewRequest(checkout, url, agent, text, certify)';
+  String toString() => 'StartReviewRequest(checkout, url, agent, text, certify, online)';
 }
 
 /// One step of a start, as the start takes it. The interface shows text, waitingOn and cause, and writes none of its

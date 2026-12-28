@@ -20,13 +20,17 @@ import org.jspecify.annotations.Nullable;
  * @param text What the person adds to the prompt every review is given.
  * @param certify As Start's certify: asks the person's own computer for the task's certificate, on
  *     a stream only.
+ * @param online Whether the review is online; absent or false is guarded, also where the task that
+ *     reviews the pull request is online. A task that runs again keeps its class, so one that is
+ *     online is named with true every time; the other class is ReviewKeepsClass.
  */
 public record StartReviewRequest(
         String checkout,
         String url,
         @Nullable String agent,
         @Nullable String text,
-        @Nullable Boolean certify)
+        @Nullable Boolean certify,
+        @Nullable Boolean online)
         implements WireRecord {
 
     /** How it is read. */
@@ -38,10 +42,11 @@ public record StartReviewRequest(
                         final String agent = members_.optional("agent", Shapes.TEXT);
                         final String text = members_.optional("text", Shapes.TEXT);
                         final Boolean certify = members_.optional("certify", Shapes.TRUTH);
+                        final Boolean online = members_.optional("online", Shapes.TRUTH);
                         if (!members_.sound() || checkout == null || url == null) {
                             return null;
                         }
-                        return new StartReviewRequest(checkout, url, agent, text, certify);
+                        return new StartReviewRequest(checkout, url, agent, text, certify, online);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -74,6 +79,9 @@ public record StartReviewRequest(
         if (this.certify != null) {
             document.put("certify", this.certify);
         }
+        if (this.online != null) {
+            document.put("online", this.online);
+        }
         return document;
     }
 
@@ -97,13 +105,14 @@ public record StartReviewRequest(
                 .url(this.url)
                 .agent(this.agent)
                 .text(this.text)
-                .certify(this.certify);
+                .certify(this.certify)
+                .online(this.online);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "StartReviewRequest[checkout, url, agent, text, certify]";
+        return "StartReviewRequest[checkout, url, agent, text, certify, online]";
     }
 
     /** Builds the record. */
@@ -113,6 +122,7 @@ public record StartReviewRequest(
         private @Nullable String agent;
         private @Nullable String text;
         private @Nullable Boolean certify;
+        private @Nullable Boolean online;
 
         private Builder() {}
 
@@ -172,6 +182,17 @@ public record StartReviewRequest(
         }
 
         /**
+         * Sets online.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder online(final @Nullable Boolean value) {
+            this.online = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -183,7 +204,8 @@ public record StartReviewRequest(
                     Objects.requireNonNull(this.url, "url"),
                     this.agent,
                     this.text,
-                    this.certify);
+                    this.certify,
+                    this.online);
         }
     }
 }

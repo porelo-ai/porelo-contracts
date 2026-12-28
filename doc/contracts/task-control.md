@@ -58,6 +58,9 @@ is answered with
   is it known that none is open.
 - **Ask for `StartReview` as a stream, as for `Start`**: `start` in its answer is what `Start` answers. A refusal of the
   start itself stands there in `reason`; everything before is an error, with words to show where it has `detail`.
+- **`online` of `StartReview` says the review's class, every time**: absent is guarded, also where the task that reviewed
+  the pull request before is online. That task keeps its class, so the other one is answered with `ReviewKeepsClass`, and
+  nothing is made. Tell the person that an online review's signed comments go out at once.
 - **A call an older daemon does not have** answers `MethodNotFound`. Switch that one feature off and go on.
 - **A word you do not know**, in an outcome for example, is shown as it is, never treated as a fault.
 

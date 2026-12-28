@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.11",
+  "version": "1.12",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -166,6 +166,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -439,6 +442,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -708,6 +714,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -982,6 +991,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -1251,6 +1263,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -1524,6 +1539,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -1793,6 +1811,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -2066,6 +2087,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -2335,6 +2359,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -2608,6 +2635,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -2877,6 +2907,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -3155,6 +3188,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -3268,7 +3304,7 @@
   "/TaskControl/StartReview": {
    "post": {
     "operationId": "StartReview",
-    "description": "Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments wait\nfor release, a change of code for approval. The task of this checkout that reviews it already runs again; otherwise one\nis made, named review-<number> or the next free name after it. The checkout is added to 'default' when it is not in it\nyet. CanStart answers for a new review with the checkout, the pull request as place, and the rights reply, openThreads\nand push; for one that runs again without rights. It does not answer ReviewWorking or SeveralReviews.\n\nIt lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before\nthe start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason\nand exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of\nanother repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.\nSeveral tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.",
+    "description": "Has an agent review one open pull request of a checkout's repository, in a task of 'default'. The task of this checkout\nthat reviews it already runs again; otherwise one is made, named review-<number> or the next free name after it. The\ncheckout is added to 'default' when it is not in it yet.\n\nThe review is guarded or online, as online says:\n- guarded: its comments wait for release, a change of code for approval. A new one has the rights reply, openThreads and\npush.\n- online: a comment signed with the task's key goes out at once, an unsigned one waits for release, and the agent may\nchange no code. A new one has the rights reply and openThreads.\n\nA task that runs again keeps its rights and its class. It runs only when online names that class; otherwise it is\nReviewKeepsClass, in both directions, and nothing was made.\n\nCanStart answers for a new review with the checkout, the pull request as place, the rights of its class, and online for\nan online one; for a guarded one that runs again with its name and without rights. It does not answer ReviewWorking,\nReviewKeepsClass or SeveralReviews. An online review needs the person's key, a new one and one that runs again: without\nit CanStart answers SIGNING_KEY_MISSING with addKeyCommand, and the start ends with reason certification_refused before\nanything is made. CanStart refuses online beside the name of a task that is there, so for an online one that runs again\nit is asked as for a new one: SIGNING_KEY_MISSING then holds for it too, while any other answer is about a new review and\nsays nothing sure of this one.\n\nIt lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before\nthe start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason\nand exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of\nanother repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.\nSeveral tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.",
     "parameters": [],
     "responses": {
      "200": {
@@ -3430,6 +3466,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -3703,6 +3742,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -3981,6 +4023,9 @@
            "$ref": "#/components/schemas/ReviewWorking"
           },
           {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
            "$ref": "#/components/schemas/SeveralReviews"
           }
          ]
@@ -4256,6 +4301,9 @@
           },
           {
            "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
           },
           {
            "$ref": "#/components/schemas/SeveralReviews"
@@ -43621,6 +43669,45 @@
     },
     "description": "The request of Result."
    },
+   "ReviewKeepsClass": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ReviewKeepsClass"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "task": {
+        "type": "string",
+        "description": "The task's name."
+       },
+       "securityClass": {
+        "type": "string",
+        "description": "The class it has: guarded or online, or \"\" when it cannot be read. A task without a readable class runs again\nunder neither value of online."
+       },
+       "detail": {
+        "type": "string",
+        "description": "For a person."
+       }
+      },
+      "required": [
+       "task",
+       "securityClass",
+       "detail"
+      ]
+     }
+    },
+    "description": "The task that reviews the pull request has another class than StartReview's online asks for, and a task keeps its class;\nnothing was made or started. Naming its class runs it again, where securityClass has one; a review of the other class\nneeds it removed first.",
+    "x-porelo-kind": "conflict"
+   },
    "ReviewWorking": {
     "type": "object",
     "required": [
@@ -44608,6 +44695,10 @@
      "certify": {
       "type": "boolean",
       "description": "As Start's certify: asks the person's own computer for the task's certificate, on a stream only."
+     },
+     "online": {
+      "type": "boolean",
+      "description": "Whether the review is online; absent or false is guarded, also where the task that reviews the pull request is\nonline. A task that runs again keeps its class, so one that is online is named with true every time; the other class\nis ReviewKeepsClass."
      }
     },
     "description": "The request of StartReview."
@@ -59814,7 +59905,7 @@
      "since": 0
     }
    ],
-   "version": "1.11"
+   "version": "1.12"
   },
   {
    "service": "task-files",

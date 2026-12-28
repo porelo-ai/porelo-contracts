@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.11",
+    "version": "1.12",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -167,6 +167,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -440,6 +443,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -709,6 +715,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -983,6 +992,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -1252,6 +1264,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -1525,6 +1540,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -1794,6 +1812,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -2067,6 +2088,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -2336,6 +2360,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -2609,6 +2636,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -2878,6 +2908,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -3156,6 +3189,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -3269,7 +3305,7 @@
     "/TaskControl/StartReview": {
       "post": {
         "operationId": "StartReview",
-        "description": "Has an agent review one open pull request of a checkout's repository, in a guarded task of 'default': its comments wait\nfor release, a change of code for approval. The task of this checkout that reviews it already runs again; otherwise one\nis made, named review-<number> or the next free name after it. The checkout is added to 'default' when it is not in it\nyet. CanStart answers for a new review with the checkout, the pull request as place, and the rights reply, openThreads\nand push; for one that runs again without rights. It does not answer ReviewWorking or SeveralReviews.\n\nIt lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before\nthe start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason\nand exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of\nanother repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.\nSeveral tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.",
+        "description": "Has an agent review one open pull request of a checkout's repository, in a task of 'default'. The task of this checkout\nthat reviews it already runs again; otherwise one is made, named review-<number> or the next free name after it. The\ncheckout is added to 'default' when it is not in it yet.\n\nThe review is guarded or online, as online says:\n- guarded: its comments wait for release, a change of code for approval. A new one has the rights reply, openThreads and\npush.\n- online: a comment signed with the task's key goes out at once, an unsigned one waits for release, and the agent may\nchange no code. A new one has the rights reply and openThreads.\n\nA task that runs again keeps its rights and its class. It runs only when online names that class; otherwise it is\nReviewKeepsClass, in both directions, and nothing was made.\n\nCanStart answers for a new review with the checkout, the pull request as place, the rights of its class, and online for\nan online one; for a guarded one that runs again with its name and without rights. It does not answer ReviewWorking,\nReviewKeepsClass or SeveralReviews. An online review needs the person's key, a new one and one that runs again: without\nit CanStart answers SIGNING_KEY_MISSING with addKeyCommand, and the start ends with reason certification_refused before\nanything is made. CanStart refuses online beside the name of a task that is there, so for an online one that runs again\nit is asked as for a new one: SIGNING_KEY_MISSING then holds for it too, while any other answer is about a new review and\nsays nothing sure of this one.\n\nIt lasts as long as the agent's run and outlives this call, as a Start with a prompt does. Whatever refuses it before\nthe start is an error, and nothing was made; what the start itself refuses is a final reply whose start carries reason\nand exitCode. A first start in the checkout is asked and confirmed before, by FirstStart and ConfirmFirstStart. One of\nanother repository is PlaceUnreadable with NotInProject, one the forge does not know NoSuchPullRequest.\n\nA forge this machine does not know is UnknownForge, a missing credential PlaceUnreadable with MissingForgeToken, a forge\nthat does not answer PlaceUnreadable with Unreachable, and a shut vault VaultLocked.\nSeveral tasks that review it are SeveralReviews, also while the agent of one works; ReviewWorking is for the only one.",
         "parameters": [],
         "responses": {
           "200": {
@@ -3431,6 +3467,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -3704,6 +3743,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -3982,6 +4024,9 @@
                       "$ref": "#/components/schemas/ReviewWorking"
                     },
                     {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
                       "$ref": "#/components/schemas/SeveralReviews"
                     }
                   ]
@@ -4257,6 +4302,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
                     },
                     {
                       "$ref": "#/components/schemas/SeveralReviews"
@@ -7805,6 +7853,45 @@
         },
         "description": "The request of Result."
       },
+      "ReviewKeepsClass": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ReviewKeepsClass"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string",
+                "description": "The task's name."
+              },
+              "securityClass": {
+                "type": "string",
+                "description": "The class it has: guarded or online, or \"\" when it cannot be read. A task without a readable class runs again\nunder neither value of online."
+              },
+              "detail": {
+                "type": "string",
+                "description": "For a person."
+              }
+            },
+            "required": [
+              "task",
+              "securityClass",
+              "detail"
+            ]
+          }
+        },
+        "description": "The task that reviews the pull request has another class than StartReview's online asks for, and a task keeps its class;\nnothing was made or started. Naming its class runs it again, where securityClass has one; a review of the other class\nneeds it removed first.",
+        "x-porelo-kind": "conflict"
+      },
       "ReviewWorking": {
         "type": "object",
         "required": [
@@ -8841,6 +8928,10 @@
           "certify": {
             "type": "boolean",
             "description": "As Start's certify: asks the person's own computer for the task's certificate, on a stream only."
+          },
+          "online": {
+            "type": "boolean",
+            "description": "Whether the review is online; absent or false is guarded, also where the task that reviews the pull request is\nonline. A task that runs again keeps its class, so one that is online is named with true every time; the other class\nis ReviewKeepsClass."
           }
         },
         "description": "The request of StartReview."

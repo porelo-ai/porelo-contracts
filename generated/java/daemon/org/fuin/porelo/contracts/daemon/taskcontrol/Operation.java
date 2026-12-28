@@ -126,8 +126,7 @@ public enum Operation implements ContractOperation {
             "sources",
             "checkout"),
     /**
-     * Has an agent review one open pull request of a checkout's repository, in a guarded task of
-     * 'default': its comments wait for release, a change of code for approval.
+     * Has an agent review one open pull request of a checkout's repository, in a task of 'default'.
      */
     START_REVIEW(
             "StartReview",
@@ -138,7 +137,8 @@ public enum Operation implements ContractOperation {
             "url",
             "agent",
             "text",
-            "certify"),
+            "certify",
+            "online"),
     /** Stops a task and the helpers Porelo started beside it. */
     STOP("Stop", "TaskControl", false, false, "task"),
     /** Reads one of a task's log files, and asked for a stream follows it as it is written. */
