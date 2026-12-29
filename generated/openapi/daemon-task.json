@@ -58250,6 +58250,38 @@
     },
     "description": "The answer of Held."
    },
+   "HeldCause": {
+    "type": "string",
+    "description": "What holds a message for a person:\n\n- `filter`: the filter found something. The standing says what came of it: with refused-by-filter the filter\nstopped the message on its way out, with held it only reported that it would have, in either direction, or\nrefused it on its way in. It goes before the other two, and stands also when the filter's answer is no longer\nthere.\n- `every-message`: a message on its way out, to a receiver for whom a person releases every message.\n- `outside`: a message on its way in, which comes from outside this machine and is not trusted here, where\n`filter` does not apply.\n\n\"\" for a message that waits for another reason, and for one that waits for nobody. Another reason is for instance a\nlimit reached, a message going out that no key signed, or one coming in whose sender is trusted here while the\nfilter is missing, stopped or could not read it. An open list: with \"\" or a word a reader does not know, it shows\nthe explanations and offers what the standing allows.",
+    "x-porelo-words": [
+     "filter",
+     "every-message",
+     "outside"
+    ]
+   },
+   "HeldExplanation": {
+    "type": "object",
+    "required": [
+     "ruleId",
+     "summary",
+     "reason"
+    ],
+    "properties": {
+     "ruleId": {
+      "type": "string",
+      "description": "The filter's rule, as Finding.ruleId of the contract Filter; \"\" for an explanation of Porelo's."
+     },
+     "summary": {
+      "type": "string",
+      "description": "One short sentence, never with a part of the message: the finding's own summary, unchanged, or Porelo's."
+     },
+     "reason": {
+      "type": "string",
+      "description": "The explanation in full: the finding's own reason, unchanged, or Porelo's."
+     }
+    },
+    "description": "One explanation why a message waits. A reader shows the texts as they stand and words none of its own; a summary\nthat several of them share it shows once."
+   },
    "HeldMessage": {
     "type": "object",
     "required": [
@@ -58262,6 +58294,8 @@
      "kind",
      "at",
      "reason",
+     "cause",
+     "explanations",
      "direction"
     ],
     "properties": {
@@ -58299,7 +58333,18 @@
      },
      "reason": {
       "type": "string",
-      "description": "Why it is held, or, for a refused one, the filter's own answer."
+      "description": "Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there."
+     },
+     "cause": {
+      "$ref": "#/components/schemas/HeldCause",
+      "description": "What holds it, or \"\"."
+     },
+     "explanations": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/HeldExplanation"
+      },
+      "description": "Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a\nsummary, in the order found, the same ruleId and summary once; the others, as for a known test value, stand only\nin the reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says\nso. For any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not\nfound."
      },
      "direction": {
       "type": "string",
@@ -58718,6 +58763,8 @@
      "at",
      "text",
      "reason",
+     "cause",
+     "explanations",
      "direction"
     ],
     "properties": {
@@ -58762,7 +58809,18 @@
      },
      "reason": {
       "type": "string",
-      "description": "Why it is held, or, for a refused one, the filter's own answer - which rules it broke."
+      "description": "Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there."
+     },
+     "cause": {
+      "$ref": "#/components/schemas/HeldCause",
+      "description": "What holds it, or \"\"."
+     },
+     "explanations": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/HeldExplanation"
+      },
+      "description": "Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a\nsummary, in the order found, the same ruleId and summary once; the others, as for a known test value, stand only\nin the reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says\nso. For any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not\nfound."
      },
      "direction": {
       "type": "string",
@@ -60156,7 +60214,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "machine",

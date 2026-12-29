@@ -26,8 +26,14 @@ import org.jspecify.annotations.Nullable;
  * @param text Its parts, in order, exactly as written: render them as text and never interpret them
  *     - no markup, no link resolved, nothing fetched. A part that is not text is named by its media
  *     type.
- * @param reason Why it is held, or, for a refused one, the filter's own answer - which rules it
- *     broke.
+ * @param reason Why it is held; where the cause is filter, the filter's whole answer, unchanged,
+ *     while it is still there.
+ * @param cause What holds it, or "".
+ * @param explanations Why it waits, for a person. Where the cause is filter, one for each finding
+ *     of the filter's that has a summary, in the order found, the same ruleId and summary once; the
+ *     others, as for a known test value, stand only in the reason. Where no finding has one or the
+ *     filter's answer is no longer there, a single one of Porelo's says so. For any other cause it
+ *     is a single one of Porelo's. Empty only when the message waits for nobody or was not found.
  * @param direction "out" when this task was sending it, "in" when it was reaching this task - an
  *     external peer's message is held on its way in, before any agent sees it. "" for a message
  *     held before the record kept directions.
@@ -47,6 +53,8 @@ public record ReadHeldAnswer(
         String at,
         List<String> text,
         String reason,
+        String cause,
+        List<HeldExplanation> explanations,
         String direction,
         @Nullable String mark)
         implements WireRecord {
@@ -66,6 +74,10 @@ public record ReadHeldAnswer(
                         final List<String> text =
                                 members_.required("text", Shapes.list(Shapes.TEXT));
                         final String reason = members_.required("reason", Shapes.TEXT);
+                        final String cause = members_.required("cause", Shapes.TEXT);
+                        final List<HeldExplanation> explanations =
+                                members_.required(
+                                        "explanations", Shapes.list(HeldExplanation.SHAPE));
                         final String direction = members_.required("direction", Shapes.TEXT);
                         final String mark = members_.optional("mark", Shapes.TEXT);
                         if (!members_.sound()
@@ -79,12 +91,26 @@ public record ReadHeldAnswer(
                                 || at == null
                                 || text == null
                                 || reason == null
+                                || cause == null
+                                || explanations == null
                                 || direction == null) {
                             return null;
                         }
                         return new ReadHeldAnswer(
-                                outcome, standing, message, id, role, peer, kind, at, text, reason,
-                                direction, mark);
+                                outcome,
+                                standing,
+                                message,
+                                id,
+                                role,
+                                peer,
+                                kind,
+                                at,
+                                text,
+                                reason,
+                                cause,
+                                explanations,
+                                direction,
+                                mark);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -99,6 +125,8 @@ public record ReadHeldAnswer(
         Objects.requireNonNull(at, "at");
         text = List.copyOf(text);
         Objects.requireNonNull(reason, "reason");
+        Objects.requireNonNull(cause, "cause");
+        explanations = List.copyOf(explanations);
         Objects.requireNonNull(direction, "direction");
     }
 
@@ -125,6 +153,8 @@ public record ReadHeldAnswer(
         document.put("at", this.at);
         document.put("text", this.text);
         document.put("reason", this.reason);
+        document.put("cause", this.cause);
+        document.put("explanations", Shapes.each(this.explanations, each1 -> each1.toDocument()));
         document.put("direction", this.direction);
         if (this.mark != null) {
             document.put("mark", this.mark);
@@ -158,6 +188,8 @@ public record ReadHeldAnswer(
                 .at(this.at)
                 .text(this.text)
                 .reason(this.reason)
+                .cause(this.cause)
+                .explanations(this.explanations)
                 .direction(this.direction)
                 .mark(this.mark);
     }
@@ -166,7 +198,7 @@ public record ReadHeldAnswer(
     @Override
     public String toString() {
         return "ReadHeldAnswer[outcome, standing, message, id, role, peer, kind, at, text, reason,"
-                   + " direction, mark]";
+                   + " cause, explanations, direction, mark]";
     }
 
     /** Builds the record. */
@@ -181,6 +213,8 @@ public record ReadHeldAnswer(
         private @Nullable String at;
         private @Nullable List<String> text;
         private @Nullable String reason;
+        private @Nullable String cause;
+        private @Nullable List<HeldExplanation> explanations;
         private @Nullable String direction;
         private @Nullable String mark;
 
@@ -297,6 +331,28 @@ public record ReadHeldAnswer(
         }
 
         /**
+         * Sets cause.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder cause(final String value) {
+            this.cause = value;
+            return this;
+        }
+
+        /**
+         * Sets explanations.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder explanations(final List<HeldExplanation> value) {
+            this.explanations = value;
+            return this;
+        }
+
+        /**
          * Sets direction.
          *
          * @param value The value.
@@ -336,6 +392,8 @@ public record ReadHeldAnswer(
                     Objects.requireNonNull(this.at, "at"),
                     Objects.requireNonNull(this.text, "text"),
                     Objects.requireNonNull(this.reason, "reason"),
+                    Objects.requireNonNull(this.cause, "cause"),
+                    Objects.requireNonNull(this.explanations, "explanations"),
                     Objects.requireNonNull(this.direction, "direction"),
                     this.mark);
         }

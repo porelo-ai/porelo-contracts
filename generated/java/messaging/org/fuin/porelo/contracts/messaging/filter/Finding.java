@@ -10,8 +10,8 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One thing a rule found. A filter always writes every member but location, redactedExcerpt and
- * relatedMessageIds.
+ * One thing a rule found. A filter always writes every member but location, redactedExcerpt,
+ * summary and relatedMessageIds.
  *
  * @param ruleId The rule, as "ENVELOPE/RAW_PART_NOT_ALLOWED".
  * @param stage Where in the check it was found, in upper case, as "ENVELOPE" or "FRAME".
@@ -23,6 +23,13 @@ import org.jspecify.annotations.Nullable;
  * @param end Where the match ends in the text, -1 for none.
  * @param redactedExcerpt What was matched, masked: never in clear text. Given when text was
  *     matched.
+ * @param summary What it means for a person, in one short sentence in English, as "It looks like
+ *     encoded data, which could hide a secret." On one line, without markup, and never with a part
+ *     of the message, not even masked. Findings of the same kind have the same sentence, so a
+ *     reader can show it once. Given when the message was refused or wouldReject is true: for each
+ *     finding of severity SUSPICIOUS or BLOCKING, and for those of severity INFO only where there
+ *     are no others. Absent otherwise. Where such a message has none at all, a reader says that the
+ *     filter gave no short reason.
  * @param reason Why, in English.
  * @param detector The member detector.
  * @param relatedMessageIds The messages it was found across, given only when there are any.
@@ -37,6 +44,7 @@ public record Finding(
         @Nullable Long start,
         @Nullable Long end,
         @Nullable String redactedExcerpt,
+        @Nullable String summary,
         @Nullable String reason,
         @Nullable String detector,
         @Nullable List<String> relatedMessageIds)
@@ -56,6 +64,7 @@ public record Finding(
                         final Long end = members_.optional("end", Shapes.WHOLE);
                         final String redactedExcerpt =
                                 members_.optional("redactedExcerpt", Shapes.TEXT);
+                        final String summary = members_.optional("summary", Shapes.TEXT);
                         final String reason = members_.optional("reason", Shapes.TEXT);
                         final String detector = members_.optional("detector", Shapes.TEXT);
                         final List<String> relatedMessageIds =
@@ -73,6 +82,7 @@ public record Finding(
                                 start,
                                 end,
                                 redactedExcerpt,
+                                summary,
                                 reason,
                                 detector,
                                 relatedMessageIds);
@@ -123,6 +133,9 @@ public record Finding(
         if (this.redactedExcerpt != null) {
             document.put("redactedExcerpt", this.redactedExcerpt);
         }
+        if (this.summary != null) {
+            document.put("summary", this.summary);
+        }
         if (this.reason != null) {
             document.put("reason", this.reason);
         }
@@ -160,6 +173,7 @@ public record Finding(
                 .start(this.start)
                 .end(this.end)
                 .redactedExcerpt(this.redactedExcerpt)
+                .summary(this.summary)
                 .reason(this.reason)
                 .detector(this.detector)
                 .relatedMessageIds(this.relatedMessageIds);
@@ -169,7 +183,7 @@ public record Finding(
     @Override
     public String toString() {
         return "Finding[ruleId, stage, severity, category, location, partIndex, start, end,"
-                   + " redactedExcerpt, reason, detector, relatedMessageIds]";
+                   + " redactedExcerpt, summary, reason, detector, relatedMessageIds]";
     }
 
     /** Builds the record. */
@@ -183,6 +197,7 @@ public record Finding(
         private @Nullable Long start;
         private @Nullable Long end;
         private @Nullable String redactedExcerpt;
+        private @Nullable String summary;
         private @Nullable String reason;
         private @Nullable String detector;
         private @Nullable List<String> relatedMessageIds;
@@ -289,6 +304,17 @@ public record Finding(
         }
 
         /**
+         * Sets summary.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder summary(final @Nullable String value) {
+            this.summary = value;
+            return this;
+        }
+
+        /**
          * Sets reason.
          *
          * @param value The value, or {@code null} for none.
@@ -338,6 +364,7 @@ public record Finding(
                     this.start,
                     this.end,
                     this.redactedExcerpt,
+                    this.summary,
                     this.reason,
                     this.detector,
                     this.relatedMessageIds);

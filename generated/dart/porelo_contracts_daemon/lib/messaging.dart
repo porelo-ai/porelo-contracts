@@ -1,4 +1,4 @@
-/// The contract Messaging 1.1.
+/// The contract Messaging 1.2.
 ///
 /// The conversations of a project, and the messages held for a person.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MessagingContract {
   static const name = 'Messaging';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('Held', '/Messaging/Held'),
@@ -199,6 +199,44 @@ final class HeldAnswer {
   String toString() => 'HeldAnswer(messages)';
 }
 
+/// The known words; a later version may add one.
+abstract final class HeldCause {
+  static const filter = 'filter';
+  static const everyMessage = 'every-message';
+  static const outside = 'outside';
+
+  static const values = [filter, everyMessage, outside];
+}
+
+/// One explanation why a message waits. A reader shows the texts as they stand and words none of its own; a summary
+/// that several of them share it shows once.
+final class HeldExplanation {
+  const HeldExplanation({required this.ruleId, required this.summary, required this.reason});
+
+  factory HeldExplanation.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return HeldExplanation(
+      ruleId: members.required('ruleId', Members.text),
+      summary: members.required('summary', Members.text),
+      reason: members.required('reason', Members.text),
+    );
+  }
+
+  /// The filter's rule, as Finding.ruleId of the contract Filter; "" for an explanation of Porelo's.
+  final String ruleId;
+
+  /// One short sentence, never with a part of the message: the finding's own summary, unchanged, or Porelo's.
+  final String summary;
+
+  /// The explanation in full: the finding's own reason, unchanged, or Porelo's.
+  final String reason;
+
+  Map<String, Object?> toJson() => {'ruleId': ruleId, 'summary': summary, 'reason': reason};
+
+  @override
+  String toString() => 'HeldExplanation(ruleId, summary, reason)';
+}
+
 /// One message a person may be asked to decide about.
 final class HeldMessage {
   const HeldMessage({
@@ -211,6 +249,8 @@ final class HeldMessage {
     required this.kind,
     required this.at,
     required this.reason,
+    required this.cause,
+    required this.explanations,
     required this.direction,
     this.mark,
   });
@@ -227,6 +267,8 @@ final class HeldMessage {
       kind: members.required('kind', Members.text),
       at: members.required('at', Members.text),
       reason: members.required('reason', Members.text),
+      cause: members.required('cause', Members.text),
+      explanations: members.required('explanations', Members.listOf(HeldExplanation.fromJson)),
       direction: members.required('direction', Members.text),
       mark: members.optional('mark', Members.text),
     );
@@ -256,8 +298,19 @@ final class HeldMessage {
   /// When this host first recorded it, RFC 3339, or "".
   final String at;
 
-  /// Why it is held, or, for a refused one, the filter's own answer.
+  /// Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there.
   final String reason;
+
+  /// What holds it, or "".
+  ///
+  /// One of [HeldCause], or a word this code does not know.
+  final String cause;
+
+  /// Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a summary, in
+  /// the order found, the same ruleId and summary once; the others, as for a known test value, stand only in the
+  /// reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says so. For
+  /// any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not found.
+  final List<HeldExplanation> explanations;
 
   /// "out" when this task was sending it, "in" when it was reaching this task - an external peer's message is held on
   /// its way in, before any agent sees it. "" for a message held before the record kept directions.
@@ -278,12 +331,15 @@ final class HeldMessage {
     'kind': kind,
     'at': at,
     'reason': reason,
+    'cause': cause,
+    'explanations': [for (final e1 in explanations) e1.toJson()],
     'direction': direction,
     'mark': ?mark,
   };
 
   @override
-  String toString() => 'HeldMessage(task, standing, message, id, role, peer, kind, at, reason, direction, mark)';
+  String toString() =>
+      'HeldMessage(task, standing, message, id, role, peer, kind, at, reason, cause, explanations, direction, mark)';
 }
 
 /// The request of Held.
@@ -598,6 +654,8 @@ final class ReadHeldAnswer {
     required this.at,
     required this.text,
     required this.reason,
+    required this.cause,
+    required this.explanations,
     required this.direction,
     this.mark,
   });
@@ -615,6 +673,8 @@ final class ReadHeldAnswer {
       at: members.required('at', Members.text),
       text: members.required('text', Members.listOf(Members.text)),
       reason: members.required('reason', Members.text),
+      cause: members.required('cause', Members.text),
+      explanations: members.required('explanations', Members.listOf(HeldExplanation.fromJson)),
       direction: members.required('direction', Members.text),
       mark: members.optional('mark', Members.text),
     );
@@ -649,8 +709,19 @@ final class ReadHeldAnswer {
   /// resolved, nothing fetched. A part that is not text is named by its media type.
   final List<String> text;
 
-  /// Why it is held, or, for a refused one, the filter's own answer - which rules it broke.
+  /// Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there.
   final String reason;
+
+  /// What holds it, or "".
+  ///
+  /// One of [HeldCause], or a word this code does not know.
+  final String cause;
+
+  /// Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a summary, in
+  /// the order found, the same ruleId and summary once; the others, as for a known test value, stand only in the
+  /// reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says so. For
+  /// any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not found.
+  final List<HeldExplanation> explanations;
 
   /// "out" when this task was sending it, "in" when it was reaching this task - an external peer's message is held on
   /// its way in, before any agent sees it. "" for a message held before the record kept directions.
@@ -672,13 +743,15 @@ final class ReadHeldAnswer {
     'at': at,
     'text': text,
     'reason': reason,
+    'cause': cause,
+    'explanations': [for (final e1 in explanations) e1.toJson()],
     'direction': direction,
     'mark': ?mark,
   };
 
   @override
   String toString() =>
-      'ReadHeldAnswer(outcome, standing, message, id, role, peer, kind, at, text, reason, direction, mark)';
+      'ReadHeldAnswer(outcome, standing, message, id, role, peer, kind, at, text, reason, cause, explanations, direction, mark)';
 }
 
 /// The request of ReadHeld.

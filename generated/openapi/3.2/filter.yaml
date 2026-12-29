@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Filter
-  version: '1.0'
+  version: '1.1'
   description: |-
     A message filter: a program on the host that reads messages from a mailbox's directories, refuses what carries
     data instead of prose, and answers each. Porelo finds it as the one installed adapter whose describe offers the
@@ -65,6 +65,15 @@ components:
         redactedExcerpt:
           type: string
           description: 'What was matched, masked: never in clear text. Given when text was matched.'
+        summary:
+          type: string
+          description: |-
+            What it means for a person, in one short sentence in English, as "It looks like encoded data, which could hide a
+            secret." On one line, without markup, and never with a part of the message, not even masked. Findings of the same
+            kind have the same sentence, so a reader can show it once. Given when the message was refused or wouldReject is
+            true: for each finding of severity SUSPICIOUS or BLOCKING, and for those of severity INFO only where there are no
+            others. Absent otherwise. Where such a message has none at all, a reader says that the filter gave no short
+            reason.
         reason:
           type: string
           description: Why, in English.
@@ -75,7 +84,9 @@ components:
           items:
             type: string
           description: The messages it was found across, given only when there are any.
-      description: One thing a rule found. A filter always writes every member but location, redactedExcerpt and relatedMessageIds.
+      description: |-
+        One thing a rule found. A filter always writes every member but location, redactedExcerpt, summary and
+        relatedMessageIds.
     Refusal:
       type: object
       required:

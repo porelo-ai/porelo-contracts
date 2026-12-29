@@ -28,6 +28,9 @@ is answered with
 
 - **A message is released or refused, never changed.** A person may also release one the filter refused; it then goes
   out past the filter.
+- **Why a message waits stands in `explanations`**: the filter's rule, its short sentence and its reason for each
+  finding that has a sentence, or a single one of Porelo's. Show them as they stand, an equal sentence once. `cause`
+  says by a word what holds the message.
 - **`ReadHeld` shows what the filter caught, secrets included.** Never log its answer.
 - **What `Say` writes goes through the filter** like any other message; what `Tell` writes never leaves the machine.
 - **Start with `Held`, then follow `Talk`**: the stream does not repeat what was held before.

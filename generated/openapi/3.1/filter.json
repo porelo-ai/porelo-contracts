@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Filter",
-    "version": "1.0",
+    "version": "1.1",
     "description": "A message filter: a program on the host that reads messages from a mailbox's directories, refuses what carries\ndata instead of prose, and answers each. Porelo finds it as the one installed adapter whose describe offers the\nservice `filter` and runs it. It is served over no socket, so this contract has no calls: it holds the documents,\nand doc/filter.md the command lines, the directories, the message around an answer and the exit codes.\n\nAll three functions are mandatory, so that screening never quietly falls back to none. No member is a closed\nlist: a word the reader does not know is passed over. A value of another type than the one written here refuses\nthe document, naming the member.\n\nAn answer about a message carries one of two documents: the Verdict on a message that was judged, or the Refusal\nof a file that could not be. Only the Refusal has rejectionKind, and by it they are told apart."
   },
   "tags": [],
@@ -71,6 +71,10 @@
             "type": "string",
             "description": "What was matched, masked: never in clear text. Given when text was matched."
           },
+          "summary": {
+            "type": "string",
+            "description": "What it means for a person, in one short sentence in English, as \"It looks like encoded data, which could hide a\nsecret.\" On one line, without markup, and never with a part of the message, not even masked. Findings of the same\nkind have the same sentence, so a reader can show it once. Given when the message was refused or wouldReject is\ntrue: for each finding of severity SUSPICIOUS or BLOCKING, and for those of severity INFO only where there are no\nothers. Absent otherwise. Where such a message has none at all, a reader says that the filter gave no short\nreason."
+          },
           "reason": {
             "type": "string",
             "description": "Why, in English."
@@ -86,7 +90,7 @@
             "description": "The messages it was found across, given only when there are any."
           }
         },
-        "description": "One thing a rule found. A filter always writes every member but location, redactedExcerpt and relatedMessageIds."
+        "description": "One thing a rule found. A filter always writes every member but location, redactedExcerpt, summary and\nrelatedMessageIds."
       },
       "Refusal": {
         "type": "object",

@@ -21,7 +21,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`Vault`](contracts/vault.md) | 1.1 | The credentials of the account, never their values |
 | [`Gate`](contracts/gate.md) | 1.7 | The review of what tasks pushed, and the way of approved work into its checkout or to its forge |
 | [`Agents`](contracts/agents.md) | 1.1 | The model providers, models, agents and ecosystems of this machine |
-| [`Messaging`](contracts/messaging.md) | 1.1 | The conversations of a project, and the messages held for a person |
+| [`Messaging`](contracts/messaging.md) | 1.2 | The conversations of a project, and the messages held for a person |
 | [`Machine`](contracts/machine.md) | 1.3 | This machine: its checks, limits, installation and folders |
 | [`Events`](contracts/events.md) | 1.1 | The account's event log |
 
@@ -54,7 +54,7 @@ record that porelo and porelo-host write.
 | Contract | Version | What it is | Served by | Run by |
 |---|---|---|---|---|
 | [`Transport`](transport.md) | 1.0 | Carries signed messages between Porelo installations | porelo-message-matrix | `porelod` |
-| [`Filter`](filter.md) | 1.0 | Judges a message before it goes on | porelo-message-sluice | `porelod` |
+| [`Filter`](filter.md) | 1.1 | Judges a message before it goes on | porelo-message-sluice | `porelod` |
 | [`Setup`](setup.md) | 1.1 | Sets up a machine for Porelo, says what is on it, and takes Porelo off again | porelo | a person, porelo-host, the window |
 
 ## The planner

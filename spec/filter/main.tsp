@@ -19,7 +19,7 @@ using TypeSpec.OpenAPI;
  * of a file that could not be. Only the Refusal has rejectionKind, and by it they are told apart.
  */
 @service(#{ title: "Filter" })
-@info(#{ version: "1.0" })
+@info(#{ version: "1.1" })
 @extension("x-porelo-contract",
     #{
         service: "filter",
@@ -48,7 +48,10 @@ model Tool {
     version?: string;
 }
 
-/** One thing a rule found. A filter always writes every member but location, redactedExcerpt and relatedMessageIds. */
+/**
+ * One thing a rule found. A filter always writes every member but location, redactedExcerpt, summary and
+ * relatedMessageIds.
+ */
 model Finding {
     /** The rule, as "ENVELOPE/RAW_PART_NOT_ALLOWED". */
     ruleId?: string;
@@ -75,6 +78,16 @@ model Finding {
 
     /** What was matched, masked: never in clear text. Given when text was matched. */
     redactedExcerpt?: string;
+
+    /**
+     * What it means for a person, in one short sentence in English, as "It looks like encoded data, which could hide a
+     * secret." On one line, without markup, and never with a part of the message, not even masked. Findings of the same
+     * kind have the same sentence, so a reader can show it once. Given when the message was refused or wouldReject is
+     * true: for each finding of severity SUSPICIOUS or BLOCKING, and for those of severity INFO only where there are no
+     * others. Absent otherwise. Where such a message has none at all, a reader says that the filter gave no short
+     * reason.
+     */
+    summary?: string;
 
     /** Why, in English. */
     reason?: string;

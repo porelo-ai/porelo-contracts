@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The conversations of a project, and the messages held for a person. */
 @service(#{ title: "Messaging" })
-@info(#{ version: "1.1" })
+@info(#{ version: "1.2" })
 @extension("x-porelo-contract", #{
     service: "messaging",
     contract: "Messaging",
@@ -182,6 +182,38 @@ model HeldAnswer {
 @extension("x-mcp", true)
 op Held(@body request: HeldRequest): HeldAnswer | Errors;
 
+/**
+ * What holds a message for a person:
+ *
+ * - `filter`: the filter found something. The standing says what came of it: with refused-by-filter the filter
+ *   stopped the message on its way out, with held it only reported that it would have, in either direction, or
+ *   refused it on its way in. It goes before the other two, and stands also when the filter's answer is no longer
+ *   there.
+ * - `every-message`: a message on its way out, to a receiver for whom a person releases every message.
+ * - `outside`: a message on its way in, which comes from outside this machine and is not trusted here, where
+ *   `filter` does not apply.
+ *
+ * "" for a message that waits for another reason, and for one that waits for nobody. Another reason is for instance a
+ * limit reached, a message going out that no key signed, or one coming in whose sender is trusted here while the
+ * filter is missing, stopped or could not read it. An open list: with "" or a word a reader does not know, it shows
+ * the explanations and offers what the standing allows.
+ */
+@extension("x-porelo-words", #["filter", "every-message", "outside"])
+scalar HeldCause extends string;
+
+/**
+ * One explanation why a message waits. A reader shows the texts as they stand and words none of its own; a summary
+ * that several of them share it shows once.
+ */
+model HeldExplanation {
+    /** The filter's rule, as Finding.ruleId of the contract Filter; "" for an explanation of Porelo's. */
+    ruleId: string;
+    /** One short sentence, never with a part of the message: the finding's own summary, unchanged, or Porelo's. */
+    summary: string;
+    /** The explanation in full: the finding's own reason, unchanged, or Porelo's. */
+    reason: string;
+}
+
 /** One message a person may be asked to decide about. */
 model HeldMessage {
     /** Container name of the task whose mailbox holds it. */
@@ -200,8 +232,18 @@ model HeldMessage {
     kind: string;
     /** When this host first recorded it, RFC 3339, or "". */
     at: string;
-    /** Why it is held, or, for a refused one, the filter's own answer. */
+    /** Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there. */
     reason: string;
+    /** What holds it, or "". */
+    cause: HeldCause;
+    /**
+     * Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a
+     * summary, in the order found, the same ruleId and summary once; the others, as for a known test value, stand only
+     * in the reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says
+     * so. For any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not
+     * found.
+     */
+    explanations: HeldExplanation[];
     /**
      * "out" when this task was sending it, "in" when it was reaching this task - an external peer's
      * message is held on its way in, before any agent sees it. "" for a message held before the
@@ -312,8 +354,18 @@ model ReadHeldAnswer {
      * markup, no link resolved, nothing fetched. A part that is not text is named by its media type.
      */
     text: string[];
-    /** Why it is held, or, for a refused one, the filter's own answer - which rules it broke. */
+    /** Why it is held; where the cause is filter, the filter's whole answer, unchanged, while it is still there. */
     reason: string;
+    /** What holds it, or "". */
+    cause: HeldCause;
+    /**
+     * Why it waits, for a person. Where the cause is filter, one for each finding of the filter's that has a
+     * summary, in the order found, the same ruleId and summary once; the others, as for a known test value, stand only
+     * in the reason. Where no finding has one or the filter's answer is no longer there, a single one of Porelo's says
+     * so. For any other cause it is a single one of Porelo's. Empty only when the message waits for nobody or was not
+     * found.
+     */
+    explanations: HeldExplanation[];
     /**
      * "out" when this task was sending it, "in" when it was reaching this task - an external peer's
      * message is held on its way in, before any agent sees it. "" for a message held before the

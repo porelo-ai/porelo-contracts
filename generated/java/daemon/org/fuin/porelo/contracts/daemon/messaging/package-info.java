@@ -1,4 +1,4 @@
-/** Generated from the contract Messaging 1.1. */
+/** Generated from the contract Messaging 1.2. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.messaging;
 

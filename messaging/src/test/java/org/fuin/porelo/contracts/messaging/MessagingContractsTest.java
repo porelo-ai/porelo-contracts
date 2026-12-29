@@ -16,7 +16,7 @@ class MessagingContractsTest {
     void eachProgramIsFoundByTheServiceItsDescribeNames() {
         assertThat(TransportContract.CONTRACT.service()).isEqualTo("transport");
         assertThat(FilterContract.CONTRACT.service()).isEqualTo("filter");
-        assertThat(FilterContract.CONTRACT.version()).isEqualTo("1.0");
+        assertThat(FilterContract.CONTRACT.version()).isEqualTo("1.1");
         assertThat(FilterContract.CONTRACT.functions())
                 .extracting(Function::mandatory)
                 .as("a filter that lacks one of the three would let messages through unread")

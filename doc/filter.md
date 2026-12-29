@@ -83,6 +83,8 @@ it:
 - `parts` holds a text part for a person, listing every finding, and then a part whose `data` is one of two documents:
   the `Verdict` on a message that was judged, or the `Refusal` of a file that could not be. Only the `Refusal` has
   `rejectionKind`, `unprocessable`.
+- Each finding has its `ruleId` and its `reason`, and one that counted against the message also a `summary`, one short
+  sentence. A person reads them as they stand, so none holds a part of the message in clear text.
 
 Nothing a rule matched stands in clear text in an answer, a log line or a file name.
 
