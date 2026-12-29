@@ -93,6 +93,7 @@ public final class TaskControlErrors {
                     org.fuin.porelo.contracts.daemon.common.UpstreamUnreadable.typed(answered);
             case "VaultLocked" ->
                     org.fuin.porelo.contracts.daemon.common.VaultLocked.typed(answered);
+            case "ViewNotClosed" -> ViewNotClosed.typed(answered);
             default -> answered;
         };
     }

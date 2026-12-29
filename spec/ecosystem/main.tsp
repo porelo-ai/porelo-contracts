@@ -18,7 +18,7 @@ using TypeSpec.OpenAPI;
  * detect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional.
  */
 @service(#{ title: "Ecosystem" })
-@info(#{ version: "6.0" })
+@info(#{ version: "7.0" })
 @extension("x-porelo-contract", #{
     service: "build-tool",
     contract: "Ecosystem",
@@ -45,11 +45,17 @@ alias Errors =
 /**
  * What a value belongs to.
  *
- * One of `TOOLS`, `RULES`.
+ * One of `TOOLS`, `RULES`, `VIEW`.
+ *
+ * VIEW proposes a view of the task's virtual screen for the repository. Its key is `browser` and its value `true` where
+ * the view needs a browser, else `false`. An adapter answers at most one such finding, never an unknown one; none means
+ * that it recognized nothing to view. file may be any file of the checkout, a source file too, with line 0 where the
+ * file's presence is the sign. Resolve answers it unchanged. Of several adapters' answers `true` wins.
  */
 enum FindingPart {
     TOOLS,
     RULES,
+    VIEW,
 }
 
 /**

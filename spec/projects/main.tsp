@@ -642,7 +642,10 @@ model Proposal {
     draft: string;
     /** Every value an adapter found, but a credential. */
     values: ProposedValue[];
-    /** Keys two adapters gave different values for; left out of the draft. */
+    /**
+     * Keys two adapters gave different values for; left out of the draft. Never a value of the part VIEW: there `true`
+     * wins and stands in the draft.
+     */
     disagreements: Disagreement[];
     /** What an adapter read and could place nowhere. */
     unplaced: ProposalUnplaced[];
@@ -656,7 +659,7 @@ model Proposal {
 
 /** One value an adapter found. */
 model ProposedValue {
-    /** TOOLS or RULES. */
+    /** TOOLS, RULES or VIEW. */
     part: string;
     key: string;
     /** "" when unknown. */

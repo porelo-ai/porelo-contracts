@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.12",
+    "version": "1.13",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -260,6 +260,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -534,6 +537,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -808,6 +814,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -827,6 +836,284 @@
         },
         "x-mcp": "false spends the person's forge identity on a checkout of theirs",
         "x-porelo-since": 11,
+        "x-porelo-function": "TaskControl"
+      }
+    },
+    "/TaskControl/CloseView": {
+      "post": {
+        "operationId": "CloseView",
+        "description": "Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone, never the task or a\nprogram on its screen. A view that does not end in time is answered ViewNotClosed.",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CloseViewAnswer"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/NotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectNotItsOwn"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotTheTasksPush"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FirstStartRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RunTooLong"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AgentNotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ParameterNotAllowed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnattendedOnly"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StartRuleBroken"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/MethodNotFound"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoConversation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchDestination"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchTask"
+                    },
+                    {
+                      "$ref": "#/components/schemas/UnknownForge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchLog"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchPullRequest"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoSuchProject"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoResultNamed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UnknownHostKey"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StartsHeld"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SourcesRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckoutRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EarlierWorkWaits"
+                    },
+                    {
+                      "$ref": "#/components/schemas/BranchTaken"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ContainerNameTaken"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ChildLimitReached"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CallerKeyUsed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoCertifiedKey"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotReleased"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MadeWithAnother"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AlreadyStarting"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoAgent"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RightsChanged"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SignInNeeded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PullRequestEnded"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewWorking"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewKeepsClass"
+                    },
+                    {
+                      "$ref": "#/components/schemas/SeveralReviews"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/InvalidParameter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/StreamRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProjectRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FileNameRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotAPicture"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PictureTooLarge"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PromptRequired"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RunTooShort"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NotACheckout"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PageCursorRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AgentNotNamed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Failed"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EcosystemsNotListed"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UpstreamUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CheckImpossible"
+                    },
+                    {
+                      "$ref": "#/components/schemas/PlaceUnreadable"
+                    },
+                    {
+                      "$ref": "#/components/schemas/VaultLocked"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseViewRequest"
+              }
+            }
+          }
+        },
+        "x-mcp": "false the view is the person's own",
+        "x-porelo-since": 13,
         "x-porelo-function": "TaskControl"
       }
     },
@@ -1083,6 +1370,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -1357,6 +1647,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -1631,6 +1924,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -1905,6 +2201,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -2179,6 +2478,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -2453,6 +2755,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -2727,6 +3032,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -3001,6 +3309,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -3280,6 +3591,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -3560,6 +3874,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -3836,6 +4153,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -4115,6 +4435,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -4140,7 +4463,7 @@
     "/TaskControl/Watch": {
       "post": {
         "operationId": "Watch",
-        "description": "The same answer, again whenever it changes.\n\nCalled without asking for a stream this answers once, exactly as List does, so a client that cannot\nstream is not locked out of the data.\n\nAsked for a stream it sends the whole list on every change and nothing in between. The age\nin state is deliberately not a change: it moves on its own, and a view that redrew for it\nwould redraw every second forever.\n\nstartsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit\nrecorded, cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.",
+        "description": "The same answer, again whenever it changes.\n\nCalled without asking for a stream this answers once, exactly as List does, so a client that cannot\nstream is not locked out of the data.\n\nAsked for a stream it sends the whole list on every change and nothing in between. The age\nin state is deliberately not a change: it moves on its own, and a view that redrew for it\nwould redraw every second forever.\n\nstartsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit\nrecorded, cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or\nended are each a change.",
         "parameters": [],
         "responses": {
           "200": {
@@ -4395,6 +4718,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeRateLimited"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ViewNotClosed"
                     }
                   ]
                 }
@@ -5608,6 +5934,32 @@
           }
         },
         "description": "A task can work on several repositories at once, each a directory of its checkout added with git subtree and\n--squash. A source is one such repository, its directory its prefix in the checkout, with no slash at its end.\n\nOne repository chosen for a new checkout: where it comes from and which branch is added."
+      },
+      "CloseViewAnswer": {
+        "type": "object",
+        "required": [
+          "closed"
+        ],
+        "properties": {
+          "closed": {
+            "type": "boolean",
+            "description": "True when a view was open and is closed; false when none was open or the task has none."
+          }
+        },
+        "description": "The answer of CloseView."
+      },
+      "CloseViewRequest": {
+        "type": "object",
+        "required": [
+          "task"
+        ],
+        "properties": {
+          "task": {
+            "type": "string",
+            "description": "Container name."
+          }
+        },
+        "description": "The request of CloseView."
       },
       "ContainerNameTaken": {
         "type": "object",
@@ -9708,6 +10060,10 @@
           "checkoutMade": {
             "$ref": "#/components/schemas/MadeCheckout",
             "description": "The checkout, when Porelo made it."
+          },
+          "view": {
+            "$ref": "#/components/schemas/TaskView",
+            "description": "The view of the task's virtual screen. Absent: the task has none."
           }
         },
         "description": "One task on this machine, running or not.\n\nA task is a container plus the helpers Porelo started beside it. Both halves matter: a\ncontainer that is up with no helpers has lost its gate or its clearance watcher, and is not\nthe same thing as a healthy task."
@@ -9849,6 +10205,19 @@
         },
         "description": "One source of a task, as its start recorded it.",
         "x-porelo-common": true
+      },
+      "TaskView": {
+        "type": "object",
+        "required": [
+          "open"
+        ],
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "description": "Whether a view is open, whoever opened it and wherever: what holds now, never what was recorded, so it is right\nafter a killed command and after a restart of the daemon too."
+          }
+        },
+        "description": "The view of a task's virtual screen, which a person opens with a command on the task's machine and no call opens."
       },
       "TaskWorkspace": {
         "type": "string",
@@ -10090,6 +10459,34 @@
         "description": "The vault cannot be read. Unlock it before starting again; nothing was made.",
         "x-porelo-kind": "unavailable",
         "x-porelo-common": true
+      },
+      "ViewNotClosed": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "ViewNotClosed"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "task": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "task"
+            ]
+          }
+        },
+        "description": "The task's view did not end in time. It may still be open, and the person can try again.",
+        "x-porelo-kind": "unavailable"
       },
       "WatchAnswer": {
         "type": "object",

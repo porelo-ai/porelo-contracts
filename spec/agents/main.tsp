@@ -288,7 +288,7 @@ model EcosystemPlacing {
 
 /** One value an adapter recognized, as the contract Ecosystem's Finding has it. */
 model EcosystemFinding {
-    /** TOOLS or RULES. */
+    /** TOOLS, RULES or VIEW. */
     part: string;
     key: string;
     value: string;

@@ -402,7 +402,7 @@ final class EcosystemFinding {
     );
   }
 
-  /// TOOLS or RULES.
+  /// TOOLS, RULES or VIEW.
   final String part;
 
   final String key;

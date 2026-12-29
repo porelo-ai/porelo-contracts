@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Ecosystem",
-    "version": "6.0",
+    "version": "7.0",
     "description": "What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that\nasks, and the settings files that tool needs in a task. An adapter looks something up over the network in Resolve\nalone and nowhere else, never runs the project's code, and holds no credential. The one other connection it may open,\nin any call, is to the telemetry's collector, the one its environment names or else the one on this machine: it sends\ntelemetry there and nothing else, and that widens nothing of what it may look up. Every field is required and of its\ndeclared type, an int being whole: an answer with one missing or of another type is refused, never read as empty or\nfalse.\n\nThe build-tool service is described by the contract Adapter's Describe.\ndetect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional."
   },
   "tags": [],
@@ -632,9 +632,10 @@
         "type": "string",
         "enum": [
           "TOOLS",
-          "RULES"
+          "RULES",
+          "VIEW"
         ],
-        "description": "What a value belongs to.\n\nOne of `TOOLS`, `RULES`."
+        "description": "What a value belongs to.\n\nOne of `TOOLS`, `RULES`, `VIEW`.\n\nVIEW proposes a view of the task's virtual screen for the repository. Its key is `browser` and its value `true` where\nthe view needs a browser, else `false`. An adapter answers at most one such finding, never an unknown one; none means\nthat it recognized nothing to view. file may be any file of the checkout, a source file too, with line 0 where the\nfile's presence is the sign. Resolve answers it unchanged. Of several adapters' answers `true` wins."
       },
       "InvalidParameter": {
         "type": "object",

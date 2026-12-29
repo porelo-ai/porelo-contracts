@@ -10,7 +10,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 
 | Contract | Version | What it is |
 |---|---|---|
-| [`TaskControl`](contracts/task-control.md) | 1.12 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
+| [`TaskControl`](contracts/task-control.md) | 1.13 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
 | [`TaskFiles`](contracts/task-files.md) | 1.2 | Files handed to a running task |
 | [`TaskReports`](contracts/task-reports.md) | 1.1 | What a task reports and shows to whoever started it |
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |
@@ -43,7 +43,7 @@ An adapter is a program of its own on a socket of its own.
 | [`Review`](contracts/review.md) | 3.1 | A pull request's review: its facts, its conversation, its merge | porelo-adapters | the same |
 | [`Directory`](contracts/directory.md) | 2.1 | The accounts, keys, organizations and repositories of a forge | porelo-adapters | the same |
 | [`Admin`](contracts/admin.md) | 2.0 | Deploy keys, and a repository created | porelo-adapters | the same |
-| [`Ecosystem`](contracts/ecosystem.md) | 6.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
+| [`Ecosystem`](contracts/ecosystem.md) | 7.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
 | [`Issues`](contracts/issues.md) | 3.0 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
 
 ## Programs, run by a command line

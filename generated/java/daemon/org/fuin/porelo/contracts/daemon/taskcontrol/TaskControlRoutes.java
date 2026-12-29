@@ -55,6 +55,15 @@ public final class TaskControlRoutes {
                                                                     call.as(
                                                                             CheckoutPullRequestsRequest
                                                                                     .class))));
+                            case CLOSE_VIEW ->
+                                    OperationRoutes.Binding.of(
+                                            CloseViewRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.closeView(
+                                                                    call.as(
+                                                                            CloseViewRequest
+                                                                                    .class))));
                             case DESCRIBE ->
                                     OperationRoutes.Binding.of(
                                             DescribeRequest::read,

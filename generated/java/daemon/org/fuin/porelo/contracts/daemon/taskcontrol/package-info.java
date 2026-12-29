@@ -1,4 +1,4 @@
-/** Generated from the contract TaskControl 1.12. */
+/** Generated from the contract TaskControl 1.13. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.taskcontrol;
 

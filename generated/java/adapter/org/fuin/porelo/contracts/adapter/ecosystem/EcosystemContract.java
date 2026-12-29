@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract Ecosystem 6.0. */
+/** The contract Ecosystem 7.0. */
 public final class EcosystemContract {
 
     /** Name, version and functions. */
@@ -12,7 +12,7 @@ public final class EcosystemContract {
             new Contract(
                     "build-tool",
                     "Ecosystem",
-                    6,
+                    7,
                     0,
                     List.of(
                             new Function("detect", true, 0, List.of("Detect")),

@@ -55,6 +55,17 @@ public interface TaskControlServer {
             throws IOException;
 
     /**
+     * Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone,
+     * never the task or a program on its screen. A view that does not end in time is answered
+     * ViewNotClosed.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    CloseViewAnswer closeView(Call<CloseViewRequest> call) throws IOException;
+
+    /**
      * What this daemon offers and what it protects a task with, in one answer. A method of the task
      * core, every daemon answers it, one that offers nothing but the core too; on the person's own
      * socket alone, never on a task's.
@@ -359,8 +370,8 @@ public interface TaskControlServer {
      * would redraw every second forever.
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
-     * lifted, a limit recorded, cleared or ended, a change of the deputy's state and one of a
-     * task's heldRevision are each a change.
+     * lifted, a limit recorded, cleared or ended, a change of the deputy's state, one of a task's
+     * heldRevision and a view opened or ended are each a change.
      *
      * @param call The call.
      * @param answers Where its answers go.

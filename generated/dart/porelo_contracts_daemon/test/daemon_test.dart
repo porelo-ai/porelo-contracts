@@ -163,6 +163,23 @@ void main() {
     expect(before.toJson(), silent);
   });
 
+  // Harm: a task without a view is shown as one whose view is closed, and offers to open it.
+  test('a task says whether its view is open, and one without a view says nothing of it', () {
+    final silent = _silentTask();
+    for (final open in [true, false]) {
+      final said = {
+        ...silent,
+        'view': {'open': open},
+      };
+      final task = task_control.Task.fromJson(said);
+      expect(task.view!.open, open);
+      expect(task.toJson(), said);
+    }
+    final without = task_control.Task.fromJson(silent);
+    expect(without.view, isNull);
+    expect(without.toJson(), silent);
+  });
+
   test('a stream of a task\'s calls is asked for as one, and its error is the contract\'s', () async {
     const body = 'event: error\ndata: {"error":"NoSuchTask","parameters":{}}\n\n';
     final transport = _Transport('text/event-stream', body);

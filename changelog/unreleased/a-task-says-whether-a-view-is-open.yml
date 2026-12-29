@@ -1,0 +1,2 @@
+title: The contract TaskControl is 1.13. A task's row says in `view` whether the task has a view of its virtual screen and whether one is open, `CloseView` closes it, and the error `ViewNotClosed` says that it did not end in time.
+type: added

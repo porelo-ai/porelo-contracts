@@ -46,6 +46,8 @@ public enum Operation implements ContractOperation {
     /** The pull requests open from a branch of a checkout's own repository, in pages. */
     CHECKOUT_PULL_REQUESTS(
             "CheckoutPullRequests", "TaskControl", false, false, "checkout", "branch", "cursor"),
+    /** Closes the open view of a task's virtual screen, whoever opened it. */
+    CLOSE_VIEW("CloseView", "TaskControl", false, false, "task"),
     /** What this daemon offers and what it protects a task with, in one answer. */
     DESCRIBE("Describe", "TaskControl", false, false),
     /** Who answers here, and which contracts it serves at which version. */

@@ -32,6 +32,9 @@ is answered with
   start. In any call an adapter may also reach the telemetry's collector, and sends it telemetry alone.
 - **A tool's `failure` says why it is not set up, or otherwise than asked.** Leave it empty for a remark: the person is
   warned of every failure before they say yes.
+- **A finding of the part `VIEW` proposes a view of the task's virtual screen.** Its key is `browser`, its value `true` or
+  `false`. Answer at most one, never an unknown one, and none where you recognize nothing to view. Of several adapters'
+  answers `true` wins.
 - **The adapter writes nothing itself**: it answers the files, and Porelo places them.
 - **`OfferedSecret` answers a secret**, and only after the person said yes. Never log its answer.
 - **`extension` belongs to the adapter alone**; Porelo passes it on unread.

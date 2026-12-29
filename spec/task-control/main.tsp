@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.12" })
+@info(#{ version: "1.13" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -121,7 +121,8 @@ alias Errors =
     | ReviewWorking
     | ReviewKeepsClass
     | SeveralReviews
-    | AgentNotNamed;
+    | AgentNotNamed
+    | ViewNotClosed;
 
 /**
  * What the work in a task is doing, as against what its container is doing.
@@ -739,6 +740,17 @@ model Task {
     built?: TaskBuilt;
     /** The checkout, when Porelo made it. */
     checkoutMade?: MadeCheckout;
+    /** The view of the task's virtual screen. Absent: the task has none. */
+    view?: TaskView;
+}
+
+/** The view of a task's virtual screen, which a person opens with a command on the task's machine and no call opens. */
+model TaskView {
+    /**
+     * Whether a view is open, whoever opened it and wherever: what holds now, never what was recorded, so it is right
+     * after a killed command and after a restart of the daemon too.
+     */
+    open: boolean;
 }
 
 /**
@@ -947,7 +959,8 @@ union WatchEvents {
  * would redraw every second forever.
  *
  * startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit
- * recorded, cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.
+ * recorded, cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or
+ * ended are each a change.
  */
 @post
 @route("/TaskControl/Watch")
@@ -2677,6 +2690,40 @@ model ScreenAnswer {
 @extension("x-porelo-function", "TaskControl")
 @extension("x-mcp", "false the person's own terminal sessions")
 op Screen(@body request: ScreenRequest): ScreenAnswer | Errors;
+
+/** The request of CloseView. */
+model CloseViewRequest {
+    /** Container name. */
+    task: string;
+}
+
+/** The answer of CloseView. */
+model CloseViewAnswer {
+    /** True when a view was open and is closed; false when none was open or the task has none. */
+    closed: boolean;
+}
+
+/**
+ * Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone, never the task or a
+ * program on its screen. A view that does not end in time is answered ViewNotClosed.
+ */
+@post
+@route("/TaskControl/CloseView")
+@extension("x-porelo-function", "TaskControl")
+@extension("x-porelo-since", 13)
+@extension("x-mcp", "false the view is the person's own")
+op CloseView(@body request: CloseViewRequest): CloseViewAnswer | Errors;
+
+/** The task's view did not end in time. It may still be open, and the person can try again. */
+@error
+@extension("x-porelo-kind", "unavailable")
+model ViewNotClosed {
+    @statusCode _: 503;
+    error: "ViewNotClosed";
+    parameters: {
+        task: string;
+    };
+}
 
 /**
  * Start of a guarded or offline task whose name's earlier work still waits at the gate: nothing was created. 'commit'

@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * One value an adapter found.
  *
- * @param part TOOLS or RULES.
+ * @param part TOOLS, RULES or VIEW.
  * @param key The member key.
  * @param value "" when unknown.
  * @param file Where it was read, relative to the checkout or the person's home; "" for the

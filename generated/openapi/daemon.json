@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.12",
+  "version": "1.13",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -259,6 +259,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -533,6 +536,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -807,6 +813,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -826,6 +835,284 @@
     },
     "x-mcp": "false spends the person's forge identity on a checkout of theirs",
     "x-porelo-since": 11,
+    "x-porelo-function": "TaskControl"
+   }
+  },
+  "/TaskControl/CloseView": {
+   "post": {
+    "operationId": "CloseView",
+    "description": "Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone, never the task or a\nprogram on its screen. A view that does not end in time is answered ViewNotClosed.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CloseViewAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooLong"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/ParameterNotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/UnattendedOnly"
+          },
+          {
+           "$ref": "#/components/schemas/StartRuleBroken"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeCredentialRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoResultNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/StartsHeld"
+          },
+          {
+           "$ref": "#/components/schemas/SourcesRefused"
+          },
+          {
+           "$ref": "#/components/schemas/CheckoutRefused"
+          },
+          {
+           "$ref": "#/components/schemas/EarlierWorkWaits"
+          },
+          {
+           "$ref": "#/components/schemas/BranchTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ContainerNameTaken"
+          },
+          {
+           "$ref": "#/components/schemas/ChildLimitReached"
+          },
+          {
+           "$ref": "#/components/schemas/CallerKeyUsed"
+          },
+          {
+           "$ref": "#/components/schemas/NoCertifiedKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotReleased"
+          },
+          {
+           "$ref": "#/components/schemas/MadeWithAnother"
+          },
+          {
+           "$ref": "#/components/schemas/AlreadyStarting"
+          },
+          {
+           "$ref": "#/components/schemas/NoAgent"
+          },
+          {
+           "$ref": "#/components/schemas/RightsChanged"
+          },
+          {
+           "$ref": "#/components/schemas/SignInNeeded"
+          },
+          {
+           "$ref": "#/components/schemas/PullRequestEnded"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewWorking"
+          },
+          {
+           "$ref": "#/components/schemas/ReviewKeepsClass"
+          },
+          {
+           "$ref": "#/components/schemas/SeveralReviews"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/PromptRequired"
+          },
+          {
+           "$ref": "#/components/schemas/RunTooShort"
+          },
+          {
+           "$ref": "#/components/schemas/NotACheckout"
+          },
+          {
+           "$ref": "#/components/schemas/PageCursorRefused"
+          },
+          {
+           "$ref": "#/components/schemas/AgentNotNamed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          },
+          {
+           "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CloseViewRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false the view is the person's own",
+    "x-porelo-since": 13,
     "x-porelo-function": "TaskControl"
    }
   },
@@ -1082,6 +1369,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -1356,6 +1646,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -1630,6 +1923,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -1904,6 +2200,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -2178,6 +2477,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -2452,6 +2754,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -2726,6 +3031,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -3000,6 +3308,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -3279,6 +3590,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -3559,6 +3873,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -3835,6 +4152,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -4114,6 +4434,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -4139,7 +4462,7 @@
   "/TaskControl/Watch": {
    "post": {
     "operationId": "Watch",
-    "description": "The same answer, again whenever it changes.\n\nCalled without asking for a stream this answers once, exactly as List does, so a client that cannot\nstream is not locked out of the data.\n\nAsked for a stream it sends the whole list on every change and nothing in between. The age\nin state is deliberately not a change: it moves on its own, and a view that redrew for it\nwould redraw every second forever.\n\nstartsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit\nrecorded, cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.",
+    "description": "The same answer, again whenever it changes.\n\nCalled without asking for a stream this answers once, exactly as List does, so a client that cannot\nstream is not locked out of the data.\n\nAsked for a stream it sends the whole list on every change and nothing in between. The age\nin state is deliberately not a change: it moves on its own, and a view that redrew for it\nwould redraw every second forever.\n\nstartsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit\nrecorded, cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or\nended are each a change.",
     "parameters": [],
     "responses": {
      "200": {
@@ -4394,6 +4717,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeRateLimited"
+          },
+          {
+           "$ref": "#/components/schemas/ViewNotClosed"
           }
          ]
         }
@@ -41425,6 +41751,32 @@
     },
     "description": "A task can work on several repositories at once, each a directory of its checkout added with git subtree and\n--squash. A source is one such repository, its directory its prefix in the checkout, with no slash at its end.\n\nOne repository chosen for a new checkout: where it comes from and which branch is added."
    },
+   "CloseViewAnswer": {
+    "type": "object",
+    "required": [
+     "closed"
+    ],
+    "properties": {
+     "closed": {
+      "type": "boolean",
+      "description": "True when a view was open and is closed; false when none was open or the task has none."
+     }
+    },
+    "description": "The answer of CloseView."
+   },
+   "CloseViewRequest": {
+    "type": "object",
+    "required": [
+     "task"
+    ],
+    "properties": {
+     "task": {
+      "type": "string",
+      "description": "Container name."
+     }
+    },
+    "description": "The request of CloseView."
+   },
    "ContainerNameTaken": {
     "type": "object",
     "required": [
@@ -45524,6 +45876,10 @@
      "checkoutMade": {
       "$ref": "#/components/schemas/MadeCheckout",
       "description": "The checkout, when Porelo made it."
+     },
+     "view": {
+      "$ref": "#/components/schemas/TaskView",
+      "description": "The view of the task's virtual screen. Absent: the task has none."
      }
     },
     "description": "One task on this machine, running or not.\n\nA task is a container plus the helpers Porelo started beside it. Both halves matter: a\ncontainer that is up with no helpers has lost its gate or its clearance watcher, and is not\nthe same thing as a healthy task."
@@ -45665,6 +46021,19 @@
     },
     "description": "One source of a task, as its start recorded it.",
     "x-porelo-common": true
+   },
+   "TaskView": {
+    "type": "object",
+    "required": [
+     "open"
+    ],
+    "properties": {
+     "open": {
+      "type": "boolean",
+      "description": "Whether a view is open, whoever opened it and wherever: what holds now, never what was recorded, so it is right\nafter a killed command and after a restart of the daemon too."
+     }
+    },
+    "description": "The view of a task's virtual screen, which a person opens with a command on the task's machine and no call opens."
    },
    "TaskWorkspace": {
     "type": "string",
@@ -45906,6 +46275,34 @@
     "description": "The vault cannot be read. Unlock it before starting again; nothing was made.",
     "x-porelo-kind": "unavailable",
     "x-porelo-common": true
+   },
+   "ViewNotClosed": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ViewNotClosed"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "task": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "task"
+      ]
+     }
+    },
+    "description": "The task's view did not end in time. It may still be open, and the person can try again.",
+    "x-porelo-kind": "unavailable"
    },
    "WatchAnswer": {
     "type": "object",
@@ -50193,7 +50590,7 @@
       "items": {
        "$ref": "#/components/schemas/Disagreement"
       },
-      "description": "Keys two adapters gave different values for; left out of the draft."
+      "description": "Keys two adapters gave different values for; left out of the draft. Never a value of the part VIEW: there `true`\nwins and stands in the draft."
      },
      "unplaced": {
       "type": "array",
@@ -50333,7 +50730,7 @@
     "properties": {
      "part": {
       "type": "string",
-      "description": "TOOLS or RULES."
+      "description": "TOOLS, RULES or VIEW."
      },
      "key": {
       "type": "string"
@@ -57847,7 +58244,7 @@
     "properties": {
      "part": {
       "type": "string",
-      "description": "TOOLS or RULES."
+      "description": "TOOLS, RULES or VIEW."
      },
      "key": {
       "type": "string"
@@ -60023,7 +60420,7 @@
      },
      "kind": {
       "type": "string",
-      "description": "What happened. A reader shows a kind it does not know as it is, since a further one changes no version.\n\n- `approved`: A task's work was approved.\n- `rejected`: A task's work was rejected at its gate. By a task holding the right reject: task is the one that\npushed, and detail names the task that rejected it, or says that the push was not discarded after all.\n- `arrived`: A push arrived at a task's gate: detail names its commits, when it arrived, and whether it was\naccepted, accepted unsigned, or refused and why.\n- `source-released`: What a source repository got of a task's work: detail names its directory, the state, the\nbranch with the commit, and a reason where there is one.\n- `unheld`: A task's comment, reply or resolving of a thread went to its place at once, held for nobody: detail\nnames the place and which of them it was, never its text.\n- `clearance`: A connection was allowed or denied while the task ran, or the task's clearance mode was changed.\n- `hand-in`: A file was handed into a task, or taken back.\n- `credential`: A start gave a task a credential beyond its agent's own.\n- `project-applied`: A project file was applied to this machine.\n- `started`: A task was started by another through its MCP endpoint: task is the one started, detail names the\nparent.\n- `task-created`: A task was made.\n- `run-started`: A run of a task began.\n- `run-ended`: A run of a task ended: detail names how, as done, failed, stopped or removed.\n- `run-numbers`: What an ended run took was recorded: its time, requests, tokens and tool calls, as far as known.\nThe numbers are in the log on the machine, not in detail. It comes after the line that ended the run, not always\nas the next one.\n- `task-stopped`: A task was stopped. A run still open ended with it and has no `run-ended`.\n- `task-removed`: A task was removed. A run still open ended with it and has no `run-ended`.\n- `stopped-all`: Every task of the account was to stop at once: detail names those that stopped and those that did\nnot.\n- `starts-held`: The account's unattended starts are held, as after a restart of the host: detail names the hold.\n- `starts-lifted`: Such a hold was lifted: detail names it and who lifted it.\n- `task-back`: A task a restart of the host interrupted came back.\n- `task-not-back`: A task a restart of the host interrupted could not come back: detail says why.\n- `unreadable`: A line that cannot be read. Its other fields are \"\"."
+      "description": "What happened. A reader shows a kind it does not know as it is, since a further one changes no version.\n\n- `approved`: A task's work was approved.\n- `rejected`: A task's work was rejected at its gate. By a task holding the right reject: task is the one that\npushed, and detail names the task that rejected it, or says that the push was not discarded after all.\n- `arrived`: A push arrived at a task's gate: detail names its commits, when it arrived, and whether it was\naccepted, accepted unsigned, or refused and why.\n- `source-released`: What a source repository got of a task's work: detail names its directory, the state, the\nbranch with the commit, and a reason where there is one.\n- `unheld`: A task's comment, reply or resolving of a thread went to its place at once, held for nobody: detail\nnames the place and which of them it was, never its text.\n- `clearance`: A connection was allowed or denied while the task ran, or the task's clearance mode was changed.\n- `hand-in`: A file was handed into a task, or taken back.\n- `credential`: A start gave a task a credential beyond its agent's own.\n- `project-applied`: A project file was applied to this machine.\n- `started`: A task was started by another through its MCP endpoint: task is the one started, detail names the\nparent.\n- `task-created`: A task was made.\n- `run-started`: A run of a task began.\n- `run-ended`: A run of a task ended: detail names how, as done, failed, stopped or removed.\n- `run-numbers`: What an ended run took was recorded: its time, requests, tokens and tool calls, as far as known.\nThe numbers are in the log on the machine, not in detail. It comes after the line that ended the run, not always\nas the next one.\n- `task-stopped`: A task was stopped. A run still open ended with it and has no `run-ended`.\n- `task-removed`: A task was removed. A run still open ended with it and has no `run-ended`.\n- `stopped-all`: Every task of the account was to stop at once: detail names those that stopped and those that did\nnot.\n- `starts-held`: The account's unattended starts are held, as after a restart of the host: detail names the hold.\n- `starts-lifted`: Such a hold was lifted: detail names it and who lifted it.\n- `task-back`: A task a restart of the host interrupted came back.\n- `task-not-back`: A task a restart of the host interrupted could not come back: detail says why.\n- `view-opened`: A view of a task's virtual screen was opened.\n- `view-ended`: A view of a task's virtual screen ended. Where its command was killed, the line is written at the\nnext opening.\n- `unreadable`: A line that cannot be read. Its other fields are \"\"."
      },
      "project": {
       "type": "string",
@@ -60140,7 +60537,7 @@
      "since": 0
     }
    ],
-   "version": "1.12"
+   "version": "1.13"
   },
   {
    "service": "task-files",

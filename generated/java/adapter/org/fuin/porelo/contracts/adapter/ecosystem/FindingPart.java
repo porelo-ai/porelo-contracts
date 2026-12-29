@@ -5,13 +5,21 @@ import org.jspecify.annotations.Nullable;
 /**
  * What a value belongs to.
  *
- * <p>One of `TOOLS`, `RULES`.
+ * <p>One of `TOOLS`, `RULES`, `VIEW`.
+ *
+ * <p>VIEW proposes a view of the task's virtual screen for the repository. Its key is `browser` and
+ * its value `true` where the view needs a browser, else `false`. An adapter answers at most one
+ * such finding, never an unknown one; none means that it recognized nothing to view. file may be
+ * any file of the checkout, a source file too, with line 0 where the file's presence is the sign.
+ * Resolve answers it unchanged. Of several adapters' answers `true` wins.
  */
 public enum FindingPart {
     /** TOOLS. */
     TOOLS("TOOLS"),
     /** RULES. */
-    RULES("RULES");
+    RULES("RULES"),
+    /** VIEW. */
+    VIEW("VIEW");
     private final String text;
 
     FindingPart(final String text) {

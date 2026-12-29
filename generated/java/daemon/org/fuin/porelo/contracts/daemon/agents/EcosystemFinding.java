@@ -12,7 +12,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * One value an adapter recognized, as the contract Ecosystem's Finding has it.
  *
- * @param part TOOLS or RULES.
+ * @param part TOOLS, RULES or VIEW.
  * @param key The member key.
  * @param value The member value.
  * @param file Where it is set; "" with line 0 when it comes from no file.

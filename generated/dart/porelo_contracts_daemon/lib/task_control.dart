@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.12.
+/// The contract TaskControl 1.13.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,12 +116,13 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 12;
+  static const major = 1, minor = 13;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
     ContractCall('CanStart', '/TaskControl/CanStart'),
     ContractCall('CheckoutPullRequests', '/TaskControl/CheckoutPullRequests'),
+    ContractCall('CloseView', '/TaskControl/CloseView'),
     ContractCall('Describe', '/TaskControl/Describe'),
     ContractCall('Info', '/TaskControl/Info'),
     ContractCall('List', '/TaskControl/List'),
@@ -197,6 +198,7 @@ abstract final class TaskControlContract {
     ListedError('UnknownHostKey', 409),
     ListedError('UpstreamUnreadable', 503),
     ListedError('VaultLocked', 503),
+    ListedError('ViewNotClosed', 503),
   ];
 }
 
@@ -237,6 +239,11 @@ final class TaskControlClient {
     request.toJson(),
     CheckoutPullRequestsAnswer.fromJson,
   );
+
+  /// Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone, never the task or a
+  /// program on its screen. A view that does not end in time is answered ViewNotClosed.
+  Future<CloseViewAnswer> closeView(CloseViewRequest request) =>
+      _caller.once(TaskControlContract.name, 'CloseView', request.toJson(), CloseViewAnswer.fromJson);
 
   /// What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon
   /// answers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.
@@ -466,7 +473,8 @@ final class TaskControlClient {
   /// deliberately not a change: it moves on its own, and a view that redrew for it would redraw every second forever.
   ///
   /// startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit recorded,
-  /// cleared or ended, a change of the deputy's state and one of a task's heldRevision are each a change.
+  /// cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or ended are each
+  /// a change.
   Future<WatchAnswer> watch(WatchRequest request) =>
       _caller.once(TaskControlContract.name, 'Watch', request.toJson(), WatchAnswer.fromJson);
 
@@ -1335,6 +1343,42 @@ final class ChosenSource {
 
   @override
   String toString() => 'ChosenSource(address, branch, directory)';
+}
+
+/// The answer of CloseView.
+final class CloseViewAnswer {
+  const CloseViewAnswer({required this.closed});
+
+  factory CloseViewAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return CloseViewAnswer(closed: members.required('closed', Members.flag));
+  }
+
+  /// True when a view was open and is closed; false when none was open or the task has none.
+  final bool closed;
+
+  Map<String, Object?> toJson() => {'closed': closed};
+
+  @override
+  String toString() => 'CloseViewAnswer(closed)';
+}
+
+/// The request of CloseView.
+final class CloseViewRequest {
+  const CloseViewRequest({required this.task});
+
+  factory CloseViewRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return CloseViewRequest(task: members.required('task', Members.text));
+  }
+
+  /// Container name.
+  final String task;
+
+  Map<String, Object?> toJson() => {'task': task};
+
+  @override
+  String toString() => 'CloseViewRequest(task)';
 }
 
 /// A contract the daemon serves.
@@ -3568,6 +3612,7 @@ final class Task {
     required this.sources,
     this.built,
     this.checkoutMade,
+    this.view,
   });
 
   factory Task.fromJson(Object? document, [String place = '']) {
@@ -3655,6 +3700,7 @@ final class Task {
       sources: members.required('sources', Members.listOf(TaskSource.fromJson)),
       built: members.optional('built', Members.text),
       checkoutMade: members.optional('checkoutMade', MadeCheckout.fromJson),
+      view: members.optional('view', TaskView.fromJson),
     );
   }
 
@@ -4074,6 +4120,9 @@ final class Task {
   /// The checkout, when Porelo made it.
   final MadeCheckout? checkoutMade;
 
+  /// The view of the task's virtual screen. Absent: the task has none.
+  final TaskView? view;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'project': project,
@@ -4157,11 +4206,12 @@ final class Task {
     'sources': [for (final e1 in sources) e1.toJson()],
     'built': ?built,
     'checkoutMade': ?checkoutMade?.toJson(),
+    'view': ?view?.toJson(),
   };
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
 }
 
 /// The known words; a later version may add one.
@@ -4179,6 +4229,25 @@ abstract final class TaskRuntime {
   static const gvisor = 'gvisor';
 
   static const values = [standard, gvisor];
+}
+
+/// The view of a task's virtual screen, which a person opens with a command on the task's machine and no call opens.
+final class TaskView {
+  const TaskView({required this.open});
+
+  factory TaskView.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return TaskView(open: members.required('open', Members.flag));
+  }
+
+  /// Whether a view is open, whoever opened it and wherever: what holds now, never what was recorded, so it is right
+  /// after a killed command and after a restart of the daemon too.
+  final bool open;
+
+  Map<String, Object?> toJson() => {'open': open};
+
+  @override
+  String toString() => 'TaskView(open)';
 }
 
 /// An agent's usage limit, reached for one of the account's credentials with a provider. agent and provider are their

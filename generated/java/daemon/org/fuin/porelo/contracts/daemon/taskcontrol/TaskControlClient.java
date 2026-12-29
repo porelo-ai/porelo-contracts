@@ -92,6 +92,25 @@ public record TaskControlClient(HttpClient http) {
     }
 
     /**
+     * Closes the open view of a task's virtual screen, whoever opened it. It ends the view alone,
+     * never the task or a program on its screen. A view that does not end in time is answered
+     * ViewNotClosed.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public CloseViewAnswer closeView(final CloseViewRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(Operation.CLOSE_VIEW, request, CloseViewAnswer::read, limits).value();
+        } catch (final ContractException ex) {
+            throw TaskControlErrors.typed(ex);
+        }
+    }
+
+    /**
      * What this daemon offers and what it protects a task with, in one answer. A method of the task
      * core, every daemon answers it, one that offers nothing but the core too; on the person's own
      * socket alone, never on a task's.
@@ -619,8 +638,8 @@ public record TaskControlClient(HttpClient http) {
      * would redraw every second forever.
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
-     * lifted, a limit recorded, cleared or ended, a change of the deputy's state and one of a
-     * task's heldRevision are each a change.
+     * lifted, a limit recorded, cleared or ended, a change of the deputy's state, one of a task's
+     * heldRevision and a view opened or ended are each a change.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -647,8 +666,8 @@ public record TaskControlClient(HttpClient http) {
      * would redraw every second forever.
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
-     * lifted, a limit recorded, cleared or ended, a change of the deputy's state and one of a
-     * task's heldRevision are each a change.
+     * lifted, a limit recorded, cleared or ended, a change of the deputy's state, one of a task's
+     * heldRevision and a view opened or ended are each a change.
      *
      * @param request The request.
      * @param limits How long and how much.

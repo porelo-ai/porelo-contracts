@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Ecosystem
-  version: '6.0'
+  version: '7.0'
   description: |-
     What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that
     asks, and the settings files that tool needs in a task. An adapter looks something up over the network in Resolve
@@ -457,10 +457,16 @@ components:
       enum:
         - TOOLS
         - RULES
+        - VIEW
       description: |-
         What a value belongs to.
 
-        One of `TOOLS`, `RULES`.
+        One of `TOOLS`, `RULES`, `VIEW`.
+
+        VIEW proposes a view of the task's virtual screen for the repository. Its key is `browser` and its value `true` where
+        the view needs a browser, else `false`. An adapter answers at most one such finding, never an unknown one; none means
+        that it recognized nothing to view. file may be any file of the checkout, a source file too, with line 0 where the
+        file's presence is the sign. Resolve answers it unchanged. Of several adapters' answers `true` wins.
     InvalidParameter:
       type: object
       required:

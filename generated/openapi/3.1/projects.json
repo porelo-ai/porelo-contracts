@@ -9352,7 +9352,7 @@
             "items": {
               "$ref": "#/components/schemas/Disagreement"
             },
-            "description": "Keys two adapters gave different values for; left out of the draft."
+            "description": "Keys two adapters gave different values for; left out of the draft. Never a value of the part VIEW: there `true`\nwins and stands in the draft."
           },
           "unplaced": {
             "type": "array",
@@ -9492,7 +9492,7 @@
         "properties": {
           "part": {
             "type": "string",
-            "description": "TOOLS or RULES."
+            "description": "TOOLS, RULES or VIEW."
           },
           "key": {
             "type": "string"

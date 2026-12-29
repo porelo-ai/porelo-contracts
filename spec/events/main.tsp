@@ -84,6 +84,9 @@ model Event {
      * - `starts-lifted`: Such a hold was lifted: detail names it and who lifted it.
      * - `task-back`: A task a restart of the host interrupted came back.
      * - `task-not-back`: A task a restart of the host interrupted could not come back: detail says why.
+     * - `view-opened`: A view of a task's virtual screen was opened.
+     * - `view-ended`: A view of a task's virtual screen ended. Where its command was killed, the line is written at the
+     *   next opening.
      * - `unreadable`: A line that cannot be read. Its other fields are "".
      */
     kind: string;

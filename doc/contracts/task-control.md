@@ -27,6 +27,7 @@ is answered with
   review one of them.
 - **`Tail`** follows one of a task's logs, **`Screen`** shows its terminal, and **`Result`** gives the file it hands
   back.
+- **`CloseView`** closes the open view of a task's virtual screen, and nothing else of the task.
 - **`Stop`** ends a task and keeps its work; **`Remove`** takes it away with its workspace.
 - **`Info`** and **`Describe`** say what this daemon is, what it offers and how it protects a task.
 
@@ -54,6 +55,9 @@ is answered with
       the protections, never that none is missing.
 - **`heldRevision` of a task says when to read `HeldItems` of [Gate](gate.md) again**: whenever it differs from the last
   one seen. `held` can be the same although the list changed.
+- **`view` of a task says whether it has a virtual screen to view, and `open` whether a view is open now**, whoever opened
+  it. Absent, the task has none: offer nothing. No call opens a view; the person's command on the task's machine does.
+- **`ViewNotClosed` says that the view may still be open.** Offer the person to try `CloseView` again.
 - **`CheckoutPullRequests` answers in pages, and a page may be empty.** Ask on with `cursor` until it is absent; only then
   is it known that none is open.
 - **Ask for `StartReview` as a stream, as for `Start`**: `start` in its answer is what `Start` answers. A refusal of the

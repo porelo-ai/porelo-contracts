@@ -19,7 +19,12 @@ import org.jspecify.annotations.Nullable;
  * where it cannot be read without running something; value is then "", and refused otherwise. A
  * credential is named by its id only: never its value.
  *
- * @param part What a value belongs to. One of `TOOLS`, `RULES`.
+ * @param part What a value belongs to. One of `TOOLS`, `RULES`, `VIEW`. VIEW proposes a view of the
+ *     task's virtual screen for the repository. Its key is `browser` and its value `true` where the
+ *     view needs a browser, else `false`. An adapter answers at most one such finding, never an
+ *     unknown one; none means that it recognized nothing to view. file may be any file of the
+ *     checkout, a source file too, with line 0 where the file's presence is the sign. Resolve
+ *     answers it unchanged. Of several adapters' answers `true` wins.
  * @param key The member key.
  * @param value The member value.
  * @param file The member file.

@@ -2058,7 +2058,8 @@ final class Proposal {
   /// Every value an adapter found, but a credential.
   final List<ProposedValue> values;
 
-  /// Keys two adapters gave different values for; left out of the draft.
+  /// Keys two adapters gave different values for; left out of the draft. Never a value of the part VIEW: there `true`
+  /// wins and stands in the draft.
   final List<Disagreement> disagreements;
 
   /// What an adapter read and could place nowhere.
@@ -2224,7 +2225,7 @@ final class ProposedValue {
     );
   }
 
-  /// TOOLS or RULES.
+  /// TOOLS, RULES or VIEW.
   final String part;
 
   final String key;

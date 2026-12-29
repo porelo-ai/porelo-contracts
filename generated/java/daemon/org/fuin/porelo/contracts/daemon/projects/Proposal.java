@@ -19,7 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param draft The project.yml draft, as it would be written: read back through the project file's
  *     reader before it is answered.
  * @param values Every value an adapter found, but a credential.
- * @param disagreements Keys two adapters gave different values for; left out of the draft.
+ * @param disagreements Keys two adapters gave different values for; left out of the draft. Never a
+ *     value of the part VIEW: there `true` wins and stands in the draft.
  * @param unplaced What an adapter read and could place nowhere.
  * @param notPlaced Values found but left out of the draft: unknown, or running into another.
  * @param refused Why a value was refused from the draft, one sentence each.

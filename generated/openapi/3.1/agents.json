@@ -1544,7 +1544,7 @@
         "properties": {
           "part": {
             "type": "string",
-            "description": "TOOLS or RULES."
+            "description": "TOOLS, RULES or VIEW."
           },
           "key": {
             "type": "string"

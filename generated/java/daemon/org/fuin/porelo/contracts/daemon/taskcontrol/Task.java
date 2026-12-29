@@ -296,6 +296,7 @@ import org.jspecify.annotations.Nullable;
  *     is pending. Absent for a task without sources, before the first release, and where no build
  *     is followed.
  * @param checkoutMade The checkout, when Porelo made it.
+ * @param view The view of the task's virtual screen. Absent: the task has none.
  */
 public record Task(
         String name,
@@ -379,7 +380,8 @@ public record Task(
         @Nullable String heldRevision,
         List<TaskSource> sources,
         @Nullable String built,
-        @Nullable MadeCheckout checkoutMade)
+        @Nullable MadeCheckout checkoutMade,
+        @Nullable TaskView view)
         implements WireRecord {
 
     /** How it is read. */
@@ -492,6 +494,7 @@ public record Task(
                         final String built = members_.optional("built", Shapes.TEXT);
                         final MadeCheckout checkoutMade =
                                 members_.optional("checkoutMade", MadeCheckout.SHAPE);
+                        final TaskView view = members_.optional("view", TaskView.SHAPE);
                         if (!members_.sound()
                                 || name == null
                                 || project == null
@@ -639,7 +642,8 @@ public record Task(
                                 heldRevision,
                                 sources,
                                 built,
-                                checkoutMade);
+                                checkoutMade,
+                                view);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -834,6 +838,9 @@ public record Task(
         if (this.checkoutMade != null) {
             document.put("checkoutMade", this.checkoutMade.toDocument());
         }
+        if (this.view != null) {
+            document.put("view", this.view.toDocument());
+        }
         return document;
     }
 
@@ -934,7 +941,8 @@ public record Task(
                 .heldRevision(this.heldRevision)
                 .sources(this.sources)
                 .built(this.built)
-                .checkoutMade(this.checkoutMade);
+                .checkoutMade(this.checkoutMade)
+                .view(this.view);
     }
 
     /** Names the members, never a value. */
@@ -952,7 +960,7 @@ public record Task(
                    + " grants, parameters, run, handInLimit, files, builds, buildReader,"
                    + " buildProblem, buildsCredential, rights, toolGrants, readLanded,"
                    + " projectServices, place, pullRequestNumber, held, heldRevision, sources,"
-                   + " built, checkoutMade]";
+                   + " built, checkoutMade, view]";
     }
 
     /** Builds the record. */
@@ -1039,6 +1047,7 @@ public record Task(
         private @Nullable List<TaskSource> sources;
         private @Nullable String built;
         private @Nullable MadeCheckout checkoutMade;
+        private @Nullable TaskView view;
 
         private Builder() {}
 
@@ -1945,6 +1954,17 @@ public record Task(
         }
 
         /**
+         * Sets view.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder view(final @Nullable TaskView value) {
+            this.view = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -2033,7 +2053,8 @@ public record Task(
                     this.heldRevision,
                     Objects.requireNonNull(this.sources, "sources"),
                     this.built,
-                    this.checkoutMade);
+                    this.checkoutMade,
+                    this.view);
         }
     }
 }
