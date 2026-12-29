@@ -1,0 +1,2 @@
+title: The contract Messaging is 1.2. A held message says in `cause` what holds it and in `explanations` why, one for each finding, and Filter 1.1 gives each `Finding` a short sentence in `summary`.
+type: added

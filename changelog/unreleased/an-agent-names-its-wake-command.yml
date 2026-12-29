@@ -1,0 +1,2 @@
+title: The contract Agent is 8.2. `wakeCommand` names a command that hands a running agent a line of Porelo's directly, so that nothing is typed into its console.
+type: added
