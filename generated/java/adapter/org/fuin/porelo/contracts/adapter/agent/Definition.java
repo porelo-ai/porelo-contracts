@@ -50,6 +50,14 @@ import org.jspecify.annotations.Nullable;
  *     digit and at most 30 more of them or hyphens.
  * @param effort How it takes a reasoning effort, and which values.
  * @param atRest What its screen shows at rest at its prompt; absent, it is never woken by typing.
+ * @param wakeCommand The command that hands the agent a line of Porelo's directly, so that nothing
+ *     is typed into its console: program and arguments, exactly one element being "{line}", where
+ *     the line goes. The first is an absolute path inside the task container, and no element holds
+ *     a control character. It is run in the task's container as the agent's user. Exit code 0 says
+ *     that the line was handed over, not that the agent read it; any other says that it was not,
+ *     and then the line is tried again later and never typed instead. A line may be handed over
+ *     twice, when a try ended without an answer. Absent when the agent has no such way, and then
+ *     the line is typed into its console where atRest allows it.
  * @param grants The OAuth apps it signs in to providers with; empty when it signs in to none.
  * @param readyMarker Text on the screen that means the agent is at work and asks nothing: one line,
  *     as the agent prints it. Absent when it has no stable text for that.
@@ -92,6 +100,7 @@ public record Definition(
         @Nullable Map<String, List<Model>> models,
         @Nullable Effort effort,
         @Nullable AtRest atRest,
+        @Nullable List<String> wakeCommand,
         @Nullable List<Grant> grants,
         @Nullable String readyMarker,
         @Nullable Long readyWithinSeconds,
@@ -149,6 +158,8 @@ public record Definition(
                                 members_.optional("models", Shapes.map(Shapes.list(Model.SHAPE)));
                         final Effort effort = members_.optional("effort", Effort.SHAPE);
                         final AtRest atRest = members_.optional("atRest", AtRest.SHAPE);
+                        final List<String> wakeCommand =
+                                members_.optional("wakeCommand", Shapes.list(Shapes.TEXT));
                         final List<Grant> grants =
                                 members_.optional("grants", Shapes.list(Grant.SHAPE));
                         final String readyMarker = members_.optional("readyMarker", Shapes.TEXT);
@@ -199,6 +210,7 @@ public record Definition(
                                 models,
                                 effort,
                                 atRest,
+                                wakeCommand,
                                 grants,
                                 readyMarker,
                                 readyWithinSeconds,
@@ -229,6 +241,7 @@ public record Definition(
         commitTrailerArguments =
                 commitTrailerArguments == null ? null : List.copyOf(commitTrailerArguments);
         models = models == null ? null : Shapes.copy(models);
+        wakeCommand = wakeCommand == null ? null : List.copyOf(wakeCommand);
         grants = grants == null ? null : List.copyOf(grants);
         artifacts = artifacts == null ? null : List.copyOf(artifacts);
         installAsRoot = installAsRoot == null ? null : List.copyOf(installAsRoot);
@@ -313,6 +326,9 @@ public record Definition(
         if (this.atRest != null) {
             document.put("atRest", this.atRest.toDocument());
         }
+        if (this.wakeCommand != null) {
+            document.put("wakeCommand", this.wakeCommand);
+        }
         if (this.grants != null) {
             document.put("grants", Shapes.each(this.grants, each1 -> each1.toDocument()));
         }
@@ -386,6 +402,7 @@ public record Definition(
                 .models(this.models)
                 .effort(this.effort)
                 .atRest(this.atRest)
+                .wakeCommand(this.wakeCommand)
                 .grants(this.grants)
                 .readyMarker(this.readyMarker)
                 .readyWithinSeconds(this.readyWithinSeconds)
@@ -405,9 +422,9 @@ public record Definition(
                    + " openingFlag, tokenEnvironment, packaged, provider, allowedDomains,"
                    + " refusedDomains, configDirectory, loginArguments, loginDocumentation,"
                    + " loginFlow, subagents, sandboxedArguments, instructionArguments,"
-                   + " commitTrailerArguments, models, effort, atRest, grants, readyMarker,"
-                   + " readyWithinSeconds, waiting, sessionIds, version, artifacts, installAsRoot,"
-                   + " installAsAgent, usage]";
+                   + " commitTrailerArguments, models, effort, atRest, wakeCommand, grants,"
+                   + " readyMarker, readyWithinSeconds, waiting, sessionIds, version, artifacts,"
+                   + " installAsRoot, installAsAgent, usage]";
     }
 
     /** Builds the record. */
@@ -436,6 +453,7 @@ public record Definition(
         private @Nullable Map<String, List<Model>> models;
         private @Nullable Effort effort;
         private @Nullable AtRest atRest;
+        private @Nullable List<String> wakeCommand;
         private @Nullable List<Grant> grants;
         private @Nullable String readyMarker;
         private @Nullable Long readyWithinSeconds;
@@ -714,6 +732,17 @@ public record Definition(
         }
 
         /**
+         * Sets wakeCommand.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder wakeCommand(final @Nullable List<String> value) {
+            this.wakeCommand = value;
+            return this;
+        }
+
+        /**
          * Sets grants.
          *
          * @param value The value, or {@code null} for none.
@@ -855,6 +884,7 @@ public record Definition(
                     this.models,
                     this.effort,
                     this.atRest,
+                    this.wakeCommand,
                     this.grants,
                     this.readyMarker,
                     this.readyWithinSeconds,

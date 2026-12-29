@@ -16,7 +16,7 @@ using TypeSpec.SSE;
  * An implementation that failed while answering a call answers Failed.
  */
 @service(#{ title: "Agent" })
-@info(#{ version: "8.1" })
+@info(#{ version: "8.2" })
 @extension("x-porelo-contract", #{
     service: "agent",
     contract: "Agent",
@@ -410,6 +410,16 @@ model Definition {
     effort?: Effort;
     /** What its screen shows at rest at its prompt; absent, it is never woken by typing. */
     atRest?: AtRest;
+    /**
+     * The command that hands the agent a line of Porelo's directly, so that nothing is typed into its console: program
+     * and arguments, exactly one element being "{line}", where the line goes. The first is an absolute path inside the
+     * task container, and no element holds a control character. It is run in the task's container as the agent's user.
+     * Exit code 0 says that the line was handed over, not that the agent read it; any other says that it was not, and
+     * then the line is tried again later and never typed instead. A line may be handed over twice, when a try ended
+     * without an answer. Absent when the agent has no such way, and then the line is typed into its console where atRest
+     * allows it.
+     */
+    wakeCommand?: string[];
     /** The OAuth apps it signs in to providers with; empty when it signs in to none. */
     grants?: Grant[];
     /**

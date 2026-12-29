@@ -38,7 +38,7 @@ An adapter is a program of its own on a socket of its own.
 | Contract | Version | What it is | Served by | Called by |
 |---|---|---|---|---|
 | [`Adapter`](contracts/adapter.md) | 2.1 | What an adapter is and which services it offers | every adapter | `porelod`, the command line, the planner |
-| [`Agent`](contracts/agent.md) | 8.1 | How a coding agent is set up, started and read | porelo-claude-code, porelo-pi, porelo-omp, porelo-codex, porelo-agy | `porelod` |
+| [`Agent`](contracts/agent.md) | 8.2 | How a coding agent is set up, started and read | porelo-claude-code, porelo-pi, porelo-omp, porelo-codex, porelo-agy | `porelod` |
 | [`Build`](contracts/build.md) | 4.0 | Where a branch points, and what a commit's build did | porelo-adapters | `porelod`, the command line, the gate, the planner |
 | [`Review`](contracts/review.md) | 3.1 | A pull request's review: its facts, its conversation, its merge | porelo-adapters | the same |
 | [`Directory`](contracts/directory.md) | 2.1 | The accounts, keys, organizations and repositories of a forge | porelo-adapters | the same |

@@ -28,6 +28,8 @@ is answered with
 
 - **Only `definition` and `build-command` are mandatory.** Porelo does without what you leave out.
 - **The adapter writes nothing itself**: it answers files and commands, and Porelo places and runs them.
+- **`wakeCommand` hands your agent a line of Porelo's directly**, so nothing is typed into its console. Answer 0 only
+  when the line was handed over; after any other exit Porelo tries it again later, so a line may come twice.
 - **A tool event or a finding that cannot be read is left out alone**; the rest of the answer still counts.
 - **`mcpServers` names the outside MCP servers the task reaches through Porelo**, each with the token the agent sends as
   `Authorization: Bearer <token>`.
