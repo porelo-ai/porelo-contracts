@@ -19,8 +19,9 @@ is answered with
 
 ## What it does
 
-- **`Detect`** says what the adapter recognizes in a directory, each finding with its file and line.
-- **`Resolve`** looks up the exact versions of what was found.
+- **`Detect`** says what the adapter recognizes in a directory: the kind of project, its tools, and each finding with its
+  file and line.
+- **`Resolve`** looks up the exact versions of what was found, and answers the findings and the tools anew.
 - **`Configure`** answers the settings files for the task.
 - **`OfferedCredentials`** and **`OfferedSecret`** take over a credential the tool's own settings hold.
 
@@ -29,6 +30,8 @@ is answered with
 - **The project's own code is never run.**
 - **Only `Resolve` may look something up over the network**, and it is called when a project file is made, not at a
   start. In any call an adapter may also reach the telemetry's collector, and sends it telemetry alone.
+- **A tool's `failure` says why it is not set up, or otherwise than asked.** Leave it empty for a remark: the person is
+  warned of every failure before they say yes.
 - **The adapter writes nothing itself**: it answers the files, and Porelo places them.
 - **`OfferedSecret` answers a secret**, and only after the person said yes. Never log its answer.
 - **`extension` belongs to the adapter alone**; Porelo passes it on unread.

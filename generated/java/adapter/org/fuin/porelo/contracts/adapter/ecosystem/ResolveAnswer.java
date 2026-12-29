@@ -14,8 +14,9 @@ import org.jspecify.annotations.Nullable;
  * The answer of Resolve.
  *
  * @param findings The member findings.
+ * @param tools The tools with the versions looked up. They replace Detect's whole.
  */
-public record ResolveAnswer(List<Finding> findings) implements WireRecord {
+public record ResolveAnswer(List<Finding> findings, List<Tool> tools) implements WireRecord {
 
     /** How it is read. */
     public static final Shape<ResolveAnswer> SHAPE =
@@ -23,15 +24,18 @@ public record ResolveAnswer(List<Finding> findings) implements WireRecord {
                     members_ -> {
                         final List<Finding> findings =
                                 members_.required("findings", Shapes.list(Finding.SHAPE));
-                        if (!members_.sound() || findings == null) {
+                        final List<Tool> tools =
+                                members_.required("tools", Shapes.list(Tool.SHAPE));
+                        if (!members_.sound() || findings == null || tools == null) {
                             return null;
                         }
-                        return new ResolveAnswer(findings);
+                        return new ResolveAnswer(findings, tools);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public ResolveAnswer {
         findings = List.copyOf(findings);
+        tools = List.copyOf(tools);
     }
 
     /**
@@ -48,6 +52,7 @@ public record ResolveAnswer(List<Finding> findings) implements WireRecord {
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("findings", Shapes.each(this.findings, each1 -> each1.toDocument()));
+        document.put("tools", Shapes.each(this.tools, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -66,18 +71,19 @@ public record ResolveAnswer(List<Finding> findings) implements WireRecord {
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().findings(this.findings);
+        return new Builder().findings(this.findings).tools(this.tools);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ResolveAnswer[findings]";
+        return "ResolveAnswer[findings, tools]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable List<Finding> findings;
+        private @Nullable List<Tool> tools;
 
         private Builder() {}
 
@@ -93,13 +99,26 @@ public record ResolveAnswer(List<Finding> findings) implements WireRecord {
         }
 
         /**
+         * Sets tools.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder tools(final List<Tool> value) {
+            this.tools = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
          * @throws NullPointerException If a required member is not set; it names the member.
          */
         public ResolveAnswer build() {
-            return new ResolveAnswer(Objects.requireNonNull(this.findings, "findings"));
+            return new ResolveAnswer(
+                    Objects.requireNonNull(this.findings, "findings"),
+                    Objects.requireNonNull(this.tools, "tools"));
         }
     }
 }

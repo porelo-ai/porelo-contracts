@@ -22,6 +22,13 @@ import org.jspecify.annotations.Nullable;
  * @param project The member project.
  * @param hash The member hash.
  * @param notes The member notes.
+ * @param kinds The kinds of project recognized, each key once, in the order the adapters are asked;
+ *     empty when none was.
+ * @param tools Every adapter's tools in that order. Those equal in key, version and failure are one
+ *     entry, with the asks of all.
+ * @param failures What went wrong and belongs to no tool, for a person to read, for any outcome: an
+ *     adapter that is not used, failed or could not read, a lookup that failed, a file that could
+ *     not be read, a value that is not taken.
  */
 public record FirstStartAnswer(
         String outcome,
@@ -32,7 +39,10 @@ public record FirstStartAnswer(
         String fileName,
         String project,
         String hash,
-        List<String> notes)
+        List<String> notes,
+        List<ProjectKind> kinds,
+        List<FirstStartTool> tools,
+        List<String> failures)
         implements WireRecord {
 
     /** How it is read. */
@@ -52,6 +62,12 @@ public record FirstStartAnswer(
                         final String hash = members_.required("hash", Shapes.TEXT);
                         final List<String> notes =
                                 members_.required("notes", Shapes.list(Shapes.TEXT));
+                        final List<ProjectKind> kinds =
+                                members_.required("kinds", Shapes.list(ProjectKind.SHAPE));
+                        final List<FirstStartTool> tools =
+                                members_.required("tools", Shapes.list(FirstStartTool.SHAPE));
+                        final List<String> failures =
+                                members_.required("failures", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || outcome == null
                                 || found == null
@@ -61,12 +77,15 @@ public record FirstStartAnswer(
                                 || fileName == null
                                 || project == null
                                 || hash == null
-                                || notes == null) {
+                                || notes == null
+                                || kinds == null
+                                || tools == null
+                                || failures == null) {
                             return null;
                         }
                         return new FirstStartAnswer(
-                                outcome, found, hosts, marked, file, fileName, project, hash,
-                                notes);
+                                outcome, found, hosts, marked, file, fileName, project, hash, notes,
+                                kinds, tools, failures);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -80,6 +99,9 @@ public record FirstStartAnswer(
         Objects.requireNonNull(project, "project");
         Objects.requireNonNull(hash, "hash");
         notes = List.copyOf(notes);
+        kinds = List.copyOf(kinds);
+        tools = List.copyOf(tools);
+        failures = List.copyOf(failures);
     }
 
     /**
@@ -104,6 +126,9 @@ public record FirstStartAnswer(
         document.put("project", this.project);
         document.put("hash", this.hash);
         document.put("notes", this.notes);
+        document.put("kinds", Shapes.each(this.kinds, each1 -> each1.toDocument()));
+        document.put("tools", Shapes.each(this.tools, each1 -> each1.toDocument()));
+        document.put("failures", this.failures);
         return document;
     }
 
@@ -131,14 +156,17 @@ public record FirstStartAnswer(
                 .fileName(this.fileName)
                 .project(this.project)
                 .hash(this.hash)
-                .notes(this.notes);
+                .notes(this.notes)
+                .kinds(this.kinds)
+                .tools(this.tools)
+                .failures(this.failures);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "FirstStartAnswer[outcome, found, hosts, marked, file, fileName, project, hash,"
-                   + " notes]";
+                   + " notes, kinds, tools, failures]";
     }
 
     /** Builds the record. */
@@ -152,6 +180,9 @@ public record FirstStartAnswer(
         private @Nullable String project;
         private @Nullable String hash;
         private @Nullable List<String> notes;
+        private @Nullable List<ProjectKind> kinds;
+        private @Nullable List<FirstStartTool> tools;
+        private @Nullable List<String> failures;
 
         private Builder() {}
 
@@ -255,6 +286,39 @@ public record FirstStartAnswer(
         }
 
         /**
+         * Sets kinds.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder kinds(final List<ProjectKind> value) {
+            this.kinds = value;
+            return this;
+        }
+
+        /**
+         * Sets tools.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder tools(final List<FirstStartTool> value) {
+            this.tools = value;
+            return this;
+        }
+
+        /**
+         * Sets failures.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder failures(final List<String> value) {
+            this.failures = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -270,7 +334,10 @@ public record FirstStartAnswer(
                     Objects.requireNonNull(this.fileName, "fileName"),
                     Objects.requireNonNull(this.project, "project"),
                     Objects.requireNonNull(this.hash, "hash"),
-                    Objects.requireNonNull(this.notes, "notes"));
+                    Objects.requireNonNull(this.notes, "notes"),
+                    Objects.requireNonNull(this.kinds, "kinds"),
+                    Objects.requireNonNull(this.tools, "tools"),
+                    Objects.requireNonNull(this.failures, "failures"));
         }
     }
 }

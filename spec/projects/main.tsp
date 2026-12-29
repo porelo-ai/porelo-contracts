@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The projects of this machine and their repositories. */
 @service(#{ title: "Projects" })
-@info(#{ version: "2.0" })
+@info(#{ version: "2.1" })
 @extension("x-porelo-contract", #{
     service: "projects",
     contract: "Projects",
@@ -1409,6 +1409,47 @@ model Finding {
     note: string;
 }
 
+/** A kind of project a first start recognized. */
+model ProjectKind {
+    /** For programs, an open list of words. */
+    @extension("x-porelo-words", #["node", "java", "python", "flutter", "dart"])
+    key: string;
+    /** For a person, without the word project: "Node". */
+    name: string;
+}
+
+/** One place that asks for a tool, and what it asks. */
+model FirstStartAsk {
+    /** The version or range the place asks for. */
+    value: string;
+    /** Where, as in Finding. */
+    source: string;
+}
+
+/**
+ * A tool the project needs in a task. failure alone says whether something is wrong, and version alone which version the
+ * task gets; an unknown version is no failure by itself. Without a failure the tool is there as asked, set up or fetched
+ * by the project's own wrapper: with a version that one, without one in a version nobody chose and nothing asked for, as
+ * the npm inside Node's archive. With a failure and a version it is there, otherwise than asked. With a failure and no
+ * version it is not there, or may not be what was asked; the text says which.
+ */
+model FirstStartTool {
+    /** For programs, an open list of words, as the contract Ecosystem's Tool has it. */
+    @extension("x-porelo-words", #[
+        "node", "npm", "pnpm", "yarn", "nub", "bun", "package-manager", "java", "graalvm", "maven", "shfmt", "gradle",
+        "python", "uv", "flutter", "dart",
+    ])
+    key: string;
+    /** For a person: "Node". */
+    name: string;
+    /** The version a task gets, as a person calls it: "25" for Java, "26.15.1" for Node. Absent when none is known. */
+    version?: string;
+    /** Why it is not set up, or why what was asked may not be met, for a person to read. Absent when nothing is wrong. */
+    failure?: string;
+    /** What the project asks of it, one entry for each place that asks; empty when none does. */
+    asks: FirstStartAsk[];
+}
+
 /** The request of FirstStart. */
 model FirstStartRequest {
     checkout: string;
@@ -1426,6 +1467,17 @@ model FirstStartAnswer {
     project: string;
     hash: string;
     notes: string[];
+    /** The kinds of project recognized, each key once, in the order the adapters are asked; empty when none was. */
+    kinds: ProjectKind[];
+    /**
+     * Every adapter's tools in that order. Those equal in key, version and failure are one entry, with the asks of all.
+     */
+    tools: FirstStartTool[];
+    /**
+     * What went wrong and belongs to no tool, for a person to read, for any outcome: an adapter that is not used, failed
+     * or could not read, a lookup that failed, a file that could not be read, a value that is not taken.
+     */
+    failures: string[];
 }
 
 /**
@@ -1437,8 +1489,9 @@ model FirstStartAnswer {
  * found, hosts and marked are for a person to read before a yes, and 'marked' names the hosts only the checkout names,
  * in no curated set, for which a yes is not the default. file is the text that would be written, and hash names exactly
  * that text and its filename. An interface then starts as usual, in 'default'.
- * notes are for a person to read above the question, for any outcome: an adapter that failed or was refused, what an
- * adapter read and could place nowhere, and a lookup that failed. A note is not part of what a hash names.
+ * notes are remarks for a person to read, for any outcome, such as what an adapter read and could place nowhere. What went
+ * wrong is never among them: it stands in the failure of the tool it concerns, or else in failures, and in one of them
+ * alone. Notes, kinds, tools and failures are not part of what a hash names.
  * Where a file would be made, each adapter first looks up what it read (Resolve), the one time an adapter opens a
  * connection for its answer: the lines it fetched are in found, each 'image line' whole, and in the file and its hash.
  * proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case forms, as its environment has them; only these names are

@@ -16,8 +16,11 @@ import org.jspecify.annotations.Nullable;
  * @param directory The member directory.
  * @param home The member home.
  * @param findings The member findings.
+ * @param tools This adapter's own Detect tools, as findings are its findings, so that their asks
+ *     need not be read again.
  */
-public record ResolveRequest(String directory, String home, List<Finding> findings)
+public record ResolveRequest(
+        String directory, String home, List<Finding> findings, List<Tool> tools)
         implements WireRecord {
 
     /** How it is read. */
@@ -28,13 +31,16 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
                         final String home = members_.required("home", Shapes.TEXT);
                         final List<Finding> findings =
                                 members_.required("findings", Shapes.list(Finding.SHAPE));
+                        final List<Tool> tools =
+                                members_.required("tools", Shapes.list(Tool.SHAPE));
                         if (!members_.sound()
                                 || directory == null
                                 || home == null
-                                || findings == null) {
+                                || findings == null
+                                || tools == null) {
                             return null;
                         }
-                        return new ResolveRequest(directory, home, findings);
+                        return new ResolveRequest(directory, home, findings, tools);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -42,6 +48,7 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
         Objects.requireNonNull(directory, "directory");
         Objects.requireNonNull(home, "home");
         findings = List.copyOf(findings);
+        tools = List.copyOf(tools);
     }
 
     /**
@@ -60,6 +67,7 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
         document.put("directory", this.directory);
         document.put("home", this.home);
         document.put("findings", Shapes.each(this.findings, each1 -> each1.toDocument()));
+        document.put("tools", Shapes.each(this.tools, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -78,13 +86,17 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().directory(this.directory).home(this.home).findings(this.findings);
+        return new Builder()
+                .directory(this.directory)
+                .home(this.home)
+                .findings(this.findings)
+                .tools(this.tools);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ResolveRequest[directory, home, findings]";
+        return "ResolveRequest[directory, home, findings, tools]";
     }
 
     /** Builds the record. */
@@ -92,6 +104,7 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
         private @Nullable String directory;
         private @Nullable String home;
         private @Nullable List<Finding> findings;
+        private @Nullable List<Tool> tools;
 
         private Builder() {}
 
@@ -129,6 +142,17 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
         }
 
         /**
+         * Sets tools.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder tools(final List<Tool> value) {
+            this.tools = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -138,7 +162,8 @@ public record ResolveRequest(String directory, String home, List<Finding> findin
             return new ResolveRequest(
                     Objects.requireNonNull(this.directory, "directory"),
                     Objects.requireNonNull(this.home, "home"),
-                    Objects.requireNonNull(this.findings, "findings"));
+                    Objects.requireNonNull(this.findings, "findings"),
+                    Objects.requireNonNull(this.tools, "tools"));
         }
     }
 }

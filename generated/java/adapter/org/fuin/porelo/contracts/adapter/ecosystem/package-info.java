@@ -1,4 +1,4 @@
-/** Generated from the contract Ecosystem 5.0. */
+/** Generated from the contract Ecosystem 6.0. */
 @NullMarked
 package org.fuin.porelo.contracts.adapter.ecosystem;
 

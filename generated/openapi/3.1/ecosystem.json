@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Ecosystem",
-    "version": "5.0",
+    "version": "6.0",
     "description": "What an ecosystem adapter answers: what it recognizes of its tool in a directory, the exact versions of what that\nasks, and the settings files that tool needs in a task. An adapter looks something up over the network in Resolve\nalone and nowhere else, never runs the project's code, and holds no credential. The one other connection it may open,\nin any call, is to the telemetry's collector, the one its environment names or else the one on this machine: it sends\ntelemetry there and nothing else, and that widens nothing of what it may look up. Every field is required and of its\ndeclared type, an int being whole: an answer with one missing or of another type is refused, never read as empty or\nfalse.\n\nThe build-tool service is described by the contract Adapter's Describe.\ndetect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional."
   },
   "tags": [],
@@ -492,7 +492,9 @@
         "type": "object",
         "required": [
           "findings",
-          "unplaced"
+          "unplaced",
+          "kind",
+          "tools"
         ],
         "properties": {
           "findings": {
@@ -506,6 +508,16 @@
             "items": {
               "$ref": "#/components/schemas/Unplaced"
             }
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ProjectKind"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "description": "The tools as far as they are known without a lookup."
           }
         },
         "description": "The answer of Detect."
@@ -923,6 +935,31 @@
         ],
         "description": "Who wrote a value.\n\nOne of `YOURS`, `CHECKOUT`, `MACHINE`."
       },
+      "ProjectKind": {
+        "type": "object",
+        "required": [
+          "key",
+          "name"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "For programs, an open list of words. Adapters that mean the same kind give the same key, as Maven's and Gradle's\nboth give java.",
+            "x-porelo-words": [
+              "node",
+              "java",
+              "python",
+              "flutter",
+              "dart"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "For a person, without the word project: \"Node\"."
+          }
+        },
+        "description": "The kind of project an adapter recognized."
+      },
       "Repository": {
         "type": "object",
         "required": [
@@ -942,7 +979,8 @@
       "ResolveAnswer": {
         "type": "object",
         "required": [
-          "findings"
+          "findings",
+          "tools"
         ],
         "properties": {
           "findings": {
@@ -950,6 +988,13 @@
             "items": {
               "$ref": "#/components/schemas/Finding"
             }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "description": "The tools with the versions looked up. They replace Detect's whole."
           }
         },
         "description": "The answer of Resolve."
@@ -959,7 +1004,8 @@
         "required": [
           "directory",
           "home",
-          "findings"
+          "findings",
+          "tools"
         ],
         "properties": {
           "directory": {
@@ -973,6 +1019,13 @@
             "items": {
               "$ref": "#/components/schemas/Finding"
             }
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Tool"
+            },
+            "description": "This adapter's own Detect tools, as findings are its findings, so that their asks need not be read again."
           }
         },
         "description": "The request of Resolve."
@@ -985,12 +1038,101 @@
         ],
         "description": "Whose settings hold a credential.\n\nOne of `YOURS`, `MACHINE`."
       },
+      "Tool": {
+        "type": "object",
+        "required": [
+          "key",
+          "name",
+          "version",
+          "failure",
+          "asks",
+          "findings"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "For programs, an open list of words. package-manager is one the checkout asks for and no file names readably.",
+            "x-porelo-words": [
+              "node",
+              "npm",
+              "pnpm",
+              "yarn",
+              "nub",
+              "bun",
+              "package-manager",
+              "java",
+              "graalvm",
+              "maven",
+              "shfmt",
+              "gradle",
+              "python",
+              "uv",
+              "flutter",
+              "dart"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "For a person: \"Node\"."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version a task gets, as a person calls it: for Java and GraalVM the release, \"25\", for any other the number\nchosen, \"26.15.1\". \"\" when none is known."
+          },
+          "failure": {
+            "type": "string",
+            "description": "Why it is not set up, or why what was asked may not be met, for a person to read; \"\" when nothing is wrong. Detect\nsays here that a version only Resolve can choose was not looked up."
+          },
+          "asks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolAsk"
+            },
+            "description": "What the project asks of it, one entry for each place that asks; empty when none does."
+          },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The keys of the findings in the same answer that set it up, so that Porelo knows which tool lost a value it does\nnot take; empty when it needs none. A key stands for every finding that has it, since Porelo takes or leaves a\nvalue by its key."
+          }
+        },
+        "description": "A tool the project needs in a task. failure alone says whether something is wrong, and version alone which version the\ntask gets; an unknown version is no failure by itself. Without a failure the tool is there as asked, set up or fetched\nby the project's own wrapper: with a version that one, without one in a version nobody chose and nothing asked for, as\nthe npm inside Node's archive. With a failure and a version it is there, otherwise than asked. With a failure and no\nversion it is not there, or may not be what was asked; the text says which. One tool in two versions, such as two JDKs,\nis two entries with the same key. A package of the image is no tool."
+      },
+      "ToolAsk": {
+        "type": "object",
+        "required": [
+          "value",
+          "file",
+          "line",
+          "origin"
+        ],
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The version or range the place asks for, as written where it writes one; never \"\"."
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "origin": {
+            "$ref": "#/components/schemas/Origin"
+          }
+        },
+        "description": "One place that asks for a tool, and what it asks. file, line and origin are as for Finding."
+      },
       "Unplaced": {
         "type": "object",
         "required": [
           "file",
           "line",
-          "note"
+          "note",
+          "failure"
         ],
         "properties": {
           "file": {
@@ -1002,6 +1144,10 @@
           },
           "note": {
             "type": "string"
+          },
+          "failure": {
+            "type": "boolean",
+            "description": "Whether it is a failure: a file that could not be read, or something the project needs and the adapter cannot set\nup, where no tool's failure says it. False for a remark, such as a tool only the project's own scripts install,\nnamed as not in the image."
           }
         },
         "description": "Something an adapter read and can place in no part: where it is, and what it is. A file that keeps the adapter from\ntrusting what it read of the checkout is reported here, naming that file, with a note. Never a credential's value."

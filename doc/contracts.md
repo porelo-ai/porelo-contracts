@@ -16,7 +16,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |
 | [`TaskCertificates`](contracts/task-certificates.md) | 1.2 | The certificates of tasks, and what is signed and checked with them |
 | [`TaskCare`](contracts/task-care.md) | 1.1 | Holds, the emergency stop, captions, images, and what a task still holds |
-| [`Projects`](contracts/projects.md) | 2.0 | The projects of this machine and their repositories |
+| [`Projects`](contracts/projects.md) | 2.1 | The projects of this machine and their repositories |
 | [`Egress`](contracts/egress.md) | 2.0 | What a task may reach, and the questions about the addresses it may not |
 | [`Vault`](contracts/vault.md) | 1.1 | The credentials of the account, never their values |
 | [`Gate`](contracts/gate.md) | 1.7 | The review of what tasks pushed, and the way of approved work into its checkout or to its forge |
@@ -43,7 +43,7 @@ An adapter is a program of its own on a socket of its own.
 | [`Review`](contracts/review.md) | 3.1 | A pull request's review: its facts, its conversation, its merge | porelo-adapters | the same |
 | [`Directory`](contracts/directory.md) | 2.1 | The accounts, keys, organizations and repositories of a forge | porelo-adapters | the same |
 | [`Admin`](contracts/admin.md) | 2.0 | Deploy keys, and a repository created | porelo-adapters | the same |
-| [`Ecosystem`](contracts/ecosystem.md) | 5.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
+| [`Ecosystem`](contracts/ecosystem.md) | 6.0 | What a build tool's project needs in a task | porelo-ecosystems | `porelod` |
 | [`Issues`](contracts/issues.md) | 3.0 | The issues of a tracker, read as views and changed by commands | porelo-adapters | the planner |
 
 ## Programs, run by a command line

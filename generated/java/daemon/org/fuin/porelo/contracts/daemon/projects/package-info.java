@@ -1,4 +1,4 @@
-/** Generated from the contract Projects 2.0. */
+/** Generated from the contract Projects 2.1. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.projects;
 

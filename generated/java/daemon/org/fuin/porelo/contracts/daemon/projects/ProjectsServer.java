@@ -148,9 +148,10 @@ public interface ProjectsServer {
      * and marked are for a person to read before a yes, and 'marked' names the hosts only the
      * checkout names, in no curated set, for which a yes is not the default. file is the text that
      * would be written, and hash names exactly that text and its filename. An interface then starts
-     * as usual, in 'default'. notes are for a person to read above the question, for any outcome:
-     * an adapter that failed or was refused, what an adapter read and could place nowhere, and a
-     * lookup that failed. A note is not part of what a hash names. Where a file would be made, each
+     * as usual, in 'default'. notes are remarks for a person to read, for any outcome, such as what
+     * an adapter read and could place nowhere. What went wrong is never among them: it stands in
+     * the failure of the tool it concerns, or else in failures, and in one of them alone. Notes,
+     * kinds, tools and failures are not part of what a hash names. Where a file would be made, each
      * adapter first looks up what it read (Resolve), the one time an adapter opens a connection for
      * its answer: the lines it fetched are in found, each 'image line' whole, and in the file and
      * its hash. proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and their lower-case

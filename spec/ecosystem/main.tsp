@@ -18,7 +18,7 @@ using TypeSpec.OpenAPI;
  * detect and configure are mandatory functions; resolve, offered-credentials and offered-secret are optional.
  */
 @service(#{ title: "Ecosystem" })
-@info(#{ version: "5.0" })
+@info(#{ version: "6.0" })
 @extension("x-porelo-contract", #{
     service: "build-tool",
     contract: "Ecosystem",
@@ -94,6 +94,74 @@ model Unplaced {
     file: string;
     line: int64;
     note: string;
+    /**
+     * Whether it is a failure: a file that could not be read, or something the project needs and the adapter cannot set
+     * up, where no tool's failure says it. False for a remark, such as a tool only the project's own scripts install,
+     * named as not in the image.
+     */
+    failure: boolean;
+}
+
+/** The kind of project an adapter recognized. */
+model ProjectKind {
+    /**
+     * For programs, an open list of words. Adapters that mean the same kind give the same key, as Maven's and Gradle's
+     * both give java.
+     */
+    @extension("x-porelo-words", #["node", "java", "python", "flutter", "dart"])
+    key: string;
+    /** For a person, without the word project: "Node". */
+    name: string;
+}
+
+/**
+ * One place that asks for a tool, and what it asks. file, line and origin are as for Finding.
+ */
+model ToolAsk {
+    /** The version or range the place asks for, as written where it writes one; never "". */
+    value: string;
+    file: string;
+    line: int64;
+    origin: Origin;
+}
+
+/**
+ * A tool the project needs in a task. failure alone says whether something is wrong, and version alone which version the
+ * task gets; an unknown version is no failure by itself. Without a failure the tool is there as asked, set up or fetched
+ * by the project's own wrapper: with a version that one, without one in a version nobody chose and nothing asked for, as
+ * the npm inside Node's archive. With a failure and a version it is there, otherwise than asked. With a failure and no
+ * version it is not there, or may not be what was asked; the text says which. One tool in two versions, such as two JDKs,
+ * is two entries with the same key. A package of the image is no tool.
+ */
+model Tool {
+    /**
+     * For programs, an open list of words. package-manager is one the checkout asks for and no file names readably.
+     */
+    @extension("x-porelo-words", #[
+        "node", "npm", "pnpm", "yarn", "nub", "bun", "package-manager", "java", "graalvm", "maven", "shfmt", "gradle",
+        "python", "uv", "flutter", "dart",
+    ])
+    key: string;
+    /** For a person: "Node". */
+    name: string;
+    /**
+     * The version a task gets, as a person calls it: for Java and GraalVM the release, "25", for any other the number
+     * chosen, "26.15.1". "" when none is known.
+     */
+    version: string;
+    /**
+     * Why it is not set up, or why what was asked may not be met, for a person to read; "" when nothing is wrong. Detect
+     * says here that a version only Resolve can choose was not looked up.
+     */
+    failure: string;
+    /** What the project asks of it, one entry for each place that asks; empty when none does. */
+    asks: ToolAsk[];
+    /**
+     * The keys of the findings in the same answer that set it up, so that Porelo knows which tool lost a value it does
+     * not take; empty when it needs none. A key stands for every finding that has it, since Porelo takes or leaves a
+     * value by its key.
+     */
+    findings: string[];
 }
 
 /** The request of Detect. */
@@ -106,6 +174,9 @@ model DetectRequest {
 model DetectAnswer {
     findings: Finding[];
     unplaced: Unplaced[];
+    kind: ProjectKind;
+    /** The tools as far as they are known without a lookup. */
+    tools: Tool[];
 }
 
 /**
@@ -123,11 +194,15 @@ model ResolveRequest {
     directory: string;
     home: string;
     findings: Finding[];
+    /** This adapter's own Detect tools, as findings are its findings, so that their asks need not be read again. */
+    tools: Tool[];
 }
 
 /** The answer of Resolve. */
 model ResolveAnswer {
     findings: Finding[];
+    /** The tools with the versions looked up. They replace Detect's whole. */
+    tools: Tool[];
 }
 
 /**

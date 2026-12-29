@@ -17,8 +17,11 @@ import org.jspecify.annotations.Nullable;
  * @param file The member file.
  * @param line The member line.
  * @param note The member note.
+ * @param failure Whether it is a failure: a file that could not be read, or something the project
+ *     needs and the adapter cannot set up, where no tool's failure says it. False for a remark,
+ *     such as a tool only the project's own scripts install, named as not in the image.
  */
-public record Unplaced(String file, long line, String note) implements WireRecord {
+public record Unplaced(String file, long line, String note, boolean failure) implements WireRecord {
 
     /** How it is read. */
     public static final Shape<Unplaced> SHAPE =
@@ -27,10 +30,15 @@ public record Unplaced(String file, long line, String note) implements WireRecor
                         final String file = members_.required("file", Shapes.TEXT);
                         final Long line = members_.required("line", Shapes.WHOLE);
                         final String note = members_.required("note", Shapes.TEXT);
-                        if (!members_.sound() || file == null || line == null || note == null) {
+                        final Boolean failure = members_.required("failure", Shapes.TRUTH);
+                        if (!members_.sound()
+                                || file == null
+                                || line == null
+                                || note == null
+                                || failure == null) {
                             return null;
                         }
-                        return new Unplaced(file, line, note);
+                        return new Unplaced(file, line, note, failure);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -55,6 +63,7 @@ public record Unplaced(String file, long line, String note) implements WireRecor
         document.put("file", this.file);
         document.put("line", this.line);
         document.put("note", this.note);
+        document.put("failure", this.failure);
         return document;
     }
 
@@ -73,13 +82,13 @@ public record Unplaced(String file, long line, String note) implements WireRecor
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().file(this.file).line(this.line).note(this.note);
+        return new Builder().file(this.file).line(this.line).note(this.note).failure(this.failure);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Unplaced[file, line, note]";
+        return "Unplaced[file, line, note, failure]";
     }
 
     /** Builds the record. */
@@ -87,6 +96,7 @@ public record Unplaced(String file, long line, String note) implements WireRecor
         private @Nullable String file;
         private @Nullable Long line;
         private @Nullable String note;
+        private @Nullable Boolean failure;
 
         private Builder() {}
 
@@ -124,6 +134,17 @@ public record Unplaced(String file, long line, String note) implements WireRecor
         }
 
         /**
+         * Sets failure.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder failure(final boolean value) {
+            this.failure = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -133,7 +154,8 @@ public record Unplaced(String file, long line, String note) implements WireRecor
             return new Unplaced(
                     Objects.requireNonNull(this.file, "file"),
                     Objects.requireNonNull(this.line, "line"),
-                    Objects.requireNonNull(this.note, "note"));
+                    Objects.requireNonNull(this.note, "note"),
+                    Objects.requireNonNull(this.failure, "failure"));
         }
     }
 }

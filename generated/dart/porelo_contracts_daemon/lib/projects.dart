@@ -1,4 +1,4 @@
-/// The contract Projects 2.0.
+/// The contract Projects 2.1.
 ///
 /// The projects of this machine and their repositories.
 library;
@@ -31,7 +31,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class ProjectsContract {
   static const name = 'Projects';
-  static const major = 2, minor = 0;
+  static const major = 2, minor = 1;
 
   static const calls = [
     ContractCall('AddToDefault', '/Projects/AddToDefault'),
@@ -199,13 +199,14 @@ final class ProjectsClient {
   /// alone is answered as one without a file, and a project counts only when a start names it. found, hosts and marked
   /// are for a person to read before a yes, and 'marked' names the hosts only the checkout names, in no curated set,
   /// for which a yes is not the default. file is the text that would be written, and hash names exactly that text and
-  /// its filename. An interface then starts as usual, in 'default'. notes are for a person to read above the question,
-  /// for any outcome: an adapter that failed or was refused, what an adapter read and could place nowhere, and a lookup
-  /// that failed. A note is not part of what a hash names. Where a file would be made, each adapter first looks up what
-  /// it read (Resolve), the one time an adapter opens a connection for its answer: the lines it fetched are in found,
-  /// each 'image line' whole, and in the file and its hash. proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY
-  /// and their lower-case forms, as its environment has them; only these names are read, and only an adapter's process
-  /// gets them. They never appear in an answer, a note or a log. Without proxy, an adapter looks up with none. fileName
+  /// its filename. An interface then starts as usual, in 'default'. notes are remarks for a person to read, for any
+  /// outcome, such as what an adapter read and could place nowhere. What went wrong is never among them: it stands in
+  /// the failure of the tool it concerns, or else in failures, and in one of them alone. Notes, kinds, tools and
+  /// failures are not part of what a hash names. Where a file would be made, each adapter first looks up what it read
+  /// (Resolve), the one time an adapter opens a connection for its answer: the lines it fetched are in found, each
+  /// 'image line' whole, and in the file and its hash. proxy holds the caller's HTTP_PROXY, HTTPS_PROXY, NO_PROXY and
+  /// their lower-case forms, as its environment has them; only these names are read, and only an adapter's process gets
+  /// them. They never appear in an answer, a note or a log. Without proxy, an adapter looks up with none. fileName
   /// names the file a yes writes, "porelo.yml", or is "" when none would be written.
   Future<FirstStartAnswer> firstStart(FirstStartRequest request) =>
       _caller.once(ProjectsContract.name, 'FirstStart', request.toJson(), FirstStartAnswer.fromJson);
@@ -1080,6 +1081,9 @@ final class FirstStartAnswer {
     required this.project,
     required this.hash,
     required this.notes,
+    required this.kinds,
+    required this.tools,
+    required this.failures,
   });
 
   factory FirstStartAnswer.fromJson(Object? document, [String place = '']) {
@@ -1094,6 +1098,9 @@ final class FirstStartAnswer {
       project: members.required('project', Members.text),
       hash: members.required('hash', Members.text),
       notes: members.required('notes', Members.listOf(Members.text)),
+      kinds: members.required('kinds', Members.listOf(ProjectKind.fromJson)),
+      tools: members.required('tools', Members.listOf(FirstStartTool.fromJson)),
+      failures: members.required('failures', Members.listOf(Members.text)),
     );
   }
 
@@ -1115,6 +1122,16 @@ final class FirstStartAnswer {
 
   final List<String> notes;
 
+  /// The kinds of project recognized, each key once, in the order the adapters are asked; empty when none was.
+  final List<ProjectKind> kinds;
+
+  /// Every adapter's tools in that order. Those equal in key, version and failure are one entry, with the asks of all.
+  final List<FirstStartTool> tools;
+
+  /// What went wrong and belongs to no tool, for a person to read, for any outcome: an adapter that is not used, failed
+  /// or could not read, a lookup that failed, a file that could not be read, a value that is not taken.
+  final List<String> failures;
+
   Map<String, Object?> toJson() => {
     'outcome': outcome,
     'found': [for (final e1 in found) e1.toJson()],
@@ -1125,10 +1142,38 @@ final class FirstStartAnswer {
     'project': project,
     'hash': hash,
     'notes': notes,
+    'kinds': [for (final e1 in kinds) e1.toJson()],
+    'tools': [for (final e1 in tools) e1.toJson()],
+    'failures': failures,
   };
 
   @override
-  String toString() => 'FirstStartAnswer(outcome, found, hosts, marked, file, fileName, project, hash, notes)';
+  String toString() =>
+      'FirstStartAnswer(outcome, found, hosts, marked, file, fileName, project, hash, notes, kinds, tools, failures)';
+}
+
+/// One place that asks for a tool, and what it asks.
+final class FirstStartAsk {
+  const FirstStartAsk({required this.value, required this.source});
+
+  factory FirstStartAsk.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return FirstStartAsk(
+      value: members.required('value', Members.text),
+      source: members.required('source', Members.text),
+    );
+  }
+
+  /// The version or range the place asks for.
+  final String value;
+
+  /// Where, as in Finding.
+  final String source;
+
+  Map<String, Object?> toJson() => {'value': value, 'source': source};
+
+  @override
+  String toString() => 'FirstStartAsk(value, source)';
 }
 
 /// The request of FirstStart.
@@ -1151,6 +1196,93 @@ final class FirstStartRequest {
 
   @override
   String toString() => 'FirstStartRequest(checkout, proxy)';
+}
+
+/// A tool the project needs in a task. failure alone says whether something is wrong, and version alone which version
+/// the task gets; an unknown version is no failure by itself. Without a failure the tool is there as asked, set up or
+/// fetched by the project's own wrapper: with a version that one, without one in a version nobody chose and nothing
+/// asked for, as the npm inside Node's archive. With a failure and a version it is there, otherwise than asked. With a
+/// failure and no version it is not there, or may not be what was asked; the text says which.
+final class FirstStartTool {
+  const FirstStartTool({required this.key, required this.name, this.version, this.failure, required this.asks});
+
+  factory FirstStartTool.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return FirstStartTool(
+      key: members.required('key', Members.text),
+      name: members.required('name', Members.text),
+      version: members.optional('version', Members.text),
+      failure: members.optional('failure', Members.text),
+      asks: members.required('asks', Members.listOf(FirstStartAsk.fromJson)),
+    );
+  }
+
+  /// For programs, an open list of words, as the contract Ecosystem's Tool has it.
+  ///
+  /// One of [FirstStartToolKey], or a word this code does not know.
+  final String key;
+
+  /// For a person: "Node".
+  final String name;
+
+  /// The version a task gets, as a person calls it: "25" for Java, "26.15.1" for Node. Absent when none is known.
+  final String? version;
+
+  /// Why it is not set up, or why what was asked may not be met, for a person to read. Absent when nothing is wrong.
+  final String? failure;
+
+  /// What the project asks of it, one entry for each place that asks; empty when none does.
+  final List<FirstStartAsk> asks;
+
+  Map<String, Object?> toJson() => {
+    'key': key,
+    'name': name,
+    'version': ?version,
+    'failure': ?failure,
+    'asks': [for (final e1 in asks) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'FirstStartTool(key, name, version, failure, asks)';
+}
+
+/// The known words; a later version may add one.
+abstract final class FirstStartToolKey {
+  static const node = 'node';
+  static const npm = 'npm';
+  static const pnpm = 'pnpm';
+  static const yarn = 'yarn';
+  static const nub = 'nub';
+  static const bun = 'bun';
+  static const packageManager = 'package-manager';
+  static const java = 'java';
+  static const graalvm = 'graalvm';
+  static const maven = 'maven';
+  static const shfmt = 'shfmt';
+  static const gradle = 'gradle';
+  static const python = 'python';
+  static const uv = 'uv';
+  static const flutter = 'flutter';
+  static const dart = 'dart';
+
+  static const values = [
+    node,
+    npm,
+    pnpm,
+    yarn,
+    nub,
+    bun,
+    packageManager,
+    java,
+    graalvm,
+    maven,
+    shfmt,
+    gradle,
+    python,
+    uv,
+    flutter,
+    dart,
+  ];
 }
 
 /// How much of an answer there is when its reply holds only the first rows.
@@ -1849,6 +1981,40 @@ final class ProjectFileSchemaRequest {
 
   @override
   String toString() => 'ProjectFileSchemaRequest()';
+}
+
+/// A kind of project a first start recognized.
+final class ProjectKind {
+  const ProjectKind({required this.key, required this.name});
+
+  factory ProjectKind.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ProjectKind(key: members.required('key', Members.text), name: members.required('name', Members.text));
+  }
+
+  /// For programs, an open list of words.
+  ///
+  /// One of [ProjectKindKey], or a word this code does not know.
+  final String key;
+
+  /// For a person, without the word project: "Node".
+  final String name;
+
+  Map<String, Object?> toJson() => {'key': key, 'name': name};
+
+  @override
+  String toString() => 'ProjectKind(key, name)';
+}
+
+/// The known words; a later version may add one.
+abstract final class ProjectKindKey {
+  static const node = 'node';
+  static const java = 'java';
+  static const python = 'python';
+  static const flutter = 'flutter';
+  static const dart = 'dart';
+
+  static const values = [node, java, python, flutter, dart];
 }
 
 /// What the adapters' answers make together.

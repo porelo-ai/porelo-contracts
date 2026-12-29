@@ -31,7 +31,7 @@ public enum Operation implements ContractOperation {
      * Looks up, once, what Detect read: called only when a project file is made, never for a start
      * with a file.
      */
-    RESOLVE("Resolve", "resolve", false, false, "directory", "home", "findings");
+    RESOLVE("Resolve", "resolve", false, false, "directory", "home", "findings", "tools");
     private final String call;
 
     private final String function;
