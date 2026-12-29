@@ -1,0 +1,2 @@
+title: The contract Gate is 1.8. `Review` names the full commit it was read against in `base`, for a review of any length, and in `baseBranch` the branch that commit was read from; `PendingPush` says under which ref rescued work lies.
+type: added

@@ -33,6 +33,8 @@ is answered with
 ## What to know
 
 - **`Approve` needs the commit the person read**, as `Review` answered it. If the push has moved since, it is refused.
+- **`base` of `Review` is what the push was compared with**, `""` for the whole history. Show it with `baseBranch` where
+  that is there, and never work out a base from a branch of your own choice: a task can start elsewhere.
 - **`target` of a waiting push says where `Approve` brings it.** Judge by its `kind`, never by the form of the address:
     - `CHECKOUT`: into the checkout, and nothing leaves the machine. The person pushes on; at a pull request, `pullRequest`
       says where to.

@@ -15,6 +15,25 @@ import org.jspecify.annotations.Nullable;
  *
  * @param commit The full commit whose evidence is returned, for Approve.commit. Absent from older
  *     daemons.
+ * @param base The full commit the review was read against, "" for the whole history to commit: what
+ *     ReviewPage.against takes. It is the commit that the request's against, or its default, stood
+ *     for when the review was read, so it can lie outside commit's history. diff and files start
+ *     where the two last met, or at base itself where they never met; log and commits hold what
+ *     base lacks. A client that needs the files' old side fetches baseBranch from the mirror and
+ *     looks for base in its history. It need not be there: the branch can have been rewritten
+ *     since, and a start on landed work, on a pull request or on another task's branch has a base
+ *     no branch need hold. For such a start alone the mirror has refs/porelo/base/&lt;task&gt;,
+ *     &lt;task&gt; being name, or for rescued work the task it was rescued from. It stays while the
+ *     push waits or its rescued work is kept, also after the task was removed; a new task of the
+ *     same name takes it over once the earlier one's work landed. It holds the commit the task
+ *     started on, which need not be base: compare the two, and where base is in neither place, say
+ *     so rather than compare with another commit.
+ * @param baseBranch The short name of the branch base was read from, "main" and not
+ *     "refs/heads/main"; for a start on landed work, on a pull request or on another task's branch,
+ *     the branch its start recorded. It never says that the task started there: a task without a
+ *     recorded start is read against the branch the mirror's HEAD names. Absent where the request
+ *     named against, where base is "", and for a task without a recorded start whose mirror's HEAD
+ *     names no branch or a task's own. Given in every other case.
  * @param diff Unified diff, in the order of files: the dangerous first, reformatting and generated
  *     files last.
  * @param log Commit log over the same range: every commit it lists is in diff and files.
@@ -42,6 +61,8 @@ import org.jspecify.annotations.Nullable;
  */
 public record ReviewAnswer(
         @Nullable String commit,
+        String base,
+        @Nullable String baseBranch,
         String diff,
         String log,
         @Nullable List<ReviewCommit> commits,
@@ -59,6 +80,8 @@ public record ReviewAnswer(
             Shapes.object(
                     members_ -> {
                         final String commit = members_.optional("commit", Shapes.TEXT);
+                        final String base = members_.required("base", Shapes.TEXT);
+                        final String baseBranch = members_.optional("baseBranch", Shapes.TEXT);
                         final String diff = members_.required("diff", Shapes.TEXT);
                         final String log = members_.required("log", Shapes.TEXT);
                         final List<ReviewCommit> commits =
@@ -73,11 +96,17 @@ public record ReviewAnswer(
                                 members_.optional("warnings", Shapes.list(Shapes.TEXT));
                         final List<String> outsideSources =
                                 members_.optional("outsideSources", Shapes.list(Shapes.TEXT));
-                        if (!members_.sound() || diff == null || log == null || files == null) {
+                        if (!members_.sound()
+                                || base == null
+                                || diff == null
+                                || log == null
+                                || files == null) {
                             return null;
                         }
                         return new ReviewAnswer(
                                 commit,
+                                base,
+                                baseBranch,
                                 diff,
                                 log,
                                 commits,
@@ -92,6 +121,7 @@ public record ReviewAnswer(
 
     /** Refuses a missing member and copies the lists. */
     public ReviewAnswer {
+        Objects.requireNonNull(base, "base");
         Objects.requireNonNull(diff, "diff");
         Objects.requireNonNull(log, "log");
         commits = commits == null ? null : List.copyOf(commits);
@@ -115,6 +145,10 @@ public record ReviewAnswer(
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         if (this.commit != null) {
             document.put("commit", this.commit);
+        }
+        document.put("base", this.base);
+        if (this.baseBranch != null) {
+            document.put("baseBranch", this.baseBranch);
         }
         document.put("diff", this.diff);
         document.put("log", this.log);
@@ -160,6 +194,8 @@ public record ReviewAnswer(
     public Builder toBuilder() {
         return new Builder()
                 .commit(this.commit)
+                .base(this.base)
+                .baseBranch(this.baseBranch)
                 .diff(this.diff)
                 .log(this.log)
                 .commits(this.commits)
@@ -175,13 +211,15 @@ public record ReviewAnswer(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ReviewAnswer[commit, diff, log, commits, files, asked, arrival, cut, paged,"
-                   + " warnings, outsideSources]";
+        return "ReviewAnswer[commit, base, baseBranch, diff, log, commits, files, asked, arrival,"
+                   + " cut, paged, warnings, outsideSources]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String commit;
+        private @Nullable String base;
+        private @Nullable String baseBranch;
         private @Nullable String diff;
         private @Nullable String log;
         private @Nullable List<ReviewCommit> commits;
@@ -203,6 +241,28 @@ public record ReviewAnswer(
          */
         public Builder commit(final @Nullable String value) {
             this.commit = value;
+            return this;
+        }
+
+        /**
+         * Sets base.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder base(final String value) {
+            this.base = value;
+            return this;
+        }
+
+        /**
+         * Sets baseBranch.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder baseBranch(final @Nullable String value) {
+            this.baseBranch = value;
             return this;
         }
 
@@ -325,6 +385,8 @@ public record ReviewAnswer(
         public ReviewAnswer build() {
             return new ReviewAnswer(
                     this.commit,
+                    Objects.requireNonNull(this.base, "base"),
+                    this.baseBranch,
                     Objects.requireNonNull(this.diff, "diff"),
                     Objects.requireNonNull(this.log, "log"),
                     this.commits,

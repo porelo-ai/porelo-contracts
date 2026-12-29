@@ -22,8 +22,7 @@ import org.jspecify.annotations.Nullable;
  * @param commitsNext The member commitsNext.
  * @param logNext The member logNext.
  * @param diffNext The member diffNext.
- * @param base The full base commit Review resolved and read against, "" for the whole history:
- *     ReviewPage.against.
+ * @param base Review.base, the same commit.
  */
 public record ReviewPaged(
         long files,

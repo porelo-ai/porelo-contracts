@@ -16,9 +16,11 @@ import org.jspecify.annotations.Nullable;
  * @param upstream The member upstream.
  * @param repository Which repository of the project. Default: the project's own.
  * @param name Ref name, from PendingPush.name.
- * @param against What to diff against. Default: the task's recorded starting branch, or the
- *     mirror's HEAD for older tasks; with none in the mirror, the whole history to the commit. A
- *     named ref or commit the mirror does not hold is refused as Failed, never taken as no base.
+ * @param against What to diff against. Default: the task's recorded starting branch as the mirror
+ *     holds it now, or for a start on landed work, on a pull request or on another task's branch
+ *     the commit kept for it in refs/porelo/base/&lt;task&gt;; the mirror's HEAD for older tasks;
+ *     with none in the mirror, the whole history to the commit. A named ref or commit the mirror
+ *     does not hold is refused as Failed, never taken as no base.
  * @param ignoreLineEndings Ignore whitespace at line endings in the diff (git
  *     --ignore-space-at-eol). Default: false. Counts, file ranking and log are unchanged by this
  *     switch.

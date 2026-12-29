@@ -1,4 +1,4 @@
-/// The contract Gate 1.7.
+/// The contract Gate 1.8.
 ///
 /// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
@@ -28,7 +28,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 7;
+  static const major = 1, minor = 8;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -255,8 +255,8 @@ final class GateClient {
 
   /// Pending work as a git bundle, for a person who merges it on their own computer - signed with their own key - and
   /// pushes it: what is on the pending ref and on no branch in the mirror (the whole history when the mirror has no
-  /// branch; the commit alone when a branch already holds it). Fetch it with 'git fetch <file>
-  /// refs/porelo/incoming/<name>'. Refused as BundleTooLarge above the limit, rather than sent: a reply is one message.
+  /// branch; the commit alone when a branch already holds it). Fetch it with 'git fetch <file> <ref>', <ref> being the
+  /// one PendingPush.fetch names. Refused as BundleTooLarge above the limit, rather than sent: a reply is one message.
   /// The limit is that of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of 8 MiB.
   Future<PendingBundleAnswer> pendingBundle(PendingBundleRequest request) =>
       _caller.once(GateContract.name, 'PendingBundle', request.toJson(), PendingBundleAnswer.fromJson);
@@ -2068,7 +2068,9 @@ final class PendingPush {
     );
   }
 
-  /// Ref name under refs/porelo/incoming/, which is what Review, Approve and Reject take.
+  /// What Review, Approve and Reject take: the task's name for its own push, "<task>-rescued" for work rescued from it.
+  /// The first lies in the mirror under refs/porelo/incoming/<task>, the second under refs/porelo/rescued/<task>. Take
+  /// the ref from fetch, never put together from the name.
   final String name;
 
   final String commit;
@@ -2083,9 +2085,10 @@ final class PendingPush {
   final String at;
 
   /// The `git fetch` that brings this push into a person's own clone of the repository, over their ssh, as "git fetch
-  /// ssh://<user>@<host><mirror> refs/porelo/incoming/<name>:refs/remotes/porelo/<name>". The host is this machine's
-  /// own name; a client that reached it by another may put that one in. Reading only: the work is the agent's and not
-  /// reviewed - say to open it in the IDE's safe mode, and never to build or test it outside a container.
+  /// ssh://<user>@<host><mirror> refs/porelo/incoming/<name>:refs/remotes/porelo/<name>"; for rescued work,
+  /// "<task>-rescued", from refs/porelo/rescued/<task>. The host is this machine's own name; a client that reached it
+  /// by another may put that one in. Reading only: the work is the agent's and not reviewed - say to open it in the
+  /// IDE's safe mode, and never to build or test it outside a container.
   final String fetch;
 
   /// Whether the upstream already has this work: somebody pushed it there by hand, past the gate, as the last
@@ -2587,6 +2590,8 @@ final class ResolveThreadRequest {
 final class ReviewAnswer {
   const ReviewAnswer({
     this.commit,
+    required this.base,
+    this.baseBranch,
     required this.diff,
     required this.log,
     this.commits,
@@ -2603,6 +2608,8 @@ final class ReviewAnswer {
     final members = Members.of(document, place);
     return ReviewAnswer(
       commit: members.optional('commit', Members.text),
+      base: members.required('base', Members.text),
+      baseBranch: members.optional('baseBranch', Members.text),
       diff: members.required('diff', Members.text),
       log: members.required('log', Members.text),
       commits: members.optional('commits', Members.listOf(ReviewCommit.fromJson)),
@@ -2618,6 +2625,28 @@ final class ReviewAnswer {
 
   /// The full commit whose evidence is returned, for Approve.commit. Absent from older daemons.
   final String? commit;
+
+  /// The full commit the review was read against, "" for the whole history to commit: what ReviewPage.against takes. It
+  /// is the commit that the request's against, or its default, stood for when the review was read, so it can lie
+  /// outside commit's history. diff and files start where the two last met, or at base itself where they never met; log
+  /// and commits hold what base lacks.
+  ///
+  /// A client that needs the files' old side fetches baseBranch from the mirror and looks for base in its history. It
+  /// need not be there: the branch can have been rewritten since, and a start on landed work, on a pull request or on
+  /// another task's branch has a base no branch need hold. For such a start alone the mirror has
+  /// refs/porelo/base/<task>, <task> being name, or for rescued work the task it was rescued from. It stays while the
+  /// push waits or its rescued work is kept, also after the task was removed; a new task of the same name takes it over
+  /// once the earlier one's work landed. It holds the commit the task started on, which need not be base: compare the
+  /// two, and where base is in neither place, say so rather than compare with another commit.
+  final String base;
+
+  /// The short name of the branch base was read from, "main" and not "refs/heads/main"; for a start on landed work, on
+  /// a pull request or on another task's branch, the branch its start recorded. It never says that the task started
+  /// there: a task without a recorded start is read against the branch the mirror's HEAD names.
+  ///
+  /// Absent where the request named against, where base is "", and for a task without a recorded start whose mirror's
+  /// HEAD names no branch or a task's own. Given in every other case.
+  final String? baseBranch;
 
   /// Unified diff, in the order of files: the dangerous first, reformatting and generated files last.
   final String diff;
@@ -2660,6 +2689,8 @@ final class ReviewAnswer {
 
   Map<String, Object?> toJson() => {
     'commit': ?commit,
+    'base': base,
+    'baseBranch': ?baseBranch,
     'diff': diff,
     'log': log,
     if (commits case final v1?) 'commits': [for (final e2 in v1) e2.toJson()],
@@ -2674,7 +2705,7 @@ final class ReviewAnswer {
 
   @override
   String toString() =>
-      'ReviewAnswer(commit, diff, log, commits, files, asked, arrival, cut, paged, warnings, outsideSources)';
+      'ReviewAnswer(commit, base, baseBranch, diff, log, commits, files, asked, arrival, cut, paged, warnings, outsideSources)';
 }
 
 /// One commit of a pending push, with who made it.
@@ -3072,9 +3103,10 @@ final class ReviewPageRequest {
   /// Review.commit; refused as MovedSinceReview when the push has moved since, so every page is of one commit.
   final String commit;
 
-  /// Review.paged.base: the pages are of <against>..<commit>, the whole history to commit when "". Never a default
-  /// resolved again, so a base that moved since Review cannot change the pages; anything but "" or a full commit is
-  /// refused as InvalidParameter naming against.
+  /// Review.base: log and commits are of <against>..<commit>, diff and files of <against>...<commit>, or of the two as
+  /// they stand where they never met; all of the whole history to commit when "". Never a default resolved again, so a
+  /// base that moved since Review cannot change the pages; anything but "" or a full commit is refused as
+  /// InvalidParameter naming against.
   final String against;
 
   /// As Review was asked with it.
@@ -3152,7 +3184,7 @@ final class ReviewPaged {
 
   final int? diffNext;
 
-  /// The full base commit Review resolved and read against, "" for the whole history: ReviewPage.against.
+  /// Review.base, the same commit.
   final String base;
 
   Map<String, Object?> toJson() => {
@@ -3205,9 +3237,10 @@ final class ReviewRequest {
   /// Ref name, from PendingPush.name.
   final String name;
 
-  /// What to diff against. Default: the task's recorded starting branch, or the mirror's HEAD for older tasks; with
-  /// none in the mirror, the whole history to the commit. A named ref or commit the mirror does not hold is refused as
-  /// Failed, never taken as no base.
+  /// What to diff against. Default: the task's recorded starting branch as the mirror holds it now, or for a start on
+  /// landed work, on a pull request or on another task's branch the commit kept for it in refs/porelo/base/<task>; the
+  /// mirror's HEAD for older tasks; with none in the mirror, the whole history to the commit. A named ref or commit the
+  /// mirror does not hold is refused as Failed, never taken as no base.
   final String? against;
 
   /// Ignore whitespace at line endings in the diff (git --ignore-space-at-eol). Default: false. Counts, file ranking

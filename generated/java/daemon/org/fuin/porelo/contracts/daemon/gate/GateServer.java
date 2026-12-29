@@ -196,9 +196,10 @@ public interface GateServer {
      * Pending work as a git bundle, for a person who merges it on their own computer - signed with
      * their own key - and pushes it: what is on the pending ref and on no branch in the mirror (the
      * whole history when the mirror has no branch; the commit alone when a branch already holds
-     * it). Fetch it with 'git fetch &lt;file&gt; refs/porelo/incoming/&lt;name&gt;'. Refused as
-     * BundleTooLarge above the limit, rather than sent: a reply is one message. The limit is that
-     * of SignedMergePrepare: 6242304 bytes, whose base64 fits one message of 8 MiB.
+     * it). Fetch it with 'git fetch &lt;file&gt; &lt;ref&gt;', &lt;ref&gt; being the one
+     * PendingPush.fetch names. Refused as BundleTooLarge above the limit, rather than sent: a reply
+     * is one message. The limit is that of SignedMergePrepare: 6242304 bytes, whose base64 fits one
+     * message of 8 MiB.
      *
      * @param call The call.
      * @return The answer.

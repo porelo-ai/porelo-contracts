@@ -18,10 +18,11 @@ import org.jspecify.annotations.Nullable;
  * @param name The member name.
  * @param commit Review.commit; refused as MovedSinceReview when the push has moved since, so every
  *     page is of one commit.
- * @param against Review.paged.base: the pages are of &lt;against&gt;..&lt;commit&gt;, the whole
- *     history to commit when "". Never a default resolved again, so a base that moved since Review
- *     cannot change the pages; anything but "" or a full commit is refused as InvalidParameter
- *     naming against.
+ * @param against Review.base: log and commits are of &lt;against&gt;..&lt;commit&gt;, diff and
+ *     files of &lt;against&gt;...&lt;commit&gt;, or of the two as they stand where they never met;
+ *     all of the whole history to commit when "". Never a default resolved again, so a base that
+ *     moved since Review cannot change the pages; anything but "" or a full commit is refused as
+ *     InvalidParameter naming against.
  * @param ignoreLineEndings As Review was asked with it.
  * @param part "files", "commits", "log" or "diff"; another is refused as InvalidParameter naming
  *     part.

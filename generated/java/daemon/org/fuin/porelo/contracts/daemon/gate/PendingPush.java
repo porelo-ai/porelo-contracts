@@ -14,17 +14,21 @@ import org.jspecify.annotations.Nullable;
 /**
  * A push waiting at the gate for a decision.
  *
- * @param name Ref name under refs/porelo/incoming/, which is what Review, Approve and Reject take.
+ * @param name What Review, Approve and Reject take: the task's name for its own push,
+ *     "&lt;task&gt;-rescued" for work rescued from it. The first lies in the mirror under
+ *     refs/porelo/incoming/&lt;task&gt;, the second under refs/porelo/rescued/&lt;task&gt;. Take
+ *     the ref from fetch, never put together from the name.
  * @param commit The member commit.
  * @param subject First line of the commit message.
  * @param waiting How long it has been waiting, as words: "4 minutes".
  * @param at When it arrived, ISO-8601.
  * @param fetch The `git fetch` that brings this push into a person's own clone of the repository,
  *     over their ssh, as "git fetch ssh://&lt;user&gt;&#64;&lt;host&gt;&lt;mirror&gt;
- *     refs/porelo/incoming/&lt;name&gt;:refs/remotes/porelo/&lt;name&gt;". The host is this
- *     machine's own name; a client that reached it by another may put that one in. Reading only:
- *     the work is the agent's and not reviewed - say to open it in the IDE's safe mode, and never
- *     to build or test it outside a container.
+ *     refs/porelo/incoming/&lt;name&gt;:refs/remotes/porelo/&lt;name&gt;"; for rescued work,
+ *     "&lt;task&gt;-rescued", from refs/porelo/rescued/&lt;task&gt;. The host is this machine's own
+ *     name; a client that reached it by another may put that one in. Reading only: the work is the
+ *     agent's and not reviewed - say to open it in the IDE's safe mode, and never to build or test
+ *     it outside a container.
  * @param alreadyUpstream Whether the upstream already has this work: somebody pushed it there by
  *     hand, past the gate, as the last measurement of the upstream found. Reject refuses it without
  *     'force'. Absent from a daemon before this field.
