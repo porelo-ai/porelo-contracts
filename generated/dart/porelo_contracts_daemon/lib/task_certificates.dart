@@ -1,4 +1,4 @@
-/// The contract TaskCertificates 1.2.
+/// The contract TaskCertificates 1.3.
 ///
 /// The certificates of tasks, and what is signed and checked with them.
 ///
@@ -19,7 +19,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason,
 /// The contract's name, version, calls and errors.
 abstract final class TaskCertificatesContract {
   static const name = 'TaskCertificates';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('Certify', '/TaskCertificates/Certify'),
@@ -106,11 +106,12 @@ final class TaskCertificatesClient {
   /// hold each of release's, and wholeProject too when release asks it; work is not compared, and a key certified
   /// before releases covers every release. Makes keys on this machine up to count and answers in wanted those that lack
   /// a certificate, as many as count still needs; left counts the certified keys left that cover release. A higher
-  /// count later adds keys, the same count adds none; until (ISO-8601 UTC) holds for the keys made by this call only.
-  /// Certifying starts nothing. The private halves lie in the person's vault: VaultLocked while it is locked. Never
-  /// over a task's endpoint or an MCP client. certifiers are the keys that may certify the project's keys, as a start's
-  /// CertificateAsk gives them, once for the whole answer; empty where nobody certifies, and for the default project,
-  /// which its starter's key certifies. Each certificate's key id is its key's key_id.
+  /// count later adds keys, the same count adds none; until (ISO-8601 UTC) holds for the keys made by this call only,
+  /// and each wanted key names its own. Certifying starts nothing. The private halves lie in the person's vault:
+  /// VaultLocked while it is locked. Never over a task's endpoint or an MCP client. certifiers are the keys that may
+  /// certify the project's keys, as a start's CertificateAsk gives them, once for the whole answer; empty where nobody
+  /// certifies, and for the default project, which its starter's key certifies. Each certificate's key id is its key's
+  /// key_id.
   Future<KeyStockAnswer> keyStock(KeyStockRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'KeyStock', request.toJson(), KeyStockAnswer.fromJson);
 
@@ -473,7 +474,7 @@ abstract final class SignatureRefusedReason {
 /// key in OpenSSH form, and the key id its certificate carries, porelo task <name> by <login>, as every certificate of
 /// a task does and a host checks.
 final class StockKey {
-  const StockKey({required this.name, required this.principal, required this.key, required this.key_id});
+  const StockKey({required this.name, required this.principal, required this.key, required this.key_id, this.until});
 
   factory StockKey.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -482,6 +483,7 @@ final class StockKey {
       principal: members.required('principal', Members.text),
       key: members.required('key', Members.text),
       key_id: members.required('key_id', Members.text),
+      until: members.optional('until', Members.text),
     );
   }
 
@@ -493,10 +495,22 @@ final class StockKey {
 
   final String key_id;
 
-  Map<String, Object?> toJson() => {'name': name, 'principal': principal, 'key': key, 'key_id': key_id};
+  /// The latest end its certificate may have, ISO-8601 UTC. A key an earlier call made keeps the until of that call, so
+  /// it can be earlier than the one asked for now, and CertifyStock refuses a certificate that ends later. Every daemon
+  /// that serves 1.3 names it for each wanted key. Absent, the daemon is older, and whether a kept key takes the end
+  /// asked for now is not known.
+  final String? until;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'principal': principal,
+    'key': key,
+    'key_id': key_id,
+    'until': ?until,
+  };
 
   @override
-  String toString() => 'StockKey(name, principal, key, key_id)';
+  String toString() => 'StockKey(name, principal, key, key_id, until)';
 }
 
 /// The answer of StockLeft.

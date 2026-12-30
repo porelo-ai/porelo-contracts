@@ -14,7 +14,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 | [`TaskFiles`](contracts/task-files.md) | 1.2 | Files handed to a running task |
 | [`TaskReports`](contracts/task-reports.md) | 1.1 | What a task reports and shows to whoever started it |
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |
-| [`TaskCertificates`](contracts/task-certificates.md) | 1.2 | The certificates of tasks, and what is signed and checked with them |
+| [`TaskCertificates`](contracts/task-certificates.md) | 1.3 | The certificates of tasks, and what is signed and checked with them |
 | [`TaskCare`](contracts/task-care.md) | 1.1 | Holds, the emergency stop, captions, images, and what a task still holds |
 | [`Projects`](contracts/projects.md) | 2.1 | The projects of this machine and their repositories |
 | [`Egress`](contracts/egress.md) | 2.0 | What a task may reach, and the questions about the addresses it may not |

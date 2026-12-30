@@ -56,12 +56,12 @@ public interface TaskCertificatesServer {
      * every release. Makes keys on this machine up to count and answers in wanted those that lack a
      * certificate, as many as count still needs; left counts the certified keys left that cover
      * release. A higher count later adds keys, the same count adds none; until (ISO-8601 UTC) holds
-     * for the keys made by this call only. Certifying starts nothing. The private halves lie in the
-     * person's vault: VaultLocked while it is locked. Never over a task's endpoint or an MCP
-     * client. certifiers are the keys that may certify the project's keys, as a start's
-     * CertificateAsk gives them, once for the whole answer; empty where nobody certifies, and for
-     * the default project, which its starter's key certifies. Each certificate's key id is its
-     * key's key_id.
+     * for the keys made by this call only, and each wanted key names its own. Certifying starts
+     * nothing. The private halves lie in the person's vault: VaultLocked while it is locked. Never
+     * over a task's endpoint or an MCP client. certifiers are the keys that may certify the
+     * project's keys, as a start's CertificateAsk gives them, once for the whole answer; empty
+     * where nobody certifies, and for the default project, which its starter's key certifies. Each
+     * certificate's key id is its key's key_id.
      *
      * @param call The call.
      * @return The answer.

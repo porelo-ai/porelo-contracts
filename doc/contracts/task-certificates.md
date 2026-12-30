@@ -46,6 +46,9 @@ is answered with
   `none` for a request that is no operation. A request with none of them is refused. Only this answer counts, never the list of `ToolsGranted`.
 - **A daemon older than 1.2 judges no operation.** Ask `Info` before you rely on it.
 - **A stock belongs to one project and one purpose**, a text you choose; Porelo reads nothing from it.
+- **Certify each key of `KeyStock` with an end no later than its own `until`**, whatever end you asked for: a key kept
+  from an earlier call keeps that call's end, and `CertifyStock` refuses a certificate that ends later, with all others
+  of the call.
 
 Every call, member and error:
 [the source](https://github.com/porelo-ai/porelo-contracts/blob/main/spec/task-certificates/main.tsp), generated as

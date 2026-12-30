@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: TaskCertificates
-  version: '1.2'
+  version: '1.3'
   description: |-
     The certificates of tasks, and what is signed and checked with them.
 
@@ -347,7 +347,8 @@ paths:
         it; work is not compared, and a key certified before releases covers every release. Makes keys on
         this machine up to count and answers in wanted those that lack a certificate, as many as count still
         needs; left counts the certified keys left that cover release. A higher count later adds keys, the
-        same count adds none; until (ISO-8601 UTC) holds for the keys made by this call only. Certifying starts
+        same count adds none; until (ISO-8601 UTC) holds for the keys made by this call only, and each wanted key
+        names its own. Certifying starts
         nothing. The private halves lie in the person's vault: VaultLocked while it is locked. Never over a
         task's endpoint or an MCP client. certifiers are the keys that may certify the project's keys, as a
         start's CertificateAsk gives them, once for the whole answer; empty where nobody certifies, and for the default
@@ -1739,6 +1740,13 @@ components:
           type: string
         key_id:
           type: string
+        until:
+          type: string
+          description: |-
+            The latest end its certificate may have, ISO-8601 UTC. A key an earlier call made keeps the until of that call,
+            so it can be earlier than the one asked for now, and CertifyStock refuses a certificate that ends later. Every
+            daemon that serves 1.3 names it for each wanted key. Absent, the daemon is older, and whether a kept key takes
+            the end asked for now is not known.
       description: |-
         A key of a stock: the task name Porelo chose for it (ahead-<8 hex>), its principal
         task:<project>:<name>, its public key in OpenSSH form, and the key id its certificate carries,
