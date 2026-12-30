@@ -18,7 +18,9 @@ import org.jspecify.annotations.Nullable;
  * @param name Porelo's name for the refusal, 1 to 64 letters and digits.
  * @param parameters The refusal's parameters, each key 1 to 64 characters; no control character
  *     anywhere.
- * @param detail Porelo's words, possibly empty, with no control character but line breaks.
+ * @param detail Porelo's words, with no control character but line breaks, and a longer text
+ *     shortened in its middle. Empty where Porelo sent none; the planner puts no sentence of its
+ *     own in their place. For NotStartedByPlanner alone the planner's words.
  */
 public record TaskRefusal(String name, Map<String, String> parameters, String detail)
         implements WireRecord {

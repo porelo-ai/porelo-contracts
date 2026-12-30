@@ -105,6 +105,11 @@ While it is `HELD`, `ending` says what to do:
   person that the answer given before stands.
 - **An accept that is refused says why in `reasons`**, one for each issue the board refused. While an analysis is being
   accepted, it can be read but not answered; try again in a moment.
+- **Porelo may refuse an agent of an analysis**: `AnalysisStartRefused` holds Porelo's refusal in `refusal`. Show its
+  words, or its name where there are none; the planner stops the agents that call had started. `PoreloUnreachable` says that Porelo did not
+  answer at all.
+- **A window opened anew finds the assistant that is starting** by `last` of `getAssistantStart`: its `key` is the
+  `callerKey` of the start in Porelo's list.
 - **A draft may lack its analysis**: the check `ANALYSIS_NOT_MADE` says why. The person's next read of the draft and its
   release try again; a task's read does not.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.

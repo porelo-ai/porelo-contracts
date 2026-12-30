@@ -20,8 +20,12 @@ import org.jspecify.annotations.Nullable;
  *     too, since Porelo grants a tool by name only where the file names it. Each is whole: where a
  *     line of that key stands already, this one replaces it and names again what stands in it.
  *     Nothing else of the file is ever among them, nor a fault found reading it.
+ * @param last The newest offer of the person's assistant recorded for this project and what became
+ *     of it, in any state, whether its task still runs or not, so that a window opened anew finds
+ *     it: its `key` is the callerKey of the start in Porelo's list. Absent where none is recorded.
  */
-public record AssistantStart(List<String> projectFileLines) implements WireRecord {
+public record AssistantStart(List<String> projectFileLines, @Nullable StartedTask last)
+        implements WireRecord {
 
     /** How it is read. */
     public static final Shape<AssistantStart> SHAPE =
@@ -29,10 +33,11 @@ public record AssistantStart(List<String> projectFileLines) implements WireRecor
                     members_ -> {
                         final List<String> projectFileLines =
                                 members_.required("projectFileLines", Shapes.list(Shapes.TEXT));
+                        final StartedTask last = members_.optional("last", StartedTask.SHAPE);
                         if (!members_.sound() || projectFileLines == null) {
                             return null;
                         }
-                        return new AssistantStart(projectFileLines);
+                        return new AssistantStart(projectFileLines, last);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -54,6 +59,9 @@ public record AssistantStart(List<String> projectFileLines) implements WireRecor
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("projectFileLines", this.projectFileLines);
+        if (this.last != null) {
+            document.put("last", this.last.toDocument());
+        }
         return document;
     }
 
@@ -72,18 +80,19 @@ public record AssistantStart(List<String> projectFileLines) implements WireRecor
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().projectFileLines(this.projectFileLines);
+        return new Builder().projectFileLines(this.projectFileLines).last(this.last);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "AssistantStart[projectFileLines]";
+        return "AssistantStart[projectFileLines, last]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable List<String> projectFileLines;
+        private @Nullable StartedTask last;
 
         private Builder() {}
 
@@ -99,6 +108,17 @@ public record AssistantStart(List<String> projectFileLines) implements WireRecor
         }
 
         /**
+         * Sets last.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder last(final @Nullable StartedTask value) {
+            this.last = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -106,7 +126,7 @@ public record AssistantStart(List<String> projectFileLines) implements WireRecor
          */
         public AssistantStart build() {
             return new AssistantStart(
-                    Objects.requireNonNull(this.projectFileLines, "projectFileLines"));
+                    Objects.requireNonNull(this.projectFileLines, "projectFileLines"), this.last);
         }
     }
 }

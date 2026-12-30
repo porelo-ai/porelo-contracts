@@ -29,6 +29,8 @@ import org.jspecify.annotations.Nullable;
  *     Porelo could not judge the role's tools.
  * @param entry For ToolNotReleased, the entry of the role the project's file does not release, as
  *     Porelo's Start names it; absent where the file does not list the server, and with `server`.
+ * @param refusal Present exactly with AnalysisStartRefused: Porelo's name for the refusal, its
+ *     parameters and its words.
  */
 public record AnalysisProblemParameters(
         @Nullable String project,
@@ -40,7 +42,8 @@ public record AnalysisProblemParameters(
         @Nullable String operation,
         @Nullable String role,
         @Nullable String server,
-        @Nullable String entry)
+        @Nullable String entry,
+        @Nullable TaskRefusal refusal)
         implements WireRecord {
 
     /** How it is read. */
@@ -59,12 +62,13 @@ public record AnalysisProblemParameters(
                         final String role = members_.optional("role", Shapes.TEXT);
                         final String server = members_.optional("server", Shapes.TEXT);
                         final String entry = members_.optional("entry", Shapes.TEXT);
+                        final TaskRefusal refusal = members_.optional("refusal", TaskRefusal.SHAPE);
                         if (!members_.sound()) {
                             return null;
                         }
                         return new AnalysisProblemParameters(
                                 project, analysis, story, code, reasons, release, operation, role,
-                                server, entry);
+                                server, entry, refusal);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -115,6 +119,9 @@ public record AnalysisProblemParameters(
         if (this.entry != null) {
             document.put("entry", this.entry);
         }
+        if (this.refusal != null) {
+            document.put("refusal", this.refusal.toDocument());
+        }
         return document;
     }
 
@@ -143,14 +150,15 @@ public record AnalysisProblemParameters(
                 .operation(this.operation)
                 .role(this.role)
                 .server(this.server)
-                .entry(this.entry);
+                .entry(this.entry)
+                .refusal(this.refusal);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "AnalysisProblemParameters[project, analysis, story, code, reasons, release,"
-                   + " operation, role, server, entry]";
+                   + " operation, role, server, entry, refusal]";
     }
 
     /** The words {@code code} has today; a reader passes over one it does not know. */
@@ -205,6 +213,7 @@ public record AnalysisProblemParameters(
         private @Nullable String role;
         private @Nullable String server;
         private @Nullable String entry;
+        private @Nullable TaskRefusal refusal;
 
         private Builder() {}
 
@@ -319,6 +328,17 @@ public record AnalysisProblemParameters(
         }
 
         /**
+         * Sets refusal.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder refusal(final @Nullable TaskRefusal value) {
+            this.refusal = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -335,7 +355,8 @@ public record AnalysisProblemParameters(
                     this.operation,
                     this.role,
                     this.server,
-                    this.entry);
+                    this.entry,
+                    this.refusal);
         }
     }
 }

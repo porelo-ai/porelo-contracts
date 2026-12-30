@@ -1,4 +1,4 @@
-/// The contract Planner 7.0.
+/// The contract Planner 7.1.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 7, minor = 0;
+  static const major = 7, minor = 1;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -366,7 +366,10 @@ final class PlannerClient {
   /// nothing. An analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the
   /// code NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold.
   /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
-  /// InstallationUnreadable (503).
+  /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
+  /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
+  /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
+  /// (503).
   Future<AnalysisStarted> analyzeAgain(String project, String analysis) => _caller.json(
     'analyzeAgain',
     'POST',
@@ -403,7 +406,10 @@ final class PlannerClient {
   /// new total, and starts nothing. An analysis no bound stopped is AnalysisRefused (409) with the code NOT_STOPPED,
   /// and one being accepted with NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the
   /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the
-  /// installation cannot be read InstallationUnreadable (503).
+  /// installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is
+  /// AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent
+  /// this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be
+  /// reached is PoreloUnreachable (503).
   Future<AnalysisStarted> extendAnalysis(String project, String analysis, AnalysisExtendRequest request) =>
       _caller.json(
         'extendAnalysis',
@@ -445,8 +451,10 @@ final class PlannerClient {
   /// `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the
   /// analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
   /// homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read
-  /// InstallationUnreadable (503). A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers
-  /// AnalysisNeedsChat (403).
+  /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
+  /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
+  /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
+  /// (503). The mock mode answers AnalysisNeedsChat (403).
   Future<AnalysisStarted> startAnalysis(String project, String analysis) => _caller.json(
     'startAnalysis',
     'POST',
@@ -455,9 +463,9 @@ final class PlannerClient {
   );
 
   /// Answers what the project's `project.yml` still lacks for the person's assistant, so a window shows the lines
-  /// before the person writes a word. startAssistant checks the same again. Reads the project's file and Porelo's
-  /// answer to it, and records, starts and writes nothing. Where either cannot be read it answers ViewUnavailable with
-  /// the view `assistant`, never an empty list.
+  /// before the person writes a word, and in `last` what became of the newest offer of one. startAssistant checks the
+  /// same again. Reads the project's file and Porelo's answer to it, and records, starts and writes nothing. Where
+  /// either cannot be read it answers ViewUnavailable with the view `assistant`, never an empty list.
   Future<AssistantStart> getAssistantStart(String project) => _caller.json(
     'getAssistantStart',
     'GET',
@@ -2812,6 +2820,7 @@ final class AnalysisProblemParameters {
     this.role,
     this.server,
     this.entry,
+    this.refusal,
   });
 
   factory AnalysisProblemParameters.fromJson(Object? document, [String place = '']) {
@@ -2827,6 +2836,7 @@ final class AnalysisProblemParameters {
       role: members.optional('role', Members.text),
       server: members.optional('server', Members.text),
       entry: members.optional('entry', Members.text),
+      refusal: members.optional('refusal', TaskRefusal.fromJson),
     );
   }
 
@@ -2862,6 +2872,9 @@ final class AnalysisProblemParameters {
   /// where the file does not list the server, and with `server`.
   final String? entry;
 
+  /// Present exactly with AnalysisStartRefused: Porelo's name for the refusal, its parameters and its words.
+  final TaskRefusal? refusal;
+
   Map<String, Object?> toJson() => {
     'project': ?project,
     'analysis': ?analysis,
@@ -2873,11 +2886,12 @@ final class AnalysisProblemParameters {
     'role': ?role,
     'server': ?server,
     'entry': ?entry,
+    'refusal': ?refusal?.toJson(),
   };
 
   @override
   String toString() =>
-      'AnalysisProblemParameters(project, analysis, story, code, reasons, release, operation, role, server, entry)';
+      'AnalysisProblemParameters(project, analysis, story, code, reasons, release, operation, role, server, entry, refusal)';
 }
 
 /// The known words; a later version may add one.
@@ -3232,11 +3246,14 @@ final class AssistantRequest {
 
 /// What the project's `project.yml` still lacks for the person's assistant.
 final class AssistantStart {
-  const AssistantStart({required this.projectFileLines});
+  const AssistantStart({required this.projectFileLines, this.last});
 
   factory AssistantStart.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
-    return AssistantStart(projectFileLines: members.required('projectFileLines', Members.listOf(Members.text)));
+    return AssistantStart(
+      projectFileLines: members.required('projectFileLines', Members.listOf(Members.text)),
+      last: members.optional('last', StartedTask.fromJson),
+    );
   }
 
   /// The lines to stand in `project.yml`, in the file's order, so that they can be copied as they are; empty when
@@ -3247,10 +3264,15 @@ final class AssistantStart {
   /// ever among them, nor a fault found reading it.
   final List<String> projectFileLines;
 
-  Map<String, Object?> toJson() => {'projectFileLines': projectFileLines};
+  /// The newest offer of the person's assistant recorded for this project and what became of it, in any state, whether
+  /// its task still runs or not, so that a window opened anew finds it: its `key` is the callerKey of the start in
+  /// Porelo's list. Absent where none is recorded.
+  final StartedTask? last;
+
+  Map<String, Object?> toJson() => {'projectFileLines': projectFileLines, 'last': ?last?.toJson()};
 
   @override
-  String toString() => 'AssistantStart(projectFileLines)';
+  String toString() => 'AssistantStart(projectFileLines, last)';
 }
 
 /// The recorded offer of the person's assistant and what became of its start, as for a story's work.
@@ -14967,7 +14989,9 @@ final class TaskRefusal {
   /// The refusal's parameters, each key 1 to 64 characters; no control character anywhere.
   final Map<String, String> parameters;
 
-  /// Porelo's words, possibly empty, with no control character but line breaks.
+  /// Porelo's words, with no control character but line breaks, and a longer text shortened in its middle. Empty where
+  /// Porelo sent none; the planner puts no sentence of its own in their place. For NotStartedByPlanner alone the
+  /// planner's words.
   final String detail;
 
   Map<String, Object?> toJson() => {'name': name, 'parameters': parameters, 'detail': detail};
