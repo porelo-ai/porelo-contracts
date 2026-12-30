@@ -15,14 +15,15 @@ import org.jspecify.annotations.Nullable;
  * `rights`, `readLanded` and `projectServices` are named as Start takes them and are handed to it
  * as given: the window derives none of them and adds none. The order has no other member for
  * Start's parts but Start's `toolGrants`, which the planner hands on by itself, from the role's
- * tools in the work rules or as an empty list, and names here nowhere; and none for `credentials`,
- * `clearance` or `upstream`, which the planner never hands on. No member names the kind of the
- * workspace: `readOnly` is one repository read only, `allRepositories`, which stands without
- * `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place` at
- * another task's push or pull request is that task's work, and anything else is the task's own
- * work. repository and role are present for work and absent for a discussion; repositoryKey goes
- * with repository and is also absent where project.yml names no such repository; result is present
- * only for a task whose role hands back a result, and given only for it.
+ * tools in the work rules, for the person's assistant as startAssistant says, or as an empty list,
+ * and names here nowhere; and none for `credentials`, `clearance` or `upstream`, which the planner
+ * never hands on. No member names the kind of the workspace: `readOnly` is one repository read
+ * only, `allRepositories`, which stands without `readOnly`, is every repository of the project read
+ * only, `noGate` is no workspace, a `place` at another task's push or pull request is that task's
+ * work, and anything else is the task's own work. repository and role are present for work and
+ * absent for the person's assistant; repositoryKey goes with repository and is also absent where
+ * project.yml names no such repository; result is present only for a task whose role hands back a
+ * result, and given only for it.
  *
  * @param offer The member offer.
  * @param repository The repository's name at the forge, as the board and its issues name it.
@@ -31,10 +32,10 @@ import org.jspecify.annotations.Nullable;
  *     Present whenever `repository` is, except where project.yml names no such repository; the
  *     window then asks Porelo nothing about this start and never takes `repository` in its place.
  * @param issues The member issues.
- * @param kind work for a task a work rule offers, which names its role; discussion for the task
- *     that discusses an idea with the person, which names none.
+ * @param kind work for a task a work rule offers, which names its role; assistant for the person's
+ *     assistant, which names none.
  * @param role The role bound to the offer, as the project's work rules define it, for the person to
- *     read; Start is handed no role. Present for work, absent for a discussion.
+ *     read; Start is handed no role. Present for work, absent for the person's assistant.
  * @param task The name of the existing Porelo task Start is to run again, handed to Start as its
  *     task as given: present exactly for an author sent back to its own work, at its task's gate
  *     push or at its task's own pull request, and absent for every new task. Never present where
@@ -44,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  *     that reads another task's work and for the building work of an issue the run's Start held
  *     back; absent for every other. Never present together with `task`.
  * @param opensTerminal Present only as true, on at most one task of an answer: the first task with
- *     mode AGENT whose role pushes work, or a discussion's own task. The window opens its terminal
+ *     mode AGENT whose role pushes work, or the person's assistant. The window opens its terminal
  *     on that task; when none qualifies, none is marked.
  * @param agent The member agent.
  * @param model The member model.
@@ -77,8 +78,8 @@ import org.jspecify.annotations.Nullable;
  *     project's services; always false for a task at another task's work.
  * @param parameters The values Start is handed for the parameters its project file declares, each
  *     name with a list of values, a one-value parameter a list of one; present only on a planned
- *     stage's task of a project a tracker keeps, never on a discussion's, and absent, never null,
- *     otherwise.
+ *     stage's task of a project a tracker keeps, never on that of the person's assistant, and
+ *     absent, never null, otherwise.
  * @param place Where the run works, handed to Start as its `place` unchanged; absent only for a new
  *     task's own gate push, which Start takes as the default. A task at another task's work always
  *     names its place, the one push or pull request it reads, which alone tells Start whose work it
@@ -340,8 +341,8 @@ public record PlanningStartTask(
         /** work. */
         public static final String WORK = "work";
 
-        /** discussion. */
-        public static final String DISCUSSION = "discussion";
+        /** assistant. */
+        public static final String ASSISTANT = "assistant";
 
         private KindWords() {
             throw new UnsupportedOperationException("Utility class");

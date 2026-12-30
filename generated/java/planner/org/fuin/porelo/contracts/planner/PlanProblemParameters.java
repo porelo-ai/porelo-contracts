@@ -54,10 +54,10 @@ import org.jspecify.annotations.Nullable;
  *     fixed words.
  * @param part The text part a refused text write is about, by its heading as the text writes it
  *     (What must be true, Plan), or `title`; empty when the write names no one part. For TextDated
- *     also a section's own heading, `paragraph` for a loose paragraph, `idea` for a discussion's
- *     words, or `answer` for the person's words to an analysis's question. For an InvalidName
- *     refusal of a page's continuation that belongs to another selection, `next`, beside the
- *     project.
+ *     also a section's own heading, `paragraph` for a loose paragraph, `words` for the first words
+ *     to an assistant, or `answer` for the person's words to an analysis's question. For an
+ *     InvalidName refusal of a page's continuation that belongs to another selection, `next`,
+ *     beside the project.
  * @param fault What is wrong in the part a refused text write names.
  * @param found The line of the part that holds the fault, at most its first 200 characters, each
  *     control or text-turning character in it shown as U+FFFD; empty for LENGTH and SECTIONS. For a
@@ -108,6 +108,8 @@ import org.jspecify.annotations.Nullable;
  *     Porelo could not judge the role's tools.
  * @param entry For ToolNotReleased, the entry of the role the project's file does not release, as
  *     Porelo's Start names it; absent where the file does not list the server, and with `server`.
+ * @param projectFileLines For ProjectFileLacks, the lines `project.yml` still lacks, as
+ *     AssistantStart gives them.
  */
 public record PlanProblemParameters(
         @Nullable String project,
@@ -174,7 +176,8 @@ public record PlanProblemParameters(
         @Nullable String operation,
         @Nullable String role,
         @Nullable String server,
-        @Nullable String entry)
+        @Nullable String entry,
+        @Nullable List<String> projectFileLines)
         implements WireRecord {
 
     /** How it is read. */
@@ -259,6 +262,8 @@ public record PlanProblemParameters(
                         final String role = members_.optional("role", Shapes.TEXT);
                         final String server = members_.optional("server", Shapes.TEXT);
                         final String entry = members_.optional("entry", Shapes.TEXT);
+                        final List<String> projectFileLines =
+                                members_.optional("projectFileLines", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()) {
                             return null;
                         }
@@ -327,7 +332,8 @@ public record PlanProblemParameters(
                                 operation,
                                 role,
                                 server,
-                                entry);
+                                entry,
+                                projectFileLines);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -343,6 +349,7 @@ public record PlanProblemParameters(
         tasks = tasks == null ? null : List.copyOf(tasks);
         checks = checks == null ? null : List.copyOf(checks);
         functions = functions == null ? null : List.copyOf(functions);
+        projectFileLines = projectFileLines == null ? null : List.copyOf(projectFileLines);
     }
 
     /**
@@ -553,6 +560,9 @@ public record PlanProblemParameters(
         if (this.entry != null) {
             document.put("entry", this.entry);
         }
+        if (this.projectFileLines != null) {
+            document.put("projectFileLines", this.projectFileLines);
+        }
         return document;
     }
 
@@ -636,7 +646,8 @@ public record PlanProblemParameters(
                 .operation(this.operation)
                 .role(this.role)
                 .server(this.server)
-                .entry(this.entry);
+                .entry(this.entry)
+                .projectFileLines(this.projectFileLines);
     }
 
     /** Names the members, never a value. */
@@ -649,7 +660,7 @@ public record PlanProblemParameters(
                    + " position, expected, view, views, column, columns, characters, most, oldest,"
                    + " tasks, task, offer, event, rounds, checks, analysis, functions, plan, bound,"
                    + " used, lane, answer, finding, state, maker, revision, operation, role,"
-                   + " server, entry]";
+                   + " server, entry, projectFileLines]";
     }
 
     /** The words {@code fault} has today; a reader passes over one it does not know. */
@@ -769,6 +780,7 @@ public record PlanProblemParameters(
         private @Nullable String role;
         private @Nullable String server;
         private @Nullable String entry;
+        private @Nullable List<String> projectFileLines;
 
         private Builder() {}
 
@@ -1488,6 +1500,17 @@ public record PlanProblemParameters(
         }
 
         /**
+         * Sets projectFileLines.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder projectFileLines(final @Nullable List<String> value) {
+            this.projectFileLines = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1559,7 +1582,8 @@ public record PlanProblemParameters(
                     this.operation,
                     this.role,
                     this.server,
-                    this.entry);
+                    this.entry,
+                    this.projectFileLines);
         }
     }
 }

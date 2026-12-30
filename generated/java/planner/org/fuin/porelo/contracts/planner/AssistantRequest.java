@@ -11,7 +11,7 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The record IdeaDiscussionRequest.
+ * The record AssistantRequest.
  *
  * @param requestKey The caller's own key of this save, drawn once for it, such as a random UUID.
  *     The same key with the same content answers as the first call did and makes nothing new, also
@@ -24,44 +24,45 @@ import org.jspecify.annotations.Nullable;
  *     place of the save's id. The key stays with the planner and is written into no issue. The
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
- * @param idea The person's first words of the idea, not blank, counted in Unicode code points.
- * @param confirm Whether the caller confirms the lines of the idea that name who asked for them;
+ * @param words The person's first words to the assistant, an idea or a task, not blank, counted in
+ *     Unicode code points.
+ * @param confirm Whether the caller confirms the lines of the words that name who asked for them;
  *     without it such a line refuses the offer (TextNeedsConfirm). A dated line is refused either
  *     way (TextDated); a refused offer is not recorded.
- * @param agent The agent the person chose for the discussion, 1 to 128 UTF-16 code units, not
- *     blank, with no control character. It must be an agent a sound work rule offers, else the
- *     request is refused (WorkRefused) before anything is recorded. `agent` and `model` come
- *     together: one without the other is refused (InvalidSettings). With both absent the planner
- *     takes the first sound work rule's agent, model and effort.
+ * @param agent The agent the person chose for the assistant, 1 to 128 UTF-16 code units, not blank,
+ *     with no control character. It must be an agent a sound work rule offers, else the request is
+ *     refused (WorkRefused) before anything is recorded. `agent` and `model` come together: one
+ *     without the other is refused (InvalidSettings). With both absent the planner takes the first
+ *     sound work rule's agent, model and effort.
  * @param model The model the person chose, with the same bounds as `agent`; any plain name, the
  *     rule's own only being the default.
  */
-public record IdeaDiscussionRequest(
+public record AssistantRequest(
         @Nullable String requestKey,
-        String idea,
+        String words,
         @Nullable Boolean confirm,
         @Nullable String agent,
         @Nullable String model)
         implements WireRecord {
 
     /** How it is read. */
-    public static final Shape<IdeaDiscussionRequest> SHAPE =
+    public static final Shape<AssistantRequest> SHAPE =
             Shapes.object(
                     members_ -> {
                         final String requestKey = members_.optional("requestKey", Shapes.TEXT);
-                        final String idea = members_.required("idea", Shapes.TEXT);
+                        final String words = members_.required("words", Shapes.TEXT);
                         final Boolean confirm = members_.optional("confirm", Shapes.TRUTH);
                         final String agent = members_.optional("agent", Shapes.TEXT);
                         final String model = members_.optional("model", Shapes.TEXT);
-                        if (!members_.sound() || idea == null) {
+                        if (!members_.sound() || words == null) {
                             return null;
                         }
-                        return new IdeaDiscussionRequest(requestKey, idea, confirm, agent, model);
+                        return new AssistantRequest(requestKey, words, confirm, agent, model);
                     });
 
     /** Refuses a missing member and copies the lists. */
-    public IdeaDiscussionRequest {
-        Objects.requireNonNull(idea, "idea");
+    public AssistantRequest {
+        Objects.requireNonNull(words, "words");
     }
 
     /**
@@ -70,7 +71,7 @@ public record IdeaDiscussionRequest(
      * @param document What Json parsed.
      * @return The record or every fault.
      */
-    public static Reading<IdeaDiscussionRequest> read(final @Nullable Object document) {
+    public static Reading<AssistantRequest> read(final @Nullable Object document) {
         return Shapes.read(SHAPE, document);
     }
 
@@ -90,7 +91,7 @@ public record IdeaDiscussionRequest(
         if (this.requestKey != null) {
             document.put("requestKey", this.requestKey);
         }
-        document.put("idea", this.idea);
+        document.put("words", this.words);
         if (this.confirm != null) {
             document.put("confirm", this.confirm);
         }
@@ -120,7 +121,7 @@ public record IdeaDiscussionRequest(
     public Builder toBuilder() {
         return new Builder()
                 .requestKey(this.requestKey)
-                .idea(this.idea)
+                .words(this.words)
                 .confirm(this.confirm)
                 .agent(this.agent)
                 .model(this.model);
@@ -129,22 +130,22 @@ public record IdeaDiscussionRequest(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "IdeaDiscussionRequest[requestKey, idea, confirm, agent, model]";
+        return "AssistantRequest[requestKey, words, confirm, agent, model]";
     }
 
     /**
      * What could be read; a member is absent when it was missing or unreadable, and the faults say
      * which.
      *
-     * @param requestKey As {@link IdeaDiscussionRequest#requestKey}.
-     * @param idea As {@link IdeaDiscussionRequest#idea}.
-     * @param confirm As {@link IdeaDiscussionRequest#confirm}.
-     * @param agent As {@link IdeaDiscussionRequest#agent}.
-     * @param model As {@link IdeaDiscussionRequest#model}.
+     * @param requestKey As {@link AssistantRequest#requestKey}.
+     * @param words As {@link AssistantRequest#words}.
+     * @param confirm As {@link AssistantRequest#confirm}.
+     * @param agent As {@link AssistantRequest#agent}.
+     * @param model As {@link AssistantRequest#model}.
      */
     public record Draft(
             @Nullable String requestKey,
-            @Nullable String idea,
+            @Nullable String words,
             @Nullable Boolean confirm,
             @Nullable String agent,
             @Nullable String model) {
@@ -155,7 +156,7 @@ public record IdeaDiscussionRequest(
                         members_ ->
                                 new Draft(
                                         members_.optional("requestKey", Shapes.TEXT),
-                                        members_.required("idea", Shapes.TEXT),
+                                        members_.required("words", Shapes.TEXT),
                                         members_.optional("confirm", Shapes.TRUTH),
                                         members_.optional("agent", Shapes.TEXT),
                                         members_.optional("model", Shapes.TEXT)));
@@ -166,14 +167,14 @@ public record IdeaDiscussionRequest(
         /** Names the members, never a value. */
         @Override
         public String toString() {
-            return "IdeaDiscussionRequest.Draft[requestKey, idea, confirm, agent, model]";
+            return "AssistantRequest.Draft[requestKey, words, confirm, agent, model]";
         }
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String requestKey;
-        private @Nullable String idea;
+        private @Nullable String words;
         private @Nullable Boolean confirm;
         private @Nullable String agent;
         private @Nullable String model;
@@ -192,13 +193,13 @@ public record IdeaDiscussionRequest(
         }
 
         /**
-         * Sets idea.
+         * Sets words.
          *
          * @param value The value.
          * @return This builder.
          */
-        public Builder idea(final String value) {
-            this.idea = value;
+        public Builder words(final String value) {
+            this.words = value;
             return this;
         }
 
@@ -241,10 +242,10 @@ public record IdeaDiscussionRequest(
          * @return The record.
          * @throws NullPointerException If a required member is not set; it names the member.
          */
-        public IdeaDiscussionRequest build() {
-            return new IdeaDiscussionRequest(
+        public AssistantRequest build() {
+            return new AssistantRequest(
                     this.requestKey,
-                    Objects.requireNonNull(this.idea, "idea"),
+                    Objects.requireNonNull(this.words, "words"),
                     this.confirm,
                     this.agent,
                     this.model);

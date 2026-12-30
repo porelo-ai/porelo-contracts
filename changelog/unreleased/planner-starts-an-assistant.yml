@@ -1,0 +1,2 @@
+title: The planner's contract is 7.0. `startAssistant` starts the person's assistant, a task that changes the board for them, in place of `discussIdea`, and `getAssistantStart` names the lines `project.yml` still lacks for it.
+type: changed

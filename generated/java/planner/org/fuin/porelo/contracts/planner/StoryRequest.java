@@ -25,10 +25,10 @@ import org.jspecify.annotations.Nullable;
  *     place of the save's id. The key stays with the planner and is written into no issue. The
  *     newest 1000 ended saves of a project are kept; in a project without an adapter they are kept
  *     only until the planner stops.
- * @param idea The idea format, as a discussion's task reports it and a new story carries it: one
- *     story and an issue in each repository it concerns, each repository named once. One line means
- *     no control character or line break (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029); the
- *     spaces around a title, gain or test are dropped, and lengths count code points.
+ * @param idea The idea format, as a new story carries it: one story and an issue in each repository
+ *     it concerns, each repository named once. One line means no control character or line break
+ *     (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029); the spaces around a title, gain or test
+ *     are dropped, and lengths count code points.
  * @param seen The versions the person saw, by item id: the edit basis a write is checked against.
  *     The planner determines the write's targets, the items whose own stored state it changes, each
  *     request schema naming them; a target whose version here differs from the one it stands at is

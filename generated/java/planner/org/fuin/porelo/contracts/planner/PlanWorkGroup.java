@@ -1,7 +1,6 @@
 package org.fuin.porelo.contracts.planner;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -17,17 +16,12 @@ import org.jspecify.annotations.Nullable;
  *     run's story.
  * @param lane The lane the group runs in, the agent responsible for its repository, else the
  *     repository.
- * @param subAgents The names of the group's sub-agents, as the order kept them.
  * @param reason Why the group waits, as `HeldGroup.reason`; absent for a group placed to start or
  *     at work.
  * @param reasonText The reason in words, present with `reason`.
  */
 public record PlanWorkGroup(
-        String group,
-        String lane,
-        List<String> subAgents,
-        @Nullable String reason,
-        @Nullable String reasonText)
+        String group, String lane, @Nullable String reason, @Nullable String reasonText)
         implements WireRecord {
 
     /** How it is read. */
@@ -36,24 +30,18 @@ public record PlanWorkGroup(
                     members_ -> {
                         final String group = members_.required("group", Shapes.TEXT);
                         final String lane = members_.required("lane", Shapes.TEXT);
-                        final List<String> subAgents =
-                                members_.required("subAgents", Shapes.list(Shapes.TEXT));
                         final String reason = members_.optional("reason", Shapes.TEXT);
                         final String reasonText = members_.optional("reasonText", Shapes.TEXT);
-                        if (!members_.sound()
-                                || group == null
-                                || lane == null
-                                || subAgents == null) {
+                        if (!members_.sound() || group == null || lane == null) {
                             return null;
                         }
-                        return new PlanWorkGroup(group, lane, subAgents, reason, reasonText);
+                        return new PlanWorkGroup(group, lane, reason, reasonText);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public PlanWorkGroup {
         Objects.requireNonNull(group, "group");
         Objects.requireNonNull(lane, "lane");
-        subAgents = List.copyOf(subAgents);
     }
 
     /**
@@ -71,7 +59,6 @@ public record PlanWorkGroup(
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
         document.put("group", this.group);
         document.put("lane", this.lane);
-        document.put("subAgents", this.subAgents);
         if (this.reason != null) {
             document.put("reason", this.reason);
         }
@@ -99,7 +86,6 @@ public record PlanWorkGroup(
         return new Builder()
                 .group(this.group)
                 .lane(this.lane)
-                .subAgents(this.subAgents)
                 .reason(this.reason)
                 .reasonText(this.reasonText);
     }
@@ -107,14 +93,13 @@ public record PlanWorkGroup(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanWorkGroup[group, lane, subAgents, reason, reasonText]";
+        return "PlanWorkGroup[group, lane, reason, reasonText]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String group;
         private @Nullable String lane;
-        private @Nullable List<String> subAgents;
         private @Nullable String reason;
         private @Nullable String reasonText;
 
@@ -139,17 +124,6 @@ public record PlanWorkGroup(
          */
         public Builder lane(final String value) {
             this.lane = value;
-            return this;
-        }
-
-        /**
-         * Sets subAgents.
-         *
-         * @param value The value.
-         * @return This builder.
-         */
-        public Builder subAgents(final List<String> value) {
-            this.subAgents = value;
             return this;
         }
 
@@ -185,7 +159,6 @@ public record PlanWorkGroup(
             return new PlanWorkGroup(
                     Objects.requireNonNull(this.group, "group"),
                     Objects.requireNonNull(this.lane, "lane"),
-                    Objects.requireNonNull(this.subAgents, "subAgents"),
                     this.reason,
                     this.reasonText);
         }

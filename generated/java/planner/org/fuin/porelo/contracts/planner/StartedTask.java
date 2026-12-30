@@ -22,8 +22,8 @@ import org.jspecify.annotations.Nullable;
  *     asks again by itself, nothing was made and nothing is lost; `waitsOn` says for what. refused:
  *     Porelo refused, or the planner starts no task of the offer (NotStartedByPlanner); `refusal`
  *     has its name, parameters and words, and the planner does not ask again. A waiting start that
- *     was pressed for, or a discussion's, ends with the planner's restart and is pressed for again;
- *     the planner gives back the keys of such a press when it ends.
+ *     was pressed for, or that of the person's assistant, ends with the planner's restart and is
+ *     pressed for again; the planner gives back the keys of such a press when it ends.
  * @param container The started task's container name, present with started.
  * @param machine The machine the task runs on, present with started.
  * @param waitsOn Present with waiting. vaultLocked: the Porelo-Vault is locked, so unlock it.

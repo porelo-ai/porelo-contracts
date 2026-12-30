@@ -67,9 +67,10 @@ import org.jspecify.annotations.Nullable;
  *     merged, landed or was approved at another head than the one a reviewer reviewed there, or
  *     with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or
  *     approved there with nothing open and nothing held, moves the issue on to its rule's done
- *     state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's
- *     deputy reported the issue's task, which was stopped, or works on where the plan's stops of
- *     the hour are used up; only the person answers it.
+ *     state, Review; completing it is the person's, and rejecting it the person's or their
+ *     assistant's. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was
+ *     stopped, or works on where the plan's stops of the hour are used up; only the person answers
+ *     it.
  * @param findings The member findings.
  * @param answered The last answer a plan's deputy gave for the issue, kept until the next answer or
  *     until the issue asks anew; absent where no deputy answered.

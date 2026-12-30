@@ -1,0 +1,2 @@
+title: The planner's contract says that a task puts no item into a closed state or behind the first reading state, and that the person's assistant alone may, except to complete one.
+type: changed

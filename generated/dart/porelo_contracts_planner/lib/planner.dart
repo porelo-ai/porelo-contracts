@@ -1,4 +1,4 @@
-/// The contract Planner 6.0.
+/// The contract Planner 7.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -43,16 +43,27 @@
 /// holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense
 /// and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at
 /// once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the
-/// workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as
-/// Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403
-/// PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other
-/// items going on, in createIssue as the call's answer. What a task's call writes names its caller
-/// `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on
-/// each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming
-/// the caller and what changed, a move from the state the item stood in right before it (a move into that same state is
-/// named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails
-/// on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and
-/// fixed words, the same for every such fault; the planner's log names the cause.
+/// workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state,
+/// the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and
+/// those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work
+/// rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged -
+/// in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as
+/// the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a
+/// story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a
+/// new issue into an open state behind a reading state, while the work rules are read. Never into the first closed
+/// state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue
+/// in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of
+/// tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task
+/// the list does not name are bound as every other, and while the list cannot be read such a call answers
+/// TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its
+/// move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers
+/// no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line
+/// in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon
+/// as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the
+/// state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes
+/// itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other
+/// name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault;
+/// the planner's log names the cause.
 library;
 
 import 'dart:typed_data';
@@ -64,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 6, minor = 0;
+  static const major = 7, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -86,13 +97,14 @@ abstract final class PlannerContract {
     ContractCall('extendAnalysis', '/projects/{project}/analyses/{analysis}/extend'),
     ContractCall('answerAnalysisQuestions', '/projects/{project}/analyses/{analysis}/questions'),
     ContractCall('startAnalysis', '/projects/{project}/analyses/{analysis}/start'),
+    ContractCall('getAssistantStart', '/projects/{project}/assistant', method: 'GET'),
+    ContractCall('startAssistant', '/projects/{project}/assistant'),
     ContractCall('listBreaches', '/projects/{project}/breaches', method: 'GET'),
     ContractCall('applyBoardChange', '/projects/{project}/changes'),
     ContractCall('saveCorrection', '/projects/{project}/corrections'),
     ContractCall('previewCorrection', '/projects/{project}/corrections/preview'),
     ContractCall('getEvents', '/projects/{project}/events', method: 'GET', streams: Streams.only),
     ContractCall('setFieldsOfMany', '/projects/{project}/fields', method: 'PUT'),
-    ContractCall('discussIdea', '/projects/{project}/ideas/discussion'),
     ContractCall('listIssues', '/projects/{project}/issues', method: 'GET'),
     ContractCall('createIssue', '/projects/{project}/issues'),
     ContractCall('getIssue', '/projects/{project}/issues/{issue}', method: 'GET'),
@@ -442,6 +454,44 @@ final class PlannerClient {
     AnalysisStarted.fromJson,
   );
 
+  /// Answers what the project's `project.yml` still lacks for the person's assistant, so a window shows the lines
+  /// before the person writes a word. startAssistant checks the same again. Reads the project's file and Porelo's
+  /// answer to it, and records, starts and writes nothing. Where either cannot be read it answers ViewUnavailable with
+  /// the view `assistant`, never an empty list.
+  Future<AssistantStart> getAssistantStart(String project) => _caller.json(
+    'getAssistantStart',
+    'GET',
+    PlannerCaller.target(['projects', project, 'assistant']),
+    AssistantStart.fromJson,
+  );
+
+  /// Records and starts the person's assistant: one task that talks with the person in its terminal, reads the board
+  /// and changes it for them. It is another task than a plan's assistant, and holds none of the rights of one. Its kind
+  /// is assistant, with no role, no repository, no issues and no `rights`, mode AGENT, and as agent and model the
+  /// person's choice, else the first agent and model of the first sound work rule whose names are 1 to 128 UTF-16 code
+  /// units; it names no result file. It is started with every repository of the project read only. The planner gives it
+  /// these operations as its tools and no other, whatever the work rules say: getOutline, searchItems, listIssues,
+  /// getIssueParts, getStory and getWorkflow to read, applyBoardChange, createStory, setStoryText, moveIssues and
+  /// comment to write. The project's file has to release them: where it does not, the call is refused as
+  /// ProjectFileLacks with the lines it lacks, before anything is recorded. What the assistant alone may do with them
+  /// is said at the head of this contract; that it asks the person before it moves, closes or comments is its brief's,
+  /// and the planner cannot check it. The planner starts the task itself through Porelo's Start, once, with the offer
+  /// as callerKey, and answers what became of it in `start` (see StartedTask; a locked vault, held starts, no certified
+  /// key and an agent Porelo does not offer are named there). Saves and announces nothing itself, and no task events
+  /// are taken for its offer. The JSON body is at most 65536 bytes; the words are 1 to 4000 characters and not blank,
+  /// else InvalidSettings. NoAssistant (reason) when no sound work rule offers an agent or the brief would exceed 65536
+  /// UTF-8 bytes. WorkRecordUnavailable(project,reason) when the offer cannot be recorded; ViewUnavailable(view,reason)
+  /// with the view `assistant` when the project's file or Porelo's answer to it cannot be read. A line of the words
+  /// that carries a date is refused (TextDated), and one naming who asked for it until the body carries `confirm: true`
+  /// (TextNeedsConfirm); neither records an offer.
+  Future<AssistantStarted> startAssistant(String project, AssistantRequest request) => _caller.json(
+    'startAssistant',
+    'POST',
+    PlannerCaller.target(['projects', project, 'assistant']),
+    AssistantStarted.fromJson,
+    body: request.toJson(),
+  );
+
   /// Answers the breaches of the stories' rules as the board the planner holds computes them, the board's `rules`
   /// grouped: each with its rule, the story it concerns (null for a breach of an issue's own) and the issues it names,
   /// for an issue's own breach that issue first, in the board's order. The issues in no story are one breach. An empty
@@ -480,11 +530,13 @@ final class PlannerClient {
   /// item names it in `raised`. Each item's title and parts are checked before anything is written, a new issue's
   /// whole, an existing issue's against the parts it holds: an item with a line that carries a date is REFUSED with
   /// TextDated, and one with a line naming who asked for it with TextNeedsConfirm unless the body carries `confirm:
-  /// true`. A task's item, new or changed, whose state is a closed state of the workflow is REFUSED with PersonOnly
-  /// (403, item and to) before it is judged, as is a task's existing issue moved out of a reading state (the state of
-  /// each work rule whose role reads) to a later state (403, item, to and from, the reading state), and any task's
-  /// existing issue moved while the project's work rules are not read; the others go on. The JSON body is at most
-  /// 1056672 bytes. The changes stream announces the new board as it does after any save.
+  /// true`. A task's item, new or changed, that names a closed state of the workflow or a state behind a reading state
+  /// (one later in the workflow's order than the first reading state, the state of a work rule whose role reads), as
+  /// its state or one it passes, is REFUSED with PersonOnly (403, item and to) before it is judged, wherever the item
+  /// stands, and so is any that names a state while the project's work rules are not read; the others go on. The
+  /// person's assistant alone may name an open state behind a reading state and, for an existing issue, a closed state
+  /// after the first, as the head of this contract says. The JSON body is at most 1056672 bytes. The changes stream
+  /// announces the new board as it does after any save.
   Future<BatchSaved> applyBoardChange(String project, BoardChange request) => _caller.json(
     'applyBoardChange',
     'POST',
@@ -565,32 +617,6 @@ final class PlannerClient {
     body: request.toJson(),
   );
 
-  /// Records one task that discusses an idea with the person: kind discussion, no role, no repository, no issues, mode
-  /// AGENT, and as agent and model the first agent and model of the first sound work rule whose names are 1 to 128
-  /// UTF-16 code units, as defaults the person may change; it names no result file. It is started with every repository
-  /// of the project read only. The task reports its idea back once through Porelo's Report, with the kind idea and as
-  /// its text the idea as one JSON object in the idea format the brief carries, at most 65536 characters; this needs
-  /// Porelo's settings to allow reports (limits.reports at least 1) and Report among the task's methods (mcp.methods),
-  /// and a task without them reports nothing. The planner starts the task itself through Porelo's Start, once, with the
-  /// offer as callerKey, and answers what became of it in `start` (see StartedTask; a locked vault, held starts, no
-  /// certified key and an agent Porelo does not offer are named there); it reads the reports of the task Porelo
-  /// recorded with that callerKey, when porelod tells of a task's change and every minute while a window follows the
-  /// project, and saves each idea reported as one story in the workflow's first state with an issue in each repository
-  /// it names, once per task name and report number; an idea it refuses is logged and not read again, and a report of
-  /// another kind is left to the window. A discussion Porelo never records is no longer followed after seven days.
-  /// Saves and announces nothing itself, and no task events are taken for its offer. The JSON body is at most 65536
-  /// bytes; the idea is 1 to 4000 characters and not blank, else InvalidSettings. NoDiscussion (reason) when no sound
-  /// work rule offers an agent or the brief would exceed 65536 UTF-8 bytes. RecordUnavailable when the offer cannot be
-  /// recorded. A line of the idea that carries a date is refused (TextDated), and one naming who asked for it until the
-  /// body carries `confirm: true` (TextNeedsConfirm); neither records an offer.
-  Future<IdeaDiscussionStarted> discussIdea(String project, IdeaDiscussionRequest request) => _caller.json(
-    'discussIdea',
-    'POST',
-    PlannerCaller.target(['projects', project, 'ideas', 'discussion']),
-    IdeaDiscussionStarted.fromJson,
-    body: request.toJson(),
-  );
-
   /// Answers the board's issues that no story names and that are not sub-issues, at any depth, of an issue a story
   /// names. An issue in a state the workflow does not have is listed too, with its warning, after those in the
   /// workflow's states. Issues follow the board's order of states, then the order in which the store supplies the
@@ -631,8 +657,10 @@ final class PlannerClient {
   /// not carry is refused (LabelsNotKept, naming the repository and the new issue, which stands without it). A new open
   /// issue made above its story's priority, before review, raises the story in the same save to the highest priority of
   /// its open issues, and the answer names it in `raised`; a story that cannot be set refuses the create instead
-  /// (MoveNotAllowed). A task's new issue in a closed state of the workflow is refused with PersonOnly (403) before
-  /// anything else is judged. The changes stream announces the new board as it does after any save.
+  /// (MoveNotAllowed). A task's new issue in a closed state of the workflow, in a state behind a reading state or in
+  /// any state named while the project's work rules are not read is refused with PersonOnly (403) before anything else
+  /// is judged; the person's assistant alone may make one in an open state behind a reading state, while the work rules
+  /// are read. The changes stream announces the new board as it does after any save.
   Future<IssueAdded> createIssue(String project, NewIssueRequest request) => _caller.json(
     'createIssue',
     'POST',
@@ -895,36 +923,37 @@ final class PlannerClient {
   );
 
   /// Checks a batch of moves against the board as it stands, takes it into the project's queue and answers it queued;
-  /// nothing waits for the tracker. A story moved to an open state takes no issue along; one moved to Rejected takes
-  /// its open issues and sub-issues that the board places with it; one moved to the completed state (closed, not
-  /// Rejected) is refused (MoveNotAllowed) unless each of its issues stands in Review, the state the last work leads
-  /// to, or closed after the batch, and takes its issues and sub-issues that stood in Review on the board before the
-  /// batch, and only those no earlier story move of the batch took, to the completed state with it; a working state is
-  /// entered only by work, except by an issue a person works (worker MANUAL), which a person moves into and through the
-  /// working states by hand, and by an issue an agent works; a story enters one only by its work. The body carries the
-  /// digest of the batch's preview: before the batch is queued, the preview is computed again, and a batch whose
-  /// preview answers another digest is refused (PreviewChanged), so a confirmation counts only for the batch and the
-  /// repository the person was shown. The digest is judged against the board as previewed when no save of this window
-  /// is pending, and otherwise against the board the window's pending saves leave, their moves laid on it. No move is
-  /// refused for a task at work on its item and none stops one: a window asks movesOverWork first, shows the person
-  /// what works there, and stops it by stopStoryWork before it sends the batch. A task still at work on an issue the
-  /// batch moves, or for a story it moves, makes its run ask the person about the issue the task works on once the move
-  /// is written. A move's `reason` is not part of the digest; on a store that keeps reasons (the workflow's `reasons`)
-  /// it is written as a comment, after the item is closed, on the story whose shown state the move makes its closed
-  /// state and on each issue the move closes, and once only, so the same move sent again after a save that failed in
-  /// its comments writes what is missing. A queued save is written later, in the order the project's saves were taken,
-  /// whether a window is open or not; a restart resumes it. It is judged once more on one read of what its rules need,
-  /// and written in one call. Each move is judged on the version `seen` holds for its item or, for an item an earlier
-  /// pending save of the same window writes, on the version that save left, so a person's own moves never refuse one
-  /// another; a change by anyone else at the parts a move writes or its rule read refuses that item alone, and nothing
-  /// of it is written, while a change elsewhere on the item is kept and the move saved beside it. A move on an item
-  /// that did not stand, or one whose rule reads beyond its own item, is not sent. A move of an item a pending save
-  /// writes is taken and queued behind that save, never refused for it. The board's `pendingSaves` carries the save
-  /// while it is queued or being written; once written it leaves them, and refused or held it moves to `GET
-  /// /projects/{project}/saves` with its own reason - the places of a conflict, the store's refusal or failure, or not
-  /// sent behind another - for the person to send again or drop. The changes stream announces the board when the save
-  /// is queued, starts and ends. A move whose call failed after it may have written counts as saved when the board read
-  /// after it shows it, and is held otherwise.
+  /// nothing waits for the tracker. A story moved to an open state takes no issue along; one moved to a closed state
+  /// after the workflow's first, which rejects it whatever its name, takes its open issues and sub-issues that the
+  /// board places with it; one moved to the completed state, the workflow's first closed one, is refused
+  /// (MoveNotAllowed) unless each of its issues stands in Review, the state the last work leads to, or closed after the
+  /// batch, and takes its issues and sub-issues that stood in Review on the board before the batch, and only those no
+  /// earlier story move of the batch took, to the completed state with it; a working state is entered only by work,
+  /// except by an issue a person works (worker MANUAL), which a person moves into and through the working states by
+  /// hand, and by an issue an agent works; a story enters one only by its work. The body carries the digest of the
+  /// batch's preview: before the batch is queued, the preview is computed again, and a batch whose preview answers
+  /// another digest is refused (PreviewChanged), so a confirmation counts only for the batch and the repository the
+  /// person was shown. The digest is judged against the board as previewed when no save of this window is pending, and
+  /// otherwise against the board the window's pending saves leave, their moves laid on it. No move is refused for a
+  /// task at work on its item and none stops one: a window asks movesOverWork first, shows the person what works there,
+  /// and stops it by stopStoryWork before it sends the batch. A task still at work on an issue the batch moves, or for
+  /// a story it moves, makes its run ask the person about the issue the task works on once the move is written. A
+  /// move's `reason` is not part of the digest; on a store that keeps reasons (the workflow's `reasons`) it is written
+  /// as a comment, after the item is closed, on the story whose shown state the move makes its closed state and on each
+  /// issue the move closes, and once only, so the same move sent again after a save that failed in its comments writes
+  /// what is missing. A queued save is written later, in the order the project's saves were taken, whether a window is
+  /// open or not; a restart resumes it. It is judged once more on one read of what its rules need, and written in one
+  /// call. Each move is judged on the version `seen` holds for its item or, for an item an earlier pending save of the
+  /// same window writes, on the version that save left, so a person's own moves never refuse one another; a change by
+  /// anyone else at the parts a move writes or its rule read refuses that item alone, and nothing of it is written,
+  /// while a change elsewhere on the item is kept and the move saved beside it. A move on an item that did not stand,
+  /// or one whose rule reads beyond its own item, is not sent. A move of an item a pending save writes is taken and
+  /// queued behind that save, never refused for it. The board's `pendingSaves` carries the save while it is queued or
+  /// being written; once written it leaves them, and refused or held it moves to `GET /projects/{project}/saves` with
+  /// its own reason - the places of a conflict, the store's refusal or failure, or not sent behind another - for the
+  /// person to send again or drop. The changes stream announces the board when the save is queued, starts and ends. A
+  /// move whose call failed after it may have written counts as saved when the board read after it shows it, and is
+  /// held otherwise.
   Future<SaveQueued> saveMoves(String project, Moves request) => _caller.json(
     'saveMoves',
     'POST',
@@ -1623,23 +1652,25 @@ final class PlannerClient {
   /// from a state before it in the workflow, carrying its issues standing there, or to reopen it into the workflow's
   /// first state, unless no issue is left to it (none, or only issues closed as not planned): such a story moves to any
   /// open state before the first measured state, written as its own state, carrying none. A story closed as not planned
-  /// closes its open issues with it; a reopened story moves none of its issues. The completed state (Finished) is the
-  /// person's to set, in the window: a move of an issue or a story into it is refused (MoveNotAllowed). A task's move
-  /// into any closed state, its move of an issue out of a reading state (the state of each work rule whose role reads)
-  /// to a later state of the workflow, as its destination or a state it passes, and any move of an issue while the
-  /// project's work rules are not read, are each refused as that item's PersonOnly (403) before it is judged; the
-  /// batch's other moves go on. The planner previews the batch on the board as it stands and judges it by the rules at
-  /// once, nothing waiting for the tracker: it answers each move the rules refuse with its refusal, and queues the rest
-  /// as one save, which is written later in the order the project's saves were taken, as saveMoves' saves are; a move
-  /// of an issue a task works on is queued like any other and stops no task: once it is written, the run asks the
-  /// person about that issue. The moves are queued, not saved: the answer names every issue sent once, in the order
-  /// sent: QUEUED when its move is queued, UNCHANGED when it stood there already, or REFUSED with the refusal as the
-  /// call alone would have answered it; `save` names the queued save, and is absent when nothing was queued. getSave
-  /// with that save id tells whether the moves were saved, with the revision, or held, and why. A queued save is judged
-  /// on the board the preview read; a change by anyone else since at the parts a move writes or its rule read refuses
-  /// that item alone when the save is written, and each move not saved then stays in `GET /projects/{project}/saves`
-  /// with its own reason. An agent's and a window's save of the same item are written in the order taken. The JSON body
-  /// is at most 65536 bytes. The changes stream announces the board when the save is queued, starts and ends.
+  /// closes its open issues with it; a reopened story moves none of its issues. The completed state, the workflow's
+  /// first closed one, is the person's to set, in the window: a move of an issue or a story into it is refused
+  /// (MoveNotAllowed). A task's move that names a closed state or a state behind a reading state (one later in the
+  /// workflow's order than the first reading state, the state of a work rule whose role reads), as its destination or a
+  /// state it passes, and any it sends while the project's work rules are not read, are each refused as that item's
+  /// PersonOnly (403) before it is judged, wherever the item stands; the batch's other moves go on. The person's
+  /// assistant alone may name an open state behind a reading state and a closed state after the first, as the head of
+  /// this contract says. The planner previews the batch on the board as it stands and judges it by the rules at once,
+  /// nothing waiting for the tracker: it answers each move the rules refuse with its refusal, and queues the rest as
+  /// one save, which is written later in the order the project's saves were taken, as saveMoves' saves are; a move of
+  /// an issue a task works on is queued like any other and stops no task: once it is written, the run asks the person
+  /// about that issue. The moves are queued, not saved: the answer names every issue sent once, in the order sent:
+  /// QUEUED when its move is queued, UNCHANGED when it stood there already, or REFUSED with the refusal as the call
+  /// alone would have answered it; `save` names the queued save, and is absent when nothing was queued. getSave with
+  /// that save id tells whether the moves were saved, with the revision, or held, and why. A queued save is judged on
+  /// the board the preview read; a change by anyone else since at the parts a move writes or its rule read refuses that
+  /// item alone when the save is written, and each move not saved then stays in `GET /projects/{project}/saves` with
+  /// its own reason. An agent's and a window's save of the same item are written in the order taken. The JSON body is
+  /// at most 65536 bytes. The changes stream announces the board when the save is queued, starts and ends.
   Future<MovesQueued> moveIssues(String project, StateMoves request) => _caller.json(
     'moveIssues',
     'POST',
@@ -1675,29 +1706,29 @@ final class PlannerClient {
   );
 
   /// Makes a story in the project's own repository in one of two ways, told apart by the body's members. A StoryRequest
-  /// saves an idea a person, or an agent acting for them, wrote without a discussion: one story in the workflow's first
-  /// state and an issue in that state in each repository the idea names, in one save, as a discussion's reported idea
-  /// is saved; it changes no item that stands, so its `seen` may be empty and is not checked. The idea is checked
-  /// against the idea format before anything is saved, and a malformed idea makes nothing (IdeaRefused). A save that
-  /// stops after a part of it stands answers PartlySaved, naming the repositories that hold their part. A
-  /// StoryFromIssuesRequest makes a story over issues that stand on the board: each must be an open issue of the
-  /// workflow and no sub-issue of another issue, and is refused otherwise, each refused id named in the IdeaRefused
-  /// answer; a story priority below the highest priority of those open issues is refused the same way, as a fault on
-  /// `story.priority` naming the issue. An issue another story holds leaves that story in the same save, as
-  /// setStoryIssues moves it, and the story it leaves stays, if need be without issues, while an issue another story
-  /// holds only under Also needs in its body is refused, since this call never changes that body; work at the issue
-  /// refuses nothing, as setStoryIssues says. The issues become the story's issues in the order named and keep their
-  /// own fields, and the story's state follows theirs. Every issue named is a target: it is checked against the version
-  /// `seen` holds for it, read again from the tracker where the store keeps one, before anything is written; an issue
-  /// changed since is ItemChanged, one without a version BasisIncomplete, and one hung under another parent there is
-  /// IssueInStory, with nothing made. The story's body ends in a hidden HTML comment marking the request, a digest of
-  /// its title, gain, test and the issues named. A save that stops after the story was made answers PartlySaved; after
-  /// reading the board again, the same story and issues sent with the versions the new board shows, the story the
-  /// earlier attempt made among them, finish it: the story carrying that request's mark, made by the same person within
-  /// a day and holding no issue but those named, is taken, never made twice, an issue it already holds is not linked
-  /// again, and it keeps the priority it holds. A story a person made, or one another request made, is never taken. A
-  /// store that makes no story from issues that stand answers NotOffered before the body is checked. The JSON body is
-  /// at most 1056672 bytes. The changes stream announces the new board as it does after any save.
+  /// saves an idea a person, or an agent acting for them, wrote: one story in the workflow's first state and an issue
+  /// in that state in each repository the idea names, in one save; it changes no item that stands, so its `seen` may be
+  /// empty and is not checked. The idea is checked against the idea format before anything is saved, and a malformed
+  /// idea makes nothing (IdeaRefused). A save that stops after a part of it stands answers PartlySaved, naming the
+  /// repositories that hold their part. A StoryFromIssuesRequest makes a story over issues that stand on the board:
+  /// each must be an open issue of the workflow and no sub-issue of another issue, and is refused otherwise, each
+  /// refused id named in the IdeaRefused answer; a story priority below the highest priority of those open issues is
+  /// refused the same way, as a fault on `story.priority` naming the issue. An issue another story holds leaves that
+  /// story in the same save, as setStoryIssues moves it, and the story it leaves stays, if need be without issues,
+  /// while an issue another story holds only under Also needs in its body is refused, since this call never changes
+  /// that body; work at the issue refuses nothing, as setStoryIssues says. The issues become the story's issues in the
+  /// order named and keep their own fields, and the story's state follows theirs. Every issue named is a target: it is
+  /// checked against the version `seen` holds for it, read again from the tracker where the store keeps one, before
+  /// anything is written; an issue changed since is ItemChanged, one without a version BasisIncomplete, and one hung
+  /// under another parent there is IssueInStory, with nothing made. The story's body ends in a hidden HTML comment
+  /// marking the request, a digest of its title, gain, test and the issues named. A save that stops after the story was
+  /// made answers PartlySaved; after reading the board again, the same story and issues sent with the versions the new
+  /// board shows, the story the earlier attempt made among them, finish it: the story carrying that request's mark,
+  /// made by the same person within a day and holding no issue but those named, is taken, never made twice, an issue it
+  /// already holds is not linked again, and it keeps the priority it holds. A story a person made, or one another
+  /// request made, is never taken. A store that makes no story from issues that stand answers NotOffered before the
+  /// body is checked. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does
+  /// after any save.
   Future<StoryAdded> createStory(String project, CreateStoryRequest request) => _caller.json(
     'createStory',
     'POST',
@@ -1779,9 +1810,9 @@ final class PlannerClient {
   );
 
   /// Computes a proposal from one board and its sound work rule. The first mode and ordered model entry are the
-  /// defaults. Only open issues and open sub-issues in their parent's repository participate. Each sub-issue has one
-  /// helper that builds; reading belongs to the later run. Starts nothing and changes neither state nor revision. The
-  /// JSON body is at most 65536 bytes. An unknown target state is InvalidSettings.
+  /// defaults. Only open issues and open sub-issues in their parent's repository participate. A sub-issue is built by
+  /// the task that builds its issue; reading belongs to the later run. Starts nothing and changes neither state nor
+  /// revision. The JSON body is at most 65536 bytes. An unknown target state is InvalidSettings.
   Future<StoryWorkProposal> proposeStoryWork(String project, String story, StoryWorkProposalRequest request) =>
       _caller.json(
         'proposeStoryWork',
@@ -3152,6 +3183,96 @@ final class AnalysisTask {
 
   @override
   String toString() => 'AnalysisTask(machine, project, name)';
+}
+
+final class AssistantRequest {
+  const AssistantRequest({this.requestKey, required this.words, this.confirm, this.agent, this.model});
+
+  factory AssistantRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AssistantRequest(
+      requestKey: members.optional('requestKey', Members.text),
+      words: members.required('words', Members.text),
+      confirm: members.optional('confirm', Members.flag),
+      agent: members.optional('agent', Members.text),
+      model: members.optional('model', Members.text),
+    );
+  }
+
+  final String? requestKey;
+
+  /// The person's first words to the assistant, an idea or a task, not blank, counted in Unicode code points.
+  final String words;
+
+  /// Whether the caller confirms the lines of the words that name who asked for them; without it such a line refuses
+  /// the offer (TextNeedsConfirm). A dated line is refused either way (TextDated); a refused offer is not recorded.
+  final bool? confirm;
+
+  /// The agent the person chose for the assistant, 1 to 128 UTF-16 code units, not blank, with no control character. It
+  /// must be an agent a sound work rule offers, else the request is refused (WorkRefused) before anything is recorded.
+  /// `agent` and `model` come together: one without the other is refused (InvalidSettings). With both absent the
+  /// planner takes the first sound work rule's agent, model and effort.
+  final String? agent;
+
+  /// The model the person chose, with the same bounds as `agent`; any plain name, the rule's own only being the
+  /// default.
+  final String? model;
+
+  Map<String, Object?> toJson() => {
+    'requestKey': ?requestKey,
+    'words': words,
+    'confirm': ?confirm,
+    'agent': ?agent,
+    'model': ?model,
+  };
+
+  @override
+  String toString() => 'AssistantRequest(requestKey, words, confirm, agent, model)';
+}
+
+/// What the project's `project.yml` still lacks for the person's assistant.
+final class AssistantStart {
+  const AssistantStart({required this.projectFileLines});
+
+  factory AssistantStart.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AssistantStart(projectFileLines: members.required('projectFileLines', Members.listOf(Members.text)));
+  }
+
+  /// The lines to stand in `project.yml`, in the file's order, so that they can be copied as they are; empty when
+  /// nothing is missing. They hold the planner's own entries alone: `signed`, and under `tools` the entry `planner`
+  /// with its `access` and its `tools`, the parent keys included. `tools` names every operation the assistant is given,
+  /// those that read too, since Porelo grants a tool by name only where the file names it. Each is whole: where a line
+  /// of that key stands already, this one replaces it and names again what stands in it. Nothing else of the file is
+  /// ever among them, nor a fault found reading it.
+  final List<String> projectFileLines;
+
+  Map<String, Object?> toJson() => {'projectFileLines': projectFileLines};
+
+  @override
+  String toString() => 'AssistantStart(projectFileLines)';
+}
+
+/// The recorded offer of the person's assistant and what became of its start, as for a story's work.
+final class AssistantStarted {
+  const AssistantStarted({required this.task, required this.start});
+
+  factory AssistantStarted.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AssistantStarted(
+      task: members.required('task', PlanningStartTask.fromJson),
+      start: members.required('start', StartedTask.fromJson),
+    );
+  }
+
+  final PlanningStartTask task;
+
+  final StartedTask start;
+
+  Map<String, Object?> toJson() => {'task': task.toJson(), 'start': start.toJson()};
+
+  @override
+  String toString() => 'AssistantStarted(task, start)';
 }
 
 /// One file attached to an issue or a story, as its text links it.
@@ -4958,10 +5079,9 @@ abstract final class HeldTryResult {
   static const values = [refused, held];
 }
 
-/// The idea format, as a discussion's task reports it and a new story carries it: one story and an issue in each
-/// repository it concerns, each repository named once. One line means no control character or line break (U+0000 to
-/// U+001F, U+007F to U+009F, U+2028, U+2029); the spaces around a title, gain or test are dropped, and lengths count
-/// code points.
+/// The idea format, as a new story carries it: one story and an issue in each repository it concerns, each repository
+/// named once. One line means no control character or line break (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029);
+/// the spaces around a title, gain or test are dropped, and lengths count code points.
 final class Idea {
   const Idea({required this.story, required this.issues});
 
@@ -4984,73 +5104,6 @@ final class Idea {
 
   @override
   String toString() => 'Idea(story, issues)';
-}
-
-final class IdeaDiscussionRequest {
-  const IdeaDiscussionRequest({this.requestKey, required this.idea, this.confirm, this.agent, this.model});
-
-  factory IdeaDiscussionRequest.fromJson(Object? document, [String place = '']) {
-    final members = Members.of(document, place);
-    return IdeaDiscussionRequest(
-      requestKey: members.optional('requestKey', Members.text),
-      idea: members.required('idea', Members.text),
-      confirm: members.optional('confirm', Members.flag),
-      agent: members.optional('agent', Members.text),
-      model: members.optional('model', Members.text),
-    );
-  }
-
-  final String? requestKey;
-
-  /// The person's first words of the idea, not blank, counted in Unicode code points.
-  final String idea;
-
-  /// Whether the caller confirms the lines of the idea that name who asked for them; without it such a line refuses the
-  /// offer (TextNeedsConfirm). A dated line is refused either way (TextDated); a refused offer is not recorded.
-  final bool? confirm;
-
-  /// The agent the person chose for the discussion, 1 to 128 UTF-16 code units, not blank, with no control character.
-  /// It must be an agent a sound work rule offers, else the request is refused (WorkRefused) before anything is
-  /// recorded. `agent` and `model` come together: one without the other is refused (InvalidSettings). With both absent
-  /// the planner takes the first sound work rule's agent, model and effort.
-  final String? agent;
-
-  /// The model the person chose, with the same bounds as `agent`; any plain name, the rule's own only being the
-  /// default.
-  final String? model;
-
-  Map<String, Object?> toJson() => {
-    'requestKey': ?requestKey,
-    'idea': idea,
-    'confirm': ?confirm,
-    'agent': ?agent,
-    'model': ?model,
-  };
-
-  @override
-  String toString() => 'IdeaDiscussionRequest(requestKey, idea, confirm, agent, model)';
-}
-
-/// The recorded discussion offer and what became of its start, as for a story's work.
-final class IdeaDiscussionStarted {
-  const IdeaDiscussionStarted({required this.task, required this.start});
-
-  factory IdeaDiscussionStarted.fromJson(Object? document, [String place = '']) {
-    final members = Members.of(document, place);
-    return IdeaDiscussionStarted(
-      task: members.required('task', PlanningStartTask.fromJson),
-      start: members.required('start', StartedTask.fromJson),
-    );
-  }
-
-  final PlanningStartTask task;
-
-  final StartedTask start;
-
-  Map<String, Object?> toJson() => {'task': task.toJson(), 'start': start.toJson()};
-
-  @override
-  String toString() => 'IdeaDiscussionStarted(task, start)';
 }
 
 /// One issue of the idea, saved in the workflow's first state in its repository.
@@ -6083,9 +6136,9 @@ final class IssueWork {
   /// pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head
   /// than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at
   /// the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done
-  /// state, Review; only the person sets Finished or Rejected. STOPPED_ON_REPORT says the plan's deputy reported the
-  /// issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person
-  /// answers it.
+  /// state, Review; completing it is the person's, and rejecting it the person's or their assistant's.
+  /// STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the
+  /// plan's stops of the hour are used up; only the person answers it.
   ///
   /// One of [IssueWorkAttention], or a word this code does not know.
   final String attention;
@@ -7753,98 +7806,6 @@ final class Plan {
   @override
   String toString() =>
       'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation, deputy, inputs)';
-}
-
-final class PlanAssignment {
-  const PlanAssignment({
-    required this.id,
-    required this.issue,
-    required this.name,
-    required this.kind,
-    required this.agent,
-    required this.model,
-    required this.workingState,
-    required this.brief,
-    required this.choice,
-    this.effort,
-    this.chosenBy,
-  });
-
-  factory PlanAssignment.fromJson(Object? document, [String place = '']) {
-    final members = Members.of(document, place);
-    return PlanAssignment(
-      id: members.required('id', Members.text),
-      issue: members.required('issue', Members.text),
-      name: members.required('name', Members.text),
-      kind: members.required('kind', Members.text),
-      agent: members.required('agent', Members.text),
-      model: members.required('model', Members.text),
-      workingState: members.required('workingState', Members.text),
-      brief: members.required('brief', Members.text),
-      choice: members.required('choice', Members.text),
-      effort: members.optional('effort', Members.text),
-      chosenBy: members.optional('chosenBy', Members.text),
-    );
-  }
-
-  /// Stable within this repository.
-  final String id;
-
-  final String issue;
-
-  final String name;
-
-  /// The helper's kind inside its main task, the planner's own word; a helper is no task and has no role.
-  final String kind;
-
-  final String agent;
-
-  final String model;
-
-  final String workingState;
-
-  final String brief;
-
-  /// KEEP starts the helper as proposed, with the proposed effort whether it is sent back or not, and refuses another;
-  /// CHANGE takes the agent, model and effort sent back.
-  ///
-  /// One of [PlanAssignmentChoice], or a word this code does not know.
-  final String choice;
-
-  /// The effort chosen: the rule's for the issues' risk as proposed, or the person's as sent back; left out for none,
-  /// and null is read as left out. An open name, not an enum, since its values are Porelo's per agent.
-  final String? effort;
-
-  /// Where the rule's choice of agent, model and effort came from, for example "Reading, risk harm"; the planner's
-  /// words, which it never takes back from a caller. Empty when not known.
-  final String? chosenBy;
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'issue': issue,
-    'name': name,
-    'kind': kind,
-    'agent': agent,
-    'model': model,
-    'workingState': workingState,
-    'brief': brief,
-    'choice': choice,
-    'effort': ?effort,
-    'chosenBy': ?chosenBy,
-  };
-
-  @override
-  String toString() =>
-      'PlanAssignment(id, issue, name, kind, agent, model, workingState, brief, choice, effort, chosenBy)';
-}
-
-/// The known words; a later version may add one.
-abstract final class PlanAssignmentChoice {
-  static const keep = 'KEEP';
-  static const change = 'CHANGE';
-  static const drop = 'DROP';
-
-  static const values = [keep, change, drop];
 }
 
 /// What the plan promised a story when it joined the running plan, frozen then.
@@ -9682,6 +9643,7 @@ final class PlanProblemParameters {
     this.role,
     this.server,
     this.entry,
+    this.projectFileLines,
   });
 
   factory PlanProblemParameters.fromJson(Object? document, [String place = '']) {
@@ -9752,6 +9714,7 @@ final class PlanProblemParameters {
       role: members.optional('role', Members.text),
       server: members.optional('server', Members.text),
       entry: members.optional('entry', Members.text),
+      projectFileLines: members.optional('projectFileLines', Members.listOf(Members.text)),
     );
   }
 
@@ -9846,8 +9809,9 @@ final class PlanProblemParameters {
 
   /// The text part a refused text write is about, by its heading as the text writes it (What must be true, Plan), or
   /// `title`; empty when the write names no one part. For TextDated also a section's own heading, `paragraph` for a
-  /// loose paragraph, `idea` for a discussion's words, or `answer` for the person's words to an analysis's question.
-  /// For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside the project.
+  /// loose paragraph, `words` for the first words to an assistant, or `answer` for the person's words to an analysis's
+  /// question. For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside
+  /// the project.
   final String? part;
 
   /// What is wrong in the part a refused text write names.
@@ -9957,6 +9921,9 @@ final class PlanProblemParameters {
   /// where the file does not list the server, and with `server`.
   final String? entry;
 
+  /// For ProjectFileLacks, the lines `project.yml` still lacks, as AssistantStart gives them.
+  final List<String>? projectFileLines;
+
   Map<String, Object?> toJson() => {
     'project': ?project,
     'story': ?story,
@@ -10023,11 +9990,12 @@ final class PlanProblemParameters {
     'role': ?role,
     'server': ?server,
     'entry': ?entry,
+    'projectFileLines': ?projectFileLines,
   };
 
   @override
   String toString() =>
-      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions, plan, bound, used, lane, answer, finding, state, maker, revision, operation, role, server, entry)';
+      'PlanProblemParameters(project, story, issue, repository, branch, save, address, right, directory, item, line, text, warnings, changed, items, missing, field, from, to, read, total, since, retryAfter, nothingSaved, until, reason, issues, pushed, failed, detail, faults, part, fault, found, key, position, expected, view, views, column, columns, characters, most, oldest, tasks, task, offer, event, rounds, checks, analysis, functions, plan, bound, used, lane, answer, finding, state, maker, revision, operation, role, server, entry, projectFileLines)';
 }
 
 /// The known words; a later version may add one.
@@ -10416,12 +10384,7 @@ abstract final class PlanReportEntryGroup {
 }
 
 final class PlanRepositoryWork {
-  const PlanRepositoryWork({
-    required this.repository,
-    required this.issues,
-    required this.main,
-    required this.subAgents,
-  });
+  const PlanRepositoryWork({required this.repository, required this.issues, required this.main});
 
   factory PlanRepositoryWork.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -10429,7 +10392,6 @@ final class PlanRepositoryWork {
       repository: members.required('repository', Members.text),
       issues: members.required('issues', Members.listOf(Members.text)),
       main: members.required('main', PlanWorker.fromJson),
-      subAgents: members.required('subAgents', Members.listOf(PlanAssignment.fromJson)),
     );
   }
 
@@ -10440,17 +10402,10 @@ final class PlanRepositoryWork {
 
   final PlanWorker main;
 
-  final List<PlanAssignment> subAgents;
-
-  Map<String, Object?> toJson() => {
-    'repository': repository,
-    'issues': issues,
-    'main': main.toJson(),
-    'subAgents': [for (final e1 in subAgents) e1.toJson()],
-  };
+  Map<String, Object?> toJson() => {'repository': repository, 'issues': issues, 'main': main.toJson()};
 
   @override
-  String toString() => 'PlanRepositoryWork(repository, issues, main, subAgents)';
+  String toString() => 'PlanRepositoryWork(repository, issues, main)';
 }
 
 /// One plan's running work.
@@ -11443,8 +11398,8 @@ final class PlanWork {
   /// and for a stopped or halted run.
   final List<PlanningStartTask> starts;
 
-  /// Each group of the run's work with its lane and sub-agents, and the reason of one the plan holds back; absent where
-  /// the plan names no groups.
+  /// Each group of the run's work with its lane, and the reason of one the plan holds back; absent where the plan names
+  /// no groups.
   final List<PlanWorkGroup>? groups;
 
   Map<String, Object?> toJson() => {
@@ -11469,14 +11424,13 @@ final class PlanWork {
 
 /// One group of the run's work, as the plan places it.
 final class PlanWorkGroup {
-  const PlanWorkGroup({required this.group, required this.lane, required this.subAgents, this.reason, this.reasonText});
+  const PlanWorkGroup({required this.group, required this.lane, this.reason, this.reasonText});
 
   factory PlanWorkGroup.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return PlanWorkGroup(
       group: members.required('group', Members.text),
       lane: members.required('lane', Members.text),
-      subAgents: members.required('subAgents', Members.listOf(Members.text)),
       reason: members.optional('reason', Members.text),
       reasonText: members.optional('reasonText', Members.text),
     );
@@ -11488,25 +11442,16 @@ final class PlanWorkGroup {
   /// The lane the group runs in, the agent responsible for its repository, else the repository.
   final String lane;
 
-  /// The names of the group's sub-agents, as the order kept them.
-  final List<String> subAgents;
-
   /// Why the group waits, as `HeldGroup.reason`; absent for a group placed to start or at work.
   final String? reason;
 
   /// The reason in words, present with `reason`.
   final String? reasonText;
 
-  Map<String, Object?> toJson() => {
-    'group': group,
-    'lane': lane,
-    'subAgents': subAgents,
-    'reason': ?reason,
-    'reasonText': ?reasonText,
-  };
+  Map<String, Object?> toJson() => {'group': group, 'lane': lane, 'reason': ?reason, 'reasonText': ?reasonText};
 
   @override
-  String toString() => 'PlanWorkGroup(group, lane, subAgents, reason, reasonText)';
+  String toString() => 'PlanWorkGroup(group, lane, reason, reasonText)';
 }
 
 final class PlanWorkIssue {
@@ -11954,8 +11899,8 @@ final class PlanWorker {
 
   /// The role the work rule offers this task, as the project's work rules define it: one that pushes work for work that
   /// builds; one that reports findings for a reading started by hand, which starts one task per issue reading the
-  /// issue's last landed build, with no helpers. The planner's words: of a role sent back only the name is read, and it
-  /// must be the offered one.
+  /// issue's last landed build. The planner's words: of a role sent back only the name is read, and it must be the
+  /// offered one.
   final TaskRole role;
 
   final String agent;
@@ -12020,13 +11965,14 @@ final class PlanningStartParameters {
 /// One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`, `place`, `rights`, `readLanded`
 /// and `projectServices` are named as Start takes them and are handed to it as given: the window derives none of them
 /// and adds none. The order has no other member for Start's parts but Start's `toolGrants`, which the planner hands on
-/// by itself, from the role's tools in the work rules or as an empty list, and names here nowhere; and none for
-/// `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names the kind of the
-/// workspace: `readOnly` is one repository read only, `allRepositories`, which stands without `readOnly`, is every
-/// repository of the project read only, `noGate` is no workspace, a `place` at another task's push or pull request is
-/// that task's work, and anything else is the task's own work. repository and role are present for work and absent for
-/// a discussion; repositoryKey goes with repository and is also absent where project.yml names no such repository;
-/// result is present only for a task whose role hands back a result, and given only for it.
+/// by itself, from the role's tools in the work rules, for the person's assistant as startAssistant says, or as an
+/// empty list, and names here nowhere; and none for `credentials`, `clearance` or `upstream`, which the planner never
+/// hands on. No member names the kind of the workspace: `readOnly` is one repository read only, `allRepositories`,
+/// which stands without `readOnly`, is every repository of the project read only, `noGate` is no workspace, a `place`
+/// at another task's push or pull request is that task's work, and anything else is the task's own work. repository and
+/// role are present for work and absent for the person's assistant; repositoryKey goes with repository and is also
+/// absent where project.yml names no such repository; result is present only for a task whose role hands back a result,
+/// and given only for it.
 final class PlanningStartTask {
   const PlanningStartTask({
     required this.offer,
@@ -12102,14 +12048,13 @@ final class PlanningStartTask {
 
   final List<String> issues;
 
-  /// work for a task a work rule offers, which names its role; discussion for the task that discusses an idea with the
-  /// person, which names none.
+  /// work for a task a work rule offers, which names its role; assistant for the person's assistant, which names none.
   ///
   /// One of [PlanningStartTaskKind], or a word this code does not know.
   final String kind;
 
   /// The role bound to the offer, as the project's work rules define it, for the person to read; Start is handed no
-  /// role. Present for work, absent for a discussion.
+  /// role. Present for work, absent for the person's assistant.
   final TaskRole? role;
 
   /// The name of the existing Porelo task Start is to run again, handed to Start as its task as given: present exactly
@@ -12123,7 +12068,7 @@ final class PlanningStartTask {
   final bool? ownTask;
 
   /// Present only as true, on at most one task of an answer: the first task with mode AGENT whose role pushes work, or
-  /// a discussion's own task. The window opens its terminal on that task; when none qualifies, none is marked.
+  /// the person's assistant. The window opens its terminal on that task; when none qualifies, none is marked.
   final bool? opensTerminal;
 
   final String agent;
@@ -12182,8 +12127,8 @@ final class PlanningStartTask {
   final bool projectServices;
 
   /// The values Start is handed for the parameters its project file declares, each name with a list of values, a
-  /// one-value parameter a list of one; present only on a planned stage's task of a project a tracker keeps, never on a
-  /// discussion's, and absent, never null, otherwise.
+  /// one-value parameter a list of one; present only on a planned stage's task of a project a tracker keeps, never on
+  /// that of the person's assistant, and absent, never null, otherwise.
   final PlanningStartParameters? parameters;
 
   /// Where the run works, handed to Start as its `place` unchanged; absent only for a new task's own gate push, which
@@ -12229,9 +12174,9 @@ final class PlanningStartTask {
 /// The known words; a later version may add one.
 abstract final class PlanningStartTaskKind {
   static const work = 'work';
-  static const discussion = 'discussion';
+  static const assistant = 'assistant';
 
-  static const values = [work, discussion];
+  static const values = [work, assistant];
 }
 
 /// Every plan of every project, as listPlans answers it.
@@ -13666,8 +13611,8 @@ final class StartedTask {
   /// are present. waiting: Porelo cannot start now and the planner asks again by itself, nothing was made and nothing
   /// is lost; `waitsOn` says for what. refused: Porelo refused, or the planner starts no task of the offer
   /// (NotStartedByPlanner); `refusal` has its name, parameters and words, and the planner does not ask again. A waiting
-  /// start that was pressed for, or a discussion's, ends with the planner's restart and is pressed for again; the
-  /// planner gives back the keys of such a press when it ends.
+  /// start that was pressed for, or that of the person's assistant, ends with the planner's restart and is pressed for
+  /// again; the planner gives back the keys of such a press when it ends.
   ///
   /// One of [StartedTaskState], or a word this code does not know.
   final String state;
@@ -15560,8 +15505,9 @@ final class TrackerProblemParameters {
 
   /// The text part a refused text write is about, by its heading as the text writes it (What must be true, Plan), or
   /// `title`; empty when the write names no one part. For TextDated also a section's own heading, `paragraph` for a
-  /// loose paragraph, `idea` for a discussion's words, or `answer` for the person's words to an analysis's question.
-  /// For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside the project.
+  /// loose paragraph, `words` for the first words to an assistant, or `answer` for the person's words to an analysis's
+  /// question. For an InvalidName refusal of a page's continuation that belongs to another selection, `next`, beside
+  /// the project.
   final String? part;
 
   /// What is wrong in the part a refused text write names.

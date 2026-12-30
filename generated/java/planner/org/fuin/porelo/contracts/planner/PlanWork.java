@@ -42,8 +42,8 @@ import org.jspecify.annotations.Nullable;
  *     under a task name of its own, and served only while nothing holds the issue back on the board
  *     as it stands. The planner starts each once through Porelo's Start, so the window only shows
  *     them; empty when none waits, and for a stopped or halted run.
- * @param groups Each group of the run's work with its lane and sub-agents, and the reason of one
- *     the plan holds back; absent where the plan names no groups.
+ * @param groups Each group of the run's work with its lane, and the reason of one the plan holds
+ *     back; absent where the plan names no groups.
  */
 public record PlanWork(
         String run,

@@ -10,31 +10,30 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The recorded discussion offer and what became of its start, as for a story's work.
+ * The recorded offer of the person's assistant and what became of its start, as for a story's work.
  *
  * @param task One task for Porelo's Start. The members `readOnly`, `allRepositories`, `noGate`,
  *     `place`, `rights`, `readLanded` and `projectServices` are named as Start takes them and are
  *     handed to it as given: the window derives none of them and adds none. The order has no other
  *     member for Start's parts but Start's `toolGrants`, which the planner hands on by itself, from
- *     the role's tools in the work rules or as an empty list, and names here nowhere; and none for
- *     `credentials`, `clearance` or `upstream`, which the planner never hands on. No member names
- *     the kind of the workspace: `readOnly` is one repository read only, `allRepositories`, which
- *     stands without `readOnly`, is every repository of the project read only, `noGate` is no
- *     workspace, a `place` at another task's push or pull request is that task's work, and anything
- *     else is the task's own work. repository and role are present for work and absent for a
- *     discussion; repositoryKey goes with repository and is also absent where project.yml names no
- *     such repository; result is present only for a task whose role hands back a result, and given
- *     only for it.
+ *     the role's tools in the work rules, for the person's assistant as startAssistant says, or as
+ *     an empty list, and names here nowhere; and none for `credentials`, `clearance` or `upstream`,
+ *     which the planner never hands on. No member names the kind of the workspace: `readOnly` is
+ *     one repository read only, `allRepositories`, which stands without `readOnly`, is every
+ *     repository of the project read only, `noGate` is no workspace, a `place` at another task's
+ *     push or pull request is that task's work, and anything else is the task's own work.
+ *     repository and role are present for work and absent for the person's assistant; repositoryKey
+ *     goes with repository and is also absent where project.yml names no such repository; result is
+ *     present only for a task whose role hands back a result, and given only for it.
  * @param start What became of the start of one offer. `key` is the callerKey the planner gave
  *     Start, always the offer's id, by which the task is found again in Porelo's task list and
  *     records. The task is named by its container and its machine, which together open its
  *     terminal.
  */
-public record IdeaDiscussionStarted(PlanningStartTask task, StartedTask start)
-        implements WireRecord {
+public record AssistantStarted(PlanningStartTask task, StartedTask start) implements WireRecord {
 
     /** How it is read. */
-    public static final Shape<IdeaDiscussionStarted> SHAPE =
+    public static final Shape<AssistantStarted> SHAPE =
             Shapes.object(
                     members_ -> {
                         final PlanningStartTask task =
@@ -43,11 +42,11 @@ public record IdeaDiscussionStarted(PlanningStartTask task, StartedTask start)
                         if (!members_.sound() || task == null || start == null) {
                             return null;
                         }
-                        return new IdeaDiscussionStarted(task, start);
+                        return new AssistantStarted(task, start);
                     });
 
     /** Refuses a missing member and copies the lists. */
-    public IdeaDiscussionStarted {
+    public AssistantStarted {
         Objects.requireNonNull(task, "task");
         Objects.requireNonNull(start, "start");
     }
@@ -58,7 +57,7 @@ public record IdeaDiscussionStarted(PlanningStartTask task, StartedTask start)
      * @param document What Json parsed.
      * @return The record or every fault.
      */
-    public static Reading<IdeaDiscussionStarted> read(final @Nullable Object document) {
+    public static Reading<AssistantStarted> read(final @Nullable Object document) {
         return Shapes.read(SHAPE, document);
     }
 
@@ -91,7 +90,7 @@ public record IdeaDiscussionStarted(PlanningStartTask task, StartedTask start)
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "IdeaDiscussionStarted[task, start]";
+        return "AssistantStarted[task, start]";
     }
 
     /** Builds the record. */
@@ -129,8 +128,8 @@ public record IdeaDiscussionStarted(PlanningStartTask task, StartedTask start)
          * @return The record.
          * @throws NullPointerException If a required member is not set; it names the member.
          */
-        public IdeaDiscussionStarted build() {
-            return new IdeaDiscussionStarted(
+        public AssistantStarted build() {
+            return new AssistantStarted(
                     Objects.requireNonNull(this.task, "task"),
                     Objects.requireNonNull(this.start, "start"));
         }

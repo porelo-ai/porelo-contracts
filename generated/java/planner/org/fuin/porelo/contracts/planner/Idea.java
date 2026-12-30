@@ -12,10 +12,10 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The idea format, as a discussion's task reports it and a new story carries it: one story and an
- * issue in each repository it concerns, each repository named once. One line means no control
- * character or line break (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029); the spaces around a
- * title, gain or test are dropped, and lengths count code points.
+ * The idea format, as a new story carries it: one story and an issue in each repository it
+ * concerns, each repository named once. One line means no control character or line break (U+0000
+ * to U+001F, U+007F to U+009F, U+2028, U+2029); the spaces around a title, gain or test are
+ * dropped, and lengths count code points.
  *
  * @param story A new story's title, what a user gains, its test and its priority, saved in the
  *     project's own repository; its state is the one the request that carries it gives it: the

@@ -17,9 +17,8 @@ import org.jspecify.annotations.Nullable;
  * @param name The member name.
  * @param role The role the work rule offers this task, as the project's work rules define it: one
  *     that pushes work for work that builds; one that reports findings for a reading started by
- *     hand, which starts one task per issue reading the issue's last landed build, with no helpers.
- *     The planner's words: of a role sent back only the name is read, and it must be the offered
- *     one.
+ *     hand, which starts one task per issue reading the issue's last landed build. The planner's
+ *     words: of a role sent back only the name is read, and it must be the offered one.
  * @param agent The member agent.
  * @param model The member model.
  * @param brief The rule's order, expanded after the operator's final choices.

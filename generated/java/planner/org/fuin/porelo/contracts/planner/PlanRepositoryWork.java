@@ -17,10 +17,8 @@ import org.jspecify.annotations.Nullable;
  * @param repository The name of a project or a repository.
  * @param issues The proposal's issue identities in order; immutable at acceptance.
  * @param main The member main.
- * @param subAgents The member subAgents.
  */
-public record PlanRepositoryWork(
-        String repository, List<String> issues, PlanWorker main, List<PlanAssignment> subAgents)
+public record PlanRepositoryWork(String repository, List<String> issues, PlanWorker main)
         implements WireRecord {
 
     /** How it is read. */
@@ -31,16 +29,13 @@ public record PlanRepositoryWork(
                         final List<String> issues =
                                 members_.required("issues", Shapes.list(Shapes.TEXT));
                         final PlanWorker main = members_.required("main", PlanWorker.SHAPE);
-                        final List<PlanAssignment> subAgents =
-                                members_.required("subAgents", Shapes.list(PlanAssignment.SHAPE));
                         if (!members_.sound()
                                 || repository == null
                                 || issues == null
-                                || main == null
-                                || subAgents == null) {
+                                || main == null) {
                             return null;
                         }
-                        return new PlanRepositoryWork(repository, issues, main, subAgents);
+                        return new PlanRepositoryWork(repository, issues, main);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -48,7 +43,6 @@ public record PlanRepositoryWork(
         Objects.requireNonNull(repository, "repository");
         issues = List.copyOf(issues);
         Objects.requireNonNull(main, "main");
-        subAgents = List.copyOf(subAgents);
     }
 
     /**
@@ -77,7 +71,6 @@ public record PlanRepositoryWork(
         document.put("repository", this.repository);
         document.put("issues", this.issues);
         document.put("main", this.main.toDocument());
-        document.put("subAgents", Shapes.each(this.subAgents, each1 -> each1.toDocument()));
         return document;
     }
 
@@ -96,17 +89,13 @@ public record PlanRepositoryWork(
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder()
-                .repository(this.repository)
-                .issues(this.issues)
-                .main(this.main)
-                .subAgents(this.subAgents);
+        return new Builder().repository(this.repository).issues(this.issues).main(this.main);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanRepositoryWork[repository, issues, main, subAgents]";
+        return "PlanRepositoryWork[repository, issues, main]";
     }
 
     /**
@@ -116,13 +105,11 @@ public record PlanRepositoryWork(
      * @param repository As {@link PlanRepositoryWork#repository}.
      * @param issues As {@link PlanRepositoryWork#issues}.
      * @param main As {@link PlanRepositoryWork#main}.
-     * @param subAgents As {@link PlanRepositoryWork#subAgents}.
      */
     public record Draft(
             @Nullable String repository,
             @Nullable List<@Nullable String> issues,
-            PlanWorker.@Nullable Draft main,
-            @Nullable List<PlanAssignment.@Nullable Draft> subAgents) {
+            PlanWorker.@Nullable Draft main) {
 
         /** How it is read. */
         public static final Shape<Draft> SHAPE =
@@ -131,18 +118,15 @@ public record PlanRepositoryWork(
                                 new Draft(
                                         members_.required("repository", Shapes.TEXT),
                                         members_.required("issues", Shapes.draftList(Shapes.TEXT)),
-                                        members_.required("main", PlanWorker.Draft.SHAPE),
-                                        members_.required(
-                                                "subAgents",
-                                                Shapes.draftList(PlanAssignment.Draft.SHAPE))));
+                                        members_.required("main", PlanWorker.Draft.SHAPE)));
 
         /** The draft with nothing in it. */
-        public static final Draft EMPTY = new Draft(null, null, null, null);
+        public static final Draft EMPTY = new Draft(null, null, null);
 
         /** Names the members, never a value. */
         @Override
         public String toString() {
-            return "PlanRepositoryWork.Draft[repository, issues, main, subAgents]";
+            return "PlanRepositoryWork.Draft[repository, issues, main]";
         }
     }
 
@@ -151,7 +135,6 @@ public record PlanRepositoryWork(
         private @Nullable String repository;
         private @Nullable List<String> issues;
         private @Nullable PlanWorker main;
-        private @Nullable List<PlanAssignment> subAgents;
 
         private Builder() {}
 
@@ -189,17 +172,6 @@ public record PlanRepositoryWork(
         }
 
         /**
-         * Sets subAgents.
-         *
-         * @param value The value.
-         * @return This builder.
-         */
-        public Builder subAgents(final List<PlanAssignment> value) {
-            this.subAgents = value;
-            return this;
-        }
-
-        /**
          * Builds the record.
          *
          * @return The record.
@@ -209,8 +181,7 @@ public record PlanRepositoryWork(
             return new PlanRepositoryWork(
                     Objects.requireNonNull(this.repository, "repository"),
                     Objects.requireNonNull(this.issues, "issues"),
-                    Objects.requireNonNull(this.main, "main"),
-                    Objects.requireNonNull(this.subAgents, "subAgents"));
+                    Objects.requireNonNull(this.main, "main"));
         }
     }
 }

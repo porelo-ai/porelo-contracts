@@ -1,0 +1,2 @@
+title: The planner's contract no longer names helpers in the proposal and the start of a story's work, `PlanAssignment` and the `subAgents` of `PlanRepositoryWork` and `PlanWorkGroup`.
+type: removed

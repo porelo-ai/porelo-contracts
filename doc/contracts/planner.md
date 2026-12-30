@@ -45,6 +45,8 @@ is answered with
   `/plans/{plan}/issues/{issue}/needs-you` takes its answer, and `/plans/{plan}/tasks/{task}/report` its finding.
 - **A plan's assistant**: `POST /plans/{plan}/inputs` changes one input of its running plan, and
   `/plans/{plan}/stories/{story}/split` makes new issues of a story. Both need the right `plan`.
+- **The person's assistant**: `POST /assistant` starts a task that talks with the person and changes the board for them.
+  `GET /assistant` says before that which lines `project.yml` still lacks for it.
 - **Work**: `/stories/{story}/work` starts, shows and stops the tasks that work on a story.
 - **Saves**: `/saves` holds the changes the tracker refused and those that wait for the person to decide.
 
@@ -76,16 +78,25 @@ While it is `HELD`, `ending` says what to do:
 
 - **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
   the answer is `ItemChanged`; read again and ask the person.
-- **An id has the form its tracker gives it**, such as `web#12` or `NOMBA-123456`. Compare it as a whole and take nothing
-  out of it: `sortKey` gives the order, `shortName` the short form to show, and `issue` of a placement the issue its group
-  belongs to.
+- **An id has the form its tracker gives it**, such as `web#12` or `NOMBA-123456`. Compare it as a whole and take
+  nothing out of it: `sortKey` gives the order, `shortName` the short form to show, and `issue` of a placement the
+  issue its group belongs to.
+- **A task goes no further than the first reading state.** It names no closed state and none later in the workflow's
+  order than the first state a work rule reads in, neither as the destination nor on the way, or the answer is
+  `PersonOnly`. It does not matter where the item stands, so leave the state out of a change that moves nothing.
+- **The person's assistant alone may do more**: it may reject an item and move one past a reading state. It never
+  completes one, and it makes no new issue in a closed state. It ends with the task: another task of the same name has
+  none of it. While Porelo's list of tasks cannot be read, the answer is `TasksUnreadable`; send the call again later.
+- **The first closed state completes, each later one rejects**, whatever their names.
+- **The lines of `ProjectFileLacks` can be copied as they are.** One may replace a line that stands, such as the list
+  of tools; it names again what that line holds. The planner checks them at every start.
 - **A length or a number of entries this contract bounds is only a technical limit.** The tracker may take less, and
   what it takes less is refused by its name.
-- **An assistant stays within what the person set.** Past it the answer is `BoundReached`, which names the bound: for a
-  split the issues and minutes of the story, for sub-agents and the WIP limit the most allowed. A story without a bound
-  takes no new issue. Any other write of a task that holds `plan` answers `OperationNotGranted`.
-- **An assistant's call whose answer was lost may be sent again as it was.** It counts once. A split answers what
-  became of the first, a changed input the first one's revision with the placements as they stand now.
+- **A plan's assistant stays within what the person set.** Past it the answer is `BoundReached`, which names the bound:
+  for a split the issues and minutes of the story, for sub-agents and the WIP limit the most allowed. A story without a
+  bound takes no new issue. Any other write of a task that holds `plan` answers `OperationNotGranted`.
+- **The call of a plan's assistant whose answer was lost may be sent again as it was.** It counts once. A split answers
+  what became of the first, a changed input the first one's revision with the placements as they stand now.
 - **An end set anew is at most 168 hours after now**, at a release, in a plan's inputs, a preview and a variant; a later
   one is `InvalidSettings`. An end a plan has already stays valid, also a later one.
 - **After a restart Porelo may hold the unattended starts**, until the person lifts it. That is one of the holds of

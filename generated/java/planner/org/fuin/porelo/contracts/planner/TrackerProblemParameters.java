@@ -62,10 +62,10 @@ import org.jspecify.annotations.Nullable;
  *     fixed words.
  * @param part The text part a refused text write is about, by its heading as the text writes it
  *     (What must be true, Plan), or `title`; empty when the write names no one part. For TextDated
- *     also a section's own heading, `paragraph` for a loose paragraph, `idea` for a discussion's
- *     words, or `answer` for the person's words to an analysis's question. For an InvalidName
- *     refusal of a page's continuation that belongs to another selection, `next`, beside the
- *     project.
+ *     also a section's own heading, `paragraph` for a loose paragraph, `words` for the first words
+ *     to an assistant, or `answer` for the person's words to an analysis's question. For an
+ *     InvalidName refusal of a page's continuation that belongs to another selection, `next`,
+ *     beside the project.
  * @param fault What is wrong in the part a refused text write names.
  * @param found The line of the part that holds the fault, at most its first 200 characters, each
  *     control or text-turning character in it shown as U+FFFD; empty for LENGTH and SECTIONS. For a
