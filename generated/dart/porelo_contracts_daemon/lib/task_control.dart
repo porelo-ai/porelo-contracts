@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.13.
+/// The contract TaskControl 1.14.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 13;
+  static const major = 1, minor = 14;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -134,6 +134,7 @@ abstract final class TaskControlContract {
     ContractCall('Start', '/TaskControl/Start', streams: Streams.asked),
     ContractCall('StartReview', '/TaskControl/StartReview', streams: Streams.asked),
     ContractCall('Stop', '/TaskControl/Stop'),
+    ContractCall('StopStart', '/TaskControl/StopStart'),
     ContractCall('Tail', '/TaskControl/Tail', streams: Streams.asked),
     ContractCall('Watch', '/TaskControl/Watch', streams: Streams.asked),
   ];
@@ -303,7 +304,8 @@ final class TaskControlClient {
   /// names each agent and provider whose usage limit an answer said is reached, for one of the account's credentials;
   /// an empty list is none, as a fresh account answers. Absent only when the account's records exist but cannot be
   /// read; a caller then takes every agent as reached. deputy says whether the account's deputy runs; NONE while the
-  /// account has none.
+  /// account has none. starts names every start under way, and every failed one while it is kept. A task's own socket
+  /// never answers it.
   Future<ListAnswer> list(ListRequest request) =>
       _caller.once(TaskControlContract.name, 'List', request.toJson(), ListAnswer.fromJson);
 
@@ -454,6 +456,17 @@ final class TaskControlClient {
   Future<StopAnswer> stop(StopRequest request) =>
       _caller.once(TaskControlContract.name, 'Stop', request.toJson(), StopAnswer.fromJson);
 
+  /// Ends a start under way, whoever began it, before its container exists and after.
+  ///
+  /// What the start made for a new task is taken away. A task that was there before, brought back or run again, is
+  /// stopped and keeps its work. The call that began the start is answered with reason "start_stopped".
+  ///
+  /// Either the start is ended or it succeeds, never both: once its task is handed to its session or its run, this
+  /// answers ALREADY_OVER and touches nothing, and Stop ends the task. Not served on a task's own socket, which answers
+  /// MethodNotFound.
+  Future<StopStartAnswer> stopStart(StopStartRequest request) =>
+      _caller.once(TaskControlContract.name, 'StopStart', request.toJson(), StopStartAnswer.fromJson);
+
   /// Reads one of a task's log files, and asked for a stream follows it as it is written.
   ///
   /// The log name is checked against the files that are there rather than resolved as a path.
@@ -474,7 +487,8 @@ final class TaskControlClient {
   ///
   /// startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit recorded,
   /// cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or ended are each
-  /// a change.
+  /// a change. So is each change of a start, sent at most once a second for one start; a start that begins, fails or
+  /// goes is always sent. On a task's own socket a change of a start alone sends nothing.
   Future<WatchAnswer> watch(WatchRequest request) =>
       _caller.once(TaskControlContract.name, 'Watch', request.toJson(), WatchAnswer.fromJson);
 
@@ -1695,6 +1709,7 @@ final class ListAnswer {
     this.restartedAt,
     this.usageReached,
     this.deputy,
+    this.starts,
   });
 
   factory ListAnswer.fromJson(Object? document, [String place = '']) {
@@ -1706,6 +1721,7 @@ final class ListAnswer {
       restartedAt: members.optional('restartedAt', Members.text),
       usageReached: members.optional('usageReached', Members.listOf(UsageLimit.fromJson)),
       deputy: members.optional('deputy', Deputy.fromJson),
+      starts: members.optional('starts', Members.listOf(RunningStart.fromJson)),
     );
   }
 
@@ -1721,6 +1737,10 @@ final class ListAnswer {
 
   final Deputy? deputy;
 
+  /// The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+  /// than 1.14, and always on a task's own socket.
+  final List<RunningStart>? starts;
+
   Map<String, Object?> toJson() => {
     'tasks': [for (final e1 in tasks) e1.toJson()],
     'unrecognized': unrecognized,
@@ -1728,10 +1748,11 @@ final class ListAnswer {
     'restartedAt': ?restartedAt,
     if (usageReached case final v1?) 'usageReached': [for (final e2 in v1) e2.toJson()],
     'deputy': ?deputy?.toJson(),
+    if (starts case final v1?) 'starts': [for (final e2 in v1) e2.toJson()],
   };
 
   @override
-  String toString() => 'ListAnswer(tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy)';
+  String toString() => 'ListAnswer(tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy, starts)';
 }
 
 /// The request of List.
@@ -2054,6 +2075,152 @@ final class ResultRequest {
 
   @override
   String toString() => 'ResultRequest(task, now)';
+}
+
+/// One start, whoever began it: a client, the planner, a task or the command line. It is here from the moment its
+/// arguments are accepted; a dry run is not.
+///
+/// It has succeeded when its task is handed to its session or its run, whether the call of Start has returned or not.
+/// It then goes, and never before its task is in tasks. One that was stopped goes too. One that failed stays until a
+/// start of the same project is accepted that names the same task or the same callerKey, "" never matching, at most 24
+/// hours after it failed, and through a restart of the daemon. One whose process is gone before it ended, such as a
+/// start inside a daemon that was stopped, is FAILED.
+///
+/// Its task can be in tasks at the same time: while it is brought back, once its container exists, and after a failure
+/// that kept it. container is then the task's name.
+final class RunningStart {
+  const RunningStart({
+    required this.id,
+    required this.project,
+    required this.task,
+    required this.display,
+    required this.agent,
+    required this.mode,
+    required this.callerKey,
+    this.container,
+    required this.startedAt,
+    required this.state,
+    this.step,
+    this.done,
+    this.of,
+    required this.progress,
+    this.secondsLeft,
+    this.reason,
+    this.detail,
+    this.refusal,
+  });
+
+  factory RunningStart.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return RunningStart(
+      id: members.required('id', Members.text),
+      project: members.required('project', Members.text),
+      task: members.required('task', Members.text),
+      display: members.required('display', Members.text),
+      agent: members.required('agent', Members.text),
+      mode: members.required('mode', Members.text),
+      callerKey: members.required('callerKey', Members.text),
+      container: members.optional('container', Members.text),
+      startedAt: members.required('startedAt', Members.text),
+      state: members.required('state', Members.text),
+      step: members.optional('step', StartStep.fromJson),
+      done: members.optional('done', Members.whole),
+      of: members.optional('of', Members.whole),
+      progress: members.required('progress', Members.fraction),
+      secondsLeft: members.optional('secondsLeft', Members.whole),
+      reason: members.optional('reason', Members.text),
+      detail: members.optional('detail', Members.listOf(Members.text)),
+      refusal: members.optional('refusal', StartRefusal.fromJson),
+    );
+  }
+
+  /// Names this start to StopStart. Opaque, and never given to another start.
+  final String id;
+
+  /// Project the task belongs to, or "" when it has none.
+  final String project;
+
+  /// Task name within the project.
+  final String task;
+
+  /// What a client shows for the task, as Task.display.
+  final String display;
+
+  /// The agent it starts, by the name Agents reports; "" when it has none or none is settled yet.
+  final String agent;
+
+  /// SHELL, AGENT or UNATTENDED, as Task.mode.
+  final String mode;
+
+  /// The key Start's callerKey gave, as given; "" when the start was given none.
+  final String callerKey;
+
+  /// The task's container, by the name every other call takes. Absent while it does not exist, also once it is removed.
+  final String? container;
+
+  /// When the start began, ISO-8601 in UTC.
+  final String startedAt;
+
+  /// One of [RunningStartState], or a word this code does not know.
+  final String state;
+
+  /// The step it is at; for FAILED the one that failed, with its cause. Absent where the first had not begun.
+  final StartStep? step;
+
+  /// How many of the repositories are fetched, and of how many. Both only while repositories are fetched.
+  final int? done;
+
+  final int? of;
+
+  /// How much of the start is done, from 0 to 1. It never goes back, and it moves only when something is really done,
+  /// never by a clock.
+  final double progress;
+
+  /// How many seconds are probably left, by the earlier starts on this machine. Absent where none was measured, and for
+  /// FAILED.
+  final int? secondsLeft;
+
+  /// Always with FAILED, else absent: why, the word StartAnswer.reason has; "start_failed" where the start had none.
+  final String? reason;
+
+  /// Always with FAILED, else absent: the lines that say why, for a person.
+  final List<String>? detail;
+
+  /// With FAILED, where the start was refused with a named error; absent where it was not, as from the command line.
+  final StartRefusal? refusal;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    'project': project,
+    'task': task,
+    'display': display,
+    'agent': agent,
+    'mode': mode,
+    'callerKey': callerKey,
+    'container': ?container,
+    'startedAt': startedAt,
+    'state': state,
+    'step': ?step?.toJson(),
+    'done': ?done,
+    'of': ?of,
+    'progress': progress,
+    'secondsLeft': ?secondsLeft,
+    'reason': ?reason,
+    'detail': ?detail,
+    'refusal': ?refusal?.toJson(),
+  };
+
+  @override
+  String toString() =>
+      'RunningStart(id, project, task, display, agent, mode, callerKey, container, startedAt, state, step, done, of, progress, secondsLeft, reason, detail, refusal)';
+}
+
+/// The known words; a later version may add one.
+abstract final class RunningStartState {
+  static const starting = 'STARTING';
+  static const failed = 'FAILED';
+
+  static const values = [starting, failed];
 }
 
 /// The answer of Screen.
@@ -2514,8 +2681,9 @@ final class StartAnswer {
   /// which this method never answers: "task_not_chosen" (75): the checkout already has tasks of the project and nobody
   /// said which to go into. "host_answer_unreadable" (69): a start on a host did not answer one started or refusal
   /// object alone. "host_not_certified" (65): the host asked for a certificate this machine does not give.
-  /// "host_key_mismatch" (77): the host showed another ssh host key than the organization's card of it pins. A client
-  /// shows a word it does not know by itself; this list may grow.
+  /// "host_key_mismatch" (77): the host showed another ssh host key than the organization's card of it pins.
+  /// "start_stopped" (70): StopStart ended the start. A client shows a word it does not know by itself; this list may
+  /// grow.
   final String? reason;
 
   /// The name of the given file a screened start was refused for, on the final reply of a start whose reason is
@@ -2703,6 +2871,30 @@ abstract final class StartOutcome {
     forgeCredentialMissing,
     signingKeyMissing,
   ];
+}
+
+/// The named error of this contract a start was refused with, as the call that started it was answered.
+final class StartRefusal {
+  const StartRefusal({required this.name, required this.parameters});
+
+  factory StartRefusal.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return StartRefusal(
+      name: members.required('name', Members.text),
+      parameters: members.required('parameters', Members.object),
+    );
+  }
+
+  /// The error's name, such as CallerKeyUsed.
+  final String name;
+
+  /// The error's parameters, as the error has them.
+  final Map<String, Object?> parameters;
+
+  Map<String, Object?> toJson() => {'name': name, 'parameters': parameters};
+
+  @override
+  String toString() => 'StartRefusal(name, parameters)';
 }
 
 /// The request of Start.
@@ -3459,6 +3651,57 @@ final class StopRequest {
 
   @override
   String toString() => 'StopRequest(task)';
+}
+
+/// The answer of StopStart.
+final class StopStartAnswer {
+  const StopStartAnswer({required this.outcome, required this.detail});
+
+  factory StopStartAnswer.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return StopStartAnswer(
+      outcome: members.required('outcome', Members.text),
+      detail: members.required('detail', Members.text),
+    );
+  }
+
+  /// One of [StopStartOutcome], or a word this code does not know.
+  final String outcome;
+
+  /// Why, in words, for NOT_STOPPED; "" otherwise.
+  final String detail;
+
+  Map<String, Object?> toJson() => {'outcome': outcome, 'detail': detail};
+
+  @override
+  String toString() => 'StopStartAnswer(outcome, detail)';
+}
+
+/// The known words; a later version may add one.
+abstract final class StopStartOutcome {
+  static const stopped = 'STOPPED';
+  static const alreadyOver = 'ALREADY_OVER';
+  static const notStopped = 'NOT_STOPPED';
+
+  static const values = [stopped, alreadyOver, notStopped];
+}
+
+/// The request of StopStart.
+final class StopStartRequest {
+  const StopStartRequest({required this.id});
+
+  factory StopStartRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return StopStartRequest(id: members.required('id', Members.text));
+  }
+
+  /// The start, by its id in List or Watch.
+  final String id;
+
+  Map<String, Object?> toJson() => {'id': id};
+
+  @override
+  String toString() => 'StopStartRequest(id)';
 }
 
 /// The answer of Tail.
@@ -4292,6 +4535,7 @@ final class WatchAnswer {
     this.restartedAt,
     this.usageReached,
     this.deputy,
+    this.starts,
   });
 
   factory WatchAnswer.fromJson(Object? document, [String place = '']) {
@@ -4303,6 +4547,7 @@ final class WatchAnswer {
       restartedAt: members.optional('restartedAt', Members.text),
       usageReached: members.optional('usageReached', Members.listOf(UsageLimit.fromJson)),
       deputy: members.optional('deputy', Deputy.fromJson),
+      starts: members.optional('starts', Members.listOf(RunningStart.fromJson)),
     );
   }
 
@@ -4318,6 +4563,10 @@ final class WatchAnswer {
 
   final Deputy? deputy;
 
+  /// The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+  /// than 1.14, and always on a task's own socket.
+  final List<RunningStart>? starts;
+
   Map<String, Object?> toJson() => {
     'tasks': [for (final e1 in tasks) e1.toJson()],
     'unrecognized': unrecognized,
@@ -4325,10 +4574,11 @@ final class WatchAnswer {
     'restartedAt': ?restartedAt,
     if (usageReached case final v1?) 'usageReached': [for (final e2 in v1) e2.toJson()],
     'deputy': ?deputy?.toJson(),
+    if (starts case final v1?) 'starts': [for (final e2 in v1) e2.toJson()],
   };
 
   @override
-  String toString() => 'WatchAnswer(tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy)';
+  String toString() => 'WatchAnswer(tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy, starts)';
 }
 
 /// The request of Watch.

@@ -144,6 +144,15 @@ public final class TaskControlRoutes {
                                                     answers.last(
                                                             server.stop(
                                                                     call.as(StopRequest.class))));
+                            case STOP_START ->
+                                    OperationRoutes.Binding.of(
+                                            StopStartRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.stopStart(
+                                                                    call.as(
+                                                                            StopStartRequest
+                                                                                    .class))));
                             case TAIL ->
                                     OperationRoutes.Binding.of(
                                             TailRequest::read,

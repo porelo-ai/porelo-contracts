@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.13" })
+@info(#{ version: "1.14" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -776,6 +776,79 @@ model TaskView {
 ])
 scalar Outcome extends string;
 
+/**
+ * One start, whoever began it: a client, the planner, a task or the command line. It is here from the moment its
+ * arguments are accepted; a dry run is not.
+ *
+ * It has succeeded when its task is handed to its session or its run, whether the call of Start has returned or not.
+ * It then goes, and never before its task is in tasks. One that was stopped goes too. One that failed stays until a
+ * start of the same project is accepted that names the same task or the same callerKey, "" never matching, at most 24
+ * hours after it failed, and through a restart of the daemon. One whose process is gone before it ended, such as a
+ * start inside a daemon that was stopped, is FAILED.
+ *
+ * Its task can be in tasks at the same time: while it is brought back, once its container exists, and after a failure
+ * that kept it. container is then the task's name.
+ */
+model RunningStart {
+    /** Names this start to StopStart. Opaque, and never given to another start. */
+    id: string;
+    /** Project the task belongs to, or "" when it has none. */
+    project: string;
+    /** Task name within the project. */
+    task: string;
+    /** What a client shows for the task, as Task.display. */
+    display: string;
+    /** The agent it starts, by the name Agents reports; "" when it has none or none is settled yet. */
+    agent: string;
+    /** SHELL, AGENT or UNATTENDED, as Task.mode. */
+    mode: string;
+    /** The key Start's callerKey gave, as given; "" when the start was given none. */
+    callerKey: string;
+    /** The task's container, by the name every other call takes. Absent while it does not exist, also once it is removed. */
+    container?: string;
+    /** When the start began, ISO-8601 in UTC. */
+    startedAt: string;
+    state: RunningStartState;
+    /** The step it is at; for FAILED the one that failed, with its cause. Absent where the first had not begun. */
+    step?: StartStep;
+    /** How many of the repositories are fetched, and of how many. Both only while repositories are fetched. */
+    done?: int64;
+    of?: int64;
+    /**
+     * How much of the start is done, from 0 to 1. It never goes back, and it moves only when something is really done,
+     * never by a clock.
+     */
+    @minValue(0) @maxValue(1) progress: float64;
+    /**
+     * How many seconds are probably left, by the earlier starts on this machine. Absent where none was measured, and for
+     * FAILED.
+     */
+    @minValue(0) secondsLeft?: int64;
+    /** Always with FAILED, else absent: why, the word StartAnswer.reason has; "start_failed" where the start had none. */
+    reason?: string;
+    /** Always with FAILED, else absent: the lines that say why, for a person. */
+    detail?: string[];
+    /** With FAILED, where the start was refused with a named error; absent where it was not, as from the command line. */
+    refusal?: StartRefusal;
+}
+
+/** The named error of this contract a start was refused with, as the call that started it was answered. */
+model StartRefusal {
+    /** The error's name, such as CallerKeyUsed. */
+    name: string;
+    /** The error's parameters, as the error has them. */
+    parameters: Record<unknown>;
+}
+
+/**
+ * Where a listed start stands.
+ *
+ * - `STARTING`: It is under way.
+ * - `FAILED`: It ended without success. reason and detail say why; its task may be there all the same.
+ */
+@extension("x-porelo-words", #["STARTING", "FAILED"])
+scalar RunningStartState extends string;
+
 /** The request of List. */
 model ListRequest {}
 
@@ -787,6 +860,12 @@ model ListAnswer {
     restartedAt?: string;
     usageReached?: UsageLimit[];
     deputy?: Deputy;
+    /**
+     * The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+     * than 1.14, and always on a task's own socket.
+     */
+    @extension("x-porelo-task", "false a task is told of no start, since one may be another project's")
+    starts?: RunningStart[];
 }
 
 /**
@@ -804,6 +883,7 @@ model ListAnswer {
  * account's credentials; an empty list is none, as a fresh account answers. Absent only when the account's
  * records exist but cannot be read; a caller then takes every agent as reached.
  * deputy says whether the account's deputy runs; NONE while the account has none.
+ * starts names every start under way, and every failed one while it is kept. A task's own socket never answers it.
  */
 @post
 @route("/TaskControl/List")
@@ -939,6 +1019,12 @@ model WatchAnswer {
     restartedAt?: string;
     usageReached?: UsageLimit[];
     deputy?: Deputy;
+    /**
+     * The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+     * than 1.14, and always on a task's own socket.
+     */
+    @extension("x-porelo-task", "false a task is told of no start, since one may be another project's")
+    starts?: RunningStart[];
 }
 
 /** The events of Watch. */
@@ -960,7 +1046,8 @@ union WatchEvents {
  *
  * startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit
  * recorded, cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or
- * ended are each a change.
+ * ended are each a change. So is each change of a start, sent at most once a second for one start; a start that
+ * begins, fails or goes is always sent. On a task's own socket a change of a start alone sends nothing.
  */
 @post
 @route("/TaskControl/Watch")
@@ -1701,6 +1788,7 @@ model StartAnswer {
      * "host_answer_unreadable" (69): a start on a host did not answer one started or refusal object alone.
      * "host_not_certified" (65): the host asked for a certificate this machine does not give.
      * "host_key_mismatch" (77): the host showed another ssh host key than the organization's card of it pins.
+     * "start_stopped" (70): StopStart ended the start.
      * A client shows a word it does not know by itself; this list may grow.
      */
     reason?: string;
@@ -2119,6 +2207,47 @@ model StopAnswer {
 @extension("x-porelo-function", "TaskControl")
 @extension("x-mcp", true)
 op Stop(@body request: StopRequest): StopAnswer | Errors;
+
+/** The request of StopStart. */
+model StopStartRequest {
+    /** The start, by its id in List or Watch. */
+    id: string;
+}
+
+/** The answer of StopStart. */
+model StopStartAnswer {
+    outcome: StopStartOutcome;
+    /** Why, in words, for NOT_STOPPED; "" otherwise. */
+    detail: string;
+}
+
+/**
+ * What became of a StopStart.
+ *
+ * - `STOPPED`: The start is ended, and it is in List no more.
+ * - `ALREADY_OVER`: Nothing was under way by that id: the start succeeded, failed or was stopped before, or the id is
+ *   unknown. A failed one stays in List.
+ * - `NOT_STOPPED`: It could not be ended. detail says why, and the start is still in List.
+ */
+@extension("x-porelo-words", #["STOPPED", "ALREADY_OVER", "NOT_STOPPED"])
+scalar StopStartOutcome extends string;
+
+/**
+ * Ends a start under way, whoever began it, before its container exists and after.
+ *
+ * What the start made for a new task is taken away. A task that was there before, brought back or run again, is
+ * stopped and keeps its work. The call that began the start is answered with reason "start_stopped".
+ *
+ * Either the start is ended or it succeeds, never both: once its task is handed to its session or its run, this answers
+ * ALREADY_OVER and touches nothing, and Stop ends the task. Not served on a task's own socket, which answers
+ * MethodNotFound.
+ */
+@post
+@route("/TaskControl/StopStart")
+@extension("x-porelo-function", "TaskControl")
+@extension("x-porelo-since", 14)
+@extension("x-mcp", "false only the person's own programs stop a start")
+op StopStart(@body request: StopStartRequest): StopStartAnswer | Errors;
 
 /** The request of Remove. */
 model RemoveRequest {

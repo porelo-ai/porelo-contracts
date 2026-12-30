@@ -206,7 +206,8 @@ public record TaskControlClient(HttpClient http) {
      * provider whose usage limit an answer said is reached, for one of the account's credentials;
      * an empty list is none, as a fresh account answers. Absent only when the account's records
      * exist but cannot be read; a caller then takes every agent as reached. deputy says whether the
-     * account's deputy runs; NONE while the account has none.
+     * account's deputy runs; NONE while the account has none. starts names every start under way,
+     * and every failed one while it is kept. A task's own socket never answers it.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -584,6 +585,31 @@ public record TaskControlClient(HttpClient http) {
     }
 
     /**
+     * Ends a start under way, whoever began it, before its container exists and after.
+     *
+     * <p>What the start made for a new task is taken away. A task that was there before, brought
+     * back or run again, is stopped and keeps its work. The call that began the start is answered
+     * with reason "start_stopped".
+     *
+     * <p>Either the start is ended or it succeeds, never both: once its task is handed to its
+     * session or its run, this answers ALREADY_OVER and touches nothing, and Stop ends the task.
+     * Not served on a task's own socket, which answers MethodNotFound.
+     *
+     * @param request The request.
+     * @param limits How long and how much.
+     * @return The answer.
+     * @throws CallFailedException If no whole answer came.
+     */
+    public StopStartAnswer stopStart(final StopStartRequest request, final Limits limits)
+            throws CallFailedException {
+        try {
+            return http.call(Operation.STOP_START, request, StopStartAnswer::read, limits).value();
+        } catch (final ContractException ex) {
+            throw TaskControlErrors.typed(ex);
+        }
+    }
+
+    /**
      * Reads one of a task's log files, and asked for a stream follows it as it is written.
      *
      * <p>The log name is checked against the files that are there rather than resolved as a path.
@@ -639,7 +665,9 @@ public record TaskControlClient(HttpClient http) {
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
      * lifted, a limit recorded, cleared or ended, a change of the deputy's state, one of a task's
-     * heldRevision and a view opened or ended are each a change.
+     * heldRevision and a view opened or ended are each a change. So is each change of a start, sent
+     * at most once a second for one start; a start that begins, fails or goes is always sent. On a
+     * task's own socket a change of a start alone sends nothing.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -667,7 +695,9 @@ public record TaskControlClient(HttpClient http) {
      *
      * <p>startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or
      * lifted, a limit recorded, cleared or ended, a change of the deputy's state, one of a task's
-     * heldRevision and a view opened or ended are each a change.
+     * heldRevision and a view opened or ended are each a change. So is each change of a start, sent
+     * at most once a second for one start; a start that begins, fails or goes is always sent. On a
+     * task's own socket a change of a start alone sends nothing.
      *
      * @param request The request.
      * @param limits How long and how much.

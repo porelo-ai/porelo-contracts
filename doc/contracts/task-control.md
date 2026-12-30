@@ -28,6 +28,7 @@ is answered with
 - **`Tail`** follows one of a task's logs, **`Screen`** shows its terminal, and **`Result`** gives the file it hands
   back.
 - **`CloseView`** closes the open view of a task's virtual screen, and nothing else of the task.
+- **`StopStart`** ends a start under way, whoever began it.
 - **`Stop`** ends a task and keeps its work; **`Remove`** takes it away with its workspace.
 - **`Info`** and **`Describe`** say what this daemon is, what it offers and how it protects a task.
 
@@ -36,6 +37,12 @@ is answered with
 - **`Remove` asks before it destroys.** While a task runs, holds work that never reached the gate, or cannot say what it
   holds, the outcome says so and nothing is removed. Show that as a question to the person.
 - **Ask for `Start` as a stream**: building an image takes minutes.
+- **`starts` of `List` and `Watch` shows every start, not only your own**, with its step, its `progress` and, where one
+  was measured on this machine, the seconds left. One that succeeded goes once its task is in `tasks`; one that failed
+  stays with `reason` and `detail`. Absent, the daemon is from before 1.14; a task is never told of a start.
+- **A start and its task can both be there**: `container` of the start is then `name` of the task. Show them as one, with
+  the start's step, or with why it failed.
+- **`ALREADY_OVER` of `StopStart` is no fault.** The start may have succeeded, so look for its task; `Stop` ends that.
 - **Send `Start` and `CanStart` only what the daemon offers.** Each input names its function by the mark
   `x-porelo-function`, one without it belongs to `TaskControl`. An input whose function is not in `Describe`'s answer is
   refused as `InvalidParameter` with its name, before anything is made; left out, `null` or `false` it asks for nothing,

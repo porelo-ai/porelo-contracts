@@ -22,6 +22,8 @@ import org.jspecify.annotations.Nullable;
  * @param deputy The account's deputy. state is NONE (the account has none), LIVE (its task runs) or
  *     DOWN (it has one and its task does not run); task names the deputy's task where state is LIVE
  *     or DOWN.
+ * @param starts The starts under way and the failed ones, as RunningStart says; an empty list is
+ *     none. Absent from a daemon older than 1.14, and always on a task's own socket.
  */
 public record ListAnswer(
         List<Task> tasks,
@@ -29,7 +31,8 @@ public record ListAnswer(
         @Nullable List<StartsHold> startsHeld,
         @Nullable String restartedAt,
         @Nullable List<UsageLimit> usageReached,
-        @Nullable Deputy deputy)
+        @Nullable Deputy deputy,
+        @Nullable List<RunningStart> starts)
         implements WireRecord {
 
     /** How it is read. */
@@ -46,11 +49,19 @@ public record ListAnswer(
                         final List<UsageLimit> usageReached =
                                 members_.optional("usageReached", Shapes.list(UsageLimit.SHAPE));
                         final Deputy deputy = members_.optional("deputy", Deputy.SHAPE);
+                        final List<RunningStart> starts =
+                                members_.optional("starts", Shapes.list(RunningStart.SHAPE));
                         if (!members_.sound() || tasks == null || unrecognized == null) {
                             return null;
                         }
                         return new ListAnswer(
-                                tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy);
+                                tasks,
+                                unrecognized,
+                                startsHeld,
+                                restartedAt,
+                                usageReached,
+                                deputy,
+                                starts);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -59,6 +70,7 @@ public record ListAnswer(
         unrecognized = List.copyOf(unrecognized);
         startsHeld = startsHeld == null ? null : List.copyOf(startsHeld);
         usageReached = usageReached == null ? null : List.copyOf(usageReached);
+        starts = starts == null ? null : List.copyOf(starts);
     }
 
     /**
@@ -89,6 +101,9 @@ public record ListAnswer(
         if (this.deputy != null) {
             document.put("deputy", this.deputy.toDocument());
         }
+        if (this.starts != null) {
+            document.put("starts", Shapes.each(this.starts, each1 -> each1.toDocument()));
+        }
         return document;
     }
 
@@ -113,13 +128,15 @@ public record ListAnswer(
                 .startsHeld(this.startsHeld)
                 .restartedAt(this.restartedAt)
                 .usageReached(this.usageReached)
-                .deputy(this.deputy);
+                .deputy(this.deputy)
+                .starts(this.starts);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ListAnswer[tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy]";
+        return "ListAnswer[tasks, unrecognized, startsHeld, restartedAt, usageReached, deputy,"
+                   + " starts]";
     }
 
     /** Builds the record. */
@@ -130,6 +147,7 @@ public record ListAnswer(
         private @Nullable String restartedAt;
         private @Nullable List<UsageLimit> usageReached;
         private @Nullable Deputy deputy;
+        private @Nullable List<RunningStart> starts;
 
         private Builder() {}
 
@@ -200,6 +218,17 @@ public record ListAnswer(
         }
 
         /**
+         * Sets starts.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder starts(final @Nullable List<RunningStart> value) {
+            this.starts = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -212,7 +241,8 @@ public record ListAnswer(
                     this.startsHeld,
                     this.restartedAt,
                     this.usageReached,
-                    this.deputy);
+                    this.deputy,
+                    this.starts);
         }
     }
 }

@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: TaskControl
-  version: '1.13'
+  version: '1.14'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -929,6 +929,7 @@ paths:
         account's credentials; an empty list is none, as a fresh account answers. Absent only when the account's
         records exist but cannot be read; a caller then takes every agent as reached.
         deputy says whether the account's deputy runs; NONE while the account has none.
+        starts names every start under way, and every failed one while it is kept. A task's own socket never answers it.
       parameters: []
       responses:
         '200':
@@ -2259,6 +2260,144 @@ paths:
               $ref: '#/components/schemas/StopRequest'
       x-mcp: true
       x-porelo-function: TaskControl
+  /TaskControl/StopStart:
+    post:
+      operationId: StopStart
+      description: |-
+        Ends a start under way, whoever began it, before its container exists and after.
+
+        What the start made for a new task is taken away. A task that was there before, brought back or run again, is
+        stopped and keeps its work. The call that began the start is answered with reason "start_stopped".
+
+        Either the start is ended or it succeeds, never both: once its task is handed to its session or its run, this answers
+        ALREADY_OVER and touches nothing, and Stop ends the task. Not served on a task's own socket, which answers
+        MethodNotFound.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StopStartAnswer'
+        '403':
+          description: |-
+            A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not
+            start, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, ""
+            for one a person started or none.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/NotItsOwn'
+                  - $ref: '#/components/schemas/ProjectNotItsOwn'
+                  - $ref: '#/components/schemas/NotTheTasksPush'
+                  - $ref: '#/components/schemas/NotAllowed'
+                  - $ref: '#/components/schemas/FirstStartRefused'
+                  - $ref: '#/components/schemas/RunTooLong'
+                  - $ref: '#/components/schemas/AgentNotAllowed'
+                  - $ref: '#/components/schemas/ParameterNotAllowed'
+                  - $ref: '#/components/schemas/UnattendedOnly'
+                  - $ref: '#/components/schemas/StartRuleBroken'
+                  - $ref: '#/components/schemas/ForgeCredentialRefused'
+        '404':
+          description: |-
+            A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as
+            TaskControl/List.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/MethodNotFound'
+                  - $ref: '#/components/schemas/NoConversation'
+                  - $ref: '#/components/schemas/NoSuchDestination'
+                  - $ref: '#/components/schemas/NoSuchTask'
+                  - $ref: '#/components/schemas/UnknownForge'
+                  - $ref: '#/components/schemas/NoPullRequest'
+                  - $ref: '#/components/schemas/NoSuchLog'
+                  - $ref: '#/components/schemas/NoSuchPullRequest'
+                  - $ref: '#/components/schemas/NoSuchProject'
+                  - $ref: '#/components/schemas/NoResultNamed'
+        '409':
+          description: |-
+            Start refuses a repository reached over ssh at a host this machine never met, before anything is
+            made: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UnknownHostKey'
+                  - $ref: '#/components/schemas/StartsHeld'
+                  - $ref: '#/components/schemas/SourcesRefused'
+                  - $ref: '#/components/schemas/CheckoutRefused'
+                  - $ref: '#/components/schemas/EarlierWorkWaits'
+                  - $ref: '#/components/schemas/BranchTaken'
+                  - $ref: '#/components/schemas/ContainerNameTaken'
+                  - $ref: '#/components/schemas/ChildLimitReached'
+                  - $ref: '#/components/schemas/CallerKeyUsed'
+                  - $ref: '#/components/schemas/NoCertifiedKey'
+                  - $ref: '#/components/schemas/NotReleased'
+                  - $ref: '#/components/schemas/MadeWithAnother'
+                  - $ref: '#/components/schemas/AlreadyStarting'
+                  - $ref: '#/components/schemas/NoAgent'
+                  - $ref: '#/components/schemas/RightsChanged'
+                  - $ref: '#/components/schemas/SignInNeeded'
+                  - $ref: '#/components/schemas/PullRequestEnded'
+                  - $ref: '#/components/schemas/ReviewWorking'
+                  - $ref: '#/components/schemas/ReviewKeepsClass'
+                  - $ref: '#/components/schemas/SeveralReviews'
+        '422':
+          description: |-
+            A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was
+            sent.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/InvalidParameter'
+                  - $ref: '#/components/schemas/StreamRequired'
+                  - $ref: '#/components/schemas/ProjectRequired'
+                  - $ref: '#/components/schemas/FileNameRefused'
+                  - $ref: '#/components/schemas/NotAPicture'
+                  - $ref: '#/components/schemas/PictureTooLarge'
+                  - $ref: '#/components/schemas/PromptRequired'
+                  - $ref: '#/components/schemas/RunTooShort'
+                  - $ref: '#/components/schemas/NotACheckout'
+                  - $ref: '#/components/schemas/PageCursorRefused'
+                  - $ref: '#/components/schemas/AgentNotNamed'
+        '500':
+          description: Anything else that went wrong. The message is for a person, not for a client to match on.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/Failed'
+                  - $ref: '#/components/schemas/EcosystemsNotListed'
+        '503':
+          description: |-
+            Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,
+            before anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,
+            NOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was
+            trusted; 'fix' is the command that helps, or "".
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - $ref: '#/components/schemas/UpstreamUnreadable'
+                  - $ref: '#/components/schemas/CheckImpossible'
+                  - $ref: '#/components/schemas/PlaceUnreadable'
+                  - $ref: '#/components/schemas/VaultLocked'
+                  - $ref: '#/components/schemas/ForgeRateLimited'
+                  - $ref: '#/components/schemas/ViewNotClosed'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StopStartRequest'
+      x-mcp: false only the person's own programs stop a start
+      x-porelo-since: 14
+      x-porelo-function: TaskControl
   /TaskControl/Tail:
     post:
       operationId: Tail
@@ -2432,7 +2571,8 @@ paths:
 
         startsHeld, restartedAt, usageReached and deputy as List answers them; a hold set or lifted, a limit
         recorded, cleared or ended, a change of the deputy's state, one of a task's heldRevision and a view opened or
-        ended are each a change.
+        ended are each a change. So is each change of a start, sent at most once a second for one start; a start that
+        begins, fails or goes is always sent. On a task's own socket a change of a start alone sends nothing.
       parameters: []
       responses:
         '200':
@@ -4355,6 +4495,14 @@ components:
             $ref: '#/components/schemas/UsageLimit'
         deputy:
           $ref: '#/components/schemas/Deputy'
+        starts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunningStart'
+          description: |-
+            The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+            than 1.14, and always on a task's own socket.
+          x-porelo-task: false a task is told of no start, since one may be another project's
       description: The answer of List.
     ListRequest:
       type: object
@@ -5778,6 +5926,107 @@ components:
             - minutes
       description: A Start asked for a run of less than a minute; 'minutes' is what it asked for.
       x-porelo-kind: invalid
+    RunningStart:
+      type: object
+      required:
+        - id
+        - project
+        - task
+        - display
+        - agent
+        - mode
+        - callerKey
+        - startedAt
+        - state
+        - progress
+      properties:
+        id:
+          type: string
+          description: Names this start to StopStart. Opaque, and never given to another start.
+        project:
+          type: string
+          description: Project the task belongs to, or "" when it has none.
+        task:
+          type: string
+          description: Task name within the project.
+        display:
+          type: string
+          description: What a client shows for the task, as Task.display.
+        agent:
+          type: string
+          description: The agent it starts, by the name Agents reports; "" when it has none or none is settled yet.
+        mode:
+          type: string
+          description: SHELL, AGENT or UNATTENDED, as Task.mode.
+        callerKey:
+          type: string
+          description: The key Start's callerKey gave, as given; "" when the start was given none.
+        container:
+          type: string
+          description: The task's container, by the name every other call takes. Absent while it does not exist, also once it is removed.
+        startedAt:
+          type: string
+          description: When the start began, ISO-8601 in UTC.
+        state:
+          $ref: '#/components/schemas/RunningStartState'
+        step:
+          $ref: '#/components/schemas/StartStep'
+          description: The step it is at; for FAILED the one that failed, with its cause. Absent where the first had not begun.
+        done:
+          type: integer
+          format: int64
+          description: How many of the repositories are fetched, and of how many. Both only while repositories are fetched.
+        of:
+          type: integer
+          format: int64
+        progress:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: |-
+            How much of the start is done, from 0 to 1. It never goes back, and it moves only when something is really done,
+            never by a clock.
+        secondsLeft:
+          type: integer
+          format: int64
+          minimum: 0
+          description: |-
+            How many seconds are probably left, by the earlier starts on this machine. Absent where none was measured, and for
+            FAILED.
+        reason:
+          type: string
+          description: 'Always with FAILED, else absent: why, the word StartAnswer.reason has; "start_failed" where the start had none.'
+        detail:
+          type: array
+          items:
+            type: string
+          description: 'Always with FAILED, else absent: the lines that say why, for a person.'
+        refusal:
+          $ref: '#/components/schemas/StartRefusal'
+          description: With FAILED, where the start was refused with a named error; absent where it was not, as from the command line.
+      description: |-
+        One start, whoever began it: a client, the planner, a task or the command line. It is here from the moment its
+        arguments are accepted; a dry run is not.
+
+        It has succeeded when its task is handed to its session or its run, whether the call of Start has returned or not.
+        It then goes, and never before its task is in tasks. One that was stopped goes too. One that failed stays until a
+        start of the same project is accepted that names the same task or the same callerKey, "" never matching, at most 24
+        hours after it failed, and through a restart of the daemon. One whose process is gone before it ended, such as a
+        start inside a daemon that was stopped, is FAILED.
+
+        Its task can be in tasks at the same time: while it is brought back, once its container exists, and after a failure
+        that kept it. container is then the task's name.
+    RunningStartState:
+      type: string
+      description: |-
+        Where a listed start stands.
+
+        - `STARTING`: It is under way.
+        - `FAILED`: It ended without success. reason and detail say why; its task may be there all the same.
+      x-porelo-words:
+        - STARTING
+        - FAILED
     ScreenAnswer:
       type: object
       required:
@@ -6302,6 +6551,7 @@ components:
             "host_answer_unreadable" (69): a start on a host did not answer one started or refusal object alone.
             "host_not_certified" (65): the host asked for a certificate this machine does not give.
             "host_key_mismatch" (77): the host showed another ssh host key than the organization's card of it pins.
+            "start_stopped" (70): StopStart ended the start.
             A client shows a word it does not know by itself; this list may grow.
         givenRefused:
           type: string
@@ -6555,6 +6805,20 @@ components:
         - ONLINE_REFUSED
         - FORGE_CREDENTIAL_MISSING
         - SIGNING_KEY_MISSING
+    StartRefusal:
+      type: object
+      required:
+        - name
+        - parameters
+      properties:
+        name:
+          type: string
+          description: The error's name, such as CallerKeyUsed.
+        parameters:
+          type: object
+          additionalProperties: {}
+          description: The error's parameters, as the error has them.
+      description: The named error of this contract a start was refused with, as the call that started it was answered.
     StartRequest:
       type: object
       properties:
@@ -7234,6 +7498,40 @@ components:
           type: string
           description: Container name.
       description: The request of Stop.
+    StopStartAnswer:
+      type: object
+      required:
+        - outcome
+        - detail
+      properties:
+        outcome:
+          $ref: '#/components/schemas/StopStartOutcome'
+        detail:
+          type: string
+          description: Why, in words, for NOT_STOPPED; "" otherwise.
+      description: The answer of StopStart.
+    StopStartOutcome:
+      type: string
+      description: |-
+        What became of a StopStart.
+
+        - `STOPPED`: The start is ended, and it is in List no more.
+        - `ALREADY_OVER`: Nothing was under way by that id: the start succeeded, failed or was stopped before, or the id is
+        unknown. A failed one stays in List.
+        - `NOT_STOPPED`: It could not be ended. detail says why, and the start is still in List.
+      x-porelo-words:
+        - STOPPED
+        - ALREADY_OVER
+        - NOT_STOPPED
+    StopStartRequest:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          description: The start, by its id in List or Watch.
+      description: The request of StopStart.
     StreamRequired:
       type: object
       required:
@@ -8328,6 +8626,14 @@ components:
             $ref: '#/components/schemas/UsageLimit'
         deputy:
           $ref: '#/components/schemas/Deputy'
+        starts:
+          type: array
+          items:
+            $ref: '#/components/schemas/RunningStart'
+          description: |-
+            The starts under way and the failed ones, as RunningStart says; an empty list is none. Absent from a daemon older
+            than 1.14, and always on a task's own socket.
+          x-porelo-task: false a task is told of no start, since one may be another project's
       description: The answer of Watch.
     WatchEvents:
       anyOf:

@@ -143,6 +143,8 @@ public enum Operation implements ContractOperation {
             "online"),
     /** Stops a task and the helpers Porelo started beside it. */
     STOP("Stop", "TaskControl", false, false, "task"),
+    /** Ends a start under way, whoever began it, before its container exists and after. */
+    STOP_START("StopStart", "TaskControl", false, false, "id"),
     /** Reads one of a task's log files, and asked for a stream follows it as it is written. */
     TAIL("Tail", "TaskControl", true, false, "task", "log", "last", "formatted"),
     /** The same answer, again whenever it changes. */

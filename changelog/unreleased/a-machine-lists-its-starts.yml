@@ -1,0 +1,2 @@
+title: The contract TaskControl is 1.14. `List` and `Watch` name in `starts` every start under way and every failed one, with its step, its progress and the seconds left, and `StopStart` ends one, whoever began it.
+type: added

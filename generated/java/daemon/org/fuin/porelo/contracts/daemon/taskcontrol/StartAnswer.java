@@ -122,8 +122,9 @@ import org.jspecify.annotations.Nullable;
  *     tasks of the project and nobody said which to go into. "host_answer_unreadable" (69): a start
  *     on a host did not answer one started or refusal object alone. "host_not_certified" (65): the
  *     host asked for a certificate this machine does not give. "host_key_mismatch" (77): the host
- *     showed another ssh host key than the organization's card of it pins. A client shows a word it
- *     does not know by itself; this list may grow.
+ *     showed another ssh host key than the organization's card of it pins. "start_stopped" (70):
+ *     StopStart ended the start. A client shows a word it does not know by itself; this list may
+ *     grow.
  * @param givenRefused The name of the given file a screened start was refused for, on the final
  *     reply of a start whose reason is given_withheld or given_unscreened; absent otherwise. Never
  *     anything the file holds.

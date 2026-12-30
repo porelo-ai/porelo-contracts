@@ -68,7 +68,7 @@ test("the task's document lacks exactly the members marked as not offered to a t
                 if (!schema.required?.length) delete schema.required;
             }
         }
-        assert.equal(taken.length, 8, `the marked members: ${taken}`);
+        assert.equal(taken.length, 10, `the marked members: ${taken}`);
         const offered = readFileSync(task, "utf8");
         assert.deepEqual(JSON.parse(offered), expected);
         assert.doesNotMatch(offered, /x-porelo-task/);
