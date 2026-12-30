@@ -36,6 +36,11 @@ is answered with
 ## What to know
 
 - **Porelo does not issue a certificate itself**: it makes the key, and the person's own program certifies it.
+- **Who certifies depends on the project.** The keys an organization names for its project certify its tasks; in a project
+  of no organization, on the person's own machine, the key of the person's own identity card does.
+    - A project an organization names is always the organization's, also when it names no key for it.
+    - Without a card, or with one that has ended, is not signed as it must be or whose key is revoked, nobody certifies,
+      and `certifiers` is empty.
 - **`SignFor` works only on a task's own socket**, and only for a service the project file names as signed.
 - **A service names the operation at each `VerifySignature`**, or the kind `sampling`, which has no name, or the kind
   `none` for a request that is no operation. A request with none of them is refused. Only this answer counts, never the list of `ToolsGranted`.

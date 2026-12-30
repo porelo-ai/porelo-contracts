@@ -1176,7 +1176,8 @@ final class CertificateAsk {
   /// When it ends, ISO-8601 in UTC.
   final String valid_before;
 
-  /// The keys that may certify; empty for a task with no project, which its starter's key certifies.
+  /// The keys that may certify, as TaskCertificates says whose they are; empty for a task with no project, which its
+  /// starter's key certifies.
   final List<String> certifiers;
 
   Map<String, Object?> toJson() => {
@@ -3814,9 +3815,9 @@ final class Task {
   /// and for a task that never landed anything.
   final List<Landed> landed;
 
-  /// Whether its commits are signed by a key of its own, certified at its start by a person the project's access file
-  /// admits, and judged at its gate when they arrive. false for a task whose starter's agent held no such key, and for
-  /// every task started before this field existed.
+  /// Whether its commits are signed by a key of its own, certified at its start by a key that certifies the project's
+  /// tasks, as TaskCertificates says, and judged at its gate when they arrive. false for a task whose starter's agent
+  /// held no such key, and for every task started before this field existed.
   final bool certified;
 
   /// When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task certify'. "" when it has none, or for

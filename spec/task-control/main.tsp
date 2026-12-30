@@ -404,8 +404,8 @@ model Task {
      */
     landed: Landed[];
     /**
-     * Whether its commits are signed by a key of its own, certified at its start by a person the
-     * project's access file admits, and judged at its gate when they arrive. false for a task whose
+     * Whether its commits are signed by a key of its own, certified at its start by a key that certifies the
+     * project's tasks, as TaskCertificates says, and judged at its gate when they arrive. false for a task whose
      * starter's agent held no such key, and for every task started before this field existed.
      */
     certified: boolean;
@@ -2080,7 +2080,10 @@ model CertificateAsk {
     key_id: string;
     /** When it ends, ISO-8601 in UTC. */
     valid_before: string;
-    /** The keys that may certify; empty for a task with no project, which its starter's key certifies. */
+    /**
+     * The keys that may certify, as TaskCertificates says whose they are; empty for a task with no project, which its
+     * starter's key certifies.
+     */
     certifiers: string[];
 }
 

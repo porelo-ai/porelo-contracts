@@ -3509,7 +3509,9 @@ components:
           type: array
           items:
             type: string
-          description: The keys that may certify; empty for a task with no project, which its starter's key certifies.
+          description: |-
+            The keys that may certify, as TaskCertificates says whose they are; empty for a task with no project, which its
+            starter's key certifies.
       description: "What a start asks a person's computer to certify: the key of the one principal, until the end."
     CheckImpossible:
       type: object
@@ -7571,8 +7573,8 @@ components:
         certified:
           type: boolean
           description: |-
-            Whether its commits are signed by a key of its own, certified at its start by a person the
-            project's access file admits, and judged at its gate when they arrive. false for a task whose
+            Whether its commits are signed by a key of its own, certified at its start by a key that certifies the
+            project's tasks, as TaskCertificates says, and judged at its gate when they arrive. false for a task whose
             starter's agent held no such key, and for every task started before this field existed.
         certifiedUntil:
           type: string

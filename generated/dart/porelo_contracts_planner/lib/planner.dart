@@ -27,25 +27,26 @@
 /// principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names
 /// none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or
 /// of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the
-/// signature for that project over its socket (VerifySignature, service planner): the certificate issued by a person
-/// the organization lists for the project and valid now. A signature Porelo refuses answers 401 NotCertified with
-/// Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls
-/// go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET
-/// /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names
-/// no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task`
-/// with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the
-/// person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp
-/// offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow:
-/// each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may
-/// have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with
-/// each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task
-/// whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in
-/// this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503
-/// VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a
-/// closed state of the workflow, never moves an issue out of a reading state (the state of each work rule whose role
-/// reads, such as Reading) to a later state, and moves no issue while the project's work rules are not read: such an
-/// item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone,
-/// the batch's other items going on, in createIssue as the call's answer. What a task's call writes names its caller
+/// signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that
+/// certifies the project's tasks, the organization's for its project or in a project of no organization that of the
+/// person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason,
+/// and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either
+/// way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any
+/// other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to
+/// hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false`
+/// and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over
+/// planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no
+/// task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in
+/// `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the
+/// planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call,
+/// and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role
+/// holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense
+/// and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at
+/// once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the
+/// workflow, never moves an issue out of a reading state (the state of each work rule whose role reads, such as
+/// Reading) to a later state, and moves no issue while the project's work rules are not read: such an item answers 403
+/// PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other
+/// items going on, in createIssue as the call's answer. What a task's call writes names its caller
 /// `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on
 /// each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming
 /// the caller and what changed, a move from the state the item stood in right before it (a move into that same state is

@@ -18,8 +18,8 @@ import org.jspecify.annotations.Nullable;
  * @param principal The one principal the certificate names, task:&lt;project&gt;:&lt;task&gt;.
  * @param key_id The certificate's key id.
  * @param valid_before When it ends, ISO-8601 in UTC.
- * @param certifiers The keys that may certify; empty for a task with no project, which its
- *     starter's key certifies.
+ * @param certifiers The keys that may certify, as TaskCertificates says whose they are; empty for a
+ *     task with no project, which its starter's key certifies.
  */
 public record CertificateAsk(
         String start,

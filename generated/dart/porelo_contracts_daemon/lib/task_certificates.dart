@@ -1,6 +1,13 @@
 /// The contract TaskCertificates 1.2.
 ///
 /// The certificates of tasks, and what is signed and checked with them.
+///
+/// Who certifies a project's tasks: the keys the organization names for the project. A project an organization names is
+/// always the organization's, also when it names no key for it, and then nobody certifies. In a project of no
+/// organization, on the person's own machine, it is the key of the person's own identity card; without a card, or with
+/// one that has ended, is not signed as it must be or whose key is revoked, nobody certifies. Nobody certifies either
+/// while it cannot be said whether the person's organization names the project. The project default names no certifier:
+/// its starter's key certifies a task at its start.
 library;
 
 import 'package:porelo_contracts_wire/wire.dart';
@@ -102,8 +109,8 @@ final class TaskCertificatesClient {
   /// count later adds keys, the same count adds none; until (ISO-8601 UTC) holds for the keys made by this call only.
   /// Certifying starts nothing. The private halves lie in the person's vault: VaultLocked while it is locked. Never
   /// over a task's endpoint or an MCP client. certifiers are the keys that may certify the project's keys, as a start's
-  /// CertificateAsk gives them, once for the whole answer; empty for the default project, which its starter's key
-  /// certifies. Each certificate's key id is its key's key_id.
+  /// CertificateAsk gives them, once for the whole answer; empty where nobody certifies, and for the default project,
+  /// which its starter's key certifies. Each certificate's key id is its key's key_id.
   Future<KeyStockAnswer> keyStock(KeyStockRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'KeyStock', request.toJson(), KeyStockAnswer.fromJson);
 
@@ -140,9 +147,9 @@ final class TaskCertificatesClient {
       _caller.once(TaskCertificatesContract.name, 'ToolsGranted', request.toJson(), ToolsGrantedAnswer.fromJson);
 
   /// Whose task signed a request to a service, for that service to know who wrote it: the signature verifies in the
-  /// namespace porelo-service-<service>, through a certificate naming exactly one task of the project, issued by a
-  /// person the organization lists for the project today, and valid now. service is one the project file's signed list
-  /// names; it names the namespace, and a caller never gives one. bytes is the request form, its label
+  /// namespace porelo-service-<service>, through a certificate naming exactly one task of the project, issued by a key
+  /// that certifies the project's tasks today, and valid now. service is one the project file's signed list names; it
+  /// names the namespace, and a caller never gives one. bytes is the request form, its label
   /// porelo-service-<service>-task-request-1 and a zero byte first and at most 4096 bytes; signature is the SSH
   /// signature over it, not armored. Both are base64, base64url taken too. A service or project name of another shape,
   /// or a text that is no base64, answers InvalidParameter.
@@ -162,8 +169,11 @@ final class TaskCertificatesClient {
   /// as granted, and the kind none is judged by the signature alone. A grant belongs to the task whose key signed:
   /// where this machine holds another key for a task of that name, that task's record is not here, and an operation is
   /// CheckImpossible in the same way. A daemon whose TaskCertificates is older than 1.2 judges no operation, so a
-  /// service that names one takes its answer only from a daemon that Info gives as 1.2 or later. A name that is no
-  /// project of the organization is SignatureRefused (projectNotListed). Answered on the person's own socket alone.
+  /// service that names one takes its answer only from a daemon that Info gives as 1.2 or later. A name that is neither
+  /// a project of the organization nor one of no organization whose file is on this machine is SignatureRefused
+  /// (projectNotListed), and so is a project of no organization while nobody certifies its tasks. Where it cannot be
+  /// said whether the organization names the project, the answer is CheckImpossible (listingUnreadable). Answered on
+  /// the person's own socket alone.
   Future<VerifySignatureAnswer> verifySignature(VerifySignatureRequest request) =>
       _caller.once(TaskCertificatesContract.name, 'VerifySignature', request.toJson(), VerifySignatureAnswer.fromJson);
 }

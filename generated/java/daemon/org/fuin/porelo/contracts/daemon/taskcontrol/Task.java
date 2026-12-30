@@ -97,9 +97,9 @@ import org.jspecify.annotations.Nullable;
  *     exactly that push (Start's place.gatePush) sees it, and for a task that never landed
  *     anything.
  * @param certified Whether its commits are signed by a key of its own, certified at its start by a
- *     person the project's access file admits, and judged at its gate when they arrive. false for a
- *     task whose starter's agent held no such key, and for every task started before this field
- *     existed.
+ *     key that certifies the project's tasks, as TaskCertificates says, and judged at its gate when
+ *     they arrive. false for a task whose starter's agent held no such key, and for every task
+ *     started before this field existed.
  * @param certifiedUntil When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task
  *     certify'. "" when it has none, or for a task started before this field existed.
  * @param verified Whether the file of its project was verified: false where nothing verified it

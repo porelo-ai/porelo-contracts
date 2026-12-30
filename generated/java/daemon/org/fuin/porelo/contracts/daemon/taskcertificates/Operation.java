@@ -48,8 +48,8 @@ public enum Operation implements ContractOperation {
     /**
      * Whose task signed a request to a service, for that service to know who wrote it: the
      * signature verifies in the namespace porelo-service-&lt;service&gt;, through a certificate
-     * naming exactly one task of the project, issued by a person the organization lists for the
-     * project today, and valid now.
+     * naming exactly one task of the project, issued by a key that certifies the project's tasks
+     * today, and valid now.
      */
     VERIFY_SIGNATURE(
             "VerifySignature",

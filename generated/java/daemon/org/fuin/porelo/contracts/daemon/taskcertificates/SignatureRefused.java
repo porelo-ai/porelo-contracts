@@ -13,9 +13,11 @@ import org.jspecify.annotations.Nullable;
  * VerifySignature judged and refused: nothing was verified. 'detail' is for a person. notARequest:
  * the bytes are no request form. notASignature: no SSH signature. notCertified: not made through a
  * certificate. wrongPrincipal: the certificate names not exactly one task of the project.
- * notValidNow: the certificate has ended or not begun. certifierNotListed: its signer is not listed
- * for the project today. projectNotListed: the organization lists no such project. noPersonListed:
- * it lists no person's key for it. notVerified: ssh-keygen does not verify it.
+ * notValidNow: the certificate has ended or not begun. certifierNotListed: its signer does not
+ * certify the project's tasks today. projectNotListed: the organization lists no such project, and
+ * it is none of no organization whose tasks the person's own card certifies. noPersonListed: the
+ * organization lists the project and no person's key for it. notVerified: ssh-keygen does not
+ * verify it.
  */
 public final class SignatureRefused extends ContractException {
 

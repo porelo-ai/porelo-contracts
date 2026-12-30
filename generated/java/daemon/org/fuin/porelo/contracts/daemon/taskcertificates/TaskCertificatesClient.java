@@ -91,8 +91,9 @@ public record TaskCertificatesClient(HttpClient http) {
      * for the keys made by this call only. Certifying starts nothing. The private halves lie in the
      * person's vault: VaultLocked while it is locked. Never over a task's endpoint or an MCP
      * client. certifiers are the keys that may certify the project's keys, as a start's
-     * CertificateAsk gives them, once for the whole answer; empty for the default project, which
-     * its starter's key certifies. Each certificate's key id is its key's key_id.
+     * CertificateAsk gives them, once for the whole answer; empty where nobody certifies, and for
+     * the default project, which its starter's key certifies. Each certificate's key id is its
+     * key's key_id.
      *
      * @param request The request.
      * @param limits How long and how much.
@@ -190,9 +191,9 @@ public record TaskCertificatesClient(HttpClient http) {
     /**
      * Whose task signed a request to a service, for that service to know who wrote it: the
      * signature verifies in the namespace porelo-service-&lt;service&gt;, through a certificate
-     * naming exactly one task of the project, issued by a person the organization lists for the
-     * project today, and valid now. service is one the project file's signed list names; it names
-     * the namespace, and a caller never gives one. bytes is the request form, its label
+     * naming exactly one task of the project, issued by a key that certifies the project's tasks
+     * today, and valid now. service is one the project file's signed list names; it names the
+     * namespace, and a caller never gives one. bytes is the request form, its label
      * porelo-service-&lt;service&gt;-task-request-1 and a zero byte first and at most 4096 bytes;
      * signature is the SSH signature over it, not armored. Both are base64, base64url taken too. A
      * service or project name of another shape, or a text that is no base64, answers
@@ -217,9 +218,11 @@ public record TaskCertificatesClient(HttpClient http) {
      * whose key signed: where this machine holds another key for a task of that name, that task's
      * record is not here, and an operation is CheckImpossible in the same way. A daemon whose
      * TaskCertificates is older than 1.2 judges no operation, so a service that names one takes its
-     * answer only from a daemon that Info gives as 1.2 or later. A name that is no project of the
-     * organization is SignatureRefused (projectNotListed). Answered on the person's own socket
-     * alone.
+     * answer only from a daemon that Info gives as 1.2 or later. A name that is neither a project
+     * of the organization nor one of no organization whose file is on this machine is
+     * SignatureRefused (projectNotListed), and so is a project of no organization while nobody
+     * certifies its tasks. Where it cannot be said whether the organization names the project, the
+     * answer is CheckImpossible (listingUnreadable). Answered on the person's own socket alone.
      *
      * @param request The request.
      * @param limits How long and how much.
