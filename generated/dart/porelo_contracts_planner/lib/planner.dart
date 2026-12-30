@@ -1,4 +1,4 @@
-/// The contract Planner 7.1.
+/// The contract Planner 7.2.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 7, minor = 1;
+  static const major = 7, minor = 2;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -483,15 +483,15 @@ final class PlannerClient {
   /// comment to write. The project's file has to release them: where it does not, the call is refused as
   /// ProjectFileLacks with the lines it lacks, before anything is recorded. What the assistant alone may do with them
   /// is said at the head of this contract; that it asks the person before it moves, closes or comments is its brief's,
-  /// and the planner cannot check it. The planner starts the task itself through Porelo's Start, once, with the offer
-  /// as callerKey, and answers what became of it in `start` (see StartedTask; a locked vault, held starts, no certified
-  /// key and an agent Porelo does not offer are named there). Saves and announces nothing itself, and no task events
-  /// are taken for its offer. The JSON body is at most 65536 bytes; the words are 1 to 4000 characters and not blank,
-  /// else InvalidSettings. NoAssistant (reason) when no sound work rule offers an agent or the brief would exceed 65536
-  /// UTF-8 bytes. WorkRecordUnavailable(project,reason) when the offer cannot be recorded; ViewUnavailable(view,reason)
-  /// with the view `assistant` when the project's file or Porelo's answer to it cannot be read. A line of the words
-  /// that carries a date is refused (TextDated), and one naming who asked for it until the body carries `confirm: true`
-  /// (TextNeedsConfirm); neither records an offer.
+  /// and the planner cannot check it. The planner starts the task itself through Porelo's Start, with the offer as
+  /// callerKey, again by itself only while it waits, and answers what became of it in `start` (see StartedTask; a
+  /// locked vault, held starts, no certified key, an agent not signed in and one Porelo does not offer are named
+  /// there). Saves and announces nothing itself, and no task events are taken for its offer. The JSON body is at most
+  /// 65536 bytes; the words are 1 to 4000 characters and not blank, else InvalidSettings. NoAssistant (reason) when no
+  /// sound work rule offers an agent or the brief would exceed 65536 UTF-8 bytes. WorkRecordUnavailable(project,reason)
+  /// when the offer cannot be recorded; ViewUnavailable(view,reason) with the view `assistant` when the project's file
+  /// or Porelo's answer to it cannot be read. A line of the words that carries a date is refused (TextDated), and one
+  /// naming who asked for it until the body carries `confirm: true` (TextNeedsConfirm); neither records an offer.
   Future<AssistantStarted> startAssistant(String project, AssistantRequest request) => _caller.json(
     'startAssistant',
     'POST',
@@ -8715,11 +8715,11 @@ final class PlanEvents {
   String toString() => 'PlanEvents(events, next)';
 }
 
-/// One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only the starts they
-/// name, and the rest of the plan goes on. Porelo's hold after a restart is one of STARTS_HELD, named in `holds` like
-/// every other.
+/// One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE, MEMORY_SHORT and SIGN_IN_NEEDED keep only the
+/// starts they name, and the rest of the plan goes on. Porelo's hold after a restart is one of STARTS_HELD, named in
+/// `holds` like every other.
 final class PlanHeldReason {
-  const PlanHeldReason({required this.code, required this.text, required this.holds});
+  const PlanHeldReason({required this.code, required this.text, required this.holds, this.agent});
 
   factory PlanHeldReason.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -8727,6 +8727,7 @@ final class PlanHeldReason {
       code: members.required('code', Members.text),
       text: members.required('text', Members.text),
       holds: members.required('holds', Members.listOf(StartsHold.fromJson)),
+      agent: members.optional('agent', Members.text),
     );
   }
 
@@ -8738,7 +8739,9 @@ final class PlanHeldReason {
   /// FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it
   /// passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free;
   /// `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts
-  /// Porelo refused for it, stops no other offer and passes by itself.
+  /// Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because
+  /// the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's
+  /// starts, which start by themselves once the person signed it in. Each such agent is a reason of its own.
   ///
   /// One of [PlanHeldReasonCode], or a word this code does not know.
   final String code;
@@ -8749,14 +8752,18 @@ final class PlanHeldReason {
   /// For STARTS_HELD, each hold of the account's starts, Porelo's after a restart included; empty otherwise.
   final List<StartsHold> holds;
 
+  /// Present exactly with SIGN_IN_NEEDED: the agent that needs the sign-in, by the name Porelo's Start names it.
+  final String? agent;
+
   Map<String, Object?> toJson() => {
     'code': code,
     'text': text,
     'holds': [for (final e1 in holds) e1.toJson()],
+    'agent': ?agent,
   };
 
   @override
-  String toString() => 'PlanHeldReason(code, text, holds)';
+  String toString() => 'PlanHeldReason(code, text, holds, agent)';
 }
 
 /// The known words; a later version may add one.
@@ -8769,6 +8776,7 @@ abstract final class PlanHeldReasonCode {
   static const conversationUnreachable = 'CONVERSATION_UNREACHABLE';
   static const functionNotOffered = 'FUNCTION_NOT_OFFERED';
   static const memoryShort = 'MEMORY_SHORT';
+  static const signInNeeded = 'SIGN_IN_NEEDED';
 
   static const values = [
     startsHeld,
@@ -8779,6 +8787,7 @@ abstract final class PlanHeldReasonCode {
     conversationUnreachable,
     functionNotOffered,
     memoryShort,
+    signInNeeded,
   ];
 }
 
@@ -13606,6 +13615,7 @@ final class StartedTask {
     this.container,
     this.machine,
     this.waitsOn,
+    this.signInAgent,
     this.functions,
     this.refusal,
   });
@@ -13619,6 +13629,7 @@ final class StartedTask {
       container: members.optional('container', Members.text),
       machine: members.optional('machine', Members.text),
       waitsOn: members.optional('waitsOn', Members.text),
+      signInAgent: members.optional('signInAgent', Members.text),
       functions: members.optional('functions', Members.listOf(Members.text)),
       refusal: members.optional('refusal', TaskRefusal.fromJson),
     );
@@ -13655,10 +13666,15 @@ final class StartedTask {
   /// work needs, `functions` names each; nothing was taken, and the planner goes on by itself once they are offered.
   /// memoryShort: Porelo refused the start because too little of the person's memory on the host is free; nothing was
   /// made, the planner asks again by itself, and the project's `planHeld` says why in Porelo's words. Stopping a task
-  /// helps.
+  /// helps. signInNeeded: Porelo answered SignInNeeded, since the agent `signInAgent` names has no sign-in on this
+  /// machine for the provider of its model, one for another provider not counting; the person signs it in, nothing was
+  /// made, and the planner asks again by itself.
   ///
   /// One of [StartedTaskWaitsOn], or a word this code does not know.
   final String? waitsOn;
+
+  /// Present exactly with signInNeeded: the agent that needs the sign-in, by the name Porelo's Start names it.
+  final String? signInAgent;
 
   /// Present exactly with functionNotOffered: each function the work needs and this machine's Porelo does not offer,
   /// once, by the name Porelo's contract gives it, such as Gate; at least one. A reader shows a name it does not know.
@@ -13673,12 +13689,13 @@ final class StartedTask {
     'container': ?container,
     'machine': ?machine,
     'waitsOn': ?waitsOn,
+    'signInAgent': ?signInAgent,
     'functions': ?functions,
     'refusal': ?refusal?.toJson(),
   };
 
   @override
-  String toString() => 'StartedTask(offer, key, state, container, machine, waitsOn, functions, refusal)';
+  String toString() => 'StartedTask(offer, key, state, container, machine, waitsOn, signInAgent, functions, refusal)';
 }
 
 /// The known words; a later version may add one.
@@ -13700,6 +13717,7 @@ abstract final class StartedTaskWaitsOn {
   static const conversationUnreachable = 'conversationUnreachable';
   static const functionNotOffered = 'functionNotOffered';
   static const memoryShort = 'memoryShort';
+  static const signInNeeded = 'signInNeeded';
 
   static const values = [
     vaultLocked,
@@ -13709,6 +13727,7 @@ abstract final class StartedTaskWaitsOn {
     conversationUnreachable,
     functionNotOffered,
     memoryShort,
+    signInNeeded,
   ];
 }
 
@@ -14477,12 +14496,12 @@ final class StoryWork {
 }
 
 /// The offers the order recorded and what became of their starts. The planner, not the window, hands each offer to
-/// Porelo's Start once, with the offer as Start's callerKey; the answer comes after the planner's first pass over these
-/// offers has ended, at most 60 seconds, and an offer Porelo has not answered by then is `starting` and is followed by
-/// the planner on. A group of the order is offered only while the plan places it to start now: `tasks` holds the offers
-/// placed now and `held` every other group of the order with its reason, which is offered by itself, with the settings
-/// the person chose, once the plan places it. An order whose groups all wait answers no task, which is no refusal: the
-/// order was taken.
+/// Porelo's Start, with the offer as Start's callerKey, and again by itself only while it waits; the answer comes after
+/// the planner's first pass over these offers has ended, at most 60 seconds, and an offer Porelo has not answered by
+/// then is `starting` and is followed by the planner on. A group of the order is offered only while the plan places it
+/// to start now: `tasks` holds the offers placed now and `held` every other group of the order with its reason, which
+/// is offered by itself, with the settings the person chose, once the plan places it. An order whose groups all wait
+/// answers no task, which is no refusal: the order was taken.
 final class StoryWorkOrder {
   const StoryWorkOrder({required this.revision, required this.tasks, this.held, required this.starts});
 

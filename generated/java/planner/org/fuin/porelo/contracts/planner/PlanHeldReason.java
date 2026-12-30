@@ -11,9 +11,9 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE and MEMORY_SHORT keep only
- * the starts they name, and the rest of the plan goes on. Porelo's hold after a restart is one of
- * STARTS_HELD, named in `holds` like every other.
+ * One reason why the plan starts nothing now; CONVERSATION_UNREACHABLE, MEMORY_SHORT and
+ * SIGN_IN_NEEDED keep only the starts they name, and the rest of the plan goes on. Porelo's hold
+ * after a restart is one of STARTS_HELD, named in `holds` like every other.
  *
  * @param code STARTS_HELD: the account's unattended starts are held, `holds` names each, or none
  *     where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is
@@ -25,12 +25,18 @@ import org.jspecify.annotations.Nullable;
  *     `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the
  *     person's memory on the host is free; `text` says in Porelo's words what the person may use,
  *     what is in use and what is free. It keeps only the starts Porelo refused for it, stops no
- *     other offer and passes by itself.
+ *     other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent
+ *     `agent` names has no sign-in on this machine for the provider of its model; it keeps only
+ *     that agent's starts, which start by themselves once the person signed it in. Each such agent
+ *     is a reason of its own.
  * @param text The reason in words.
  * @param holds For STARTS_HELD, each hold of the account's starts, Porelo's after a restart
  *     included; empty otherwise.
+ * @param agent Present exactly with SIGN_IN_NEEDED: the agent that needs the sign-in, by the name
+ *     Porelo's Start names it.
  */
-public record PlanHeldReason(String code, String text, List<StartsHold> holds)
+public record PlanHeldReason(
+        String code, String text, List<StartsHold> holds, @Nullable String agent)
         implements WireRecord {
 
     /** How it is read. */
@@ -41,10 +47,11 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
                         final String text = members_.required("text", Shapes.TEXT);
                         final List<StartsHold> holds =
                                 members_.required("holds", Shapes.list(StartsHold.SHAPE));
+                        final String agent = members_.optional("agent", Shapes.TEXT);
                         if (!members_.sound() || code == null || text == null || holds == null) {
                             return null;
                         }
-                        return new PlanHeldReason(code, text, holds);
+                        return new PlanHeldReason(code, text, holds, agent);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -70,6 +77,9 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
         document.put("code", this.code);
         document.put("text", this.text);
         document.put("holds", Shapes.each(this.holds, each1 -> each1.toDocument()));
+        if (this.agent != null) {
+            document.put("agent", this.agent);
+        }
         return document;
     }
 
@@ -88,13 +98,13 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().code(this.code).text(this.text).holds(this.holds);
+        return new Builder().code(this.code).text(this.text).holds(this.holds).agent(this.agent);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanHeldReason[code, text, holds]";
+        return "PlanHeldReason[code, text, holds, agent]";
     }
 
     /** The words {@code code} has today; a reader passes over one it does not know. */
@@ -123,6 +133,9 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
         /** MEMORY_SHORT. */
         public static final String MEMORY_SHORT = "MEMORY_SHORT";
 
+        /** SIGN_IN_NEEDED. */
+        public static final String SIGN_IN_NEEDED = "SIGN_IN_NEEDED";
+
         private CodeWords() {
             throw new UnsupportedOperationException("Utility class");
         }
@@ -133,6 +146,7 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
         private @Nullable String code;
         private @Nullable String text;
         private @Nullable List<StartsHold> holds;
+        private @Nullable String agent;
 
         private Builder() {}
 
@@ -170,6 +184,17 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
         }
 
         /**
+         * Sets agent.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder agent(final @Nullable String value) {
+            this.agent = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -179,7 +204,8 @@ public record PlanHeldReason(String code, String text, List<StartsHold> holds)
             return new PlanHeldReason(
                     Objects.requireNonNull(this.code, "code"),
                     Objects.requireNonNull(this.text, "text"),
-                    Objects.requireNonNull(this.holds, "holds"));
+                    Objects.requireNonNull(this.holds, "holds"),
+                    this.agent);
         }
     }
 }

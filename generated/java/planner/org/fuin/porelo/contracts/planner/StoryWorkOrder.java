@@ -12,13 +12,13 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The offers the order recorded and what became of their starts. The planner, not the window, hands
- * each offer to Porelo's Start once, with the offer as Start's callerKey; the answer comes after
- * the planner's first pass over these offers has ended, at most 60 seconds, and an offer Porelo has
- * not answered by then is `starting` and is followed by the planner on. A group of the order is
- * offered only while the plan places it to start now: `tasks` holds the offers placed now and
- * `held` every other group of the order with its reason, which is offered by itself, with the
- * settings the person chose, once the plan places it. An order whose groups all wait answers no
- * task, which is no refusal: the order was taken.
+ * each offer to Porelo's Start, with the offer as Start's callerKey, and again by itself only while
+ * it waits; the answer comes after the planner's first pass over these offers has ended, at most 60
+ * seconds, and an offer Porelo has not answered by then is `starting` and is followed by the
+ * planner on. A group of the order is offered only while the plan places it to start now: `tasks`
+ * holds the offers placed now and `held` every other group of the order with its reason, which is
+ * offered by itself, with the settings the person chose, once the plan places it. An order whose
+ * groups all wait answers no task, which is no refusal: the order was taken.
  *
  * @param revision The store's revision the answer was read at; opaque to the window, which compares
  *     it only for equality. At most 200 printable characters without spaces, however many

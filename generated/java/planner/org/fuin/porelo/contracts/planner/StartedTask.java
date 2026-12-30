@@ -38,7 +38,12 @@ import org.jspecify.annotations.Nullable;
  *     work needs, `functions` names each; nothing was taken, and the planner goes on by itself once
  *     they are offered. memoryShort: Porelo refused the start because too little of the person's
  *     memory on the host is free; nothing was made, the planner asks again by itself, and the
- *     project's `planHeld` says why in Porelo's words. Stopping a task helps.
+ *     project's `planHeld` says why in Porelo's words. Stopping a task helps. signInNeeded: Porelo
+ *     answered SignInNeeded, since the agent `signInAgent` names has no sign-in on this machine for
+ *     the provider of its model, one for another provider not counting; the person signs it in,
+ *     nothing was made, and the planner asks again by itself.
+ * @param signInAgent Present exactly with signInNeeded: the agent that needs the sign-in, by the
+ *     name Porelo's Start names it.
  * @param functions Present exactly with functionNotOffered: each function the work needs and this
  *     machine's Porelo does not offer, once, by the name Porelo's contract gives it, such as Gate;
  *     at least one. A reader shows a name it does not know.
@@ -53,6 +58,7 @@ public record StartedTask(
         @Nullable String container,
         @Nullable String machine,
         @Nullable String waitsOn,
+        @Nullable String signInAgent,
         @Nullable List<String> functions,
         @Nullable TaskRefusal refusal)
         implements WireRecord {
@@ -67,6 +73,7 @@ public record StartedTask(
                         final String container = members_.optional("container", Shapes.TEXT);
                         final String machine = members_.optional("machine", Shapes.TEXT);
                         final String waitsOn = members_.optional("waitsOn", Shapes.TEXT);
+                        final String signInAgent = members_.optional("signInAgent", Shapes.TEXT);
                         final List<String> functions =
                                 members_.optional("functions", Shapes.list(Shapes.TEXT));
                         final TaskRefusal refusal = members_.optional("refusal", TaskRefusal.SHAPE);
@@ -74,7 +81,15 @@ public record StartedTask(
                             return null;
                         }
                         return new StartedTask(
-                                offer, key, state, container, machine, waitsOn, functions, refusal);
+                                offer,
+                                key,
+                                state,
+                                container,
+                                machine,
+                                waitsOn,
+                                signInAgent,
+                                functions,
+                                refusal);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -110,6 +125,9 @@ public record StartedTask(
         if (this.waitsOn != null) {
             document.put("waitsOn", this.waitsOn);
         }
+        if (this.signInAgent != null) {
+            document.put("signInAgent", this.signInAgent);
+        }
         if (this.functions != null) {
             document.put("functions", this.functions);
         }
@@ -141,6 +159,7 @@ public record StartedTask(
                 .container(this.container)
                 .machine(this.machine)
                 .waitsOn(this.waitsOn)
+                .signInAgent(this.signInAgent)
                 .functions(this.functions)
                 .refusal(this.refusal);
     }
@@ -148,7 +167,8 @@ public record StartedTask(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "StartedTask[offer, key, state, container, machine, waitsOn, functions, refusal]";
+        return "StartedTask[offer, key, state, container, machine, waitsOn, signInAgent, functions,"
+                   + " refusal]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -193,6 +213,9 @@ public record StartedTask(
         /** memoryShort. */
         public static final String MEMORY_SHORT = "memoryShort";
 
+        /** signInNeeded. */
+        public static final String SIGN_IN_NEEDED = "signInNeeded";
+
         private WaitsOnWords() {
             throw new UnsupportedOperationException("Utility class");
         }
@@ -206,6 +229,7 @@ public record StartedTask(
         private @Nullable String container;
         private @Nullable String machine;
         private @Nullable String waitsOn;
+        private @Nullable String signInAgent;
         private @Nullable List<String> functions;
         private @Nullable TaskRefusal refusal;
 
@@ -278,6 +302,17 @@ public record StartedTask(
         }
 
         /**
+         * Sets signInAgent.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder signInAgent(final @Nullable String value) {
+            this.signInAgent = value;
+            return this;
+        }
+
+        /**
          * Sets functions.
          *
          * @param value The value, or {@code null} for none.
@@ -313,6 +348,7 @@ public record StartedTask(
                     this.container,
                     this.machine,
                     this.waitsOn,
+                    this.signInAgent,
                     this.functions,
                     this.refusal);
         }

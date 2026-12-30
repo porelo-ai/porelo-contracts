@@ -1,0 +1,2 @@
+title: The contract Planner is 7.2. A start that waits says with `signInNeeded` in `waitsOn` that an agent lacks the sign-in for its model's provider on this machine and names it in `signInAgent`, and the plan says the same with the reason `SIGN_IN_NEEDED` and `agent`.
+type: added
