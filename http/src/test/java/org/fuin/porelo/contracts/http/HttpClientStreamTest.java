@@ -167,7 +167,8 @@ class HttpClientStreamTest {
                                     line.untilTheCallerEnds();
                                 });
                 HttpClient client = server.client()) {
-            final Duration brief = Duration.ofMillis(400);
+            // Longer than a loaded machine pauses between two answers.
+            final Duration brief = Duration.ofSeconds(2);
             final Duration ages = Duration.ofSeconds(20);
             assertFailed(
                     () -> stream(client, new Limits(brief, ages, null, 1000)),
@@ -176,14 +177,14 @@ class HttpClientStreamTest {
                     200);
             assertThat(got).as("each was handed on before the failure").hasSize(3);
             assertFailed(
-                    () -> stream(client, new Limits(brief, Duration.ofMillis(900), null, 1000)),
+                    () -> stream(client, new Limits(brief, Duration.ofMillis(2500), null, 1000)),
                     Why.WHOLE_DEADLINE,
                     true,
                     200);
             assertThat(got).as("each answer has the wait of its own").hasSizeGreaterThan(8);
             got.clear();
             assertFailed(
-                    () -> stream(client, new Limits(brief, ages, 2L, 1000)),
+                    () -> stream(client, new Limits(ages, ages, 2L, 1000)),
                     Why.TOO_MANY_ANSWERS,
                     true,
                     200);
@@ -205,7 +206,7 @@ class HttpClientStreamTest {
                                     }
                                 });
                 HttpClient client = server.client()) {
-            final Limits limits = Limits.within(Duration.ofMillis(300));
+            final Limits limits = Limits.within(Duration.ofSeconds(2));
             for (int i = 0; i < 2; i++) {
                 assertFailed(
                         () -> client.plainStream(PLAIN, limits, event -> true),

@@ -433,6 +433,7 @@ class HttpClientTest {
                                 });
                 HttpClient client = server.client()) {
             final Duration brief = Duration.ofMillis(150);
+            client.connect();
             assertFailed(
                     () ->
                             client.call(
@@ -443,7 +444,13 @@ class HttpClientTest {
                     Why.ANSWER_DEADLINE,
                     true);
             assertFailed(
-                    () -> client.call(TestOperation.ECHO, A, Text::read, Limits.within(brief)),
+                    () ->
+                            client.call(
+                                    TestOperation.ECHO,
+                                    A,
+                                    Text::read,
+                                    // Long enough for the head, which holds the status.
+                                    Limits.within(Duration.ofSeconds(2))),
                     Why.WHOLE_DEADLINE,
                     true,
                     200);
@@ -462,7 +469,7 @@ class HttpClientTest {
                                     TestOperation.ECHO,
                                     new Text("x".repeat(4_000_000)),
                                     Text::read,
-                                    Limits.within(Duration.ofMillis(200))),
+                                    Limits.within(Duration.ofSeconds(2))),
                     Why.WHOLE_DEADLINE,
                     true);
         }

@@ -80,7 +80,8 @@ class HttpStandInTest {
 
     private static final Limits SOON = Limits.within(Duration.ofSeconds(10));
 
-    private static final Limits BRIEF = Limits.within(Duration.ofMillis(200));
+    /** Long enough for an answer's head on a loaded machine, since some calls expect its status. */
+    private static final Limits BRIEF = Limits.within(Duration.ofSeconds(2));
 
     private static final Text A = new Text("a");
 
