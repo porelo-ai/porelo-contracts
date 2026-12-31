@@ -25281,6 +25281,15 @@
               "type": "string"
             },
             "description": "The model for each agent, in order of preference."
+          },
+          "result": {
+            "type": "string",
+            "description": "What the work results in, where the rule names it: ANALYSIS or ESTIMATE, for which a start makes an analysis in place of tasks, or READINESS, a check a task makes; absent for a rule that names none.",
+            "x-porelo-words": [
+              "ANALYSIS",
+              "ESTIMATE",
+              "READINESS"
+            ]
           }
         },
         "description": "How work is done in a working state."

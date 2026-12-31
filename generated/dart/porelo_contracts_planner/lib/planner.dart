@@ -16448,6 +16448,7 @@ final class WorkRule {
     required this.modes,
     required this.order,
     required this.models,
+    this.result,
   });
 
   factory WorkRule.fromJson(Object? document, [String place = '']) {
@@ -16462,6 +16463,7 @@ final class WorkRule {
       modes: members.required('modes', Members.listOf(Members.text)),
       order: members.required('order', Members.text),
       models: members.required('models', Members.mapOf(Members.text)),
+      result: members.optional('result', Members.text),
     );
   }
 
@@ -16494,6 +16496,12 @@ final class WorkRule {
   /// The model for each agent, in order of preference.
   final Map<String, String> models;
 
+  /// What the work results in, where the rule names it: ANALYSIS or ESTIMATE, for which a start makes an analysis in
+  /// place of tasks, or READINESS, a check a task makes; absent for a rule that names none.
+  ///
+  /// One of [WorkRuleResult], or a word this code does not know.
+  final String? result;
+
   Map<String, Object?> toJson() => {
     'state': state,
     'from': from,
@@ -16504,10 +16512,11 @@ final class WorkRule {
     'modes': modes,
     'order': order,
     'models': models,
+    'result': ?result,
   };
 
   @override
-  String toString() => 'WorkRule(state, from, done, then, blocked, per, modes, order, models)';
+  String toString() => 'WorkRule(state, from, done, then, blocked, per, modes, order, models, result)';
 }
 
 /// The known words; a later version may add one.
@@ -16516,6 +16525,15 @@ abstract final class WorkRulePer {
   static const repository = 'repository';
 
   static const values = [story, repository];
+}
+
+/// The known words; a later version may add one.
+abstract final class WorkRuleResult {
+  static const analysis = 'ANALYSIS';
+  static const estimate = 'ESTIMATE';
+  static const readiness = 'READINESS';
+
+  static const values = [analysis, estimate, readiness];
 }
 
 /// How work is done in the project's working states.

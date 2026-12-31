@@ -106,6 +106,20 @@ class AnalysisFormsTest {
         assertAbsent(ANALYSIS, "movesTo", json -> Analysis.read(json).orThrow().toDocument());
     }
 
+    /** Harm: a start that makes an analysis asks the person for the settings of tasks. */
+    @Test
+    void aWorkRuleSaysWhatItsWorkResultsIn() {
+        final String rule =
+                "{\"state\":\"In analysis\",\"from\":[\"Backlog\"],\"done\":\"Analyzed\",\"then\":null,"
+                        + "\"blocked\":null,\"per\":\"story\",\"modes\":[],\"order\":\"\",\"models\":{}%s}";
+
+        assertKept(
+                rule,
+                ",\"result\":\"ANALYSIS\"",
+                json -> WorkRule.read(json).orThrow().toDocument());
+        assertAbsent(rule, "result", json -> WorkRule.read(json).orThrow().toDocument());
+    }
+
     /** Harm: points are accepted that the person was not asked about. */
     @Test
     void anAcceptanceWithoutItsPointsIsRefused() {

@@ -312,6 +312,10 @@ model WorkRule {
 
   /** The model for each agent, in order of preference. */
   models: Record<string>;
+
+  /** What the work results in, where the rule names it: ANALYSIS or ESTIMATE, for which a start makes an analysis in place of tasks, or READINESS, a check a task makes; absent for a rule that names none. */
+  @extension("x-porelo-words", #["ANALYSIS", "ESTIMATE", "READINESS"])
+  result?: string;
 }
 
 /** Why the planner's last look at the tracker failed. The board stays as confirmedAt says; the planner looks again by itself, for a rate limit not before retryAt. Absent after a look that answered. */

@@ -328,6 +328,21 @@ void main() {
     expect(AnalysisAcceptRequest.fromJson(accept).toJson(), accept);
     expect(() => AnalysisAcceptRequest.fromJson(const <String, Object?>{}), throwsA(anything));
     kept(
+      {
+        'state': 'In analysis',
+        'from': ['Backlog'],
+        'done': 'Analyzed',
+        'then': null,
+        'blocked': null,
+        'per': 'story',
+        'modes': <Object?>[],
+        'order': '',
+        'models': <String, Object?>{},
+      },
+      {'result': 'ANALYSIS'},
+      (json) => WorkRule.fromJson(json).toJson(),
+    );
+    kept(
       {'name': 'shop', 'state': 'open'},
       {
         'analyses': [

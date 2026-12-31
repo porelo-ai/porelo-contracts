@@ -110,7 +110,8 @@ While it is `HELD`, `ending` says what to do:
 - **`movesTo` of an analysis names the state its acceptance moves the issues to**, or moved them to. Where it is absent,
   name no state; never work it out from the work rules or a run.
 - **A Start may make an analysis instead of tasks.** `analysis` of the proposal says so and names its agents; the order
-  takes the person's choices for each by name, and its answer names the analysis, with no task.
+  takes the person's choices for each by name, and its answer names the analysis, with no task. Which working states do
+  so is said by `result` of their work rules, `ANALYSIS` or `ESTIMATE`, never by a state's name.
 - **An accept names in `undecided` the points it takes along**, exactly those the person said yes to. Where others are
   undecided by then it is refused: read the analysis and ask again.
 - **An accept that is refused says why in `reasons`**, one for each issue the board refused or point that cannot be

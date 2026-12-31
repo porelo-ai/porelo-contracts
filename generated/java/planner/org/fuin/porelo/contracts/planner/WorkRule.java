@@ -22,6 +22,9 @@ import org.jspecify.annotations.Nullable;
  * @param modes The ways the work may run, such as SHELL, AGENT or UNATTENDED.
  * @param order The work order given to the task.
  * @param models The model for each agent, in order of preference.
+ * @param result What the work results in, where the rule names it: ANALYSIS or ESTIMATE, for which
+ *     a start makes an analysis in place of tasks, or READINESS, a check a task makes; absent for a
+ *     rule that names none.
  */
 public record WorkRule(
         String state,
@@ -32,7 +35,8 @@ public record WorkRule(
         String per,
         List<String> modes,
         String order,
-        Map<String, String> models)
+        Map<String, String> models,
+        @Nullable String result)
         implements WireRecord {
 
     /** How it is read. */
@@ -51,6 +55,7 @@ public record WorkRule(
                         final String order = members_.required("order", Shapes.TEXT);
                         final Map<String, String> models =
                                 members_.required("models", Shapes.map(Shapes.TEXT));
+                        final String result = members_.optional("result", Shapes.TEXT);
                         if (!members_.sound()
                                 || state == null
                                 || from == null
@@ -62,7 +67,8 @@ public record WorkRule(
                             return null;
                         }
                         return new WorkRule(
-                                state, from, done, then, blocked, per, modes, order, models);
+                                state, from, done, then, blocked, per, modes, order, models,
+                                result);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -98,6 +104,9 @@ public record WorkRule(
         document.put("modes", this.modes);
         document.put("order", this.order);
         document.put("models", this.models);
+        if (this.result != null) {
+            document.put("result", this.result);
+        }
         return document;
     }
 
@@ -125,13 +134,14 @@ public record WorkRule(
                 .per(this.per)
                 .modes(this.modes)
                 .order(this.order)
-                .models(this.models);
+                .models(this.models)
+                .result(this.result);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "WorkRule[state, from, done, then, blocked, per, modes, order, models]";
+        return "WorkRule[state, from, done, then, blocked, per, modes, order, models, result]";
     }
 
     /** The words {@code per} has today; a reader passes over one it does not know. */
@@ -147,6 +157,22 @@ public record WorkRule(
         }
     }
 
+    /** The words {@code result} has today; a reader passes over one it does not know. */
+    public static final class ResultWords {
+        /** ANALYSIS. */
+        public static final String ANALYSIS = "ANALYSIS";
+
+        /** ESTIMATE. */
+        public static final String ESTIMATE = "ESTIMATE";
+
+        /** READINESS. */
+        public static final String READINESS = "READINESS";
+
+        private ResultWords() {
+            throw new UnsupportedOperationException("Utility class");
+        }
+    }
+
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String state;
@@ -158,6 +184,7 @@ public record WorkRule(
         private @Nullable List<String> modes;
         private @Nullable String order;
         private @Nullable Map<String, String> models;
+        private @Nullable String result;
 
         private Builder() {}
 
@@ -261,6 +288,17 @@ public record WorkRule(
         }
 
         /**
+         * Sets result.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder result(final @Nullable String value) {
+            this.result = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -276,7 +314,8 @@ public record WorkRule(
                     Objects.requireNonNull(this.per, "per"),
                     Objects.requireNonNull(this.modes, "modes"),
                     Objects.requireNonNull(this.order, "order"),
-                    Objects.requireNonNull(this.models, "models"));
+                    Objects.requireNonNull(this.models, "models"),
+                    this.result);
         }
     }
 }
