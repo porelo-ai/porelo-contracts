@@ -10,47 +10,43 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The record ProjectWorkNeed.
+ * One item that asks the person: an issue, with `issue`, `story` and `reason`, or an analysis, with
+ * `analysis` alone. Exactly one of the two stands, and `since` always.
  *
- * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
- *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
- *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
- *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
- *     form to show its `shortName`.
- * @param story A story's identifier, as the project's tracker or its local store names it, such as
- *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
- *     `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader
- *     compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short
- *     form to show its `shortName`.
- * @param reason The reason the board gives the issue, the values of an issue's `attention`.
- * @param since When the last task that worked the issue ended, else when its run started.
+ * @param issue The issue that asks; absent for an analysis.
+ * @param story The issue's story, present exactly with `issue`.
+ * @param reason The reason the board gives the issue, the values of an issue's `attention`; present
+ *     exactly with `issue`.
+ * @param analysis The analysis that asks; absent for an issue.
+ * @param since For an issue when the last task that worked it ended, else when its run started; for
+ *     an analysis when it came to the standing it asks with.
  */
-public record ProjectWorkNeed(String issue, String story, String reason, String since)
+public record ProjectWorkNeed(
+        @Nullable String issue,
+        @Nullable String story,
+        @Nullable String reason,
+        @Nullable AnalysisNeed analysis,
+        String since)
         implements WireRecord {
 
     /** How it is read. */
     public static final Shape<ProjectWorkNeed> SHAPE =
             Shapes.object(
                     members_ -> {
-                        final String issue = members_.required("issue", Shapes.TEXT);
-                        final String story = members_.required("story", Shapes.TEXT);
-                        final String reason = members_.required("reason", Shapes.TEXT);
+                        final String issue = members_.optional("issue", Shapes.TEXT);
+                        final String story = members_.optional("story", Shapes.TEXT);
+                        final String reason = members_.optional("reason", Shapes.TEXT);
+                        final AnalysisNeed analysis =
+                                members_.optional("analysis", AnalysisNeed.SHAPE);
                         final String since = members_.required("since", Shapes.TEXT);
-                        if (!members_.sound()
-                                || issue == null
-                                || story == null
-                                || reason == null
-                                || since == null) {
+                        if (!members_.sound() || since == null) {
                             return null;
                         }
-                        return new ProjectWorkNeed(issue, story, reason, since);
+                        return new ProjectWorkNeed(issue, story, reason, analysis, since);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public ProjectWorkNeed {
-        Objects.requireNonNull(issue, "issue");
-        Objects.requireNonNull(story, "story");
-        Objects.requireNonNull(reason, "reason");
         Objects.requireNonNull(since, "since");
     }
 
@@ -67,9 +63,18 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
     @Override
     public Map<String, @Nullable Object> toDocument() {
         final Map<String, @Nullable Object> document = new LinkedHashMap<>();
-        document.put("issue", this.issue);
-        document.put("story", this.story);
-        document.put("reason", this.reason);
+        if (this.issue != null) {
+            document.put("issue", this.issue);
+        }
+        if (this.story != null) {
+            document.put("story", this.story);
+        }
+        if (this.reason != null) {
+            document.put("reason", this.reason);
+        }
+        if (this.analysis != null) {
+            document.put("analysis", this.analysis.toDocument());
+        }
         document.put("since", this.since);
         return document;
     }
@@ -93,13 +98,14 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
                 .issue(this.issue)
                 .story(this.story)
                 .reason(this.reason)
+                .analysis(this.analysis)
                 .since(this.since);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ProjectWorkNeed[issue, story, reason, since]";
+        return "ProjectWorkNeed[issue, story, reason, analysis, since]";
     }
 
     /** The words {@code reason} has today; a reader passes over one it does not know. */
@@ -158,9 +164,6 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         /** RESULT_WAITS. */
         public static final String RESULT_WAITS = "RESULT_WAITS";
 
-        /** ANALYSIS_WAITS. */
-        public static final String ANALYSIS_WAITS = "ANALYSIS_WAITS";
-
         /** PLACE_CLOSED. */
         public static final String PLACE_CLOSED = "PLACE_CLOSED";
 
@@ -180,6 +183,7 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         private @Nullable String issue;
         private @Nullable String story;
         private @Nullable String reason;
+        private @Nullable AnalysisNeed analysis;
         private @Nullable String since;
 
         private Builder() {}
@@ -187,10 +191,10 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         /**
          * Sets issue.
          *
-         * @param value The value.
+         * @param value The value, or {@code null} for none.
          * @return This builder.
          */
-        public Builder issue(final String value) {
+        public Builder issue(final @Nullable String value) {
             this.issue = value;
             return this;
         }
@@ -198,10 +202,10 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         /**
          * Sets story.
          *
-         * @param value The value.
+         * @param value The value, or {@code null} for none.
          * @return This builder.
          */
-        public Builder story(final String value) {
+        public Builder story(final @Nullable String value) {
             this.story = value;
             return this;
         }
@@ -209,11 +213,22 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
         /**
          * Sets reason.
          *
-         * @param value The value.
+         * @param value The value, or {@code null} for none.
          * @return This builder.
          */
-        public Builder reason(final String value) {
+        public Builder reason(final @Nullable String value) {
             this.reason = value;
+            return this;
+        }
+
+        /**
+         * Sets analysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder analysis(final @Nullable AnalysisNeed value) {
+            this.analysis = value;
             return this;
         }
 
@@ -236,9 +251,10 @@ public record ProjectWorkNeed(String issue, String story, String reason, String 
          */
         public ProjectWorkNeed build() {
             return new ProjectWorkNeed(
-                    Objects.requireNonNull(this.issue, "issue"),
-                    Objects.requireNonNull(this.story, "story"),
-                    Objects.requireNonNull(this.reason, "reason"),
+                    this.issue,
+                    this.story,
+                    this.reason,
+                    this.analysis,
                     Objects.requireNonNull(this.since, "since"));
         }
     }

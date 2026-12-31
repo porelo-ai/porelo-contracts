@@ -21,9 +21,11 @@ import org.jspecify.annotations.Nullable;
  * @param model The member model.
  * @param task An agent's Porelo task, absent before its start: its machine, its project on Porelo
  *     and its name, which together open its terminal.
- * @param live WAITING before its start; RUNNING while it works or answers another agent; ASKING
- *     while it waits for the person; RESULT_GIVEN with a result to the current revision; REVISING
- *     with its newest result to an older revision; ENDED once its task was stopped.
+ * @param live WAITING before its start; RUNNING while it works or answers another agent, also with
+ *     a result to the current revision that is not finished; ASKING while it waits for the person;
+ *     RESULT_GIVEN with a finished result to the current revision, one that analyzes every issue it
+ *     was to and leaves no question open; REVISING with its newest result to an older revision;
+ *     ENDED once its task was stopped.
  * @param results How many results of it were read.
  * @param resultRevision The revision its newest result is to, 0 before its first.
  * @param refused The faults of its newest result where that was refused, which its task was told;

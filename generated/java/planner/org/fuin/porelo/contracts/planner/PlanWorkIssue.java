@@ -63,18 +63,18 @@ import org.jspecify.annotations.Nullable;
  *     RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot
  *     take it for want of access to the forge; the planner takes it when the task hands it in again
  *     after access is given. A later hand-in refused or found missing replaces it with
- *     NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says
- *     the story's analysis or estimate waits for the person to start or accept it; the acceptance
- *     moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE,
- *     PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with
- *     nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or
- *     merged, landed or approved at another head than the one reviewed; nothing moved. Points or
- *     findings open there, with nothing held and no task of the issue offered or at work, send the
- *     issue back to its rework instead, its author offered again in starts; a reviewer offered
- *     there and not started yet holds the rework back, and an end read there voids that reviewer. A
- *     move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's
- *     deputy reported the issue's task, which was stopped, or works on where the plan's stops of
- *     the hour are used up; only the person answers it.
+ *     NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. An issue that waits
+ *     for its story's analysis or estimate says NONE, since the analysis itself asks the person;
+ *     acceptAnalysis moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED,
+ *     PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a
+ *     place: rejected with nothing open, its reworks there used up, what is open there unreadable,
+ *     closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing
+ *     moved. Points or findings open there, with nothing held and no task of the issue offered or
+ *     at work, send the issue back to its rework instead, its author offered again in starts; a
+ *     reviewer offered there and not started yet holds the rework back, and an end read there voids
+ *     that reviewer. A move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT
+ *     says the plan's deputy reported the issue's task, which was stopped, or works on where the
+ *     plan's stops of the hour are used up; only the person answers it.
  * @param rounds The member rounds.
  * @param roundsMost The member roundsMost.
  * @param atWork The member atWork.
@@ -271,9 +271,6 @@ public record PlanWorkIssue(
 
         /** RESULT_WAITS. */
         public static final String RESULT_WAITS = "RESULT_WAITS";
-
-        /** ANALYSIS_WAITS. */
-        public static final String ANALYSIS_WAITS = "ANALYSIS_WAITS";
 
         /** PLACE_CLOSED. */
         public static final String PLACE_CLOSED = "PLACE_CLOSED";

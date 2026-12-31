@@ -21,16 +21,18 @@ import org.jspecify.annotations.Nullable;
  * @param revision The analysis's revision, 1 at its start and one more for each change the person
  *     accepted.
  * @param state MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped
- *     them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories
- *     ended it, its agents stopped; an ended analysis takes no more answers.
+ *     them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories,
+ *     or the stop or the undone Start of the run that made it, ended it, its agents stopped; an
+ *     ended analysis takes no more answers.
  * @param stoppedBy Which bound stopped the agents, while the state is STOPPED; absent else. USAGE
  *     is a usage read as at or over its bound, or one that could not be read at three polls in a
  *     row; fewer do not stop it for USAGE.
  * @param end When the analysis's time bound stops its agents; absent before its start.
- * @param hours The time bound in hours the analysis runs under: the work rules' hours at its start
- *     and at Analyze again, the hours entered at Extend; absent before its start.
- * @param bound The usage bound in tokens, the work rules' tokens per issue times its issues; 0
- *     before its start.
+ * @param hours The time bound in hours the analysis runs under: the hours its Start chose, else the
+ *     work rules', at its start and at Analyze again, the hours entered at Extend; absent before
+ *     its start.
+ * @param bound The usage bound in tokens, the tokens per issue its Start chose, else the work
+ *     rules', times its issues; 0 before its start.
  * @param usage The tokens its agents' tasks used, cache reads included, summed from Porelo's task
  *     records at the last poll that could read every agent's usage; a poll that cannot leaves it as
  *     it was.
@@ -42,8 +44,14 @@ import org.jspecify.annotations.Nullable;
  * @param between The open questions between agents.
  * @param changes The changes the person's accepted proposals made, each with the revision it
  *     formed.
- * @param waiting What still holds the acceptance, as NOT_ACCEPTABLE names it; empty where it can be
- *     accepted.
+ * @param waiting What still holds the acceptance, one line each, as NOT_ACCEPTABLE names it; empty
+ *     where it can be accepted: an agent without a finished result to the current revision, an
+ *     agent whose newest result was refused, an open issue of its stories without an analysis, a
+ *     blocking finding, and an open question to the person or between agents. Points the person has
+ *     not decided are not named here: the acceptance takes them by their keys.
+ * @param standing How it stands for the person; absent once it is accepted or ended.
+ * @param accepting How far its acceptance is, present only while it is being accepted; each step
+ *     tells it anew by the event `analysis`.
  */
 public record Analysis(
         String analysis,
@@ -62,7 +70,9 @@ public record Analysis(
         List<AnalysisQuestion> questions,
         List<AnalysisBetween> between,
         List<AnalysisChange> changes,
-        List<String> waiting)
+        List<String> waiting,
+        @Nullable String standing,
+        @Nullable AnalysisAccepting accepting)
         implements WireRecord {
 
     /** How it is read. */
@@ -94,6 +104,9 @@ public record Analysis(
                                 members_.required("changes", Shapes.list(AnalysisChange.SHAPE));
                         final List<String> waiting =
                                 members_.required("waiting", Shapes.list(Shapes.TEXT));
+                        final String standing = members_.optional("standing", Shapes.TEXT);
+                        final AnalysisAccepting accepting =
+                                members_.optional("accepting", AnalysisAccepting.SHAPE);
                         if (!members_.sound()
                                 || analysis == null
                                 || stories == null
@@ -114,7 +127,7 @@ public record Analysis(
                         return new Analysis(
                                 analysis, stories, chat, revision, state, stoppedBy, end, hours,
                                 bound, usage, release, agents, points, questions, between, changes,
-                                waiting);
+                                waiting, standing, accepting);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -168,6 +181,12 @@ public record Analysis(
         document.put("between", Shapes.each(this.between, each1 -> each1.toDocument()));
         document.put("changes", Shapes.each(this.changes, each1 -> each1.toDocument()));
         document.put("waiting", this.waiting);
+        if (this.standing != null) {
+            document.put("standing", this.standing);
+        }
+        if (this.accepting != null) {
+            document.put("accepting", this.accepting.toDocument());
+        }
         return document;
     }
 
@@ -203,14 +222,17 @@ public record Analysis(
                 .questions(this.questions)
                 .between(this.between)
                 .changes(this.changes)
-                .waiting(this.waiting);
+                .waiting(this.waiting)
+                .standing(this.standing)
+                .accepting(this.accepting);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "Analysis[analysis, stories, chat, revision, state, stoppedBy, end, hours, bound,"
-                   + " usage, release, agents, points, questions, between, changes, waiting]";
+                   + " usage, release, agents, points, questions, between, changes, waiting,"
+                   + " standing, accepting]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -267,6 +289,8 @@ public record Analysis(
         private @Nullable List<AnalysisBetween> between;
         private @Nullable List<AnalysisChange> changes;
         private @Nullable List<String> waiting;
+        private @Nullable String standing;
+        private @Nullable AnalysisAccepting accepting;
 
         private Builder() {}
 
@@ -458,6 +482,28 @@ public record Analysis(
         }
 
         /**
+         * Sets standing.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder standing(final @Nullable String value) {
+            this.standing = value;
+            return this;
+        }
+
+        /**
+         * Sets accepting.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder accepting(final @Nullable AnalysisAccepting value) {
+            this.accepting = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -481,7 +527,9 @@ public record Analysis(
                     Objects.requireNonNull(this.questions, "questions"),
                     Objects.requireNonNull(this.between, "between"),
                     Objects.requireNonNull(this.changes, "changes"),
-                    Objects.requireNonNull(this.waiting, "waiting"));
+                    Objects.requireNonNull(this.waiting, "waiting"),
+                    this.standing,
+                    this.accepting);
         }
     }
 }

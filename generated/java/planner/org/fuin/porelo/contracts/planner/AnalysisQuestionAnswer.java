@@ -14,8 +14,8 @@ import org.jspecify.annotations.Nullable;
  * The person's answer to one question, a choice it offers, the person's own words, or both.
  *
  * @param question The question's key.
- * @param choice The member choice.
- * @param words The member words.
+ * @param choice The id of a choice the question offers; absent for a question that offers none.
+ * @param words The person's own words; needed for a question that offers no choice.
  */
 public record AnalysisQuestionAnswer(
         String question, @Nullable String choice, @Nullable String words) implements WireRecord {

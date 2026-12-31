@@ -13,7 +13,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * One question of an agent to the person.
  *
- * @param key The member key.
+ * @param key The question's key, which an answer names. It stands for the question as it reads: one
+ *     a newer result changed has another key, so an answer holds only for the question it was given
+ *     to; one that stayed as it was keeps its key.
  * @param agent The member agent.
  * @param task An agent's Porelo task, absent before its start: its machine, its project on Porelo
  *     and its name, which together open its terminal.
@@ -25,7 +27,8 @@ import org.jspecify.annotations.Nullable;
  *     story names. The analysis is not accepted while the question is open; the person's answer
  *     settles the finding, and the choice taken is written under the issue's Operator decisions at
  *     the acceptance. Absent for a question that carries none.
- * @param choices The member choices.
+ * @param choices The choices offered; empty for a question for a fact, whose answer is the person's
+ *     words alone.
  * @param standing The member standing.
  * @param answer The person's answer to one question, a choice it offers, the person's own words, or
  *     both.

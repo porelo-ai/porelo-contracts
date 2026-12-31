@@ -37,8 +37,8 @@ import org.jspecify.annotations.Nullable;
  * @param tokensUsed The tokens the plan's tasks used, cache reads included, from Porelo's task
  *     records; absent for a draft and wherever the figure is not known whole, never 0 in its place.
  * @param needsYou How many items of getProjectWork's needsYou name an issue the plan's scope holds,
- *     one more while the running plan reached a usage bound of its own, and one more while its
- *     stock says `needsYou`.
+ *     none of which is an analysis, one more while the running plan reached a usage bound of its
+ *     own, and one more while its stock says `needsYou`.
  * @param lanes Each lane's answer from the plan's last analysis, as getPlan names it; empty before
  *     a first analysis.
  * @param checks For a draft, the checks that stand before its release over the board the store

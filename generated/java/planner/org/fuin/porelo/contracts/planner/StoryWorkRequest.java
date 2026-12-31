@@ -51,6 +51,9 @@ import org.jspecify.annotations.Nullable;
  *     opaque to the window, which compares it only for equality.
  * @param passOver The reason of one issue a Start answers with a new run in place of the run named,
  *     as the person saw it.
+ * @param analysis What the person chose for the analysis the Start makes; without it the proposal's
+ *     values hold. At a Start into a state whose rule asks for no analysis or estimate it is
+ *     refused as InvalidSettings.
  */
 public record StoryWorkRequest(
         String project,
@@ -65,7 +68,8 @@ public record StoryWorkRequest(
         @Nullable List<IssueReadingRounds> issueReadingRounds,
         @Nullable List<String> issues,
         @Nullable String replaces,
-        @Nullable PassOver passOver)
+        @Nullable PassOver passOver,
+        @Nullable ChosenAnalysis analysis)
         implements WireRecord {
 
     /** How it is read. */
@@ -92,6 +96,8 @@ public record StoryWorkRequest(
                                 members_.optional("issues", Shapes.list(Shapes.TEXT));
                         final String replaces = members_.optional("replaces", Shapes.TEXT);
                         final PassOver passOver = members_.optional("passOver", PassOver.SHAPE);
+                        final ChosenAnalysis analysis =
+                                members_.optional("analysis", ChosenAnalysis.SHAPE);
                         if (!members_.sound()
                                 || project == null
                                 || story == null
@@ -113,7 +119,8 @@ public record StoryWorkRequest(
                                 issueReadingRounds,
                                 issues,
                                 replaces,
-                                passOver);
+                                passOver,
+                                analysis);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -183,6 +190,9 @@ public record StoryWorkRequest(
         if (this.passOver != null) {
             document.put("passOver", this.passOver.toDocument());
         }
+        if (this.analysis != null) {
+            document.put("analysis", this.analysis.toDocument());
+        }
         return document;
     }
 
@@ -214,14 +224,15 @@ public record StoryWorkRequest(
                 .issueReadingRounds(this.issueReadingRounds)
                 .issues(this.issues)
                 .replaces(this.replaces)
-                .passOver(this.passOver);
+                .passOver(this.passOver)
+                .analysis(this.analysis);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "StoryWorkRequest[project, story, to, mode, seen, repositories, comment, findings,"
-                   + " readingRounds, issueReadingRounds, issues, replaces, passOver]";
+                   + " readingRounds, issueReadingRounds, issues, replaces, passOver, analysis]";
     }
 
     /**
@@ -241,6 +252,7 @@ public record StoryWorkRequest(
      * @param issues As {@link StoryWorkRequest#issues}.
      * @param replaces As {@link StoryWorkRequest#replaces}.
      * @param passOver As {@link StoryWorkRequest#passOver}.
+     * @param analysis As {@link StoryWorkRequest#analysis}.
      */
     public record Draft(
             @Nullable String project,
@@ -255,7 +267,8 @@ public record StoryWorkRequest(
             @Nullable List<IssueReadingRounds.@Nullable Draft> issueReadingRounds,
             @Nullable List<@Nullable String> issues,
             @Nullable String replaces,
-            PassOver.@Nullable Draft passOver) {
+            PassOver.@Nullable Draft passOver,
+            ChosenAnalysis.@Nullable Draft analysis) {
 
         /** How it is read. */
         public static final Shape<Draft> SHAPE =
@@ -278,20 +291,21 @@ public record StoryWorkRequest(
                                                 Shapes.draftList(IssueReadingRounds.Draft.SHAPE)),
                                         members_.optional("issues", Shapes.draftList(Shapes.TEXT)),
                                         members_.optional("replaces", Shapes.TEXT),
-                                        members_.optional("passOver", PassOver.Draft.SHAPE)));
+                                        members_.optional("passOver", PassOver.Draft.SHAPE),
+                                        members_.optional("analysis", ChosenAnalysis.Draft.SHAPE)));
 
         /** The draft with nothing in it. */
         public static final Draft EMPTY =
                 new Draft(
                         null, null, null, null, null, null, null, null, null, null, null, null,
-                        null);
+                        null, null);
 
         /** Names the members, never a value. */
         @Override
         public String toString() {
             return "StoryWorkRequest.Draft[project, story, to, mode, seen, repositories, comment,"
-                       + " findings, readingRounds, issueReadingRounds, issues, replaces,"
-                       + " passOver]";
+                       + " findings, readingRounds, issueReadingRounds, issues, replaces, passOver,"
+                       + " analysis]";
         }
     }
 
@@ -310,6 +324,7 @@ public record StoryWorkRequest(
         private @Nullable List<String> issues;
         private @Nullable String replaces;
         private @Nullable PassOver passOver;
+        private @Nullable ChosenAnalysis analysis;
 
         private Builder() {}
 
@@ -457,6 +472,17 @@ public record StoryWorkRequest(
         }
 
         /**
+         * Sets analysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder analysis(final @Nullable ChosenAnalysis value) {
+            this.analysis = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -476,7 +502,8 @@ public record StoryWorkRequest(
                     this.issueReadingRounds,
                     this.issues,
                     this.replaces,
-                    this.passOver);
+                    this.passOver,
+                    this.analysis);
         }
     }
 }

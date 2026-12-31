@@ -41,6 +41,11 @@ import org.jspecify.annotations.Nullable;
  * @param wholeProject Whether a first task of the order reads every repository of the project.
  * @param issue The one issue the work is for: the one the Start names, where it names exactly one
  *     and the run would hold back no other issue of the story; absent for the work of a story.
+ * @param analysis The analysis the Start makes, present exactly for a working state whose rule's
+ *     `result` is ANALYSIS or ESTIMATE. The Start then starts no task of a run: `repositories` is
+ *     empty, `modes` keeps its values only since an order names a `mode`, and that mode,
+ *     `readingRounds` and `issueReadingRounds` have no effect. `releaseRepositories` and
+ *     `wholeProject` name what the analysis's agents need, reviewers included.
  */
 public record StoryWorkProposal(
         List<String> modes,
@@ -55,7 +60,8 @@ public record StoryWorkProposal(
         List<String> noModel,
         List<ReleaseRepository> releaseRepositories,
         boolean wholeProject,
-        @Nullable String issue)
+        @Nullable String issue,
+        @Nullable ProposedAnalysis analysis)
         implements WireRecord {
 
     /** How it is read. */
@@ -88,6 +94,8 @@ public record StoryWorkProposal(
                         final Boolean wholeProject =
                                 members_.required("wholeProject", Shapes.TRUTH);
                         final String issue = members_.optional("issue", Shapes.TEXT);
+                        final ProposedAnalysis analysis =
+                                members_.optional("analysis", ProposedAnalysis.SHAPE);
                         if (!members_.sound()
                                 || modes == null
                                 || repositories == null
@@ -116,7 +124,8 @@ public record StoryWorkProposal(
                                 noModel,
                                 releaseRepositories,
                                 wholeProject,
-                                issue);
+                                issue,
+                                analysis);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -165,6 +174,9 @@ public record StoryWorkProposal(
         if (this.issue != null) {
             document.put("issue", this.issue);
         }
+        if (this.analysis != null) {
+            document.put("analysis", this.analysis.toDocument());
+        }
         return document;
     }
 
@@ -196,7 +208,8 @@ public record StoryWorkProposal(
                 .noModel(this.noModel)
                 .releaseRepositories(this.releaseRepositories)
                 .wholeProject(this.wholeProject)
-                .issue(this.issue);
+                .issue(this.issue)
+                .analysis(this.analysis);
     }
 
     /** Names the members, never a value. */
@@ -204,7 +217,7 @@ public record StoryWorkProposal(
     public String toString() {
         return "StoryWorkProposal[modes, repositories, coordinator, comment, readingRounds,"
                    + " issueReadingRounds, revision, manual, held, noModel, releaseRepositories,"
-                   + " wholeProject, issue]";
+                   + " wholeProject, issue, analysis]";
     }
 
     /** The words {@code coordinator} has today; a reader passes over one it does not know. */
@@ -235,6 +248,7 @@ public record StoryWorkProposal(
         private @Nullable List<ReleaseRepository> releaseRepositories;
         private @Nullable Boolean wholeProject;
         private @Nullable String issue;
+        private @Nullable ProposedAnalysis analysis;
 
         private Builder() {}
 
@@ -382,6 +396,17 @@ public record StoryWorkProposal(
         }
 
         /**
+         * Sets analysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder analysis(final @Nullable ProposedAnalysis value) {
+            this.analysis = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -401,7 +426,8 @@ public record StoryWorkProposal(
                     Objects.requireNonNull(this.noModel, "noModel"),
                     Objects.requireNonNull(this.releaseRepositories, "releaseRepositories"),
                     Objects.requireNonNull(this.wholeProject, "wholeProject"),
-                    this.issue);
+                    this.issue,
+                    this.analysis);
         }
     }
 }

@@ -103,8 +103,16 @@ While it is `HELD`, `ending` says what to do:
   `STARTS_HELD`, of the kind `restart`; show it like the others.
 - **A block of answers may leave questions out.** `answeredAlready` names those that were answered already; tell the
   person that the answer given before stands.
-- **An accept that is refused says why in `reasons`**, one for each issue the board refused. While an analysis is being
-  accepted, it can be read but not answered; try again in a moment.
+- **`needsYou` of the project's work holds issues and analyses in one list.** An entry with `analysis` names no issue;
+  its `standing` says what is wanted. Count the entries, whatever they stand for.
+- **`standing` of an analysis is worked out by the planner alone.** Show it, and never work it out from `state`,
+  `waiting` and `questions`.
+- **A Start may make an analysis instead of tasks.** `analysis` of the proposal says so and names its agents; the order
+  takes the person's choices for each by name, and its answer names the analysis, with no task.
+- **An accept names in `undecided` the points it takes along**, exactly those the person said yes to. Where others are
+  undecided by then it is refused: read the analysis and ask again.
+- **An accept that is refused says why in `reasons`**, one for each issue the board refused or point that cannot be
+  applied. While an analysis is being accepted, `accepting` says how far it is; it can be read but not answered.
 - **Porelo may refuse an agent of an analysis**: `AnalysisStartRefused` holds Porelo's refusal in `refusal`. Show its
   words, or its name where there are none; the planner stops the agents that call had started. `PoreloUnreachable` says that Porelo did not
   answer at all.

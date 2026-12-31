@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.planner;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -17,20 +18,25 @@ import org.jspecify.annotations.Nullable;
  *     elsewhere, one another host carries; unknown, one whose host Porelo has not said yet;
  *     noRepository, one Porelo lists without a repository, which is not planned since it needs one.
  * @param needsYou How many items ask the person: the issues a run of the planner raised for the
- *     person, from its work record, each running plan that reached its usage bound, plus the lines
- *     of the project's held saves as listHeldSaves answers them, from its outbox, with no board
- *     read; only for an open project, and absent while either cannot be read. An issue a person
- *     took over by hand since counts until the project's board is read.
+ *     person, from its work record, each open analysis that asks, once however many stories it has,
+ *     each running plan that reached its usage bound, plus the lines of the project's held saves as
+ *     listHeldSaves answers them, from its outbox, with no board read; only for an open project,
+ *     and absent while either cannot be read. An issue a person took over by hand since counts
+ *     until the project's board is read.
  * @param atWork How many runs of the planner are at work in the project, from its work record, with
  *     no board read; only for an open project.
  * @param host The name Porelo's list gives the host that carries the project; only for elsewhere.
+ * @param analyses Each open analysis of the project, from its making until it is accepted or ended,
+ *     the oldest first, answered with no board read; only for an open project, empty where it has
+ *     none, and absent while they cannot be read.
  */
 public record ProjectRow(
         String name,
         String state,
         @Nullable Long needsYou,
         @Nullable Long atWork,
-        @Nullable String host)
+        @Nullable String host,
+        @Nullable List<OpenAnalysis> analyses)
         implements WireRecord {
 
     /** How it is read. */
@@ -42,16 +48,19 @@ public record ProjectRow(
                         final Long needsYou = members_.optional("needsYou", Shapes.WHOLE);
                         final Long atWork = members_.optional("atWork", Shapes.WHOLE);
                         final String host = members_.optional("host", Shapes.TEXT);
+                        final List<OpenAnalysis> analyses =
+                                members_.optional("analyses", Shapes.list(OpenAnalysis.SHAPE));
                         if (!members_.sound() || name == null || state == null) {
                             return null;
                         }
-                        return new ProjectRow(name, state, needsYou, atWork, host);
+                        return new ProjectRow(name, state, needsYou, atWork, host, analyses);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public ProjectRow {
         Objects.requireNonNull(name, "name");
         Objects.requireNonNull(state, "state");
+        analyses = analyses == null ? null : List.copyOf(analyses);
     }
 
     /**
@@ -78,6 +87,9 @@ public record ProjectRow(
         if (this.host != null) {
             document.put("host", this.host);
         }
+        if (this.analyses != null) {
+            document.put("analyses", Shapes.each(this.analyses, each1 -> each1.toDocument()));
+        }
         return document;
     }
 
@@ -101,13 +113,14 @@ public record ProjectRow(
                 .state(this.state)
                 .needsYou(this.needsYou)
                 .atWork(this.atWork)
-                .host(this.host);
+                .host(this.host)
+                .analyses(this.analyses);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "ProjectRow[name, state, needsYou, atWork, host]";
+        return "ProjectRow[name, state, needsYou, atWork, host, analyses]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -145,6 +158,7 @@ public record ProjectRow(
         private @Nullable Long needsYou;
         private @Nullable Long atWork;
         private @Nullable String host;
+        private @Nullable List<OpenAnalysis> analyses;
 
         private Builder() {}
 
@@ -204,6 +218,17 @@ public record ProjectRow(
         }
 
         /**
+         * Sets analyses.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder analyses(final @Nullable List<OpenAnalysis> value) {
+            this.analyses = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -215,7 +240,8 @@ public record ProjectRow(
                     Objects.requireNonNull(this.state, "state"),
                     this.needsYou,
                     this.atWork,
-                    this.host);
+                    this.host,
+                    this.analyses);
         }
     }
 }

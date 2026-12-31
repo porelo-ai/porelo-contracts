@@ -59,18 +59,16 @@ import org.jspecify.annotations.Nullable;
  *     task but the planner cannot take it for want of access to the forge; the planner takes it
  *     when the task hands it in again after access is given, which clears the reason. A later
  *     hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt
- *     or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the
- *     story's analysis or estimate, which the planner made as an analysis of that story: it waits
- *     until the person starts it, which releases its own keys, and stands until the person accepts
- *     it, which moves the issue on to its rule's done state. A story of a running plan stops there.
- *     PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it
- *     merged, landed or was approved at another head than the one a reviewer reviewed there, or
- *     with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or
- *     approved there with nothing open and nothing held, moves the issue on to its rule's done
- *     state, Review; completing it is the person's, and rejecting it the person's or their
- *     assistant's. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was
- *     stopped, or works on where the plan's stops of the hour are used up; only the person answers
- *     it.
+ *     or the person's move ends it too. An issue whose working state asks for the story's analysis
+ *     or estimate says NONE while it waits for that analysis: the analysis itself asks the person,
+ *     as `needsYou` of getProjectWork names it. PLACE_CLOSED says the pull request there was closed
+ *     unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the
+ *     one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or
+ *     landed at the head reviewed, or approved there with nothing open and nothing held, moves the
+ *     issue on to its rule's done state, Review; completing it is the person's, and rejecting it
+ *     the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy reported the
+ *     issue's task, which was stopped, or works on where the plan's stops of the hour are used up;
+ *     only the person answers it.
  * @param findings The member findings.
  * @param answered The last answer a plan's deputy gave for the issue, kept until the next answer or
  *     until the issue asks anew; absent where no deputy answered.
@@ -271,9 +269,6 @@ public record IssueWork(
 
         /** RESULT_WAITS. */
         public static final String RESULT_WAITS = "RESULT_WAITS";
-
-        /** ANALYSIS_WAITS. */
-        public static final String ANALYSIS_WAITS = "ANALYSIS_WAITS";
 
         /** PLACE_CLOSED. */
         public static final String PLACE_CLOSED = "PLACE_CLOSED";

@@ -28,12 +28,17 @@ import org.jspecify.annotations.Nullable;
  * @param held Each group of the order the plan holds back now, with its reason; absent or empty
  *     where none waits. Its offer is recorded and is not in `tasks` or `starts`.
  * @param starts One entry for each offer in `tasks`, in the same order.
+ * @param analysis The analysis the Start made, present exactly for a working state whose rule's
+ *     `result` is ANALYSIS or ESTIMATE; `tasks` and `starts` are then empty and `held` is absent.
+ *     Its agents are not started yet: getAnalysis answers its release, and startAnalysis starts
+ *     them once the person released the keys.
  */
 public record StoryWorkOrder(
         String revision,
         List<PlanningStartTask> tasks,
         @Nullable List<HeldGroup> held,
-        List<StartedTask> starts)
+        List<StartedTask> starts,
+        @Nullable String analysis)
         implements WireRecord {
 
     /** How it is read. */
@@ -47,13 +52,14 @@ public record StoryWorkOrder(
                                 members_.optional("held", Shapes.list(HeldGroup.SHAPE));
                         final List<StartedTask> starts =
                                 members_.required("starts", Shapes.list(StartedTask.SHAPE));
+                        final String analysis = members_.optional("analysis", Shapes.TEXT);
                         if (!members_.sound()
                                 || revision == null
                                 || tasks == null
                                 || starts == null) {
                             return null;
                         }
-                        return new StoryWorkOrder(revision, tasks, held, starts);
+                        return new StoryWorkOrder(revision, tasks, held, starts, analysis);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -83,6 +89,9 @@ public record StoryWorkOrder(
             document.put("held", Shapes.each(this.held, each1 -> each1.toDocument()));
         }
         document.put("starts", Shapes.each(this.starts, each1 -> each1.toDocument()));
+        if (this.analysis != null) {
+            document.put("analysis", this.analysis);
+        }
         return document;
     }
 
@@ -105,13 +114,14 @@ public record StoryWorkOrder(
                 .revision(this.revision)
                 .tasks(this.tasks)
                 .held(this.held)
-                .starts(this.starts);
+                .starts(this.starts)
+                .analysis(this.analysis);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "StoryWorkOrder[revision, tasks, held, starts]";
+        return "StoryWorkOrder[revision, tasks, held, starts, analysis]";
     }
 
     /** Builds the record. */
@@ -120,6 +130,7 @@ public record StoryWorkOrder(
         private @Nullable List<PlanningStartTask> tasks;
         private @Nullable List<HeldGroup> held;
         private @Nullable List<StartedTask> starts;
+        private @Nullable String analysis;
 
         private Builder() {}
 
@@ -168,6 +179,17 @@ public record StoryWorkOrder(
         }
 
         /**
+         * Sets analysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder analysis(final @Nullable String value) {
+            this.analysis = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -178,7 +200,8 @@ public record StoryWorkOrder(
                     Objects.requireNonNull(this.revision, "revision"),
                     Objects.requireNonNull(this.tasks, "tasks"),
                     this.held,
-                    Objects.requireNonNull(this.starts, "starts"));
+                    Objects.requireNonNull(this.starts, "starts"),
+                    this.analysis);
         }
     }
 }

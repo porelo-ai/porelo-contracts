@@ -13,12 +13,14 @@ import org.jspecify.annotations.Nullable;
 /**
  * The record ProjectWorkReply.
  *
- * @param runs Each run with a task at work, an issue asking the person or an unattended offer
- *     waiting for a key, by story.
- * @param needsYou Each open item that asks the person, by story and issue. An issue of a running
- *     plan's run that waits for a key, as no released task is left or its repository is not
- *     released, is no item here: its plan's stock in `planStocks` says `needsYou` for all of them,
- *     one item for the plan.
+ * @param runs Each run with a task at work, an issue asking the person, an issue that waits for its
+ *     story's analysis or an unattended offer waiting for a key, by story.
+ * @param needsYou Each open item that asks the person, an issue or an analysis: the issues by story
+ *     and issue, then the analyses, the oldest first, one item for each, also over several stories.
+ *     An issue that waits for its story's analysis is no item. An issue of a running plan's run
+ *     that waits for a key, as no released task is left or its repository is not released, is no
+ *     item here: its plan's stock in `planStocks` says `needsYou` for all of them, one item for the
+ *     plan.
  * @param planHeld Each reason why the project's plan starts nothing now, or keeps some of its
  *     starts back as PlanHeldReason says, the board's held line; absent or empty where none stands.
  * @param placedAt When the plan's placements were read; where VAULT_LOCKED stands they rest on this

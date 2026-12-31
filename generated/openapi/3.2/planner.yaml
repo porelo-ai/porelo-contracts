@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Porelo Planner
-  version: '7.2'
+  version: '8.0'
   description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
 tags:
   - name: tracker
@@ -290,7 +290,7 @@ paths:
     get:
       operationId: listPlans
       summary: List every plan of every project
-      description: "Answers every plan of every project the planner plans on this computer, running, drafted or ended, each as a summary: its project, id, name, state and revision, its stories with their titles, how many issues its scope holds and how many of them are built (in review or later), its bounds, when it started and, for an ended plan, when it ended and why. For a plan that is not a draft it names the share of its time used, from its start to now or to when it ended, and the tokens its tasks used, its assistants' and deputies' among them, replaced ones included, cache reads included: the sum of Porelo's task records of every offer of the plan's runs, matched by the plan each run belongs to, and of every assistant and deputy whose key names the plan; absent, never 0, where a record holds no whole totals, where a task of the plan ran and no record names it, where Porelo does not answer, where a story of the plan was run again in another plan, or where the work record no longer holds a run of the plan. `needsYou` counts the items of getProjectWork's needsYou whose issue the plan's scope holds. A draft names the checks that stand before its release, each as a code and its words. Titles, the built count and a draft's checks come from the board the project's store holds and are absent while it holds none; the read never waits for a board or a writer. The plans are ordered by project name, then in the order they started or were drafted, the oldest first; several plans of one project, two running among them, stand side by side. A deleted draft is left out. A project whose plans' files cannot be read answers WorkRecordUnavailable (503) for the whole list. The mock mode answers five plans of its two open projects, its times counted from the read. Without the Matrix homeserver it answers PlansNeedHomeserver (403), naming no project, and while the installation cannot be read InstallationUnreadable (503), before anything is read; the mock mode answers as it always did. It is offered to the person's MCP and never to a task: a task's call answers NotForAgents (403) before its signature is judged, as its path names no project to hold the task's certificate to."
+      description: "Answers every plan of every project the planner plans on this computer, running, drafted or ended, each as a summary: its project, id, name, state and revision, its stories with their titles, how many issues its scope holds and how many of them are built (in review or later), its bounds, when it started and, for an ended plan, when it ended and why. For a plan that is not a draft it names the share of its time used, from its start to now or to when it ended, and the tokens its tasks used, its assistants' and deputies' among them, replaced ones included, cache reads included: the sum of Porelo's task records of every offer of the plan's runs, matched by the plan each run belongs to, and of every assistant and deputy whose key names the plan; absent, never 0, where a record holds no whole totals, where a task of the plan ran and no record names it, where Porelo does not answer, where a story of the plan was run again in another plan, or where the work record no longer holds a run of the plan. `needsYou` counts the items of getProjectWork's needsYou whose issue the plan's scope holds; an analysis is none of them, also that of a draft. A draft names the checks that stand before its release, each as a code and its words. Titles, the built count and a draft's checks come from the board the project's store holds and are absent while it holds none; the read never waits for a board or a writer. The plans are ordered by project name, then in the order they started or were drafted, the oldest first; several plans of one project, two running among them, stand side by side. A deleted draft is left out. A project whose plans' files cannot be read answers WorkRecordUnavailable (503) for the whole list. The mock mode answers five plans of its two open projects, its times counted from the read. Without the Matrix homeserver it answers PlansNeedHomeserver (403), naming no project, and while the installation cannot be read InstallationUnreadable (503), before anything is read; the mock mode answers as it always did. It is offered to the person's MCP and never to a task: a task's call answers NotForAgents (403) before its signature is judged, as its path names no project to hold the task's certificate to."
       parameters: []
       responses:
         '200':
@@ -389,7 +389,7 @@ paths:
     get:
       operationId: getProjects
       summary: The person's projects
-      description: "Answers every project Porelo lists for the person on this computer, in Porelo's order. The planner plans a project of this computer on its own, with no window: it opens it and follows it. A project planned here answers its state, `open`, `opening` while it is read or tried again, `unreadable` when its repository cannot be read as a project's, or `vaultLocked` while its open waits for the person's vault, and, once open, its `needsYou` count of the items that ask the person and of its held saves, the length of getProjectWork's needsYou and plansOverBound, one for each of its planStocks with `needsYou`, plus the number of lines listHeldSaves answers, read from the work record, the last look at what to start and the outbox with no board read. A project another host carries answers `elsewhere` and `host`, the name Porelo's list gives that host, and no count. A project whose host Porelo has not said yet answers `unknown` and no count and is not planned until it has. A project this computer carries that Porelo lists without a repository, whatever its name, answers `noRepository` and no count: it needs a repository, so it is not planned, opened or tried again until Porelo names one. Until Porelo first answers the planner answers ProjectsNotAnswered (503), so that a person with no project is told from a list not read yet; once it has, a later silence of Porelo keeps the last list, and nothing is closed. The answer carries an `ETag` of its rows; a request whose `If-None-Match` names it answers 304 with no body. The mock mode lists three projects of its own: one open, one elsewhere, one unknown."
+      description: "Answers every project Porelo lists for the person on this computer, in Porelo's order. The planner plans a project of this computer on its own, with no window: it opens it and follows it. A project planned here answers its state, `open`, `opening` while it is read or tried again, `unreadable` when its repository cannot be read as a project's, or `vaultLocked` while its open waits for the person's vault, and, once open, its open analyses in `analyses` and its `needsYou` count of the items that ask the person, analyses among them, and of its held saves, the length of getProjectWork's needsYou and plansOverBound, one for each of its planStocks with `needsYou`, plus the number of lines listHeldSaves answers, read from the work record, the last look at what to start and the outbox with no board read. A project another host carries answers `elsewhere` and `host`, the name Porelo's list gives that host, and no count. A project whose host Porelo has not said yet answers `unknown` and no count and is not planned until it has. A project this computer carries that Porelo lists without a repository, whatever its name, answers `noRepository` and no count: it needs a repository, so it is not planned, opened or tried again until Porelo names one. Until Porelo first answers the planner answers ProjectsNotAnswered (503), so that a person with no project is told from a list not read yet; once it has, a later silence of Porelo keeps the last list, and nothing is closed. The answer carries an `ETag` of its rows; a request whose `If-None-Match` names it answers 304 with no body. The mock mode lists three projects of its own: one open, one elsewhere, one unknown."
       parameters:
         - name: If-None-Match
           in: header
@@ -527,7 +527,7 @@ paths:
     get:
       operationId: getAnalysis
       summary: Read an analysis with its agents, points and questions
-      description: "Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in tokens, its usage counted from its agents' task records at the last poll that could read every agent's, and which bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the revision of its newest one, the faults of a refused newer result and what the planner found at its result file; each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent and task and the person's answer; each question to the person and each question between agents with both agents' tasks; the changes the person's accepted proposals made, each with its revision; and what still holds the acceptance. An agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403)."
+      description: "Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in tokens, its usage counted from its agents' task records at the last poll that could read every agent's, and which bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the revision of its newest one, the faults of a refused newer result and what the planner found at its result file; each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent and task and the person's answer; each question to the person and each question between agents with both agents' tasks; the changes the person's accepted proposals made, each with its revision; what still holds the acceptance; how it stands for the person (`standing`), and while it is being accepted at which step that is (`accepting`). An agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403)."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Analysis'
@@ -591,7 +591,7 @@ paths:
     post:
       operationId: acceptAnalysis
       summary: Accept an analysis
-      description: "Accepts the analysis: refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE, naming each reason in `parameters.reasons`, while an agent has no result to the current revision, a blocking finding stands, or a question to the person or between agents is open. Each issue's analysis as the person accepted it is written into the issue's sections Plan, To be checked and, where the analysis gave one, Acceptance, with its size and estimate, and each answered question that carries a SCOPE finding as one line under the issue's Operator decisions. All of that is first checked against each issue's text as the board holds it, by the rules the board judges a text by: where an issue cannot take it, such as for a dated line, the accept is refused the same way, NOT_ACCEPTABLE with one reason for each such issue, naming it and why, with nothing written and the analysis left open; the person may reject that issue's analysis and accept the rest. Where the board refuses a write after others stood, the reasons name the issue, the board's refusal and the issues written already, and the analysis stays open to be accepted again. While the accept writes, getAnalysis and the stream answer the analysis as it stood before; a second accept, an answer, a block of answers, accept-all, again and extend are refused with NOT_ACCEPTABLE, whose reason says that the analysis is being accepted. An end that comes meanwhile, such as by a change of its draft's stories, is not refused but kept, and applied after the accept; a result an agent hands in meanwhile is kept too, and applied where the accept failed. Then every agent's task is stopped and the analysis's key stock ends; where Porelo does not answer for the stock, the accept stands and the planner's next polls end it, and the story runs whose working state asked for the analysis move their issues on, as one group of moves to the rule's done state; moves that fail or are cut off by a stop leave the accept answered and the issues waiting with ANALYSIS_WAITS, and are tried again on the planner's next poll of the analyses and when the project is opened, an issue standing in the done state already being only recorded. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503)."
+      description: "Accepts the analysis together with every point the person has not decided, which `undecided` names by its key; a point rejected stays rejected, whatever the accept takes along. Refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE, naming each reason in `parameters.reasons`, while anything Analysis's `waiting` names holds it: an agent without a finished result to the current revision, a newest result that was refused, an open issue without an analysis, a blocking finding, or an open question to the person or between agents. Refused the same way, the reason naming how many, where a point is undecided that `undecided` does not name, or a key in it is no undecided point any more, so that a yes counts exactly the points the person was shown; read the analysis again and ask anew. Each issue's analysis as accepted is written into the issue's sections Plan, To be checked and, where the analysis gave one, Acceptance, with its size and estimate, each accepted proposal is applied, and each answered question that carries a SCOPE finding is written as one line under the issue's Operator decisions. All of that is first judged together, before anything is written, over the board as it would then be, with blockers taken out before blockers are added, and each text by the rules the board judges a text by: where a point cannot be applied, such as for a dated line or a circle of blockers, the accept is refused the same way, with one reason for each such point, naming its issue and why, with nothing written and no point accepted; the person may reject that point and accept again. Then all of it is written as one save. Where the tracker refuses the write of an issue, the points of the others stand, the reasons name the issue, the tracker's refusal and the issues written already, no issue moves, the agents run on and the analysis stays open; the next accept writes only what is missing and makes no new issue twice, also after a restart of the planner, which cuts an accept off the same way. While it is being accepted, getAnalysis and the event `analysis` answer the analysis as it stood before, but with `standing` RUNNING and with `accepting` saying at which step it is; a second accept, an answer, a block of answers, accept-all, again and extend are refused with NOT_ACCEPTABLE, whose reason says that the analysis is being accepted. An end that comes meanwhile, such as by a change of its draft's stories, is not refused but kept, and applied after the accept; a result an agent hands in meanwhile is kept too, and applied where the accept failed. After the save the runs whose working state asked for the analysis move their issues on, as one group of moves to the rule's done state, each issue only while it still stands in that working state and its analysis was accepted: one somebody moved since stays where it is, its analysis written all the same, and one whose analysis the person rejected stays in the working state. Moves that fail or are cut off by a stop leave the accept answered and the issues where they stand, and are tried again on the planner's next poll of the analyses and when the project is opened, an issue standing in the done state already being only recorded. Then every agent's task is stopped and the analysis's key stock ends; where Porelo does not answer for the stock, the accept stands and the planner's next polls end it. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503)."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Analysis'
@@ -603,11 +603,11 @@ paths:
               schema:
                 $ref: '#/components/schemas/Analysis'
         '400':
-          description: A project name, story id, issue id, plan id or query parameter was refused (InvalidName); its parameters name the project, unless the project's own name is the one refused.
+          description: InvalidName for an invalid path id (only a checked project may be echoed); InvalidSettings for malformed JSON, an oversized body, path/body disagreement or an unknown target state, with a fixed detail; WorkNotAllowed for a missing or unsound rule, disallowed from or mode, altered proposal facts, invalid choices or limits, or bounds; NoAssistant for the person's assistant when no sound rule offers an agent for it, or its brief is too long, with reason; ProjectFileLacks(project,projectFileLines) when the project's file does not release its tools, naming the lines it lacks. WorkNotAllowed parameters are from, to and reason; to is always a known workflow state. InvalidSettings parameters contain detail. ReasonMissing(maker) when a deputy makes a write on the board that names no reason code; `maker` is the maker's kind.
           content:
             application/problem+json:
               schema:
-                $ref: '#/components/schemas/TrackerProblem'
+                $ref: '#/components/schemas/PlanProblem'
         '401':
           description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes, but attachFile's, which answers AttachmentTooLarge; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
           headers:
@@ -667,12 +667,18 @@ paths:
                 $ref: '#/components/schemas/TrackerProblem'
       tags:
         - plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnalysisAcceptRequest'
       x-mcp: false an analysis is made, answered and accepted by the person
   /projects/{project}/analyses/{analysis}/accept-all:
     post:
       operationId: acceptAllAnalysisPoints
       summary: Accept every open point of an analysis
-      description: Accepts every point of the analysis not yet accepted or rejected, of the issues and across issues; while the analysis is being accepted it is refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE; the changes it applies on the board form one new revision, told to every running agent as one notice. Each point is kept as accepted as soon as its write stood, so a write refused midway leaves the points before it accepted and applies none twice when the person accepts again. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold, AnalysisRefused (409) for one accepted. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
+      description: 'Accepts every point of the analysis not yet accepted or rejected, of the issues and across issues; while the analysis is being accepted it is refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE. The points are judged together before anything is written, over the board as it would then be, with blockers taken out before blockers are added: where one cannot be applied the call is refused with NOT_ACCEPTABLE, one line in `parameters.reasons` for each such point with its issue and why, and nothing is written or accepted. The changes are then written as one save and form one new revision, told to every running agent as one notice. Where the tracker refuses the write of an issue, the points of the others stand and are kept as accepted, the refusal is answered, and accepting again writes only what is missing and makes no new issue twice. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold, AnalysisRefused (409) for one accepted. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).'
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Analysis'
@@ -753,7 +759,7 @@ paths:
     post:
       operationId: analyzeAgain
       summary: Start an analysis's agents anew at its current revision
-      description: "Starts every agent of the analysis anew at its current revision, in the same chat, with the work rules' bounds read anew, and stops the tasks they replace once the new ones started; the person's answers stay and are handed to the new agents in their file answers.md. While the analysis's stock holds fewer keys left than the agents it answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts nothing. An analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the code NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable (503)."
+      description: "Starts every agent of the analysis anew at its current revision, in the same chat, with the agents, hours, tokens per issue and comment the Start of the story's work chose, else with the work rules' bounds read anew, and stops the tasks they replace once the new ones started; the person's answers stay and are handed to the new agents in their file answers.md. While the analysis's stock holds fewer keys left than the agents it answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts nothing. An analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the code NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable (503)."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Analysis'
@@ -1065,7 +1071,7 @@ paths:
     post:
       operationId: startAnalysis
       summary: Start an analysis's agents as Porelo tasks
-      description: "Starts each agent of the analysis the path names as a Porelo task in the person's account, in the analysis's chat, its attended session started at once, detached, with its prompt as its first turn and no run limit, each drawing a key of the analysis's own stock `planner/analysis/<id>`; a lane reads its one repository, a whole-set reviewer or a lane of more than one repository all repositories, read only. The analysis then runs until its end time, the work rules' key `analysis.hours` from now (1 hour where they name none in 1 to 168), or until its agents' usage reaches its bound, `analysis.tokensPerIssue` times the issues of its stories (40,000,000 where they name none above 0), or cannot be read at three polls in a row; each of these stops every agent's task. While the stock holds fewer keys left than the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403)."
+      description: "Starts each agent of the analysis the path names as a Porelo task in the person's account, in the analysis's chat, its attended session started at once, detached, with its prompt as its first turn and no run limit, each drawing a key of the analysis's own stock `planner/analysis/<id>`; a lane reads its one repository, a whole-set reviewer or a lane of more than one repository all repositories, read only. The analysis then runs until its end time, the hours the Start of the story's work chose, else the work rules' key `analysis.hours` from now (1 hour where they name none in 1 to 168), or until its agents' usage reaches its bound, the tokens per issue that Start chose, else `analysis.tokensPerIssue` (40,000,000 where they name none above 0), times the issues of its stories, or cannot be read at three polls in a row; each of these stops every agent's task. While the stock holds fewer keys left than the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403)."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Analysis'
@@ -1671,7 +1677,7 @@ paths:
     get:
       operationId: getEvents
       summary: Follow the board's changes
-      description: 'Streams the project''s board as Server-Sent Events: event `board`, its `id` the board''s revision and its `data` one `Board` object, first on each connection as implicit frame 0. Each later changed answer is event `change`, its `id` the new revision and its `data` one `BoardDelta`, taken against the last answer sent on this connection. Saves, polls and `refresh` publish the current board. An identical answer sends no event. A comment line `: keep-alive` comes every 15 s while nothing changes; a reader that falls behind gets one delta covering every skipped frame. Only sent board changes count as a `change`''s frames; work events, saves events, load events and comments do not count. Event `work`, its `id` the board''s revision and its `data` one `WorkFrame`, tells the runs beside the board: each story''s recorded run, each issue''s work, the running plan, this computer''s installation and `rules`, a digest of the work rules. It has frames of its own, and the event of the board may come before the `work` that shows a run''s answer to the same save. The first follows the first `board` on each connection and carries every story with a run and every issue with work; a later one carries only what changed. A change of a run alone, or of the work rules, sends `work` and no `change`. After each event that names a new board revision, an event `work` that names the same revision follows, also when no run changed and when the work record cannot be read; with no run changed it carries no stories or issues. So a reader joins the work it holds to its board only while both name one revision, and until then shows the work as that of an older board. A `board` sent whole again at the revision held leaves the work held as it is. While the work record cannot be read, `work` carries `unavailable` with the reason instead, and the board''s events go on. A read that ends with `work` alone is told by `load` `{"state": "done"}`. A reconnect, with `Last-Event-ID` or without, gets the current whole board first. An unknown project is refused before the stream starts. Event `saves`, with `data` `{"count": n}`, follows the first `board` on every connection and comes again whenever the held-save list changes: a save is held, resent, dropped or settled against the board, including a change whose count stays the same; a later one comes before the `change` of the same frame, so a save that leaves `pendingSaves` held is told first. The count is the number of lines `GET /projects/{project}/saves` answers; the window reads that list on each `saves` event. While the store reads the board, whole or by a look, event `load` tells the read''s progress at least every 5 s, its `data` `{"state": "reading", "since", "read", "total", "lastRead", "from", "kind", "waitsFor"}`. `kind` is `whole` (also when it is absent) for a read of the whole board, item by item, a `refresh` told so from the moment it is asked, even while it waits behind a look; or `look` for a look at the board''s item list for what changed since the board held, whose `read` counts the items its list showed so far and whose `total` is the larger of the items the board holds and those listed so far. `waitsFor` is `save` while the read told waits for the project a save or comment of the planner holds, and absent otherwise. A reader ignores a `kind` or `waitsFor` it does not know: an unknown `kind` counts as `whole`, an unknown `waitsFor` as absent. A read ends with its `board` or `change`, with `load` `{"state": "done"}` when it changed nothing, or with `load` `{"state": "failed", "problem", "failure", "parameters"}`: before the first board this ends the stream, after it the stream stays and the board held stands. A local project''s kept directory the planner can no longer use fails its read with problem ItemsDirectoryRefused, `failure` its phrase and `parameters` naming the directory as that refusal does, only when it is an ItemsDirectory; no board is read meanwhile, from the default directory neither. While the Porelo-Vault the planner takes the forge token from is locked, event `load` `{"state": "vaultLocked"}` tells it once when it is found locked and again on each new connection after its board; the stream stays, the board held stands, and its `vaultLocked` is true. The planner asks the vault again by itself, at most every 30 s, scaled by its limits; once open, it reads the board again and sends it as a `change` with `vaultLocked` false. Event `analysis`, its `data` one `Analysis` as getAnalysis answers it, comes for each analysis of the project whenever it changes: made, started, a result read, an answer, a revision, a bound reached, extended, analyzed again or accepted, but not for its `release.until` alone, which may follow the clock; it follows the first `board` once for each analysis neither accepted nor ended, has no frames of its own and does not count as a `change`''s frame.'
+      description: 'Streams the project''s board as Server-Sent Events: event `board`, its `id` the board''s revision and its `data` one `Board` object, first on each connection as implicit frame 0. Each later changed answer is event `change`, its `id` the new revision and its `data` one `BoardDelta`, taken against the last answer sent on this connection. Saves, polls and `refresh` publish the current board. An identical answer sends no event. A comment line `: keep-alive` comes every 15 s while nothing changes; a reader that falls behind gets one delta covering every skipped frame. Only sent board changes count as a `change`''s frames; work events, saves events, load events and comments do not count. Event `work`, its `id` the board''s revision and its `data` one `WorkFrame`, tells the runs beside the board: each story''s recorded run, each issue''s work, the running plan, this computer''s installation and `rules`, a digest of the work rules. It has frames of its own, and the event of the board may come before the `work` that shows a run''s answer to the same save. The first follows the first `board` on each connection and carries every story with a run and every issue with work; a later one carries only what changed. A change of a run alone, or of the work rules, sends `work` and no `change`. After each event that names a new board revision, an event `work` that names the same revision follows, also when no run changed and when the work record cannot be read; with no run changed it carries no stories or issues. So a reader joins the work it holds to its board only while both name one revision, and until then shows the work as that of an older board. A `board` sent whole again at the revision held leaves the work held as it is. While the work record cannot be read, `work` carries `unavailable` with the reason instead, and the board''s events go on. A read that ends with `work` alone is told by `load` `{"state": "done"}`. A reconnect, with `Last-Event-ID` or without, gets the current whole board first. An unknown project is refused before the stream starts. Event `saves`, with `data` `{"count": n}`, follows the first `board` on every connection and comes again whenever the held-save list changes: a save is held, resent, dropped or settled against the board, including a change whose count stays the same; a later one comes before the `change` of the same frame, so a save that leaves `pendingSaves` held is told first. The count is the number of lines `GET /projects/{project}/saves` answers; the window reads that list on each `saves` event. While the store reads the board, whole or by a look, event `load` tells the read''s progress at least every 5 s, its `data` `{"state": "reading", "since", "read", "total", "lastRead", "from", "kind", "waitsFor"}`. `kind` is `whole` (also when it is absent) for a read of the whole board, item by item, a `refresh` told so from the moment it is asked, even while it waits behind a look; or `look` for a look at the board''s item list for what changed since the board held, whose `read` counts the items its list showed so far and whose `total` is the larger of the items the board holds and those listed so far. `waitsFor` is `save` while the read told waits for the project a save or comment of the planner holds, and absent otherwise. A reader ignores a `kind` or `waitsFor` it does not know: an unknown `kind` counts as `whole`, an unknown `waitsFor` as absent. A read ends with its `board` or `change`, with `load` `{"state": "done"}` when it changed nothing, or with `load` `{"state": "failed", "problem", "failure", "parameters"}`: before the first board this ends the stream, after it the stream stays and the board held stands. A local project''s kept directory the planner can no longer use fails its read with problem ItemsDirectoryRefused, `failure` its phrase and `parameters` naming the directory as that refusal does, only when it is an ItemsDirectory; no board is read meanwhile, from the default directory neither. While the Porelo-Vault the planner takes the forge token from is locked, event `load` `{"state": "vaultLocked"}` tells it once when it is found locked and again on each new connection after its board; the stream stays, the board held stands, and its `vaultLocked` is true. The planner asks the vault again by itself, at most every 30 s, scaled by its limits; once open, it reads the board again and sends it as a `change` with `vaultLocked` false. Event `analysis`, its `data` one `Analysis` as getAnalysis answers it, comes for each analysis of the project whenever it changes: made, started, a result read, an answer, a revision, a bound reached, extended, analyzed again, each step of its acceptance (`accepting`), accepted or ended, but not for its `release.until` alone, which may follow the clock; it follows the first `board` once for each analysis neither accepted nor ended, has no frames of its own and does not count as a `change`''s frame.'
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - name: Last-Event-ID
@@ -6915,7 +6921,7 @@ paths:
     post:
       operationId: proposeStoryWork
       summary: Propose the tasks for a story
-      description: Computes a proposal from one board and its sound work rule. The first mode and ordered model entry are the defaults. Only open issues and open sub-issues in their parent's repository participate. A sub-issue is built by the task that builds its issue; reading belongs to the later run. Starts nothing and changes neither state nor revision. The JSON body is at most 65536 bytes. An unknown target state is InvalidSettings.
+      description: Computes a proposal from one board and its sound work rule. The first mode and ordered model entry are the defaults. Only open issues and open sub-issues in their parent's repository participate. A sub-issue is built by the task that builds its issue; reading belongs to the later run. For a state whose rule's `result` is ANALYSIS or ESTIMATE it names in `analysis` the agents, hours and tokens per issue of the analysis a Start would make, and makes none. Starts nothing and changes neither state nor revision. The JSON body is at most 65536 bytes. An unknown target state is InvalidSettings.
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Story'
@@ -7184,13 +7190,13 @@ paths:
     post:
       operationId: orderStoryWork
       summary: Order the work and start its tasks
-      description: "Persists the offers and starts them through Porelo's Start, answering each start in `starts`. Recomputes the proposal and validates the window's choices against it. Checks the story against the version `seen` holds for it before recorded active work. Omitted repositories and limits take the proposal's defaults; an omitted comment is empty. Every repository and assignment must occur exactly once. Immutable proposal fields must match, KEEP retains the proposed agent and model, CHANGE selects an agent the rule offers for the issues' risk with any model that is a plain name (the rule's model is only the proposal), and DROP leaves the brief to the main task. The main task's agent and model are taken the same way. CHANGE and DROP need a nonblank comment. OTHER may only be dropped. No prompt comes from the body. Expands order placeholders once per task, with repository text delimited by longer backtick fences. Refuses any brief over 4000 characters or task prompt over 65536 UTF-8 bytes. The JSON body is at most 65536 bytes. Persists scoped opaque offers before answering, and moves nothing. While the story's run holds offers not started yet, a Start must name that run in `replaces` and then replaces those offers; without `replaces` it is refused with the conflict RunChanged, so a replayed Start never gets a second set of offers to launch. `replaces` naming any other run than the one standing, or a run where none stands, is refused the same way. A `passOver` answers one issue's reason with a new run in place of the old one: it names the run, the issue and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED, FAILED or STOPPED_ON_REPORT) as the person saw them, and is refused with RunChanged when the run, or that issue's reason, changed meanwhile, or when another issue of the run needs attention for another reason. BLOCKED is never passed over, since a blocked task said it cannot go on unless something changes. A `passOver` of any reason is refused with WorkNotAllowed while the last ended task of an issue the run raised reports commits unpushed, which only that task can push, and one of FAILED while the failure stopped a reading, which only a reading choice answers. A halted run takes a Start only with a `passOver` of its SAVE_REFUSED, recorded stopped and replaced in one step. A Start without `passOver` over a run any of whose issues holds a reason, a stopped run's STOPPED included, is refused with RunChanged whatever `replaces` names. The run named in `replaces` or `passOver` is checked against the one standing before anything else about it. Work at work, readings waiting for a choice, and lost working records refuse work; every added field is optional. An issue the run of another story began before it joined this one, and goes on with, is left out and named in the proposal's `held`; the story's other issues start, and a start that names it, or that finds no other issue, is refused with WorkNotAllowed and the same words. A rework rule's start of issues standing outside the readings that name it, such as in Review, needs `findings`, and without them is refused with the conflict ReworkNeedsFindings naming the first such issue; `findings` on any other start is refused as InvalidSettings. The start is first judged as its order judges it, its chosen `repositories` among them, writing nothing; then the findings are written as the Findings section of each such issue its tasks take, one write per issue, one bullet a nonblank line, replacing what stood there as a reading's findings do; then the order is judged again under the run's lock and recorded, and its tasks' orders carry the findings. A write is refused as a text edit of the issue is: ItemChanged (409), EditNotAllowed or TextDated (422), its store refusing the save (502) or busy (503). Findings already written stay on their issues when a later write or the order is then refused; an issue whose state moved between the writes and the order is refused as ItemChanged, as a version `seen` no longer holds. A Start on a story whose run a running plan holds is refused with the conflict PlanRunning naming the `story` and the `plan` until that plan ends, unless it names that run in `replaces` or `passOver`: it neither replaces nor joins the plan's run. An order drops the story's runs of ended plans that hold no task started, no Start sent and no save in flight. A Start into a working state whose rule's `result` is ANALYSIS or ESTIMATE starts no task: it makes an analysis of the story, as makeAnalysis does, at the versions `seen` holds, and records each issue it orders waiting with ANALYSIS_WAITS until the person accepts that analysis (acceptAnalysis), which moves them to the rule's done state. That analysis is refused as makeAnalysis refuses it, and nothing is recorded: AnalysisNeedsChat (403) without the Matrix homeserver, AnalysisChanged (409) naming each story or issue that changed in `parameters.reasons`, NoStory (404) for a story the board no longer holds."
+      description: "Persists the offers and starts them through Porelo's Start, answering each start in `starts`. Recomputes the proposal and validates the window's choices against it. Checks the story against the version `seen` holds for it before recorded active work. Omitted repositories and limits take the proposal's defaults; an omitted comment is empty. Every repository and assignment must occur exactly once. Immutable proposal fields must match, KEEP retains the proposed agent and model, CHANGE selects an agent the rule offers for the issues' risk with any model that is a plain name (the rule's model is only the proposal), and DROP leaves the brief to the main task. The main task's agent and model are taken the same way. CHANGE and DROP need a nonblank comment. OTHER may only be dropped. No prompt comes from the body. Expands order placeholders once per task, with repository text delimited by longer backtick fences. Refuses any brief over 4000 characters or task prompt over 65536 UTF-8 bytes. The JSON body is at most 65536 bytes. Persists scoped opaque offers before answering, and moves nothing but for a Start that makes an analysis. While the story's run holds offers not started yet, a Start must name that run in `replaces` and then replaces those offers; without `replaces` it is refused with the conflict RunChanged, so a replayed Start never gets a second set of offers to launch. `replaces` naming any other run than the one standing, or a run where none stands, is refused the same way. A `passOver` answers one issue's reason with a new run in place of the old one: it names the run, the issue and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED, FAILED or STOPPED_ON_REPORT) as the person saw them, and is refused with RunChanged when the run, or that issue's reason, changed meanwhile, or when another issue of the run needs attention for another reason. BLOCKED is never passed over, since a blocked task said it cannot go on unless something changes. A `passOver` of any reason is refused with WorkNotAllowed while the last ended task of an issue the run raised reports commits unpushed, which only that task can push, and one of FAILED while the failure stopped a reading, which only a reading choice answers. A halted run takes a Start only with a `passOver` of its SAVE_REFUSED, recorded stopped and replaced in one step. A Start without `passOver` over a run any of whose issues holds a reason, a stopped run's STOPPED included, is refused with RunChanged whatever `replaces` names. The run named in `replaces` or `passOver` is checked against the one standing before anything else about it. Work at work, readings waiting for a choice, and lost working records refuse work; every added field is optional. An issue the run of another story began before it joined this one, and goes on with, is left out and named in the proposal's `held`; the story's other issues start, and a start that names it, or that finds no other issue, is refused with WorkNotAllowed and the same words. A rework rule's start of issues standing outside the readings that name it, such as in Review, needs `findings`, and without them is refused with the conflict ReworkNeedsFindings naming the first such issue; `findings` on any other start is refused as InvalidSettings. The start is first judged as its order judges it, its chosen `repositories` among them, writing nothing; then the findings are written as the Findings section of each such issue its tasks take, one write per issue, one bullet a nonblank line, replacing what stood there as a reading's findings do; then the order is judged again under the run's lock and recorded, and its tasks' orders carry the findings. A write is refused as a text edit of the issue is: ItemChanged (409), EditNotAllowed or TextDated (422), its store refusing the save (502) or busy (503). Findings already written stay on their issues when a later write or the order is then refused; an issue whose state moved between the writes and the order is refused as ItemChanged, as a version `seen` no longer holds. A Start on a story whose run a running plan holds is refused with the conflict PlanRunning naming the `story` and the `plan` until that plan ends, unless it names that run in `replaces` or `passOver`: it neither replaces nor joins the plan's run. An order drops the story's runs of ended plans that hold no task started, no Start sent and no save in flight. A Start into a working state whose rule's `result` is ANALYSIS or ESTIMATE starts no task: it makes an analysis of the story, as makeAnalysis does, at the versions `seen` holds, with the agents, hours and tokens per issue the proposal names or `analysis` chooses, and answers its id in `analysis`. `comment` stands in the first turn of each of its agents, and analyzeAgain keeps it and the choices. The Start moves the issues it orders to the working state and keeps for each the state it had. Moves the tracker refuses undo the Start: the analysis and the run are ended, the issues moved already go back, each unless somebody moved it since, a move back that fails being tried again on the planner's next poll of the analyses, and the refusal is answered. The issues wait there, asking nobody themselves, until the person accepts the analysis (acceptAnalysis), which moves each whose analysis was accepted to the rule's done state, or stops the run (stopStoryWork), which gives them back. That analysis is refused as makeAnalysis refuses it, and nothing is recorded: AnalysisNeedsChat (403) without the Matrix homeserver, AnalysisChanged (409) naming each story or issue that changed in `parameters.reasons`, NoStory (404) for a story the board no longer holds."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Story'
       responses:
         '200':
-          description: The recorded offers placed to start now and what became of each start, and the groups held back, at the revision the order read, unchanged but for the findings written; no task where every group waits, which is no refusal.
+          description: The recorded offers placed to start now and what became of each start, and the groups held back, at the revision the order read, unchanged but for the findings written and, with an analysis made, its issues' moves; no task where every group waits or an analysis is made, which is no refusal.
           content:
             application/json:
               schema:
@@ -7382,7 +7388,7 @@ paths:
     post:
       operationId: stopStoryWork
       summary: Cancel the run
-      description: "Takes an empty body, or one naming the run the person saw in `run`; a run named that is not one of the story's, or a run named where none stands, is refused with the conflict RunChanged. An empty body stops the run getStoryWork answers for the story. A body that names `tasks` and `offers` too, as movesOverWork answered them, is refused the same way when the run has other tasks at work or other offers not yet started by now, so nothing is stopped that the person was not shown. A body with `move`, the batch the run is stopped for, has that batch judged once more right before the stop, as saveMoves judges it: a batch saveMoves would refuse is refused here with the same refusal and nothing is stopped. The stop then leaves the issues of the batch where they stand, for the move, instead of giving them back. Records cancellation of a run at work, ended with reasons or halted, and voids unstarted offers, retaining states, counts and findings; every reason then reads STOPPED. The planner stops the run's tasks itself, by the keys of their offers, before it answers, a voided offer's task included; the follow of the tasks' records then reports STOPPED or a late ENDED. A task that holds work stays, and its issue asks the person with Porelo's words (STOP_HELD); a stop Porelo did not answer is said the same way on the offer (`startRefusal` named StopPending) and asked again by the planner after a pause, also after a restart, without a second call. A task of another container that carries an offer's key is never stopped. Repeatable; a repeat asks a task that holds work again."
+      description: "Takes an empty body, or one naming the run the person saw in `run`; a run named that is not one of the story's, or a run named where none stands, is refused with the conflict RunChanged. An empty body stops the run getStoryWork answers for the story. A body that names `tasks` and `offers` too, as movesOverWork answered them, is refused the same way when the run has other tasks at work or other offers not yet started by now, so nothing is stopped that the person was not shown. A body with `move`, the batch the run is stopped for, has that batch judged once more right before the stop, as saveMoves judges it: a batch saveMoves would refuse is refused here with the same refusal and nothing is stopped. The stop then leaves the issues of the batch where they stand, for the move, instead of giving them back. Records cancellation of a run at work, ended with reasons or halted, and voids unstarted offers, retaining states, counts and findings; every reason then reads STOPPED. The planner stops the run's tasks itself, by the keys of their offers, before it answers, a voided offer's task included; the follow of the tasks' records then reports STOPPED or a late ENDED. A task that holds work stays, and its issue asks the person with Porelo's words (STOP_HELD); a stop Porelo did not answer is said the same way on the offer (`startRefusal` named StopPending) and asked again by the planner after a pause, also after a restart, without a second call. A task of another container that carries an offer's key is never stopped. The stop of a run that waits for its story's analysis ends that analysis, its agents stopped and its key stock ended, and moves each issue back to the state it had before the Start, unless somebody moved it since or the batch in `move` holds it; a move back that fails leaves the stop answered and is tried again on the planner's next poll of the analyses. Repeatable; a repeat asks a task that holds work again."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Story'
@@ -7665,7 +7671,7 @@ paths:
     get:
       operationId: getProjectWork
       summary: Read the running work of the project
-      description: "Answers every run of the project that has a task at work, an issue asking the person or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds."
+      description: "Answers every run of the project that has a task at work, an issue asking the person, an issue that waits for its story's analysis or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks the person, an issue with the reason its work gives or an analysis with how it stands, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone. `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent while the planner holds none to read them against: absent is not known yet, an empty list none. `plan` and `installation` are the running plan and what this computer has of what plans need. Two reads with no change between them are equal. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
       responses:
@@ -8152,7 +8158,7 @@ components:
           description: The analysis's revision, 1 at its start and one more for each change the person accepted.
         state:
           type: string
-          description: MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories ended it, its agents stopped; an ended analysis takes no more answers.
+          description: MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories, or the stop or the undone Start of the run that made it, ended it, its agents stopped; an ended analysis takes no more answers.
           x-porelo-words:
             - MADE
             - RUNNING
@@ -8174,12 +8180,12 @@ components:
           format: int64
           minimum: 1
           maximum: 168
-          description: "The time bound in hours the analysis runs under: the work rules' hours at its start and at Analyze again, the hours entered at Extend; absent before its start."
+          description: "The time bound in hours the analysis runs under: the hours its Start chose, else the work rules', at its start and at Analyze again, the hours entered at Extend; absent before its start."
         bound:
           type: integer
           format: int64
           minimum: 0
-          description: The usage bound in tokens, the work rules' tokens per issue times its issues; 0 before its start.
+          description: The usage bound in tokens, the tokens per issue its Start chose, else the work rules', times its issues; 0 before its start.
         usage:
           type: integer
           format: int64
@@ -8215,10 +8221,81 @@ components:
           type: array
           items:
             type: string
-          description: What still holds the acceptance, as NOT_ACCEPTABLE names it; empty where it can be accepted.
+          description: 'What still holds the acceptance, one line each, as NOT_ACCEPTABLE names it; empty where it can be accepted: an agent without a finished result to the current revision, an agent whose newest result was refused, an open issue of its stories without an analysis, a blocking finding, and an open question to the person or between agents. Points the person has not decided are not named here: the acceptance takes them by their keys.'
+        standing:
+          $ref: '#/components/schemas/AnalysisStanding'
+          description: How it stands for the person; absent once it is accepted or ended.
+        accepting:
+          $ref: '#/components/schemas/AnalysisAccepting'
+          description: How far its acceptance is, present only while it is being accepted; each step tells it anew by the event `analysis`.
       unevaluatedProperties:
         not: {}
       description: An analysis as it stands.
+    AnalysisAcceptRequest:
+      type: object
+      required:
+        - undecided
+      properties:
+        undecided:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+          description: The key of each point the person has not decided yet, OPEN or IN_DISCUSSION, as the person was shown them, blocking findings excepted; empty where none is undecided.
+      unevaluatedProperties:
+        not: {}
+      description: What the person said yes to with the acceptance.
+      x-porelo-request: true
+    AnalysisAcceptStep:
+      type: object
+      required:
+        - step
+      properties:
+        step:
+          $ref: '#/components/schemas/AnalysisAcceptStepName'
+        points:
+          type: integer
+          format: int64
+          minimum: 0
+          description: With SAVE, how many points it writes.
+        issues:
+          type: integer
+          format: int64
+          minimum: 0
+          description: With SAVE, how many issues that stand on the board it writes; with MOVE, how many it moves.
+        newIssues:
+          type: integer
+          format: int64
+          minimum: 0
+          description: With SAVE, how many new issues it makes.
+        to:
+          $ref: '#/components/schemas/StateName'
+          description: With MOVE, the state the issues go to.
+      description: One step of an acceptance, with what it does.
+    AnalysisAcceptStepName:
+      type: string
+      description: A step of an acceptance. CHECK judges every point against the board; SAVE writes them, as one save; MOVE moves the issues of the run that asked for the analysis on to its rule's done state, but for those acceptAnalysis leaves where they are; STOP stops the agents and ends the analysis's key stock.
+      x-porelo-words:
+        - CHECK
+        - SAVE
+        - MOVE
+        - STOP
+    AnalysisAccepting:
+      type: object
+      required:
+        - steps
+        - at
+      properties:
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisAcceptStep'
+          minItems: 1
+          description: Each step the acceptance has work for, in order; one without work is left out.
+        at:
+          $ref: '#/components/schemas/AnalysisAcceptStepName'
+          description: 'The step it is at, one of `steps`: those before it are done.'
+      description: The steps of an acceptance under way, and the one it is at.
     AnalysisAgent:
       type: object
       required:
@@ -8258,7 +8335,7 @@ components:
           $ref: '#/components/schemas/AnalysisTask'
         live:
           type: string
-          description: WAITING before its start; RUNNING while it works or answers another agent; ASKING while it waits for the person; RESULT_GIVEN with a result to the current revision; REVISING with its newest result to an older revision; ENDED once its task was stopped.
+          description: WAITING before its start; RUNNING while it works or answers another agent, also with a result to the current revision that is not finished; ASKING while it waits for the person; RESULT_GIVEN with a finished result to the current revision, one that analyzes every issue it was to and leaves no question open; REVISING with its newest result to an older revision; ENDED once its task was stopped.
           x-porelo-words:
             - WAITING
             - RUNNING
@@ -8436,6 +8513,23 @@ components:
       unevaluatedProperties:
         not: {}
       description: An analysis made, before its agents start.
+    AnalysisNeed:
+      type: object
+      required:
+        - analysis
+        - stories
+        - standing
+      properties:
+        analysis:
+          $ref: '#/components/schemas/AnalysisId'
+        stories:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryId'
+        standing:
+          $ref: '#/components/schemas/AnalysisStanding'
+          description: 'What is wanted: NOT_STARTED, READY, STOPPED or QUESTION. Never RUNNING, which asks nobody.'
+      description: An analysis that asks the person, whether a Start, the person or a plan's draft made it.
     AnalysisPoint:
       type: object
       required:
@@ -8447,7 +8541,7 @@ components:
       properties:
         key:
           type: string
-          description: The point's key, which an answer names.
+          description: "The point's key, which an answer and an acceptance name. It stands for the point as it reads: one a newer result changed has another key, so an answer or a yes never counts for content the person was not shown; one that stayed as it was keeps its key."
         id:
           type: string
           description: The point's id in its agent's result.
@@ -8589,7 +8683,7 @@ components:
           items:
             type: string
           maxItems: 3000
-          description: 'For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason: what still holds the acceptance, each issue the board refused with why, with the issues written already where a write failed after others stood, or that the analysis is being accepted.'
+          description: 'For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason: what still holds the acceptance; how many undecided points the request does not name, or names that are undecided no more; each point that cannot be applied, with its issue and why; each issue the board refused with why, with the issues written already where a write failed after others stood; or that the analysis is being accepted.'
         release:
           $ref: '#/components/schemas/AnalysisRelease'
         operation:
@@ -8620,6 +8714,7 @@ components:
       properties:
         key:
           type: string
+          description: "The question's key, which an answer names. It stands for the question as it reads: one a newer result changed has another key, so an answer holds only for the question it was given to; one that stayed as it was keeps its key."
         agent:
           type: string
         task:
@@ -8639,6 +8734,7 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AnalysisChoice'
+          description: The choices offered; empty for a question for a fact, whose answer is the person's words alone.
         standing:
           type: string
           x-porelo-words:
@@ -8660,10 +8756,12 @@ components:
           description: The question's key.
         choice:
           type: string
+          description: The id of a choice the question offers; absent for a question that offers none.
         words:
           type: string
           minLength: 1
           maxLength: 4000
+          description: The person's own words; needed for a question that offers no choice.
       unevaluatedProperties:
         not: {}
       description: The person's answer to one question, a choice it offers, the person's own words, or both.
@@ -8713,7 +8811,7 @@ components:
         until:
           type: string
           format: date-time
-          description: "The end the analysis gets, which the release's keys are kept within: before its start, the time asked plus the work rules' analysis hours (one hour without rules); for an Extend, the new end it asks for; once started, the end it runs until. Where it follows the clock, the stream does not send the analysis again for it alone, so read the analysis anew right before the release."
+          description: "The end the analysis gets, which the release's keys are kept within: before its start, the time asked plus the hours its Start chose, else the work rules' analysis hours (one hour without rules); for an Extend, the new end it asks for; once started, the end it runs until. Where it follows the clock, the stream does not send the analysis again for it alone, so read the analysis anew right before the release."
       unevaluatedProperties:
         not: {}
       description: "The values the person's key stock for the analysis, `planner/analysis/<id>`, is released with: the planner fills every one, so the person only confirms them."
@@ -8740,6 +8838,15 @@ components:
         not: {}
       description: The stories to analyze, at the versions the person saw.
       x-porelo-request: true
+    AnalysisStanding:
+      type: string
+      description: 'How an analysis stands for the person, worked out by the planner alone, so that every page says the same. The first that holds: RUNNING while its agents are being started or it is being accepted; NOT_STARTED where it is made and no start of it is under way; READY where nothing holds its acceptance (`waiting` is empty), also after a bound stopped it; STOPPED once a bound stopped it; QUESTION where a question to the person is open, or where no agent works any more and a blocking finding waits for the person; RUNNING otherwise. Points the person has not decided change nothing of it.'
+      x-porelo-words:
+        - RUNNING
+        - QUESTION
+        - READY
+        - STOPPED
+        - NOT_STARTED
     AnalysisStarted:
       type: object
       required:
@@ -9269,6 +9376,60 @@ components:
         unlisted:
           $ref: '#/components/schemas/UnlistedIssue'
       description: 'A target an ItemChanged refusal names, as the store holds it now: exactly one of issue, story and unlisted, with gone false; or gone true and none of them when the store holds no one readable item by that id any more.'
+    ChosenAnalysis:
+      type: object
+      required:
+        - agents
+        - hours
+        - tokensPerIssue
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChosenAnalysisAgent'
+          minItems: 1
+          description: Each agent the proposal names, once, in any order. A name the proposal does not hold, one missing or one named twice is refused as InvalidSettings.
+        hours:
+          type: integer
+          format: int64
+          description: How many hours the analysis runs at most, from the start of its agents, 1 to 168; another value is refused as InvalidSettings.
+        tokensPerIssue:
+          type: integer
+          format: int64
+          description: The usage bound in tokens for each issue, above 0; another value is refused as InvalidSettings.
+      unevaluatedProperties:
+        not: {}
+      description: The person's choices for the analysis a Start makes, whole.
+      x-porelo-request: true
+    ChosenAnalysisAgent:
+      type: object
+      required:
+        - name
+        - agent
+        - model
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The agent's name, as the proposal gives it.
+        agent:
+          type: string
+          minLength: 1
+          description: An agent program the proposal offers this agent; another is refused as WorkNotAllowed.
+        model:
+          type: string
+          minLength: 1
+          description: Any model that is a plain name; the one offered is only the proposal.
+        effort:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The effort; left out for none.
+      unevaluatedProperties:
+        not: {}
+      description: The agent program, model and effort one agent of the analysis works with.
+      x-porelo-request: true
     ChosenIssues:
       type: array
       items:
@@ -10615,7 +10776,7 @@ components:
           description: Whether an issue an agent works stands in a working state while no run of this planner works it or a story holding it now, with a task offered or started, and no run raised it, such as work started elsewhere, set by a commit or moved by hand beside a run that ended; it is shown, not raised.
         attention:
           type: string
-          description: "Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it, which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; completing it is the person's, and rejecting it the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
+          description: "Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. An issue whose working state asks for the story's analysis or estimate says NONE while it waits for that analysis: the analysis itself asks the person, as `needsYou` of getProjectWork names it. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; completing it is the person's, and rejecting it the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
           x-porelo-words:
             - NONE
             - BLOCKING_FINDINGS
@@ -10636,7 +10797,6 @@ components:
             - NO_CERTIFIED_KEY
             - NOT_RELEASED
             - RESULT_WAITS
-            - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
             - STOPPED_ON_REPORT
@@ -11361,6 +11521,32 @@ components:
     OfferId:
       type: string
       format: uuid
+    OpenAnalysis:
+      type: object
+      required:
+        - analysis
+        - stories
+        - standing
+        - tasks
+      properties:
+        analysis:
+          $ref: '#/components/schemas/AnalysisId'
+        stories:
+          type: array
+          items:
+            $ref: '#/components/schemas/StoryId'
+        standing:
+          $ref: '#/components/schemas/AnalysisStanding'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnalysisTask'
+          description: The task of each of its agents that has one, by its machine, its project on Porelo and its name; empty before the start.
+        plan:
+          type: string
+          pattern: ^[a-z0-9-]{1,64}$
+          description: The id of the draft of a plan the analysis belongs to; absent where it belongs to none.
+      description: An analysis neither accepted nor ended.
     Outline:
       type: object
       required:
@@ -13539,7 +13725,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: How many items of getProjectWork's needsYou name an issue the plan's scope holds, one more while the running plan reached a usage bound of its own, and one more while its stock says `needsYou`.
+          description: How many items of getProjectWork's needsYou name an issue the plan's scope holds, none of which is an analysis, one more while the running plan reached a usage bound of its own, and one more while its stock says `needsYou`.
         lanes:
           type: array
           items:
@@ -13855,7 +14041,7 @@ components:
           $ref: '#/components/schemas/IssueId'
         reason:
           type: string
-          description: "Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
+          description: "Why the issue needs attention, NONE if it does not; MANUAL says a person now works it by hand, so no further task of the run takes it, no role is bound to it and it needs nobody's attention; it is shown as the person's. BLOCKING_FINDINGS and ROUND_LIMIT both stop a reading with blocking findings, readingStopped true: below the readings granted and at them. In a run of a running plan a reading below them leads to its rework by itself and asks nobody, so BLOCKING_FINDINGS stands there only where no rework may follow, such as at an issue a person works by hand; a rework that cannot be offered leaves the reading stopped with NEXT_STEP_UNAVAILABLE. INVALID_FINDINGS stops a reading whose findings could not be read, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept: the person has the same build read again or takes it to Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state it came from, in a write checked against the versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period, but none whose release names the task's repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. An issue that waits for its story's analysis or estimate says NONE, since the analysis itself asks the person; acceptAnalysis moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person answers it."
           x-porelo-words:
             - NONE
             - BLOCKING_FINDINGS
@@ -13876,7 +14062,6 @@ components:
             - NO_CERTIFIED_KEY
             - NOT_RELEASED
             - RESULT_WAITS
-            - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
             - STOPPED_ON_REPORT
@@ -13940,7 +14125,6 @@ components:
             - NO_CERTIFIED_KEY
             - NOT_RELEASED
             - RESULT_WAITS
-            - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
             - STOPPED_ON_REPORT
@@ -13958,7 +14142,7 @@ components:
         startRefusal:
           $ref: '#/components/schemas/TaskRefusal'
           description: The `startRefusal` a PlanWorkIssue gives for this issue in the plan's own run, present exactly when that one is, so with START_REFUSED always. With START_REFUSED or PLACE_CHANGED it is what Porelo refused the issue's start with, with STOP_HELD the stop Porelo refused, and with NEXT_STEP_UNAVAILABLE why the planner did not make the issue's last start. Its `name`, `parameters` and `detail` name the cause; a caller that answers the item reads it first.
-      description: One item that asks the person, with what the plan's deputy may do about it.
+      description: "One issue that asks the person, with what the plan's deputy may do about it. An analysis is no item here: only the person answers one."
     PlanWorkTask:
       type: object
       required:
@@ -14315,7 +14499,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: "How many items ask the person: the issues a run of the planner raised for the person, from its work record, each running plan that reached its usage bound, plus the lines of the project's held saves as listHeldSaves answers them, from its outbox, with no board read; only for an open project, and absent while either cannot be read. An issue a person took over by hand since counts until the project's board is read."
+          description: "How many items ask the person: the issues a run of the planner raised for the person, from its work record, each open analysis that asks, once however many stories it has, each running plan that reached its usage bound, plus the lines of the project's held saves as listHeldSaves answers them, from its outbox, with no board read; only for an open project, and absent while either cannot be read. An issue a person took over by hand since counts until the project's board is read."
         atWork:
           type: integer
           format: int64
@@ -14325,22 +14509,26 @@ components:
         host:
           type: string
           description: The name Porelo's list gives the host that carries the project; only for elsewhere.
+        analyses:
+          type: array
+          items:
+            $ref: '#/components/schemas/OpenAnalysis'
+          description: Each open analysis of the project, from its making until it is accepted or ended, the oldest first, answered with no board read; only for an open project, empty where it has none, and absent while they cannot be read.
       description: One project of Porelo's list and where the planner stands to it.
     ProjectWorkNeed:
       type: object
       required:
-        - issue
-        - story
-        - reason
         - since
       properties:
         issue:
           $ref: '#/components/schemas/IssueId'
+          description: The issue that asks; absent for an analysis.
         story:
           $ref: '#/components/schemas/StoryId'
+          description: The issue's story, present exactly with `issue`.
         reason:
           type: string
-          description: The reason the board gives the issue, the values of an issue's `attention`.
+          description: The reason the board gives the issue, the values of an issue's `attention`; present exactly with `issue`.
           x-porelo-words:
             - BLOCKING_FINDINGS
             - ROUND_LIMIT
@@ -14360,13 +14548,16 @@ components:
             - NO_CERTIFIED_KEY
             - NOT_RELEASED
             - RESULT_WAITS
-            - ANALYSIS_WAITS
             - PLACE_CLOSED
             - MERGED_OTHER_HEAD
             - STOPPED_ON_REPORT
+        analysis:
+          $ref: '#/components/schemas/AnalysisNeed'
+          description: The analysis that asks; absent for an issue.
         since:
           type: string
-          description: When the last task that worked the issue ended, else when its run started.
+          description: For an issue when the last task that worked it ended, else when its run started; for an analysis when it came to the standing it asks with.
+      description: 'One item that asks the person: an issue, with `issue`, `story` and `reason`, or an analysis, with `analysis` alone. Exactly one of the two stands, and `since` always.'
     ProjectWorkReply:
       type: object
       required:
@@ -14377,12 +14568,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ProjectWorkRun'
-          description: Each run with a task at work, an issue asking the person or an unattended offer waiting for a key, by story.
+          description: Each run with a task at work, an issue asking the person, an issue that waits for its story's analysis or an unattended offer waiting for a key, by story.
         needsYou:
           type: array
           items:
             $ref: '#/components/schemas/ProjectWorkNeed'
-          description: "Each open item that asks the person, by story and issue. An issue of a running plan's run that waits for a key, as no released task is left or its repository is not released, is no item here: its plan's stock in `planStocks` says `needsYou` for all of them, one item for the plan."
+          description: "Each open item that asks the person, an issue or an analysis: the issues by story and issue, then the analyses, the oldest first, one item for each, also over several stories. An issue that waits for its story's analysis is no item. An issue of a running plan's run that waits for a key, as no released task is left or its repository is not released, is no item here: its plan's stock in `planStocks` says `needsYou` for all of them, one item for the plan."
         planHeld:
           type: array
           items:
@@ -14520,6 +14711,79 @@ components:
           minimum: 0
           maximum: 2147483647
           description: How many held items that wait for the owner account Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0.
+    ProposedAnalysis:
+      type: object
+      required:
+        - agents
+        - hours
+        - tokensPerIssue
+      properties:
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProposedAnalysisAgent'
+          minItems: 1
+          description: Each agent, the lanes before the whole-set reviewers, each name once.
+        hours:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 168
+          description: How many hours the analysis runs at most, from the start of its agents.
+        tokensPerIssue:
+          type: integer
+          format: int64
+          minimum: 1
+          description: Its usage bound in tokens for each issue of its stories, cache reads included.
+      description: The analysis a Start would make, with the work rules' values, which hold unless the order's `analysis` chooses others. Computing it makes nothing.
+    ProposedAnalysisAgent:
+      type: object
+      required:
+        - name
+        - kind
+        - repositories
+        - wholeProject
+        - agent
+        - model
+        - offered
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: Its name in the analysis, as AnalysisAgent has it once made; the order names it by this.
+        kind:
+          type: string
+          description: LANE, the agent of the repositories one owner works; REVIEWER, a whole-set reviewer.
+          x-porelo-words:
+            - LANE
+            - REVIEWER
+        repositories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Name'
+        wholeProject:
+          type: boolean
+          description: Whether its task reads all repositories of the project, read only.
+        agent:
+          type: string
+          minLength: 1
+          description: The agent program proposed, by the name Porelo lists it.
+        model:
+          type: string
+          minLength: 1
+        effort:
+          type: string
+          minLength: 1
+          maxLength: 128
+          description: The effort proposed; absent for none. An open name, since its values are Porelo's per agent.
+        offered:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanOffer'
+          minItems: 1
+          description: Every agent program the rule offers it, each with the model it offers, in the rule's order, the proposed one first.
+      description: One agent of an analysis a Start would make.
     QueryAnswer:
       type: object
       required:
@@ -15692,6 +15956,9 @@ components:
           items:
             $ref: '#/components/schemas/StartedTask'
           description: One entry for each offer in `tasks`, in the same order.
+        analysis:
+          $ref: '#/components/schemas/AnalysisId'
+          description: "The analysis the Start made, present exactly for a working state whose rule's `result` is ANALYSIS or ESTIMATE; `tasks` and `starts` are then empty and `held` is absent. Its agents are not started yet: getAnalysis answers its release, and startAnalysis starts them once the person released the keys."
       unevaluatedProperties:
         not: {}
       description: "The offers the order recorded and what became of their starts. The planner, not the window, hands each offer to Porelo's Start, with the offer as Start's callerKey, and again by itself only while it waits; the answer comes after the planner's first pass over these offers has ended, at most 60 seconds, and an offer Porelo has not answered by then is `starting` and is followed by the planner on. A group of the order is offered only while the plan places it to start now: `tasks` holds the offers placed now and `held` every other group of the order with its reason, which is offered by itself, with the settings the person chose, once the plan places it. An order whose groups all wait answers no task, which is no refusal: the order was taken."
@@ -15766,6 +16033,9 @@ components:
         issue:
           $ref: '#/components/schemas/IssueId'
           description: 'The one issue the work is for: the one the Start names, where it names exactly one and the run would hold back no other issue of the story; absent for the work of a story.'
+        analysis:
+          $ref: '#/components/schemas/ProposedAnalysis'
+          description: "The analysis the Start makes, present exactly for a working state whose rule's `result` is ANALYSIS or ESTIMATE. The Start then starts no task of a run: `repositories` is empty, `modes` keeps its values only since an order names a `mode`, and that mode, `readingRounds` and `issueReadingRounds` have no effect. `releaseRepositories` and `wholeProject` name what the analysis's agents need, reviewers included."
     StoryWorkProposalRequest:
       type: object
       required:
@@ -15835,6 +16105,9 @@ components:
           $ref: '#/components/schemas/RunId'
         passOver:
           $ref: '#/components/schemas/PassOver'
+        analysis:
+          $ref: '#/components/schemas/ChosenAnalysis'
+          description: What the person chose for the analysis the Start makes; without it the proposal's values hold. At a Start into a state whose rule asks for no analysis or estimate it is refused as InvalidSettings.
       unevaluatedProperties:
         not: {}
       x-porelo-request: true

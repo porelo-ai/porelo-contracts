@@ -22,10 +22,10 @@ import org.jspecify.annotations.Nullable;
  * @param wholeProject True where a whole-set reviewer, or a lane of more than one repository, reads
  *     all repositories of the project.
  * @param until The end the analysis gets, which the release's keys are kept within: before its
- *     start, the time asked plus the work rules' analysis hours (one hour without rules); for an
- *     Extend, the new end it asks for; once started, the end it runs until. Where it follows the
- *     clock, the stream does not send the analysis again for it alone, so read the analysis anew
- *     right before the release.
+ *     start, the time asked plus the hours its Start chose, else the work rules' analysis hours
+ *     (one hour without rules); for an Extend, the new end it asks for; once started, the end it
+ *     runs until. Where it follows the clock, the stream does not send the analysis again for it
+ *     alone, so read the analysis anew right before the release.
  */
 public record AnalysisRelease(
         String stock,

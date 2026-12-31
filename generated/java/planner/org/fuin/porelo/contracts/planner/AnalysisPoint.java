@@ -17,7 +17,9 @@ import org.jspecify.annotations.Nullable;
  * board (`proposalKind`, and as it needs `issue`, `story`, `repository`, `title`, `text`, `size`,
  * `estimate`, `blocker`).
  *
- * @param key The point's key, which an answer names.
+ * @param key The point's key, which an answer and an acceptance name. It stands for the point as it
+ *     reads: one a newer result changed has another key, so an answer or a yes never counts for
+ *     content the person was not shown; one that stayed as it was keeps its key.
  * @param id The point's id in its agent's result.
  * @param agent The member agent.
  * @param task An agent's Porelo task, absent before its start: its machine, its project on Porelo

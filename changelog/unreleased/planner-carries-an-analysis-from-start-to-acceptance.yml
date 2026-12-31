@@ -1,0 +1,2 @@
+title: The contract Planner is 8.0. A story's work proposal names the analysis its start makes, the order takes the person's choices for it, and the answer names it. `needsYou` holds analyses beside issues, so `ANALYSIS_WAITS` is gone, and the list of projects names each open analysis. `acceptAnalysis` takes the undecided points the person said yes to, and an analysis says how it stands and how far its acceptance is.
+type: changed

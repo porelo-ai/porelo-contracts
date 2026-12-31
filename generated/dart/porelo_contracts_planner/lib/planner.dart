@@ -1,4 +1,4 @@
-/// The contract Planner 7.2.
+/// The contract Planner 8.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 7, minor = 2;
+  static const major = 8, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -241,34 +241,34 @@ final class PlannerClient {
   /// run belongs to, and of every assistant and deputy whose key names the plan; absent, never 0, where a record holds
   /// no whole totals, where a task of the plan ran and no record names it, where Porelo does not answer, where a story
   /// of the plan was run again in another plan, or where the work record no longer holds a run of the plan. `needsYou`
-  /// counts the items of getProjectWork's needsYou whose issue the plan's scope holds. A draft names the checks that
-  /// stand before its release, each as a code and its words. Titles, the built count and a draft's checks come from the
-  /// board the project's store holds and are absent while it holds none; the read never waits for a board or a writer.
-  /// The plans are ordered by project name, then in the order they started or were drafted, the oldest first; several
-  /// plans of one project, two running among them, stand side by side. A deleted draft is left out. A project whose
-  /// plans' files cannot be read answers WorkRecordUnavailable (503) for the whole list. The mock mode answers five
-  /// plans of its two open projects, its times counted from the read. Without the Matrix homeserver it answers
-  /// PlansNeedHomeserver (403), naming no project, and while the installation cannot be read InstallationUnreadable
-  /// (503), before anything is read; the mock mode answers as it always did. It is offered to the person's MCP and
-  /// never to a task: a task's call answers NotForAgents (403) before its signature is judged, as its path names no
-  /// project to hold the task's certificate to.
+  /// counts the items of getProjectWork's needsYou whose issue the plan's scope holds; an analysis is none of them,
+  /// also that of a draft. A draft names the checks that stand before its release, each as a code and its words.
+  /// Titles, the built count and a draft's checks come from the board the project's store holds and are absent while it
+  /// holds none; the read never waits for a board or a writer. The plans are ordered by project name, then in the order
+  /// they started or were drafted, the oldest first; several plans of one project, two running among them, stand side
+  /// by side. A deleted draft is left out. A project whose plans' files cannot be read answers WorkRecordUnavailable
+  /// (503) for the whole list. The mock mode answers five plans of its two open projects, its times counted from the
+  /// read. Without the Matrix homeserver it answers PlansNeedHomeserver (403), naming no project, and while the
+  /// installation cannot be read InstallationUnreadable (503), before anything is read; the mock mode answers as it
+  /// always did. It is offered to the person's MCP and never to a task: a task's call answers NotForAgents (403) before
+  /// its signature is judged, as its path names no project to hold the task's certificate to.
   Future<PlansList> listPlans() => _caller.json('listPlans', 'GET', '/plans', PlansList.fromJson);
 
   /// Answers every project Porelo lists for the person on this computer, in Porelo's order. The planner plans a project
   /// of this computer on its own, with no window: it opens it and follows it. A project planned here answers its state,
   /// `open`, `opening` while it is read or tried again, `unreadable` when its repository cannot be read as a project's,
-  /// or `vaultLocked` while its open waits for the person's vault, and, once open, its `needsYou` count of the items
-  /// that ask the person and of its held saves, the length of getProjectWork's needsYou and plansOverBound, one for
-  /// each of its planStocks with `needsYou`, plus the number of lines listHeldSaves answers, read from the work record,
-  /// the last look at what to start and the outbox with no board read. A project another host carries answers
-  /// `elsewhere` and `host`, the name Porelo's list gives that host, and no count. A project whose host Porelo has not
-  /// said yet answers `unknown` and no count and is not planned until it has. A project this computer carries that
-  /// Porelo lists without a repository, whatever its name, answers `noRepository` and no count: it needs a repository,
-  /// so it is not planned, opened or tried again until Porelo names one. Until Porelo first answers the planner answers
-  /// ProjectsNotAnswered (503), so that a person with no project is told from a list not read yet; once it has, a later
-  /// silence of Porelo keeps the last list, and nothing is closed. The answer carries an `ETag` of its rows; a request
-  /// whose `If-None-Match` names it answers 304 with no body. The mock mode lists three projects of its own: one open,
-  /// one elsewhere, one unknown.
+  /// or `vaultLocked` while its open waits for the person's vault, and, once open, its open analyses in `analyses` and
+  /// its `needsYou` count of the items that ask the person, analyses among them, and of its held saves, the length of
+  /// getProjectWork's needsYou and plansOverBound, one for each of its planStocks with `needsYou`, plus the number of
+  /// lines listHeldSaves answers, read from the work record, the last look at what to start and the outbox with no
+  /// board read. A project another host carries answers `elsewhere` and `host`, the name Porelo's list gives that host,
+  /// and no count. A project whose host Porelo has not said yet answers `unknown` and no count and is not planned until
+  /// it has. A project this computer carries that Porelo lists without a repository, whatever its name, answers
+  /// `noRepository` and no count: it needs a repository, so it is not planned, opened or tried again until Porelo names
+  /// one. Until Porelo first answers the planner answers ProjectsNotAnswered (503), so that a person with no project is
+  /// told from a list not read yet; once it has, a later silence of Porelo keeps the last list, and nothing is closed.
+  /// The answer carries an `ETag` of its rows; a request whose `If-None-Match` names it answers 304 with no body. The
+  /// mock mode lists three projects of its own: one open, one elsewhere, one unknown.
   Future<Tagged<List<ProjectRow>>> getProjects({String? ifNoneMatch}) =>
       _caller.tagged('getProjects', 'GET', '/projects', Members.listOf(ProjectRow.fromJson), seen: ifNoneMatch);
 
@@ -302,13 +302,14 @@ final class PlannerClient {
   /// revision of its newest one, the faults of a refused newer result and what the planner found at its result file;
   /// each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent
   /// and task and the person's answer; each question to the person and each question between agents with both agents'
-  /// tasks; the changes the person's accepted proposals made, each with its revision; and what still holds the
-  /// acceptance. An agent's newest result is read while its task runs, at the planner's polling of the analyses. The
-  /// analysis's own release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks
-  /// started so far and those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the
-  /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as
-  /// well, and while the installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and
-  /// answers AnalysisNeedsChat (403).
+  /// tasks; the changes the person's accepted proposals made, each with its revision; what still holds the acceptance;
+  /// how it stands for the person (`standing`), and while it is being accepted at which step that is (`accepting`). An
+  /// agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own
+  /// release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and
+  /// those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold.
+  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the
+  /// installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers
+  /// AnalysisNeedsChat (403).
   Future<Analysis> getAnalysis(String project, String analysis) => _caller.json(
     'getAnalysis',
     'GET',
@@ -316,42 +317,58 @@ final class PlannerClient {
     Analysis.fromJson,
   );
 
-  /// Accepts the analysis: refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE, naming each reason in
-  /// `parameters.reasons`, while an agent has no result to the current revision, a blocking finding stands, or a
-  /// question to the person or between agents is open. Each issue's analysis as the person accepted it is written into
-  /// the issue's sections Plan, To be checked and, where the analysis gave one, Acceptance, with its size and estimate,
-  /// and each answered question that carries a SCOPE finding as one line under the issue's Operator decisions. All of
-  /// that is first checked against each issue's text as the board holds it, by the rules the board judges a text by:
-  /// where an issue cannot take it, such as for a dated line, the accept is refused the same way, NOT_ACCEPTABLE with
-  /// one reason for each such issue, naming it and why, with nothing written and the analysis left open; the person may
-  /// reject that issue's analysis and accept the rest. Where the board refuses a write after others stood, the reasons
-  /// name the issue, the board's refusal and the issues written already, and the analysis stays open to be accepted
-  /// again. While the accept writes, getAnalysis and the stream answer the analysis as it stood before; a second
-  /// accept, an answer, a block of answers, accept-all, again and extend are refused with NOT_ACCEPTABLE, whose reason
-  /// says that the analysis is being accepted. An end that comes meanwhile, such as by a change of its draft's stories,
-  /// is not refused but kept, and applied after the accept; a result an agent hands in meanwhile is kept too, and
-  /// applied where the accept failed. Then every agent's task is stopped and the analysis's key stock ends; where
-  /// Porelo does not answer for the stock, the accept stands and the planner's next polls end it, and the story runs
-  /// whose working state asked for the analysis move their issues on, as one group of moves to the rule's done state;
-  /// moves that fail or are cut off by a stop leave the accept answered and the issues waiting with ANALYSIS_WAITS, and
-  /// are tried again on the planner's next poll of the analyses and when the project is opened, an issue standing in
-  /// the done state already being only recorded. Answers the analysis. Answers NoAnalysis (404) for an analysis the
-  /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the
-  /// installation cannot be read InstallationUnreadable (503).
-  Future<Analysis> acceptAnalysis(String project, String analysis) => _caller.json(
+  /// Accepts the analysis together with every point the person has not decided, which `undecided` names by its key; a
+  /// point rejected stays rejected, whatever the accept takes along. Refused as AnalysisRefused (409) with the code
+  /// NOT_ACCEPTABLE, naming each reason in `parameters.reasons`, while anything Analysis's `waiting` names holds it: an
+  /// agent without a finished result to the current revision, a newest result that was refused, an open issue without
+  /// an analysis, a blocking finding, or an open question to the person or between agents. Refused the same way, the
+  /// reason naming how many, where a point is undecided that `undecided` does not name, or a key in it is no undecided
+  /// point any more, so that a yes counts exactly the points the person was shown; read the analysis again and ask
+  /// anew. Each issue's analysis as accepted is written into the issue's sections Plan, To be checked and, where the
+  /// analysis gave one, Acceptance, with its size and estimate, each accepted proposal is applied, and each answered
+  /// question that carries a SCOPE finding is written as one line under the issue's Operator decisions. All of that is
+  /// first judged together, before anything is written, over the board as it would then be, with blockers taken out
+  /// before blockers are added, and each text by the rules the board judges a text by: where a point cannot be applied,
+  /// such as for a dated line or a circle of blockers, the accept is refused the same way, with one reason for each
+  /// such point, naming its issue and why, with nothing written and no point accepted; the person may reject that point
+  /// and accept again. Then all of it is written as one save. Where the tracker refuses the write of an issue, the
+  /// points of the others stand, the reasons name the issue, the tracker's refusal and the issues written already, no
+  /// issue moves, the agents run on and the analysis stays open; the next accept writes only what is missing and makes
+  /// no new issue twice, also after a restart of the planner, which cuts an accept off the same way. While it is being
+  /// accepted, getAnalysis and the event `analysis` answer the analysis as it stood before, but with `standing` RUNNING
+  /// and with `accepting` saying at which step it is; a second accept, an answer, a block of answers, accept-all, again
+  /// and extend are refused with NOT_ACCEPTABLE, whose reason says that the analysis is being accepted. An end that
+  /// comes meanwhile, such as by a change of its draft's stories, is not refused but kept, and applied after the
+  /// accept; a result an agent hands in meanwhile is kept too, and applied where the accept failed. After the save the
+  /// runs whose working state asked for the analysis move their issues on, as one group of moves to the rule's done
+  /// state, each issue only while it still stands in that working state and its analysis was accepted: one somebody
+  /// moved since stays where it is, its analysis written all the same, and one whose analysis the person rejected stays
+  /// in the working state. Moves that fail or are cut off by a stop leave the accept answered and the issues where they
+  /// stand, and are tried again on the planner's next poll of the analyses and when the project is opened, an issue
+  /// standing in the done state already being only recorded. Then every agent's task is stopped and the analysis's key
+  /// stock ends; where Porelo does not answer for the stock, the accept stands and the planner's next polls end it.
+  /// Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
+  /// homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable
+  /// (503).
+  Future<Analysis> acceptAnalysis(String project, String analysis, AnalysisAcceptRequest request) => _caller.json(
     'acceptAnalysis',
     'POST',
     PlannerCaller.target(['projects', project, 'analyses', analysis, 'accept']),
     Analysis.fromJson,
+    body: request.toJson(),
   );
 
   /// Accepts every point of the analysis not yet accepted or rejected, of the issues and across issues; while the
-  /// analysis is being accepted it is refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE; the changes it
-  /// applies on the board form one new revision, told to every running agent as one notice. Each point is kept as
-  /// accepted as soon as its write stood, so a write refused midway leaves the points before it accepted and applies
-  /// none twice when the person accepts again. Answers the analysis. Answers NoAnalysis (404) for an analysis the
-  /// project does not hold, AnalysisRefused (409) for one accepted. Without the Matrix homeserver it answers
-  /// AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
+  /// analysis is being accepted it is refused as AnalysisRefused (409) with the code NOT_ACCEPTABLE. The points are
+  /// judged together before anything is written, over the board as it would then be, with blockers taken out before
+  /// blockers are added: where one cannot be applied the call is refused with NOT_ACCEPTABLE, one line in
+  /// `parameters.reasons` for each such point with its issue and why, and nothing is written or accepted. The changes
+  /// are then written as one save and form one new revision, told to every running agent as one notice. Where the
+  /// tracker refuses the write of an issue, the points of the others stand and are kept as accepted, the refusal is
+  /// answered, and accepting again writes only what is missing and makes no new issue twice. Answers the analysis.
+  /// Answers NoAnalysis (404) for an analysis the project does not hold, AnalysisRefused (409) for one accepted.
+  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503).
   Future<Analysis> acceptAllAnalysisPoints(String project, String analysis) => _caller.json(
     'acceptAllAnalysisPoints',
     'POST',
@@ -359,13 +376,14 @@ final class PlannerClient {
     Analysis.fromJson,
   );
 
-  /// Starts every agent of the analysis anew at its current revision, in the same chat, with the work rules' bounds
-  /// read anew, and stops the tasks they replace once the new ones started; the person's answers stay and are handed to
-  /// the new agents in their file answers.md. While the analysis's stock holds fewer keys left than the agents it
-  /// answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts
-  /// nothing. An analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the
-  /// code NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold.
-  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// Starts every agent of the analysis anew at its current revision, in the same chat, with the agents, hours, tokens
+  /// per issue and comment the Start of the story's work chose, else with the work rules' bounds read anew, and stops
+  /// the tasks they replace once the new ones started; the person's answers stay and are handed to the new agents in
+  /// their file answers.md. While the analysis's stock holds fewer keys left than the agents it answers
+  /// AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts nothing. An
+  /// analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the code
+  /// NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without
+  /// the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
   /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
   /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
   /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
@@ -444,17 +462,17 @@ final class PlannerClient {
   /// its attended session started at once, detached, with its prompt as its first turn and no run limit, each drawing a
   /// key of the analysis's own stock `planner/analysis/<id>`; a lane reads its one repository, a whole-set reviewer or
   /// a lane of more than one repository all repositories, read only. The analysis then runs until its end time, the
-  /// work rules' key `analysis.hours` from now (1 hour where they name none in 1 to 168), or until its agents' usage
-  /// reaches its bound, `analysis.tokensPerIssue` times the issues of its stories (40,000,000 where they name none
-  /// above 0), or cannot be read at three polls in a row; each of these stops every agent's task. While the stock holds
-  /// fewer keys left than the agents to start it answers AnalysisKeysNotReleased (409) with the release in
-  /// `parameters`, and starts nothing. An analysis already started or accepted is AnalysisRefused (409). Answers the
-  /// analysis's tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
-  /// homeserver it answers AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read
-  /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
-  /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
-  /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
-  /// (503). The mock mode answers AnalysisNeedsChat (403).
+  /// hours the Start of the story's work chose, else the work rules' key `analysis.hours` from now (1 hour where they
+  /// name none in 1 to 168), or until its agents' usage reaches its bound, the tokens per issue that Start chose, else
+  /// `analysis.tokensPerIssue` (40,000,000 where they name none above 0), times the issues of its stories, or cannot be
+  /// read at three polls in a row; each of these stops every agent's task. While the stock holds fewer keys left than
+  /// the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing.
+  /// An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis
+  /// (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403)
+  /// and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses
+  /// the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner
+  /// tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A
+  /// Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403).
   Future<AnalysisStarted> startAnalysis(String project, String analysis) => _caller.json(
     'startAnalysis',
     'POST',
@@ -1819,8 +1837,10 @@ final class PlannerClient {
 
   /// Computes a proposal from one board and its sound work rule. The first mode and ordered model entry are the
   /// defaults. Only open issues and open sub-issues in their parent's repository participate. A sub-issue is built by
-  /// the task that builds its issue; reading belongs to the later run. Starts nothing and changes neither state nor
-  /// revision. The JSON body is at most 65536 bytes. An unknown target state is InvalidSettings.
+  /// the task that builds its issue; reading belongs to the later run. For a state whose rule's `result` is ANALYSIS or
+  /// ESTIMATE it names in `analysis` the agents, hours and tokens per issue of the analysis a Start would make, and
+  /// makes none. Starts nothing and changes neither state nor revision. The JSON body is at most 65536 bytes. An
+  /// unknown target state is InvalidSettings.
   Future<StoryWorkProposal> proposeStoryWork(String project, String story, StoryWorkProposalRequest request) =>
       _caller.json(
         'proposeStoryWork',
@@ -1892,42 +1912,48 @@ final class PlannerClient {
   /// agent and model are taken the same way. CHANGE and DROP need a nonblank comment. OTHER may only be dropped. No
   /// prompt comes from the body. Expands order placeholders once per task, with repository text delimited by longer
   /// backtick fences. Refuses any brief over 4000 characters or task prompt over 65536 UTF-8 bytes. The JSON body is at
-  /// most 65536 bytes. Persists scoped opaque offers before answering, and moves nothing. While the story's run holds
-  /// offers not started yet, a Start must name that run in `replaces` and then replaces those offers; without
-  /// `replaces` it is refused with the conflict RunChanged, so a replayed Start never gets a second set of offers to
-  /// launch. `replaces` naming any other run than the one standing, or a run where none stands, is refused the same
-  /// way. A `passOver` answers one issue's reason with a new run in place of the old one: it names the run, the issue
-  /// and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED, FAILED or STOPPED_ON_REPORT) as the person saw them,
-  /// and is refused with RunChanged when the run, or that issue's reason, changed meanwhile, or when another issue of
-  /// the run needs attention for another reason. BLOCKED is never passed over, since a blocked task said it cannot go
-  /// on unless something changes. A `passOver` of any reason is refused with WorkNotAllowed while the last ended task
-  /// of an issue the run raised reports commits unpushed, which only that task can push, and one of FAILED while the
-  /// failure stopped a reading, which only a reading choice answers. A halted run takes a Start only with a `passOver`
-  /// of its SAVE_REFUSED, recorded stopped and replaced in one step. A Start without `passOver` over a run any of whose
-  /// issues holds a reason, a stopped run's STOPPED included, is refused with RunChanged whatever `replaces` names. The
-  /// run named in `replaces` or `passOver` is checked against the one standing before anything else about it. Work at
-  /// work, readings waiting for a choice, and lost working records refuse work; every added field is optional. An issue
-  /// the run of another story began before it joined this one, and goes on with, is left out and named in the
-  /// proposal's `held`; the story's other issues start, and a start that names it, or that finds no other issue, is
-  /// refused with WorkNotAllowed and the same words. A rework rule's start of issues standing outside the readings that
-  /// name it, such as in Review, needs `findings`, and without them is refused with the conflict ReworkNeedsFindings
-  /// naming the first such issue; `findings` on any other start is refused as InvalidSettings. The start is first
-  /// judged as its order judges it, its chosen `repositories` among them, writing nothing; then the findings are
-  /// written as the Findings section of each such issue its tasks take, one write per issue, one bullet a nonblank
-  /// line, replacing what stood there as a reading's findings do; then the order is judged again under the run's lock
-  /// and recorded, and its tasks' orders carry the findings. A write is refused as a text edit of the issue is:
-  /// ItemChanged (409), EditNotAllowed or TextDated (422), its store refusing the save (502) or busy (503). Findings
-  /// already written stay on their issues when a later write or the order is then refused; an issue whose state moved
-  /// between the writes and the order is refused as ItemChanged, as a version `seen` no longer holds. A Start on a
-  /// story whose run a running plan holds is refused with the conflict PlanRunning naming the `story` and the `plan`
-  /// until that plan ends, unless it names that run in `replaces` or `passOver`: it neither replaces nor joins the
-  /// plan's run. An order drops the story's runs of ended plans that hold no task started, no Start sent and no save in
-  /// flight. A Start into a working state whose rule's `result` is ANALYSIS or ESTIMATE starts no task: it makes an
-  /// analysis of the story, as makeAnalysis does, at the versions `seen` holds, and records each issue it orders
-  /// waiting with ANALYSIS_WAITS until the person accepts that analysis (acceptAnalysis), which moves them to the
-  /// rule's done state. That analysis is refused as makeAnalysis refuses it, and nothing is recorded: AnalysisNeedsChat
-  /// (403) without the Matrix homeserver, AnalysisChanged (409) naming each story or issue that changed in
-  /// `parameters.reasons`, NoStory (404) for a story the board no longer holds.
+  /// most 65536 bytes. Persists scoped opaque offers before answering, and moves nothing but for a Start that makes an
+  /// analysis. While the story's run holds offers not started yet, a Start must name that run in `replaces` and then
+  /// replaces those offers; without `replaces` it is refused with the conflict RunChanged, so a replayed Start never
+  /// gets a second set of offers to launch. `replaces` naming any other run than the one standing, or a run where none
+  /// stands, is refused the same way. A `passOver` answers one issue's reason with a new run in place of the old one:
+  /// it names the run, the issue and its reason (NEXT_STEP_UNAVAILABLE, SAVE_REFUSED, STOPPED, FAILED or
+  /// STOPPED_ON_REPORT) as the person saw them, and is refused with RunChanged when the run, or that issue's reason,
+  /// changed meanwhile, or when another issue of the run needs attention for another reason. BLOCKED is never passed
+  /// over, since a blocked task said it cannot go on unless something changes. A `passOver` of any reason is refused
+  /// with WorkNotAllowed while the last ended task of an issue the run raised reports commits unpushed, which only that
+  /// task can push, and one of FAILED while the failure stopped a reading, which only a reading choice answers. A
+  /// halted run takes a Start only with a `passOver` of its SAVE_REFUSED, recorded stopped and replaced in one step. A
+  /// Start without `passOver` over a run any of whose issues holds a reason, a stopped run's STOPPED included, is
+  /// refused with RunChanged whatever `replaces` names. The run named in `replaces` or `passOver` is checked against
+  /// the one standing before anything else about it. Work at work, readings waiting for a choice, and lost working
+  /// records refuse work; every added field is optional. An issue the run of another story began before it joined this
+  /// one, and goes on with, is left out and named in the proposal's `held`; the story's other issues start, and a start
+  /// that names it, or that finds no other issue, is refused with WorkNotAllowed and the same words. A rework rule's
+  /// start of issues standing outside the readings that name it, such as in Review, needs `findings`, and without them
+  /// is refused with the conflict ReworkNeedsFindings naming the first such issue; `findings` on any other start is
+  /// refused as InvalidSettings. The start is first judged as its order judges it, its chosen `repositories` among
+  /// them, writing nothing; then the findings are written as the Findings section of each such issue its tasks take,
+  /// one write per issue, one bullet a nonblank line, replacing what stood there as a reading's findings do; then the
+  /// order is judged again under the run's lock and recorded, and its tasks' orders carry the findings. A write is
+  /// refused as a text edit of the issue is: ItemChanged (409), EditNotAllowed or TextDated (422), its store refusing
+  /// the save (502) or busy (503). Findings already written stay on their issues when a later write or the order is
+  /// then refused; an issue whose state moved between the writes and the order is refused as ItemChanged, as a version
+  /// `seen` no longer holds. A Start on a story whose run a running plan holds is refused with the conflict PlanRunning
+  /// naming the `story` and the `plan` until that plan ends, unless it names that run in `replaces` or `passOver`: it
+  /// neither replaces nor joins the plan's run. An order drops the story's runs of ended plans that hold no task
+  /// started, no Start sent and no save in flight. A Start into a working state whose rule's `result` is ANALYSIS or
+  /// ESTIMATE starts no task: it makes an analysis of the story, as makeAnalysis does, at the versions `seen` holds,
+  /// with the agents, hours and tokens per issue the proposal names or `analysis` chooses, and answers its id in
+  /// `analysis`. `comment` stands in the first turn of each of its agents, and analyzeAgain keeps it and the choices.
+  /// The Start moves the issues it orders to the working state and keeps for each the state it had. Moves the tracker
+  /// refuses undo the Start: the analysis and the run are ended, the issues moved already go back, each unless somebody
+  /// moved it since, a move back that fails being tried again on the planner's next poll of the analyses, and the
+  /// refusal is answered. The issues wait there, asking nobody themselves, until the person accepts the analysis
+  /// (acceptAnalysis), which moves each whose analysis was accepted to the rule's done state, or stops the run
+  /// (stopStoryWork), which gives them back. That analysis is refused as makeAnalysis refuses it, and nothing is
+  /// recorded: AnalysisNeedsChat (403) without the Matrix homeserver, AnalysisChanged (409) naming each story or issue
+  /// that changed in `parameters.reasons`, NoStory (404) for a story the board no longer holds.
   Future<StoryWorkOrder> orderStoryWork(String project, String story, StoryWorkRequest request) => _caller.json(
     'orderStoryWork',
     'POST',
@@ -1961,8 +1987,11 @@ final class PlannerClient {
   /// the tasks' records then reports STOPPED or a late ENDED. A task that holds work stays, and its issue asks the
   /// person with Porelo's words (STOP_HELD); a stop Porelo did not answer is said the same way on the offer
   /// (`startRefusal` named StopPending) and asked again by the planner after a pause, also after a restart, without a
-  /// second call. A task of another container that carries an offer's key is never stopped. Repeatable; a repeat asks a
-  /// task that holds work again.
+  /// second call. A task of another container that carries an offer's key is never stopped. The stop of a run that
+  /// waits for its story's analysis ends that analysis, its agents stopped and its key stock ended, and moves each
+  /// issue back to the state it had before the Start, unless somebody moved it since or the batch in `move` holds it; a
+  /// move back that fails leaves the stop answered and is tried again on the planner's next poll of the analyses.
+  /// Repeatable; a repeat asks a task that holds work again.
   Future<StoryWorkReply> stopStoryWork(String project, String story, StopRequest? request) => _caller.json(
     'stopStoryWork',
     'POST',
@@ -2032,20 +2061,21 @@ final class PlannerClient {
     body: request.toJson(),
   );
 
-  /// Answers every run of the project that has a task at work, an issue asking the person or an unattended offer
-  /// waiting for a key, with its tasks, in one answer: a task is named by the key its offer was started by, with its
-  /// story, issues, role, state, since when, the time its end was reported, where it works and its open threads. A task
-  /// that ended stays named for as long as an item of `needsYou` names an issue it worked; a task no run of this
-  /// planner started is never named. `needsYou` holds each open item that asks the person, with the reason the issue's
-  /// work gives, and each run its `run` id, its `keysWanted` (the offers the planner starts from the run's stock
-  /// without a press and has not started yet, so no offer worked with the person, none whose role starts or stops other
-  /// tasks and none Porelo refused, and in a plan one for each issue that waits for a blocker; each started task lowers
-  /// the number and each rework raises it) and its `keysLeft` (the certified keys left in the run's stock, absent where
-  /// Porelo did not say and for a run that is over). A run of a released plan has no stock of its own while the plan
-  /// runs: it names its `plan`, and `planStocks` holds each such plan's one stock, which the runs of all its stories
-  /// and issues draw from, and the plan's deputy and assistant too. Beside its keys, a stock names what its release has
-  /// to name: `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with
-  /// the tasks that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every
+  /// Answers every run of the project that has a task at work, an issue asking the person, an issue that waits for its
+  /// story's analysis or an unattended offer waiting for a key, with its tasks, in one answer: a task is named by the
+  /// key its offer was started by, with its story, issues, role, state, since when, the time its end was reported,
+  /// where it works and its open threads. A task that ended stays named for as long as an item of `needsYou` names an
+  /// issue it worked; a task no run of this planner started is never named. `needsYou` holds each open item that asks
+  /// the person, an issue with the reason its work gives or an analysis with how it stands, and each run its `run` id,
+  /// its `keysWanted` (the offers the planner starts from the run's stock without a press and has not started yet, so
+  /// no offer worked with the person, none whose role starts or stops other tasks and none Porelo refused, and in a
+  /// plan one for each issue that waits for a blocker; each started task lowers the number and each rework raises it)
+  /// and its `keysLeft` (the certified keys left in the run's stock, absent where Porelo did not say and for a run that
+  /// is over). A run of a released plan has no stock of its own while the plan runs: it names its `plan`, and
+  /// `planStocks` holds each such plan's one stock, which the runs of all its stories and issues draw from, and the
+  /// plan's deputy and assistant too. Beside its keys, a stock names what its release has to name:
+  /// `releaseRepositories`, each repository of an offer that waits or of an open issue an agent works, with the tasks
+  /// that wait for a key there and the keys left that fit it, and `wholeProject`, whether a task reads every
   /// repository; a run of no plan names them on itself, with `issue` where its Start named that one issue alone.
   /// `stories` holds each story's recorded run as getStoryWork answers it and `issues` the work of each issue that has
   /// any as getIssueWork answers it; a story or issue left out has none. Both are read against the board and are absent
@@ -2114,6 +2144,8 @@ final class Analysis {
     required this.between,
     required this.changes,
     required this.waiting,
+    this.standing,
+    this.accepting,
   });
 
   factory Analysis.fromJson(Object? document, [String place = '']) {
@@ -2136,6 +2168,8 @@ final class Analysis {
       between: members.required('between', Members.listOf(AnalysisBetween.fromJson)),
       changes: members.required('changes', Members.listOf(AnalysisChange.fromJson)),
       waiting: members.required('waiting', Members.listOf(Members.text)),
+      standing: members.optional('standing', Members.text),
+      accepting: members.optional('accepting', AnalysisAccepting.fromJson),
     );
   }
 
@@ -2149,8 +2183,8 @@ final class Analysis {
   final int revision;
 
   /// MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped them, ACCEPTED once the person
-  /// accepted it, and ENDED once a change of its draft's stories ended it, its agents stopped; an ended analysis takes
-  /// no more answers.
+  /// accepted it, and ENDED once a change of its draft's stories, or the stop or the undone Start of the run that made
+  /// it, ended it, its agents stopped; an ended analysis takes no more answers.
   ///
   /// One of [AnalysisState], or a word this code does not know.
   final String state;
@@ -2164,11 +2198,12 @@ final class Analysis {
   /// When the analysis's time bound stops its agents; absent before its start.
   final String? end;
 
-  /// The time bound in hours the analysis runs under: the work rules' hours at its start and at Analyze again, the
-  /// hours entered at Extend; absent before its start.
+  /// The time bound in hours the analysis runs under: the hours its Start chose, else the work rules', at its start and
+  /// at Analyze again, the hours entered at Extend; absent before its start.
   final int? hours;
 
-  /// The usage bound in tokens, the work rules' tokens per issue times its issues; 0 before its start.
+  /// The usage bound in tokens, the tokens per issue its Start chose, else the work rules', times its issues; 0 before
+  /// its start.
   final int bound;
 
   /// The tokens its agents' tasks used, cache reads included, summed from Porelo's task records at the last poll that
@@ -2191,8 +2226,20 @@ final class Analysis {
   /// The changes the person's accepted proposals made, each with the revision it formed.
   final List<AnalysisChange> changes;
 
-  /// What still holds the acceptance, as NOT_ACCEPTABLE names it; empty where it can be accepted.
+  /// What still holds the acceptance, one line each, as NOT_ACCEPTABLE names it; empty where it can be accepted: an
+  /// agent without a finished result to the current revision, an agent whose newest result was refused, an open issue
+  /// of its stories without an analysis, a blocking finding, and an open question to the person or between agents.
+  /// Points the person has not decided are not named here: the acceptance takes them by their keys.
   final List<String> waiting;
+
+  /// How it stands for the person; absent once it is accepted or ended.
+  ///
+  /// One of [AnalysisStanding], or a word this code does not know.
+  final String? standing;
+
+  /// How far its acceptance is, present only while it is being accepted; each step tells it anew by the event
+  /// `analysis`.
+  final AnalysisAccepting? accepting;
 
   Map<String, Object?> toJson() => {
     'analysis': analysis,
@@ -2212,11 +2259,113 @@ final class Analysis {
     'between': [for (final e1 in between) e1.toJson()],
     'changes': [for (final e1 in changes) e1.toJson()],
     'waiting': waiting,
+    'standing': ?standing,
+    'accepting': ?accepting?.toJson(),
   };
 
   @override
   String toString() =>
-      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting)';
+      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting, standing, accepting)';
+}
+
+/// What the person said yes to with the acceptance.
+final class AnalysisAcceptRequest {
+  const AnalysisAcceptRequest({required this.undecided});
+
+  factory AnalysisAcceptRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisAcceptRequest(undecided: members.required('undecided', Members.listOf(Members.text)));
+  }
+
+  /// The key of each point the person has not decided yet, OPEN or IN_DISCUSSION, as the person was shown them,
+  /// blocking findings excepted; empty where none is undecided.
+  final List<String> undecided;
+
+  Map<String, Object?> toJson() => {'undecided': undecided};
+
+  @override
+  String toString() => 'AnalysisAcceptRequest(undecided)';
+}
+
+/// One step of an acceptance, with what it does.
+final class AnalysisAcceptStep {
+  const AnalysisAcceptStep({required this.step, this.points, this.issues, this.newIssues, this.to});
+
+  factory AnalysisAcceptStep.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisAcceptStep(
+      step: members.required('step', Members.text),
+      points: members.optional('points', Members.whole),
+      issues: members.optional('issues', Members.whole),
+      newIssues: members.optional('newIssues', Members.whole),
+      to: members.optional('to', Members.text),
+    );
+  }
+
+  /// One of [AnalysisAcceptStepName], or a word this code does not know.
+  final String step;
+
+  /// With SAVE, how many points it writes.
+  final int? points;
+
+  /// With SAVE, how many issues that stand on the board it writes; with MOVE, how many it moves.
+  final int? issues;
+
+  /// With SAVE, how many new issues it makes.
+  final int? newIssues;
+
+  /// With MOVE, the state the issues go to.
+  final String? to;
+
+  Map<String, Object?> toJson() => {
+    'step': step,
+    'points': ?points,
+    'issues': ?issues,
+    'newIssues': ?newIssues,
+    'to': ?to,
+  };
+
+  @override
+  String toString() => 'AnalysisAcceptStep(step, points, issues, newIssues, to)';
+}
+
+/// The known words; a later version may add one.
+abstract final class AnalysisAcceptStepName {
+  static const check = 'CHECK';
+  static const save = 'SAVE';
+  static const move = 'MOVE';
+  static const stop = 'STOP';
+
+  static const values = [check, save, move, stop];
+}
+
+/// The steps of an acceptance under way, and the one it is at.
+final class AnalysisAccepting {
+  const AnalysisAccepting({required this.steps, required this.at});
+
+  factory AnalysisAccepting.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisAccepting(
+      steps: members.required('steps', Members.listOf(AnalysisAcceptStep.fromJson)),
+      at: members.required('at', Members.text),
+    );
+  }
+
+  /// Each step the acceptance has work for, in order; one without work is left out.
+  final List<AnalysisAcceptStep> steps;
+
+  /// The step it is at, one of `steps`: those before it are done.
+  ///
+  /// One of [AnalysisAcceptStepName], or a word this code does not know.
+  final String at;
+
+  Map<String, Object?> toJson() => {
+    'steps': [for (final e1 in steps) e1.toJson()],
+    'at': at,
+  };
+
+  @override
+  String toString() => 'AnalysisAccepting(steps, at)';
 }
 
 /// One agent of an analysis.
@@ -2272,9 +2421,10 @@ final class AnalysisAgent {
 
   final AnalysisTask? task;
 
-  /// WAITING before its start; RUNNING while it works or answers another agent; ASKING while it waits for the person;
-  /// RESULT_GIVEN with a result to the current revision; REVISING with its newest result to an older revision; ENDED
-  /// once its task was stopped.
+  /// WAITING before its start; RUNNING while it works or answers another agent, also with a result to the current
+  /// revision that is not finished; ASKING while it waits for the person; RESULT_GIVEN with a finished result to the
+  /// current revision, one that analyzes every issue it was to and leaves no question open; REVISING with its newest
+  /// result to an older revision; ENDED once its task was stopped.
   ///
   /// One of [AnalysisAgentLive], or a word this code does not know.
   final String live;
@@ -2557,6 +2707,34 @@ final class AnalysisMade {
   String toString() => 'AnalysisMade(analysis, chat, agents, release)';
 }
 
+/// An analysis that asks the person, whether a Start, the person or a plan's draft made it.
+final class AnalysisNeed {
+  const AnalysisNeed({required this.analysis, required this.stories, required this.standing});
+
+  factory AnalysisNeed.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisNeed(
+      analysis: members.required('analysis', Members.text),
+      stories: members.required('stories', Members.listOf(Members.text)),
+      standing: members.required('standing', Members.text),
+    );
+  }
+
+  final String analysis;
+
+  final List<String> stories;
+
+  /// What is wanted: NOT_STARTED, READY, STOPPED or QUESTION. Never RUNNING, which asks nobody.
+  ///
+  /// One of [AnalysisStanding], or a word this code does not know.
+  final String standing;
+
+  Map<String, Object?> toJson() => {'analysis': analysis, 'stories': stories, 'standing': standing};
+
+  @override
+  String toString() => 'AnalysisNeed(analysis, stories, standing)';
+}
+
 /// One point of an agent's newest result, by `kind`: ISSUE, an issue's analysis (`issue`, `plan`, `size`, `estimate`,
 /// `toCheck`, and `acceptance` where the agent gave one); FINDING, a finding across issues (`findingKind`, `issues`,
 /// `text`, `blocks`); PROPOSAL, a proposed change on the board (`proposalKind`, and as it needs `issue`, `story`,
@@ -2619,7 +2797,9 @@ final class AnalysisPoint {
     );
   }
 
-  /// The point's key, which an answer names.
+  /// The point's key, which an answer and an acceptance name. It stands for the point as it reads: one a newer result
+  /// changed has another key, so an answer or a yes never counts for content the person was not shown; one that stayed
+  /// as it was keeps its key.
   final String key;
 
   /// The point's id in its agent's result.
@@ -2852,8 +3032,9 @@ final class AnalysisProblemParameters {
   final String? code;
 
   /// For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason: what still holds the
-  /// acceptance, each issue the board refused with why, with the issues written already where a write failed after
-  /// others stood, or that the analysis is being accepted.
+  /// acceptance; how many undecided points the request does not name, or names that are undecided no more; each point
+  /// that cannot be applied, with its issue and why; each issue the board refused with why, with the issues written
+  /// already where a write failed after others stood; or that the analysis is being accepted.
   final List<String>? reasons;
 
   final AnalysisRelease? release;
@@ -2954,6 +3135,8 @@ final class AnalysisQuestion {
     );
   }
 
+  /// The question's key, which an answer names. It stands for the question as it reads: one a newer result changed has
+  /// another key, so an answer holds only for the question it was given to; one that stayed as it was keeps its key.
   final String key;
 
   final String agent;
@@ -2972,6 +3155,7 @@ final class AnalysisQuestion {
   /// Operator decisions at the acceptance. Absent for a question that carries none.
   final String? finding;
 
+  /// The choices offered; empty for a question for a fact, whose answer is the person's words alone.
   final List<AnalysisChoice> choices;
 
   /// One of [AnalysisQuestionStanding], or a word this code does not know.
@@ -3012,8 +3196,10 @@ final class AnalysisQuestionAnswer {
   /// The question's key.
   final String question;
 
+  /// The id of a choice the question offers; absent for a question that offers none.
   final String? choice;
 
+  /// The person's own words; needed for a question that offers no choice.
   final String? words;
 
   Map<String, Object?> toJson() => {'question': question, 'choice': ?choice, 'words': ?words};
@@ -3088,9 +3274,9 @@ final class AnalysisRelease {
   final bool wholeProject;
 
   /// The end the analysis gets, which the release's keys are kept within: before its start, the time asked plus the
-  /// work rules' analysis hours (one hour without rules); for an Extend, the new end it asks for; once started, the end
-  /// it runs until. Where it follows the clock, the stream does not send the analysis again for it alone, so read the
-  /// analysis anew right before the release.
+  /// hours its Start chose, else the work rules' analysis hours (one hour without rules); for an Extend, the new end it
+  /// asks for; once started, the end it runs until. Where it follows the clock, the stream does not send the analysis
+  /// again for it alone, so read the analysis anew right before the release.
   final String until;
 
   Map<String, Object?> toJson() => {
@@ -3127,6 +3313,17 @@ final class AnalysisRequest {
 
   @override
   String toString() => 'AnalysisRequest(stories, seen)';
+}
+
+/// The known words; a later version may add one.
+abstract final class AnalysisStanding {
+  static const running = 'RUNNING';
+  static const question = 'QUESTION';
+  static const ready = 'READY';
+  static const stopped = 'STOPPED';
+  static const notStarted = 'NOT_STARTED';
+
+  static const values = [running, question, ready, stopped, notStarted];
 }
 
 /// The agents started, each with its task.
@@ -3975,6 +4172,72 @@ final class ChangedItem {
 
   @override
   String toString() => 'ChangedItem(id, gone, issue, story, unlisted)';
+}
+
+/// The person's choices for the analysis a Start makes, whole.
+final class ChosenAnalysis {
+  const ChosenAnalysis({required this.agents, required this.hours, required this.tokensPerIssue});
+
+  factory ChosenAnalysis.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ChosenAnalysis(
+      agents: members.required('agents', Members.listOf(ChosenAnalysisAgent.fromJson)),
+      hours: members.required('hours', Members.whole),
+      tokensPerIssue: members.required('tokensPerIssue', Members.whole),
+    );
+  }
+
+  /// Each agent the proposal names, once, in any order. A name the proposal does not hold, one missing or one named
+  /// twice is refused as InvalidSettings.
+  final List<ChosenAnalysisAgent> agents;
+
+  /// How many hours the analysis runs at most, from the start of its agents, 1 to 168; another value is refused as
+  /// InvalidSettings.
+  final int hours;
+
+  /// The usage bound in tokens for each issue, above 0; another value is refused as InvalidSettings.
+  final int tokensPerIssue;
+
+  Map<String, Object?> toJson() => {
+    'agents': [for (final e1 in agents) e1.toJson()],
+    'hours': hours,
+    'tokensPerIssue': tokensPerIssue,
+  };
+
+  @override
+  String toString() => 'ChosenAnalysis(agents, hours, tokensPerIssue)';
+}
+
+/// The agent program, model and effort one agent of the analysis works with.
+final class ChosenAnalysisAgent {
+  const ChosenAnalysisAgent({required this.name, required this.agent, required this.model, this.effort});
+
+  factory ChosenAnalysisAgent.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ChosenAnalysisAgent(
+      name: members.required('name', Members.text),
+      agent: members.required('agent', Members.text),
+      model: members.required('model', Members.text),
+      effort: members.optional('effort', Members.text),
+    );
+  }
+
+  /// The agent's name, as the proposal gives it.
+  final String name;
+
+  /// An agent program the proposal offers this agent; another is refused as WorkNotAllowed.
+  final String agent;
+
+  /// Any model that is a plain name; the one offered is only the proposal.
+  final String model;
+
+  /// The effort; left out for none.
+  final String? effort;
+
+  Map<String, Object?> toJson() => {'name': name, 'agent': agent, 'model': model, 'effort': ?effort};
+
+  @override
+  String toString() => 'ChosenAnalysisAgent(name, agent, model, effort)';
 }
 
 /// A comment's text; no other member is taken.
@@ -6151,16 +6414,15 @@ final class IssueWork {
   /// the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the
   /// issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the
   /// task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing
-  /// replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. ANALYSIS_WAITS says
-  /// the issue's working state asks for the story's analysis or estimate, which the planner made as an analysis of that
-  /// story: it waits until the person starts it, which releases its own keys, and stands until the person accepts it,
-  /// which moves the issue on to its rule's done state. A story of a running plan stops there. PLACE_CLOSED says the
-  /// pull request there was closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head
-  /// than the one a reviewer reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at
-  /// the head reviewed, or approved there with nothing open and nothing held, moves the issue on to its rule's done
-  /// state, Review; completing it is the person's, and rejecting it the person's or their assistant's.
-  /// STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the
-  /// plan's stops of the hour are used up; only the person answers it.
+  /// replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. An issue whose
+  /// working state asks for the story's analysis or estimate says NONE while it waits for that analysis: the analysis
+  /// itself asks the person, as `needsYou` of getProjectWork names it. PLACE_CLOSED says the pull request there was
+  /// closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer
+  /// reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or
+  /// approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; completing
+  /// it is the person's, and rejecting it the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy
+  /// reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the
+  /// person answers it.
   ///
   /// One of [IssueWorkAttention], or a word this code does not know.
   final String attention;
@@ -6215,7 +6477,6 @@ abstract final class IssueWorkAttention {
   static const noCertifiedKey = 'NO_CERTIFIED_KEY';
   static const notReleased = 'NOT_RELEASED';
   static const resultWaits = 'RESULT_WAITS';
-  static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
   static const stoppedOnReport = 'STOPPED_ON_REPORT';
@@ -6240,7 +6501,6 @@ abstract final class IssueWorkAttention {
     noCertifiedKey,
     notReleased,
     resultWaits,
-    analysisWaits,
     placeClosed,
     mergedOtherHead,
     stoppedOnReport,
@@ -7447,6 +7707,53 @@ final class NewItem {
   @override
   String toString() =>
       'NewItem(key, repository, title, parts, size, estimateMinutes, state, priority, worker, story, blockedBy)';
+}
+
+/// An analysis neither accepted nor ended.
+final class OpenAnalysis {
+  const OpenAnalysis({
+    required this.analysis,
+    required this.stories,
+    required this.standing,
+    required this.tasks,
+    this.plan,
+  });
+
+  factory OpenAnalysis.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return OpenAnalysis(
+      analysis: members.required('analysis', Members.text),
+      stories: members.required('stories', Members.listOf(Members.text)),
+      standing: members.required('standing', Members.text),
+      tasks: members.required('tasks', Members.listOf(AnalysisTask.fromJson)),
+      plan: members.optional('plan', Members.text),
+    );
+  }
+
+  final String analysis;
+
+  final List<String> stories;
+
+  /// One of [AnalysisStanding], or a word this code does not know.
+  final String standing;
+
+  /// The task of each of its agents that has one, by its machine, its project on Porelo and its name; empty before the
+  /// start.
+  final List<AnalysisTask> tasks;
+
+  /// The id of the draft of a plan the analysis belongs to; absent where it belongs to none.
+  final String? plan;
+
+  Map<String, Object?> toJson() => {
+    'analysis': analysis,
+    'stories': stories,
+    'standing': standing,
+    'tasks': [for (final e1 in tasks) e1.toJson()],
+    'plan': ?plan,
+  };
+
+  @override
+  String toString() => 'OpenAnalysis(analysis, stories, standing, tasks, plan)';
 }
 
 /// The board in short, as getOutline answers it.
@@ -10973,8 +11280,8 @@ final class PlanSummary {
   /// wherever the figure is not known whole, never 0 in its place.
   final int? tokensUsed;
 
-  /// How many items of getProjectWork's needsYou name an issue the plan's scope holds, one more while the running plan
-  /// reached a usage bound of its own, and one more while its stock says `needsYou`.
+  /// How many items of getProjectWork's needsYou name an issue the plan's scope holds, none of which is an analysis,
+  /// one more while the running plan reached a usage bound of its own, and one more while its stock says `needsYou`.
   final int needsYou;
 
   /// Each lane's answer from the plan's last analysis, as getPlan names it; empty before a first analysis.
@@ -11552,15 +11859,16 @@ final class PlanWorkIssue {
   /// neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for
   /// want of access to the forge; the planner takes it when the task hands it in again after access is given. A later
   /// hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends
-  /// it too. ANALYSIS_WAITS says the story's analysis or estimate waits for the person to start or accept it; the
-  /// acceptance moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and
-  /// MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its reworks there used
-  /// up, what is open there unreadable, closed unmerged, or merged, landed or approved at another head than the one
-  /// reviewed; nothing moved. Points or findings open there, with nothing held and no task of the issue offered or at
-  /// work, send the issue back to its rework instead, its author offered again in starts; a reviewer offered there and
-  /// not started yet holds the rework back, and an end read there voids that reviewer. A move of the issue by hand
-  /// clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was
-  /// stopped, or works on where the plan's stops of the hour are used up; only the person answers it.
+  /// it too. An issue that waits for its story's analysis or estimate says NONE, since the analysis itself asks the
+  /// person; acceptAnalysis moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE,
+  /// PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its
+  /// reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another
+  /// head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the
+  /// issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a
+  /// reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A
+  /// move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the
+  /// issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person
+  /// answers it.
   ///
   /// One of [PlanWorkIssueReason], or a word this code does not know.
   final String reason;
@@ -11627,7 +11935,6 @@ abstract final class PlanWorkIssueReason {
   static const noCertifiedKey = 'NO_CERTIFIED_KEY';
   static const notReleased = 'NOT_RELEASED';
   static const resultWaits = 'RESULT_WAITS';
-  static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
   static const stoppedOnReport = 'STOPPED_ON_REPORT';
@@ -11653,7 +11960,6 @@ abstract final class PlanWorkIssueReason {
     noCertifiedKey,
     notReleased,
     resultWaits,
-    analysisWaits,
     placeClosed,
     mergedOtherHead,
     stoppedOnReport,
@@ -11661,7 +11967,8 @@ abstract final class PlanWorkIssueReason {
   ];
 }
 
-/// One item that asks the person, with what the plan's deputy may do about it.
+/// One issue that asks the person, with what the plan's deputy may do about it. An analysis is no item here: only the
+/// person answers one.
 final class PlanWorkNeed {
   const PlanWorkNeed({
     required this.issue,
@@ -11748,7 +12055,6 @@ abstract final class PlanWorkNeedReason {
   static const noCertifiedKey = 'NO_CERTIFIED_KEY';
   static const notReleased = 'NOT_RELEASED';
   static const resultWaits = 'RESULT_WAITS';
-  static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
   static const stoppedOnReport = 'STOPPED_ON_REPORT';
@@ -11772,7 +12078,6 @@ abstract final class PlanWorkNeedReason {
     noCertifiedKey,
     notReleased,
     resultWaits,
-    analysisWaits,
     placeClosed,
     mergedOtherHead,
     stoppedOnReport,
@@ -12321,7 +12626,7 @@ final class Problem {
 
 /// One project of Porelo's list and where the planner stands to it.
 final class ProjectRow {
-  const ProjectRow({required this.name, required this.state, this.needsYou, this.atWork, this.host});
+  const ProjectRow({required this.name, required this.state, this.needsYou, this.atWork, this.host, this.analyses});
 
   factory ProjectRow.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -12331,6 +12636,7 @@ final class ProjectRow {
       needsYou: members.optional('needsYou', Members.whole),
       atWork: members.optional('atWork', Members.whole),
       host: members.optional('host', Members.text),
+      analyses: members.optional('analyses', Members.listOf(OpenAnalysis.fromJson)),
     );
   }
 
@@ -12345,9 +12651,10 @@ final class ProjectRow {
   final String state;
 
   /// How many items ask the person: the issues a run of the planner raised for the person, from its work record, each
-  /// running plan that reached its usage bound, plus the lines of the project's held saves as listHeldSaves answers
-  /// them, from its outbox, with no board read; only for an open project, and absent while either cannot be read. An
-  /// issue a person took over by hand since counts until the project's board is read.
+  /// open analysis that asks, once however many stories it has, each running plan that reached its usage bound, plus
+  /// the lines of the project's held saves as listHeldSaves answers them, from its outbox, with no board read; only for
+  /// an open project, and absent while either cannot be read. An issue a person took over by hand since counts until
+  /// the project's board is read.
   final int? needsYou;
 
   /// How many runs of the planner are at work in the project, from its work record, with no board read; only for an
@@ -12357,16 +12664,21 @@ final class ProjectRow {
   /// The name Porelo's list gives the host that carries the project; only for elsewhere.
   final String? host;
 
+  /// Each open analysis of the project, from its making until it is accepted or ended, the oldest first, answered with
+  /// no board read; only for an open project, empty where it has none, and absent while they cannot be read.
+  final List<OpenAnalysis>? analyses;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'state': state,
     'needsYou': ?needsYou,
     'atWork': ?atWork,
     'host': ?host,
+    if (analyses case final v1?) 'analyses': [for (final e2 in v1) e2.toJson()],
   };
 
   @override
-  String toString() => 'ProjectRow(name, state, needsYou, atWork, host)';
+  String toString() => 'ProjectRow(name, state, needsYou, atWork, host, analyses)';
 }
 
 /// The known words; a later version may add one.
@@ -12382,35 +12694,50 @@ abstract final class ProjectRowState {
   static const values = [open, opening, unreadable, vaultLocked, elsewhere, unknown, noRepository];
 }
 
+/// One item that asks the person: an issue, with `issue`, `story` and `reason`, or an analysis, with `analysis` alone.
+/// Exactly one of the two stands, and `since` always.
 final class ProjectWorkNeed {
-  const ProjectWorkNeed({required this.issue, required this.story, required this.reason, required this.since});
+  const ProjectWorkNeed({this.issue, this.story, this.reason, this.analysis, required this.since});
 
   factory ProjectWorkNeed.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return ProjectWorkNeed(
-      issue: members.required('issue', Members.text),
-      story: members.required('story', Members.text),
-      reason: members.required('reason', Members.text),
+      issue: members.optional('issue', Members.text),
+      story: members.optional('story', Members.text),
+      reason: members.optional('reason', Members.text),
+      analysis: members.optional('analysis', AnalysisNeed.fromJson),
       since: members.required('since', Members.text),
     );
   }
 
-  final String issue;
+  /// The issue that asks; absent for an analysis.
+  final String? issue;
 
-  final String story;
+  /// The issue's story, present exactly with `issue`.
+  final String? story;
 
-  /// The reason the board gives the issue, the values of an issue's `attention`.
+  /// The reason the board gives the issue, the values of an issue's `attention`; present exactly with `issue`.
   ///
   /// One of [ProjectWorkNeedReason], or a word this code does not know.
-  final String reason;
+  final String? reason;
 
-  /// When the last task that worked the issue ended, else when its run started.
+  /// The analysis that asks; absent for an issue.
+  final AnalysisNeed? analysis;
+
+  /// For an issue when the last task that worked it ended, else when its run started; for an analysis when it came to
+  /// the standing it asks with.
   final String since;
 
-  Map<String, Object?> toJson() => {'issue': issue, 'story': story, 'reason': reason, 'since': since};
+  Map<String, Object?> toJson() => {
+    'issue': ?issue,
+    'story': ?story,
+    'reason': ?reason,
+    'analysis': ?analysis?.toJson(),
+    'since': since,
+  };
 
   @override
-  String toString() => 'ProjectWorkNeed(issue, story, reason, since)';
+  String toString() => 'ProjectWorkNeed(issue, story, reason, analysis, since)';
 }
 
 /// The known words; a later version may add one.
@@ -12433,7 +12760,6 @@ abstract final class ProjectWorkNeedReason {
   static const noCertifiedKey = 'NO_CERTIFIED_KEY';
   static const notReleased = 'NOT_RELEASED';
   static const resultWaits = 'RESULT_WAITS';
-  static const analysisWaits = 'ANALYSIS_WAITS';
   static const placeClosed = 'PLACE_CLOSED';
   static const mergedOtherHead = 'MERGED_OTHER_HEAD';
   static const stoppedOnReport = 'STOPPED_ON_REPORT';
@@ -12457,7 +12783,6 @@ abstract final class ProjectWorkNeedReason {
     noCertifiedKey,
     notReleased,
     resultWaits,
-    analysisWaits,
     placeClosed,
     mergedOtherHead,
     stoppedOnReport,
@@ -12494,12 +12819,15 @@ final class ProjectWorkReply {
     );
   }
 
-  /// Each run with a task at work, an issue asking the person or an unattended offer waiting for a key, by story.
+  /// Each run with a task at work, an issue asking the person, an issue that waits for its story's analysis or an
+  /// unattended offer waiting for a key, by story.
   final List<ProjectWorkRun> runs;
 
-  /// Each open item that asks the person, by story and issue. An issue of a running plan's run that waits for a key, as
-  /// no released task is left or its repository is not released, is no item here: its plan's stock in `planStocks` says
-  /// `needsYou` for all of them, one item for the plan.
+  /// Each open item that asks the person, an issue or an analysis: the issues by story and issue, then the analyses,
+  /// the oldest first, one item for each, also over several stories. An issue that waits for its story's analysis is no
+  /// item. An issue of a running plan's run that waits for a key, as no released task is left or its repository is not
+  /// released, is no item here: its plan's stock in `planStocks` says `needsYou` for all of them, one item for the
+  /// plan.
   final List<ProjectWorkNeed> needsYou;
 
   /// Each reason why the project's plan starts nothing now, or keeps some of its starts back as PlanHeldReason says,
@@ -12731,6 +13059,114 @@ final class ProjectWorkTask {
 
   @override
   String toString() => 'ProjectWorkTask(key, task, issues, role, state, since, atWork, lastReport, place, threads)';
+}
+
+/// The analysis a Start would make, with the work rules' values, which hold unless the order's `analysis` chooses
+/// others. Computing it makes nothing.
+final class ProposedAnalysis {
+  const ProposedAnalysis({required this.agents, required this.hours, required this.tokensPerIssue});
+
+  factory ProposedAnalysis.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ProposedAnalysis(
+      agents: members.required('agents', Members.listOf(ProposedAnalysisAgent.fromJson)),
+      hours: members.required('hours', Members.whole),
+      tokensPerIssue: members.required('tokensPerIssue', Members.whole),
+    );
+  }
+
+  /// Each agent, the lanes before the whole-set reviewers, each name once.
+  final List<ProposedAnalysisAgent> agents;
+
+  /// How many hours the analysis runs at most, from the start of its agents.
+  final int hours;
+
+  /// Its usage bound in tokens for each issue of its stories, cache reads included.
+  final int tokensPerIssue;
+
+  Map<String, Object?> toJson() => {
+    'agents': [for (final e1 in agents) e1.toJson()],
+    'hours': hours,
+    'tokensPerIssue': tokensPerIssue,
+  };
+
+  @override
+  String toString() => 'ProposedAnalysis(agents, hours, tokensPerIssue)';
+}
+
+/// One agent of an analysis a Start would make.
+final class ProposedAnalysisAgent {
+  const ProposedAnalysisAgent({
+    required this.name,
+    required this.kind,
+    required this.repositories,
+    required this.wholeProject,
+    required this.agent,
+    required this.model,
+    this.effort,
+    required this.offered,
+  });
+
+  factory ProposedAnalysisAgent.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return ProposedAnalysisAgent(
+      name: members.required('name', Members.text),
+      kind: members.required('kind', Members.text),
+      repositories: members.required('repositories', Members.listOf(Members.text)),
+      wholeProject: members.required('wholeProject', Members.flag),
+      agent: members.required('agent', Members.text),
+      model: members.required('model', Members.text),
+      effort: members.optional('effort', Members.text),
+      offered: members.required('offered', Members.listOf(PlanOffer.fromJson)),
+    );
+  }
+
+  /// Its name in the analysis, as AnalysisAgent has it once made; the order names it by this.
+  final String name;
+
+  /// LANE, the agent of the repositories one owner works; REVIEWER, a whole-set reviewer.
+  ///
+  /// One of [ProposedAnalysisAgentKind], or a word this code does not know.
+  final String kind;
+
+  final List<String> repositories;
+
+  /// Whether its task reads all repositories of the project, read only.
+  final bool wholeProject;
+
+  /// The agent program proposed, by the name Porelo lists it.
+  final String agent;
+
+  final String model;
+
+  /// The effort proposed; absent for none. An open name, since its values are Porelo's per agent.
+  final String? effort;
+
+  /// Every agent program the rule offers it, each with the model it offers, in the rule's order, the proposed one
+  /// first.
+  final List<PlanOffer> offered;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'kind': kind,
+    'repositories': repositories,
+    'wholeProject': wholeProject,
+    'agent': agent,
+    'model': model,
+    'effort': ?effort,
+    'offered': [for (final e1 in offered) e1.toJson()],
+  };
+
+  @override
+  String toString() => 'ProposedAnalysisAgent(name, kind, repositories, wholeProject, agent, model, effort, offered)';
+}
+
+/// The known words; a later version may add one.
+abstract final class ProposedAnalysisAgentKind {
+  static const lane = 'LANE';
+  static const reviewer = 'REVIEWER';
+
+  static const values = [lane, reviewer];
 }
 
 /// One page of an answer of the planner's language.
@@ -14503,7 +14939,7 @@ final class StoryWork {
 /// is offered by itself, with the settings the person chose, once the plan places it. An order whose groups all wait
 /// answers no task, which is no refusal: the order was taken.
 final class StoryWorkOrder {
-  const StoryWorkOrder({required this.revision, required this.tasks, this.held, required this.starts});
+  const StoryWorkOrder({required this.revision, required this.tasks, this.held, required this.starts, this.analysis});
 
   factory StoryWorkOrder.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -14512,6 +14948,7 @@ final class StoryWorkOrder {
       tasks: members.required('tasks', Members.listOf(PlanningStartTask.fromJson)),
       held: members.optional('held', Members.listOf(HeldGroup.fromJson)),
       starts: members.required('starts', Members.listOf(StartedTask.fromJson)),
+      analysis: members.optional('analysis', Members.text),
     );
   }
 
@@ -14528,15 +14965,21 @@ final class StoryWorkOrder {
   /// One entry for each offer in `tasks`, in the same order.
   final List<StartedTask> starts;
 
+  /// The analysis the Start made, present exactly for a working state whose rule's `result` is ANALYSIS or ESTIMATE;
+  /// `tasks` and `starts` are then empty and `held` is absent. Its agents are not started yet: getAnalysis answers its
+  /// release, and startAnalysis starts them once the person released the keys.
+  final String? analysis;
+
   Map<String, Object?> toJson() => {
     'revision': revision,
     'tasks': [for (final e1 in tasks) e1.toJson()],
     if (held case final v1?) 'held': [for (final e2 in v1) e2.toJson()],
     'starts': [for (final e1 in starts) e1.toJson()],
+    'analysis': ?analysis,
   };
 
   @override
-  String toString() => 'StoryWorkOrder(revision, tasks, held, starts)';
+  String toString() => 'StoryWorkOrder(revision, tasks, held, starts, analysis)';
 }
 
 final class StoryWorkProposal {
@@ -14554,6 +14997,7 @@ final class StoryWorkProposal {
     required this.releaseRepositories,
     required this.wholeProject,
     this.issue,
+    this.analysis,
   });
 
   factory StoryWorkProposal.fromJson(Object? document, [String place = '']) {
@@ -14572,6 +15016,7 @@ final class StoryWorkProposal {
       releaseRepositories: members.required('releaseRepositories', Members.listOf(ReleaseRepository.fromJson)),
       wholeProject: members.required('wholeProject', Members.flag),
       issue: members.optional('issue', Members.text),
+      analysis: members.optional('analysis', ProposedAnalysis.fromJson),
     );
   }
 
@@ -14620,6 +15065,12 @@ final class StoryWorkProposal {
   /// other issue of the story; absent for the work of a story.
   final String? issue;
 
+  /// The analysis the Start makes, present exactly for a working state whose rule's `result` is ANALYSIS or ESTIMATE.
+  /// The Start then starts no task of a run: `repositories` is empty, `modes` keeps its values only since an order
+  /// names a `mode`, and that mode, `readingRounds` and `issueReadingRounds` have no effect. `releaseRepositories` and
+  /// `wholeProject` name what the analysis's agents need, reviewers included.
+  final ProposedAnalysis? analysis;
+
   Map<String, Object?> toJson() => {
     'modes': modes,
     'repositories': [for (final e1 in repositories) e1.toJson()],
@@ -14634,11 +15085,12 @@ final class StoryWorkProposal {
     'releaseRepositories': [for (final e1 in releaseRepositories) e1.toJson()],
     'wholeProject': wholeProject,
     'issue': ?issue,
+    'analysis': ?analysis?.toJson(),
   };
 
   @override
   String toString() =>
-      'StoryWorkProposal(modes, repositories, coordinator, comment, readingRounds, issueReadingRounds, revision, manual, held, noModel, releaseRepositories, wholeProject, issue)';
+      'StoryWorkProposal(modes, repositories, coordinator, comment, readingRounds, issueReadingRounds, revision, manual, held, noModel, releaseRepositories, wholeProject, issue, analysis)';
 }
 
 /// The known words; a later version may add one.
@@ -14707,6 +15159,7 @@ final class StoryWorkRequest {
     this.issues,
     this.replaces,
     this.passOver,
+    this.analysis,
   });
 
   factory StoryWorkRequest.fromJson(Object? document, [String place = '']) {
@@ -14725,6 +15178,7 @@ final class StoryWorkRequest {
       issues: members.optional('issues', Members.listOf(Members.text)),
       replaces: members.optional('replaces', Members.text),
       passOver: members.optional('passOver', PassOver.fromJson),
+      analysis: members.optional('analysis', ChosenAnalysis.fromJson),
     );
   }
 
@@ -14759,6 +15213,10 @@ final class StoryWorkRequest {
 
   final PassOver? passOver;
 
+  /// What the person chose for the analysis the Start makes; without it the proposal's values hold. At a Start into a
+  /// state whose rule asks for no analysis or estimate it is refused as InvalidSettings.
+  final ChosenAnalysis? analysis;
+
   Map<String, Object?> toJson() => {
     'project': project,
     'story': story,
@@ -14773,11 +15231,12 @@ final class StoryWorkRequest {
     'issues': ?issues,
     'replaces': ?replaces,
     'passOver': ?passOver?.toJson(),
+    'analysis': ?analysis?.toJson(),
   };
 
   @override
   String toString() =>
-      'StoryWorkRequest(project, story, to, mode, seen, repositories, comment, findings, readingRounds, issueReadingRounds, issues, replaces, passOver)';
+      'StoryWorkRequest(project, story, to, mode, seen, repositories, comment, findings, readingRounds, issueReadingRounds, issues, replaces, passOver, analysis)';
 }
 
 /// An item a write changes, with the version it stands at.

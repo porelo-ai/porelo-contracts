@@ -11,7 +11,8 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One item that asks the person, with what the plan's deputy may do about it.
+ * One issue that asks the person, with what the plan's deputy may do about it. An analysis is no
+ * item here: only the person answers one.
  *
  * @param issue An issue's identifier, as the project's tracker or its local store names it, such as
  *     `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and
@@ -193,9 +194,6 @@ public record PlanWorkNeed(
 
         /** RESULT_WAITS. */
         public static final String RESULT_WAITS = "RESULT_WAITS";
-
-        /** ANALYSIS_WAITS. */
-        public static final String ANALYSIS_WAITS = "ANALYSIS_WAITS";
 
         /** PLACE_CLOSED. */
         public static final String PLACE_CLOSED = "PLACE_CLOSED";

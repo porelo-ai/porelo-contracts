@@ -231,6 +231,152 @@ void main() {
     expect(Plan.fromJson(before).inputs, isNull);
     expect(Plan.fromJson(before).bounds.storyUsed, isNull);
   });
+
+  // Harm: a need of one kind is taken for the other, or the whole answer is refused.
+  test('one list holds the need of an issue and that of an analysis', () {
+    const json = {
+      'runs': <Object?>[],
+      'needsYou': [
+        {'issue': 'web#1', 'story': 'shop#1', 'reason': 'FAILED', 'since': 's'},
+        {
+          'analysis': {
+            'analysis': 'a1',
+            'stories': ['shop#2'],
+            'standing': 'READY',
+          },
+          'since': 's',
+        },
+      ],
+    };
+    final reply = ProjectWorkReply.fromJson(json);
+    final [issue, analysis] = reply.needsYou;
+    expect((issue.issue, issue.analysis), ('web#1', null));
+    expect((analysis.issue, analysis.analysis!.standing), (null, 'READY'));
+    expect(reply.toJson(), json);
+  });
+
+  // Harm: a choice of the person or a state of the planner is lost on its way.
+  test('an analysis is carried from its proposal to its acceptance, and left out where there is none', () {
+    void kept(Map<String, Object?> form, Map<String, Object?> more, Map<String, Object?> Function(Object?) through) {
+      final written = through({...form, ...more});
+      final without = through(form);
+      for (final MapEntry(:key, :value) in more.entries) {
+        expect(written[key], value, reason: key);
+        expect(without.containsKey(key), isFalse, reason: key);
+      }
+    }
+
+    kept(
+      {
+        'modes': ['ATTENDED'],
+        'repositories': <Object?>[],
+        'coordinator': 'START',
+        'comment': '',
+        'readingRounds': 2,
+        'issueReadingRounds': <Object?>[],
+        'revision': 'r1',
+        'manual': <Object?>[],
+        'held': <Object?>[],
+        'noModel': <Object?>[],
+        'releaseRepositories': <Object?>[],
+        'wholeProject': true,
+      },
+      {
+        'analysis': {
+          'agents': [
+            {
+              'name': 'web',
+              'kind': 'LANE',
+              'repositories': ['web'],
+              'wholeProject': false,
+              'agent': 'a',
+              'model': 'm',
+              'effort': 'high',
+              'offered': [
+                {'agent': 'a', 'model': 'm'},
+              ],
+            },
+          ],
+          'hours': 2,
+          'tokensPerIssue': 40000000,
+        },
+      },
+      (json) => StoryWorkProposal.fromJson(json).toJson(),
+    );
+    kept(
+      {'project': 'shop', 'story': 'shop#1', 'to': 'In analysis', 'mode': 'ATTENDED', 'seen': <String, Object?>{}},
+      {
+        'analysis': {
+          'agents': [
+            {'name': 'web', 'agent': 'a', 'model': 'm'},
+            {'name': 'api', 'agent': 'a', 'model': 'm', 'effort': 'high'},
+          ],
+          'hours': 3,
+          'tokensPerIssue': 5,
+        },
+      },
+      (json) => StoryWorkRequest.fromJson(json).toJson(),
+    );
+    kept(
+      {'revision': 'r1', 'tasks': <Object?>[], 'starts': <Object?>[]},
+      {'analysis': 'a1'},
+      (json) => StoryWorkOrder.fromJson(json).toJson(),
+    );
+    const accept = {
+      'undecided': ['web/p1', 'web/p2'],
+    };
+    expect(AnalysisAcceptRequest.fromJson(accept).toJson(), accept);
+    expect(() => AnalysisAcceptRequest.fromJson(const <String, Object?>{}), throwsA(anything));
+    kept(
+      {'name': 'shop', 'state': 'open'},
+      {
+        'analyses': [
+          {
+            'analysis': 'a1',
+            'stories': ['shop#1'],
+            'standing': 'RUNNING',
+            'tasks': [
+              {'machine': 'm', 'project': 'shop', 'name': 't'},
+            ],
+            'plan': 'p1',
+          },
+        ],
+      },
+      (json) => ProjectRow.fromJson(json).toJson(),
+    );
+    kept(
+      {
+        'analysis': 'a1',
+        'stories': ['shop#1'],
+        'chat': 'analysis-a1',
+        'revision': 1,
+        'state': 'RUNNING',
+        'bound': 1,
+        'usage': 0,
+        'release': {
+          'stock': 'planner/analysis/a1',
+          'tasksWanted': 1,
+          'releaseRepositories': <Object?>[],
+          'wholeProject': true,
+          'until': '2026-05-04T20:00:00Z',
+        },
+        for (final list in ['agents', 'points', 'questions', 'between', 'changes', 'waiting']) list: <Object?>[],
+      },
+      {
+        'standing': 'RUNNING',
+        'accepting': {
+          'steps': [
+            {'step': 'CHECK'},
+            {'step': 'SAVE', 'points': 12, 'issues': 7, 'newIssues': 2},
+            {'step': 'MOVE', 'issues': 7, 'to': 'Analyzed'},
+            {'step': 'STOP'},
+          ],
+          'at': 'SAVE',
+        },
+      },
+      (json) => Analysis.fromJson(json).toJson(),
+    );
+  });
 }
 
 const _version = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
