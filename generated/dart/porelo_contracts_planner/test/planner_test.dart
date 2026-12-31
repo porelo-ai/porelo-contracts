@@ -373,6 +373,7 @@ void main() {
           ],
           'at': 'SAVE',
         },
+        'movesTo': 'Analyzed',
       },
       (json) => Analysis.fromJson(json).toJson(),
     );

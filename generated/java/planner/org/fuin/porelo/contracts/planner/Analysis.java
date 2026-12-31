@@ -52,6 +52,10 @@ import org.jspecify.annotations.Nullable;
  * @param standing How it stands for the person; absent once it is accepted or ended.
  * @param accepting How far its acceptance is, present only while it is being accepted; each step
  *     tells it anew by the event `analysis`.
+ * @param movesTo The state its acceptance moves the issues of its stories to, and once it is
+ *     accepted, the state it moved them to; an issue acceptAnalysis leaves where it is does not go
+ *     there. Absent where the acceptance moves no issue, where its issues go to different states,
+ *     and once it is ended.
  */
 public record Analysis(
         String analysis,
@@ -72,7 +76,8 @@ public record Analysis(
         List<AnalysisChange> changes,
         List<String> waiting,
         @Nullable String standing,
-        @Nullable AnalysisAccepting accepting)
+        @Nullable AnalysisAccepting accepting,
+        @Nullable String movesTo)
         implements WireRecord {
 
     /** How it is read. */
@@ -107,6 +112,7 @@ public record Analysis(
                         final String standing = members_.optional("standing", Shapes.TEXT);
                         final AnalysisAccepting accepting =
                                 members_.optional("accepting", AnalysisAccepting.SHAPE);
+                        final String movesTo = members_.optional("movesTo", Shapes.TEXT);
                         if (!members_.sound()
                                 || analysis == null
                                 || stories == null
@@ -127,7 +133,7 @@ public record Analysis(
                         return new Analysis(
                                 analysis, stories, chat, revision, state, stoppedBy, end, hours,
                                 bound, usage, release, agents, points, questions, between, changes,
-                                waiting, standing, accepting);
+                                waiting, standing, accepting, movesTo);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -187,6 +193,9 @@ public record Analysis(
         if (this.accepting != null) {
             document.put("accepting", this.accepting.toDocument());
         }
+        if (this.movesTo != null) {
+            document.put("movesTo", this.movesTo);
+        }
         return document;
     }
 
@@ -224,7 +233,8 @@ public record Analysis(
                 .changes(this.changes)
                 .waiting(this.waiting)
                 .standing(this.standing)
-                .accepting(this.accepting);
+                .accepting(this.accepting)
+                .movesTo(this.movesTo);
     }
 
     /** Names the members, never a value. */
@@ -232,7 +242,7 @@ public record Analysis(
     public String toString() {
         return "Analysis[analysis, stories, chat, revision, state, stoppedBy, end, hours, bound,"
                    + " usage, release, agents, points, questions, between, changes, waiting,"
-                   + " standing, accepting]";
+                   + " standing, accepting, movesTo]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -291,6 +301,7 @@ public record Analysis(
         private @Nullable List<String> waiting;
         private @Nullable String standing;
         private @Nullable AnalysisAccepting accepting;
+        private @Nullable String movesTo;
 
         private Builder() {}
 
@@ -504,6 +515,17 @@ public record Analysis(
         }
 
         /**
+         * Sets movesTo.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder movesTo(final @Nullable String value) {
+            this.movesTo = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -529,7 +551,8 @@ public record Analysis(
                     Objects.requireNonNull(this.changes, "changes"),
                     Objects.requireNonNull(this.waiting, "waiting"),
                     this.standing,
-                    this.accepting);
+                    this.accepting,
+                    this.movesTo);
         }
     }
 }

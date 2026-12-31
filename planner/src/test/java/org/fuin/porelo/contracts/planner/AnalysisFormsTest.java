@@ -97,11 +97,13 @@ class AnalysisFormsTest {
         final String accepting =
                 ",\"standing\":\"RUNNING\",\"accepting\":{\"steps\":[{\"step\":\"CHECK\"},{\"step\":\"SAVE\","
                         + "\"points\":12,\"issues\":7,\"newIssues\":2},{\"step\":\"MOVE\",\"issues\":7,"
-                        + "\"to\":\"Analyzed\"},{\"step\":\"STOP\"}],\"at\":\"SAVE\"}";
+                        + "\"to\":\"Analyzed\"},{\"step\":\"STOP\"}],\"at\":\"SAVE\"},"
+                        + "\"movesTo\":\"Analyzed\"";
 
         assertKept(ANALYSIS, accepting, json -> Analysis.read(json).orThrow().toDocument());
         assertAbsent(ANALYSIS, "standing", json -> Analysis.read(json).orThrow().toDocument());
         assertAbsent(ANALYSIS, "accepting", json -> Analysis.read(json).orThrow().toDocument());
+        assertAbsent(ANALYSIS, "movesTo", json -> Analysis.read(json).orThrow().toDocument());
     }
 
     /** Harm: points are accepted that the person was not asked about. */

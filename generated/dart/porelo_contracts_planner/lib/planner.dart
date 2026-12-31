@@ -2146,6 +2146,7 @@ final class Analysis {
     required this.waiting,
     this.standing,
     this.accepting,
+    this.movesTo,
   });
 
   factory Analysis.fromJson(Object? document, [String place = '']) {
@@ -2170,6 +2171,7 @@ final class Analysis {
       waiting: members.required('waiting', Members.listOf(Members.text)),
       standing: members.optional('standing', Members.text),
       accepting: members.optional('accepting', AnalysisAccepting.fromJson),
+      movesTo: members.optional('movesTo', Members.text),
     );
   }
 
@@ -2241,6 +2243,11 @@ final class Analysis {
   /// `analysis`.
   final AnalysisAccepting? accepting;
 
+  /// The state its acceptance moves the issues of its stories to, and once it is accepted, the state it moved them to;
+  /// an issue acceptAnalysis leaves where it is does not go there. Absent where the acceptance moves no issue, where
+  /// its issues go to different states, and once it is ended.
+  final String? movesTo;
+
   Map<String, Object?> toJson() => {
     'analysis': analysis,
     'stories': stories,
@@ -2261,11 +2268,12 @@ final class Analysis {
     'waiting': waiting,
     'standing': ?standing,
     'accepting': ?accepting?.toJson(),
+    'movesTo': ?movesTo,
   };
 
   @override
   String toString() =>
-      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting, standing, accepting)';
+      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting, standing, accepting, movesTo)';
 }
 
 /// What the person said yes to with the acceptance.

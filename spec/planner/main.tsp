@@ -3233,6 +3233,9 @@ model Analysis {
 
   /** How far its acceptance is, present only while it is being accepted; each step tells it anew by the event `analysis`. */
   accepting?: AnalysisAccepting;
+
+  /** The state its acceptance moves the issues of its stories to, and once it is accepted, the state it moved them to; an issue acceptAnalysis leaves where it is does not go there. Absent where the acceptance moves no issue, where its issues go to different states, and once it is ended. */
+  movesTo?: StateName;
 }
 
 /** The steps of an acceptance under way, and the one it is at. */
