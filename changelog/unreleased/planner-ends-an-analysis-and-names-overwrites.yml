@@ -1,0 +1,2 @@
+title: The contract Planner is 8.1. `endAnalysis` ends an analysis that neither a story's run nor a plan has; `changed` names what a person changed in an issue and accepting would write over, which an accept has to name; `notAnalyzed` names the open issues no agent was given; every answered question is written as a decision; and `tasksWanted` counts unused keys alone.
+type: changed

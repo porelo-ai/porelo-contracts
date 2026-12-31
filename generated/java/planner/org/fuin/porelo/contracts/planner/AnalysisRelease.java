@@ -15,10 +15,11 @@ import org.jspecify.annotations.Nullable;
  * with: the planner fills every one, so the person only confirms them.
  *
  * @param stock The stock's purpose, `planner/analysis/&lt;id&gt;`.
- * @param tasksWanted The stock's total of tasks: one for each agent at the start, and for an Extend
- *     or an Analyze again the stock's new total with one for each agent it starts anew; never an
- *     increment.
- * @param releaseRepositories The repositories the lanes work, each with the tasks wanted there.
+ * @param tasksWanted The unused keys the stock is to hold before the agents start, those it holds
+ *     already included: one for each agent the start, Extend or Analyze again starts. Keys already
+ *     used are not in it; it is the `count` KeyStock takes.
+ * @param releaseRepositories The repositories the lanes work, each with the unused keys wanted
+ *     there, one for each agent that works it, never counting tasks started before.
  * @param wholeProject True where a whole-set reviewer, or a lane of more than one repository, reads
  *     all repositories of the project.
  * @param until The end the analysis gets, which the release's keys are kept within: before its

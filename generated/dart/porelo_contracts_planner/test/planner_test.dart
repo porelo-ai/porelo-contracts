@@ -260,6 +260,7 @@ void main() {
     void kept(Map<String, Object?> form, Map<String, Object?> more, Map<String, Object?> Function(Object?) through) {
       final written = through({...form, ...more});
       final without = through(form);
+      expect(without, form);
       for (final MapEntry(:key, :value) in more.entries) {
         expect(written[key], value, reason: key);
         expect(without.containsKey(key), isFalse, reason: key);
@@ -326,6 +327,9 @@ void main() {
       'undecided': ['web/p1', 'web/p2'],
     };
     expect(AnalysisAcceptRequest.fromJson(accept).toJson(), accept);
+    kept(accept, {
+      'changed': ['k1'],
+    }, (json) => AnalysisAcceptRequest.fromJson(json).toJson());
     expect(() => AnalysisAcceptRequest.fromJson(const <String, Object?>{}), throwsA(anything));
     kept(
       {
@@ -376,6 +380,12 @@ void main() {
           'until': '2026-05-04T20:00:00Z',
         },
         for (final list in ['agents', 'points', 'questions', 'between', 'changes', 'waiting']) list: <Object?>[],
+        'endable': false,
+        'changed': [
+          {'key': 'k1', 'issue': 'web#1', 'part': 'ESTIMATE', 'now': '45', 'writes': '60'},
+          {'key': 'k2', 'issue': 'web#1', 'part': 'PLAN'},
+        ],
+        'notAnalyzed': ['shop#9'],
       },
       {
         'standing': 'RUNNING',

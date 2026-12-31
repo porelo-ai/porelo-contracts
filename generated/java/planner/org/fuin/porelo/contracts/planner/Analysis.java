@@ -21,9 +21,9 @@ import org.jspecify.annotations.Nullable;
  * @param revision The analysis's revision, 1 at its start and one more for each change the person
  *     accepted.
  * @param state MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped
- *     them, ACCEPTED once the person accepted it, and ENDED once a change of its draft's stories,
- *     or the stop or the undone Start of the run that made it, ended it, its agents stopped; an
- *     ended analysis takes no more answers.
+ *     them, ACCEPTED once the person accepted it, and ENDED once the person ended it (endAnalysis),
+ *     or a change of its draft's stories, or the stop or the undone Start of the run that made it,
+ *     its agents stopped; an ended analysis takes no more answers.
  * @param stoppedBy Which bound stopped the agents, while the state is STOPPED; absent else. USAGE
  *     is a usage read as at or over its bound, or one that could not be read at three polls in a
  *     row; fewer do not stop it for USAGE.
@@ -46,9 +46,10 @@ import org.jspecify.annotations.Nullable;
  *     formed.
  * @param waiting What still holds the acceptance, one line each, as NOT_ACCEPTABLE names it; empty
  *     where it can be accepted: an agent without a finished result to the current revision, an
- *     agent whose newest result was refused, an open issue of its stories without an analysis, a
- *     blocking finding, and an open question to the person or between agents. Points the person has
- *     not decided are not named here: the acceptance takes them by their keys.
+ *     agent whose newest result was refused, an open issue without an analysis that an agent was
+ *     given, a blocking finding, and an open question to the person or between agents. An agent
+ *     whose task ended without a finished result is named as such. Neither points the person has
+ *     not decided nor what `changed` holds are named here: the acceptance takes both by their keys.
  * @param standing How it stands for the person; absent once it is accepted or ended.
  * @param accepting How far its acceptance is, present only while it is being accepted; each step
  *     tells it anew by the event `analysis`.
@@ -56,6 +57,21 @@ import org.jspecify.annotations.Nullable;
  *     accepted, the state it moved them to; an issue acceptAnalysis leaves where it is does not go
  *     there. Absent where the acceptance moves no issue, where its issues go to different states,
  *     and once it is ended.
+ * @param endable Whether endAnalysis ends it: true while it is open and neither the run of a story
+ *     nor the draft of a plan has it, before its start too; false while it is being accepted, and
+ *     once it is accepted or ended.
+ * @param changed What accepting it would write over: each part of an issue it writes, by the
+ *     issue's analysis or by a proposal for its size or estimate, where the value on the board now
+ *     is neither the one the analysis began with, nor the one its own last save wrote, nor the one
+ *     it is about to write. A section it does not write is none. A person changed it, or a program
+ *     did. Worked out over the board the planner holds; a move, a title or a label is never named.
+ *     Empty where nothing differs, and once it is accepted or ended.
+ * @param notAnalyzed The open issues of its stories, by the board the planner holds now, that
+ *     nobody analyzes in it: those that are not part of it, such as one that joined a story later
+ *     or was left out at the Start, and those in a repository no lane works, such as the project's
+ *     own, with no analysis among the agents' newest results or the points the person decided. A
+ *     story gone from the board is left out. They get no plan, hold no acceptance and keep their
+ *     state at it, also in the analysis of a plan's draft. Empty once it is accepted or ended.
  */
 public record Analysis(
         String analysis,
@@ -77,7 +93,10 @@ public record Analysis(
         List<String> waiting,
         @Nullable String standing,
         @Nullable AnalysisAccepting accepting,
-        @Nullable String movesTo)
+        @Nullable String movesTo,
+        boolean endable,
+        List<AnalysisOverwrite> changed,
+        List<String> notAnalyzed)
         implements WireRecord {
 
     /** How it is read. */
@@ -113,6 +132,11 @@ public record Analysis(
                         final AnalysisAccepting accepting =
                                 members_.optional("accepting", AnalysisAccepting.SHAPE);
                         final String movesTo = members_.optional("movesTo", Shapes.TEXT);
+                        final Boolean endable = members_.required("endable", Shapes.TRUTH);
+                        final List<AnalysisOverwrite> changed =
+                                members_.required("changed", Shapes.list(AnalysisOverwrite.SHAPE));
+                        final List<String> notAnalyzed =
+                                members_.required("notAnalyzed", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || analysis == null
                                 || stories == null
@@ -127,13 +151,36 @@ public record Analysis(
                                 || questions == null
                                 || between == null
                                 || changes == null
-                                || waiting == null) {
+                                || waiting == null
+                                || endable == null
+                                || changed == null
+                                || notAnalyzed == null) {
                             return null;
                         }
                         return new Analysis(
-                                analysis, stories, chat, revision, state, stoppedBy, end, hours,
-                                bound, usage, release, agents, points, questions, between, changes,
-                                waiting, standing, accepting, movesTo);
+                                analysis,
+                                stories,
+                                chat,
+                                revision,
+                                state,
+                                stoppedBy,
+                                end,
+                                hours,
+                                bound,
+                                usage,
+                                release,
+                                agents,
+                                points,
+                                questions,
+                                between,
+                                changes,
+                                waiting,
+                                standing,
+                                accepting,
+                                movesTo,
+                                endable,
+                                changed,
+                                notAnalyzed);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -149,6 +196,8 @@ public record Analysis(
         between = List.copyOf(between);
         changes = List.copyOf(changes);
         waiting = List.copyOf(waiting);
+        changed = List.copyOf(changed);
+        notAnalyzed = List.copyOf(notAnalyzed);
     }
 
     /**
@@ -196,6 +245,9 @@ public record Analysis(
         if (this.movesTo != null) {
             document.put("movesTo", this.movesTo);
         }
+        document.put("endable", this.endable);
+        document.put("changed", Shapes.each(this.changed, each1 -> each1.toDocument()));
+        document.put("notAnalyzed", this.notAnalyzed);
         return document;
     }
 
@@ -234,7 +286,10 @@ public record Analysis(
                 .waiting(this.waiting)
                 .standing(this.standing)
                 .accepting(this.accepting)
-                .movesTo(this.movesTo);
+                .movesTo(this.movesTo)
+                .endable(this.endable)
+                .changed(this.changed)
+                .notAnalyzed(this.notAnalyzed);
     }
 
     /** Names the members, never a value. */
@@ -242,7 +297,7 @@ public record Analysis(
     public String toString() {
         return "Analysis[analysis, stories, chat, revision, state, stoppedBy, end, hours, bound,"
                    + " usage, release, agents, points, questions, between, changes, waiting,"
-                   + " standing, accepting, movesTo]";
+                   + " standing, accepting, movesTo, endable, changed, notAnalyzed]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -302,6 +357,9 @@ public record Analysis(
         private @Nullable String standing;
         private @Nullable AnalysisAccepting accepting;
         private @Nullable String movesTo;
+        private @Nullable Boolean endable;
+        private @Nullable List<AnalysisOverwrite> changed;
+        private @Nullable List<String> notAnalyzed;
 
         private Builder() {}
 
@@ -526,6 +584,39 @@ public record Analysis(
         }
 
         /**
+         * Sets endable.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder endable(final boolean value) {
+            this.endable = value;
+            return this;
+        }
+
+        /**
+         * Sets changed.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder changed(final List<AnalysisOverwrite> value) {
+            this.changed = value;
+            return this;
+        }
+
+        /**
+         * Sets notAnalyzed.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder notAnalyzed(final List<String> value) {
+            this.notAnalyzed = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -552,7 +643,10 @@ public record Analysis(
                     Objects.requireNonNull(this.waiting, "waiting"),
                     this.standing,
                     this.accepting,
-                    this.movesTo);
+                    this.movesTo,
+                    Objects.requireNonNull(this.endable, "endable"),
+                    Objects.requireNonNull(this.changed, "changed"),
+                    Objects.requireNonNull(this.notAnalyzed, "notAnalyzed"));
         }
     }
 }

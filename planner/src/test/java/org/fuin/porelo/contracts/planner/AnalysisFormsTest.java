@@ -22,7 +22,8 @@ class AnalysisFormsTest {
                     + "\"state\":\"RUNNING\",\"bound\":1,\"usage\":0,\"release\":{"
                     + "\"stock\":\"planner/analysis/a1\",\"tasksWanted\":1,\"releaseRepositories\":[],"
                     + "\"wholeProject\":true,\"until\":\"2026-05-04T20:00:00Z\"},\"agents\":[],"
-                    + "\"points\":[],\"questions\":[],\"between\":[],\"changes\":[],\"waiting\":[]%s}";
+                    + "\"points\":[],\"questions\":[],\"between\":[],\"changes\":[],\"waiting\":[],"
+                    + "\"endable\":true,\"changed\":[],\"notAnalyzed\":[]%s}";
 
     /** Harm: the work runs on an agent, a model or an effort the person was not shown. */
     @Test
@@ -100,10 +101,32 @@ class AnalysisFormsTest {
                         + "\"to\":\"Analyzed\"},{\"step\":\"STOP\"}],\"at\":\"SAVE\"},"
                         + "\"movesTo\":\"Analyzed\"";
 
-        assertKept(ANALYSIS, accepting, json -> Analysis.read(json).orThrow().toDocument());
+        assertKept(
+                ANALYSIS.replace("\"endable\":true", "\"endable\":false"),
+                accepting,
+                json -> Analysis.read(json).orThrow().toDocument());
         assertAbsent(ANALYSIS, "standing", json -> Analysis.read(json).orThrow().toDocument());
         assertAbsent(ANALYSIS, "accepting", json -> Analysis.read(json).orThrow().toDocument());
         assertAbsent(ANALYSIS, "movesTo", json -> Analysis.read(json).orThrow().toDocument());
+    }
+
+    /** Harm: what a person changed in an issue is written over, and the page names nothing. */
+    @Test
+    void anAnalysisNamesWhatItWouldWriteOverAndWhatItLeavesOut() {
+        final String json =
+                ANALYSIS.formatted("")
+                        .replace(
+                                "\"changed\":[],\"notAnalyzed\":[]",
+                                "\"changed\":[{\"key\":\"k1\",\"issue\":\"web#1\",\"part\":\"ESTIMATE\","
+                                        + "\"now\":\"45\",\"writes\":\"60\"},{\"key\":\"k2\","
+                                        + "\"issue\":\"web#1\",\"part\":\"SIZE\",\"writes\":\"S\"},"
+                                        + "{\"key\":\"k3\",\"issue\":\"web#2\",\"part\":\"PLAN\"}],"
+                                        + "\"notAnalyzed\":[\"shop#9\"]");
+        final Analysis analysis = Analysis.read(Json.parseExact(json)).orThrow();
+
+        assertThat(analysis.endable()).as("endable").isTrue();
+        assertThat(analysis.changed().get(1).now()).as("no size on the board").isNull();
+        assertThat(analysis.toDocument()).as("written back").isEqualTo(Json.parseExact(json));
     }
 
     /** Harm: a start that makes an analysis asks the person for the settings of tasks. */
@@ -136,6 +159,13 @@ class AnalysisFormsTest {
                 "{%s}",
                 "\"undecided\":[\"web/p1\",\"web/p2\"]",
                 json -> AnalysisAcceptRequest.read(json).orThrow().toDocument());
+        assertKept(
+                "{\"undecided\":[]%s}",
+                ",\"changed\":[\"k1\"]",
+                json -> AnalysisAcceptRequest.read(json).orThrow().toDocument());
+        assertAbsent(
+                "{\"undecided\":[]%s}",
+                "changed", json -> AnalysisAcceptRequest.read(json).orThrow().toDocument());
     }
 
     /** Every member of {@code more} is written back as it was sent. */

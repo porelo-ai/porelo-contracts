@@ -11,7 +11,8 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One question of an agent to the person.
+ * One question of an agent to the person. Once answered, it is written as a decision into each
+ * issue it names at the acceptance, whether it carries a finding or not.
  *
  * @param key The question's key, which an answer names. It stands for the question as it reads: one
  *     a newer result changed has another key, so an answer holds only for the question it was given
@@ -24,9 +25,8 @@ import org.jspecify.annotations.Nullable;
  * @param issues The member issues.
  * @param finding The id of the blocking SCOPE finding of the same agent's result the question
  *     carries: a part of an issue's proposed plan that neither the order nor an approved design the
- *     story names. The analysis is not accepted while the question is open; the person's answer
- *     settles the finding, and the choice taken is written under the issue's Operator decisions at
- *     the acceptance. Absent for a question that carries none.
+ *     story names. The analysis is not accepted while the question is open, and the person's answer
+ *     settles the finding. Absent for a question that carries none.
  * @param choices The choices offered; empty for a question for a fact, whose answer is the person's
  *     words alone.
  * @param standing The member standing.

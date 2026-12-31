@@ -1,4 +1,4 @@
-/// The contract Planner 8.0.
+/// The contract Planner 8.1.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 8, minor = 0;
+  static const major = 8, minor = 1;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -94,6 +94,7 @@ abstract final class PlannerContract {
     ContractCall('acceptAllAnalysisPoints', '/projects/{project}/analyses/{analysis}/accept-all'),
     ContractCall('analyzeAgain', '/projects/{project}/analyses/{analysis}/again'),
     ContractCall('answerAnalysisPoint', '/projects/{project}/analyses/{analysis}/answer'),
+    ContractCall('endAnalysis', '/projects/{project}/analyses/{analysis}/end'),
     ContractCall('extendAnalysis', '/projects/{project}/analyses/{analysis}/extend'),
     ContractCall('answerAnalysisQuestions', '/projects/{project}/analyses/{analysis}/questions'),
     ContractCall('startAnalysis', '/projects/{project}/analyses/{analysis}/start'),
@@ -281,12 +282,12 @@ final class PlannerClient {
   /// a reviewer reads it, and a lane that holds it reads every repository. Making it starts no agent and writes nothing
   /// on the board: it answers the analysis's id, its chat `analysis-<id>`, its agents and its release, the values the
   /// person's key stock for the analysis `planner/analysis/<id>` is released with before its start: `tasksWanted`, one
-  /// task for each agent; `releaseRepositories`, the repositories the lanes work, each with the tasks wanted there; and
-  /// `wholeProject`, true where a whole-set reviewer, a lane of more than one repository or one holding the project's
-  /// own repository reads all repositories. Without the Matrix homeserver, which carries the analysis's chat, it
-  /// answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503), before
-  /// its request is read. A story the board does not hold is NoStory (404). The mock mode keeps no analysis and answers
-  /// AnalysisNeedsChat (403).
+  /// unused key for each agent; `releaseRepositories`, the repositories the lanes work, each with the unused keys
+  /// wanted there; and `wholeProject`, true where a whole-set reviewer, a lane of more than one repository or one
+  /// holding the project's own repository reads all repositories. Without the Matrix homeserver, which carries the
+  /// analysis's chat, it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read. A story the board does not hold is NoStory (404). The
+  /// mock mode keeps no analysis and answers AnalysisNeedsChat (403).
   Future<AnalysisMade> makeAnalysis(String project, AnalysisRequest request) => _caller.json(
     'makeAnalysis',
     'POST',
@@ -296,20 +297,21 @@ final class PlannerClient {
   );
 
   /// Answers the analysis the path names as it stands: its stories, its chat, its revision, its state (MADE before its
-  /// agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED), its end time, its usage bound in
+  /// agents start, RUNNING, STOPPED once a bound stopped its agents, ACCEPTED, ENDED), its end time, its usage bound in
   /// tokens, its usage counted from its agents' task records at the last poll that could read every agent's, and which
   /// bound stopped it; each agent with its task (machine, project, name), its live state, how many results it gave, the
   /// revision of its newest one, the faults of a refused newer result and what the planner found at its result file;
   /// each point of the agents' newest results (an issue's analysis, a finding across issues, a proposal) with its agent
   /// and task and the person's answer; each question to the person and each question between agents with both agents'
   /// tasks; the changes the person's accepted proposals made, each with its revision; what still holds the acceptance;
-  /// how it stands for the person (`standing`), and while it is being accepted at which step that is (`accepting`). An
-  /// agent's newest result is read while its task runs, at the planner's polling of the analyses. The analysis's own
-  /// release is answered as making it answered it, its `tasksWanted` the stock's total for the tasks started so far and
-  /// those an Extend or Analyze again would start. Answers NoAnalysis (404) for an analysis the project does not hold.
-  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), a task's tool call as well, and while the
-  /// installation cannot be read InstallationUnreadable (503). The mock mode keeps no analysis and answers
-  /// AnalysisNeedsChat (403).
+  /// what accepting it would write over (`changed`); the open issues no agent of it was given (`notAnalyzed`); whether
+  /// the person can end it (`endable`); how it stands for the person (`standing`), and while it is being accepted at
+  /// which step that is (`accepting`). An agent's newest result is read while its task runs, at the planner's polling
+  /// of the analyses. The analysis's own release is answered as making it answered it, its `tasksWanted` one for each
+  /// agent that a start, an Extend or Analyze again would start now, never counting the tasks started before. Answers
+  /// NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers
+  /// AnalysisNeedsChat (403), a task's tool call as well, and while the installation cannot be read
+  /// InstallationUnreadable (503). The mock mode keeps no analysis and answers AnalysisNeedsChat (403).
   Future<Analysis> getAnalysis(String project, String analysis) => _caller.json(
     'getAnalysis',
     'GET',
@@ -321,35 +323,41 @@ final class PlannerClient {
   /// point rejected stays rejected, whatever the accept takes along. Refused as AnalysisRefused (409) with the code
   /// NOT_ACCEPTABLE, naming each reason in `parameters.reasons`, while anything Analysis's `waiting` names holds it: an
   /// agent without a finished result to the current revision, a newest result that was refused, an open issue without
-  /// an analysis, a blocking finding, or an open question to the person or between agents. Refused the same way, the
-  /// reason naming how many, where a point is undecided that `undecided` does not name, or a key in it is no undecided
-  /// point any more, so that a yes counts exactly the points the person was shown; read the analysis again and ask
-  /// anew. Each issue's analysis as accepted is written into the issue's sections Plan, To be checked and, where the
-  /// analysis gave one, Acceptance, with its size and estimate, each accepted proposal is applied, and each answered
-  /// question that carries a SCOPE finding is written as one line under the issue's Operator decisions. All of that is
-  /// first judged together, before anything is written, over the board as it would then be, with blockers taken out
-  /// before blockers are added, and each text by the rules the board judges a text by: where a point cannot be applied,
-  /// such as for a dated line or a circle of blockers, the accept is refused the same way, with one reason for each
-  /// such point, naming its issue and why, with nothing written and no point accepted; the person may reject that point
-  /// and accept again. Then all of it is written as one save. Where the tracker refuses the write of an issue, the
-  /// points of the others stand, the reasons name the issue, the tracker's refusal and the issues written already, no
-  /// issue moves, the agents run on and the analysis stays open; the next accept writes only what is missing and makes
-  /// no new issue twice, also after a restart of the planner, which cuts an accept off the same way. While it is being
-  /// accepted, getAnalysis and the event `analysis` answer the analysis as it stood before, but with `standing` RUNNING
-  /// and with `accepting` saying at which step it is; a second accept, an answer, a block of answers, accept-all, again
-  /// and extend are refused with NOT_ACCEPTABLE, whose reason says that the analysis is being accepted. An end that
-  /// comes meanwhile, such as by a change of its draft's stories, is not refused but kept, and applied after the
-  /// accept; a result an agent hands in meanwhile is kept too, and applied where the accept failed. After the save the
-  /// runs whose working state asked for the analysis move their issues on, as one group of moves to the rule's done
-  /// state, each issue only while it still stands in that working state and its analysis was accepted: one somebody
-  /// moved since stays where it is, its analysis written all the same, and one whose analysis the person rejected stays
-  /// in the working state. Moves that fail or are cut off by a stop leave the accept answered and the issues where they
-  /// stand, and are tried again on the planner's next poll of the analyses and when the project is opened, an issue
-  /// standing in the done state already being only recorded. Then every agent's task is stopped and the analysis's key
-  /// stock ends; where Porelo does not answer for the stock, the accept stands and the planner's next polls end it.
-  /// Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix
-  /// homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable
-  /// (503).
+  /// an analysis that an agent was given, a blocking finding, or an open question to the person or between agents.
+  /// Refused the same way, the reason naming how many, where a point is undecided that `undecided` does not name, or a
+  /// key in it is no undecided point any more, so that a yes counts exactly the points the person was shown; read the
+  /// analysis again and ask anew. Refused the same way too, one reason for each, where the board, read at the accept,
+  /// holds a value Analysis's `changed` names or would name now and the request's `changed` does not name its key:
+  /// nothing is written over that the person was not shown. Each issue's analysis as accepted is written into the
+  /// issue's sections Plan, To be checked and, where the analysis gave one, Acceptance, with its size and estimate,
+  /// each accepted proposal is applied, and each answered question is written as one line under the Operator decisions
+  /// of each issue it names: the question, the choice taken and the person's words. Where the agent said which entry of
+  /// the issue's Open questions its question settles, that entry goes, only while it still stands there word for word,
+  /// and its words join the line where they differ from the question's; every other entry stays as it is, and a section
+  /// left empty goes. All of that is first judged together, before anything is written, over the board as it would then
+  /// be, with blockers taken out before blockers are added, and each text by the rules the board judges a text by:
+  /// where a point cannot be applied, such as for a dated line or a circle of blockers, the accept is refused the same
+  /// way, with one reason for each such point, naming its issue and why, with nothing written and no point accepted;
+  /// the person may reject that point and accept again. Then all of it is written as one save. Where the tracker
+  /// refuses the write of an issue, the points of the others stand, the reasons name the issue, the tracker's refusal
+  /// and the issues written already, no issue moves, the agents run on and the analysis stays open; the next accept
+  /// writes only what is missing and makes no new issue twice, also after a restart of the planner, which cuts an
+  /// accept off the same way. While it is being accepted, getAnalysis and the event `analysis` answer the analysis as
+  /// it stood before, but with `standing` RUNNING, `endable` false and `accepting` saying at which step it is; a second
+  /// accept, an answer, a block of answers, accept-all, again and extend are refused with NOT_ACCEPTABLE, whose reason
+  /// says that the analysis is being accepted. An end that comes meanwhile by a change of its draft's stories or the
+  /// stop of its run is not refused but kept, and applied after the accept; endAnalysis is refused with NOT_ENDABLE; a
+  /// result an agent hands in meanwhile is kept too, and applied where the accept failed. After the save the runs whose
+  /// working state asked for the analysis move their issues on, as one group of moves to the rule's done state, each
+  /// issue only while it still stands in that working state and its analysis was accepted: one somebody moved since
+  /// stays where it is, its analysis written all the same, and one whose analysis the person rejected stays in the
+  /// working state. An issue `notAnalyzed` names keeps its state too, also at the acceptance of a plan's draft. Moves
+  /// that fail or are cut off by a stop leave the accept answered and the issues where they stand, and are tried again
+  /// on the planner's next poll of the analyses and when the project is opened, an issue standing in the done state
+  /// already being only recorded. Then every agent's task is stopped and the analysis's key stock ends; where Porelo
+  /// does not answer for the stock, the accept stands and the planner's next polls end it. Answers the analysis.
+  /// Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers
+  /// AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
   Future<Analysis> acceptAnalysis(String project, String analysis, AnalysisAcceptRequest request) => _caller.json(
     'acceptAnalysis',
     'POST',
@@ -366,8 +374,8 @@ final class PlannerClient {
   /// are then written as one save and form one new revision, told to every running agent as one notice. Where the
   /// tracker refuses the write of an issue, the points of the others stand and are kept as accepted, the refusal is
   /// answered, and accepting again writes only what is missing and makes no new issue twice. Answers the analysis.
-  /// Answers NoAnalysis (404) for an analysis the project does not hold, AnalysisRefused (409) for one accepted.
-  /// Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// Answers NoAnalysis (404) for an analysis the project does not hold, AnalysisRefused (409) for one accepted or
+  /// ended. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
   /// InstallationUnreadable (503).
   Future<Analysis> acceptAllAnalysisPoints(String project, String analysis) => _caller.json(
     'acceptAllAnalysisPoints',
@@ -380,14 +388,14 @@ final class PlannerClient {
   /// per issue and comment the Start of the story's work chose, else with the work rules' bounds read anew, and stops
   /// the tasks they replace once the new ones started; the person's answers stay and are handed to the new agents in
   /// their file answers.md. While the analysis's stock holds fewer keys left than the agents it answers
-  /// AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's new total, and starts nothing. An
-  /// analysis not started or accepted is AnalysisRefused (409), and one being accepted is too, with the code
-  /// NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without
-  /// the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
-  /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
-  /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
-  /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
-  /// (503).
+  /// AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the unused keys the stock is to hold for them,
+  /// those it holds already included, one for each agent, and starts nothing. An analysis not started, accepted or
+  /// ended is AnalysisRefused (409), and one being accepted is too, with the code NOT_ACCEPTABLE. Answers the new
+  /// tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it
+  /// answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503). A Porelo
+  /// that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`:
+  /// the planner tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as
+  /// before. A Porelo that cannot be reached is PoreloUnreachable (503).
   Future<AnalysisStarted> analyzeAgain(String project, String analysis) => _caller.json(
     'analyzeAgain',
     'POST',
@@ -416,18 +424,38 @@ final class PlannerClient {
     body: request.toJson(),
   );
 
+  /// Ends the analysis the path names without accepting it, for one neither the run of a story nor the draft of a plan
+  /// has, whether it is not started, running, stopped or ready; it takes no body. Every agent's task is stopped and the
+  /// analysis's key stock ends; where Porelo does not answer for one of them, the end stands and the planner's next
+  /// polls stop what is left. No issue is written or moved; a proposal the person accepted before stays on the board.
+  /// The analysis answers as ENDED from then on, without `standing`, takes no more answers, and is no open analysis of
+  /// the project and no need of the person any more. An end that comes while its agents are being started is kept and
+  /// applied after it: the answer then still names the state before, and the event `analysis` tells the end. One that
+  /// is not `endable` is AnalysisRefused (409) with the code NOT_ENDABLE and nothing changes: one of a run, which the
+  /// stop of the story's work ends, one of a plan's draft, which ends with its draft, one being accepted, and one
+  /// accepted or ended already. Answers the analysis. Answers NoAnalysis (404) for an analysis the project does not
+  /// hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503).
+  Future<Analysis> endAnalysis(String project, String analysis) => _caller.json(
+    'endAnalysis',
+    'POST',
+    PlannerCaller.target(['projects', project, 'analyses', analysis, 'end']),
+    Analysis.fromJson,
+  );
+
   /// Extends the analysis a bound stopped: it runs `hours` from now (1 to 168) with a usage bound of `tokensPerIssue`
   /// times its issues, counted from its usage now, and every agent starts again at the current revision in the same
   /// chat with the person's answers. Hours or tokens out of range are refused as AnalysisRefused (409) with the code
   /// BOUNDS, and so is an Extend while the usage so far cannot be read. While the analysis's stock holds fewer keys
-  /// left than the agents it answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the stock's
-  /// new total, and starts nothing. An analysis no bound stopped is AnalysisRefused (409) with the code NOT_STOPPED,
-  /// and one being accepted with NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the
-  /// project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403), and while the
-  /// installation cannot be read InstallationUnreadable (503). A Porelo that refuses the start of an agent is
-  /// AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent
-  /// this call had started, one it cannot stop goes on, and the analysis stands as before. A Porelo that cannot be
-  /// reached is PoreloUnreachable (503).
+  /// left than the agents it answers AnalysisKeysNotReleased (409), its `parameters.release.tasksWanted` the unused
+  /// keys the stock is to hold for them, those it holds already included, one for each agent, and starts nothing. An
+  /// analysis no bound stopped is AnalysisRefused (409) with the code NOT_STOPPED, and one being accepted with
+  /// NOT_ACCEPTABLE. Answers the new tasks. Answers NoAnalysis (404) for an analysis the project does not hold. Without
+  /// the Matrix homeserver it answers AnalysisNeedsChat (403), and while the installation cannot be read
+  /// InstallationUnreadable (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with
+  /// Porelo's refusal in `parameters.refusal`: the planner tries to stop each agent this call had started, one it
+  /// cannot stop goes on, and the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable
+  /// (503).
   Future<AnalysisStarted> extendAnalysis(String project, String analysis, AnalysisExtendRequest request) =>
       _caller.json(
         'extendAnalysis',
@@ -443,12 +471,12 @@ final class PlannerClient {
   /// `answeredAlready` names it; a block whose questions were all answered already changes nothing and answers them all
   /// there. A question named twice is AnalysisRefused (409) with the code ANSWERED, a question the analysis does not
   /// hold UNKNOWN_POINT, a choice it does not offer UNKNOWN_CHOICE; none of them changes anything. The person's words
-  /// to a question that carries a finding are written into an issue at the acceptance, so a line of them that carries a
-  /// date refuses the whole block as TextDated (422), the first such line named: `item` is the question's key, `part`
-  /// is `answer`, `line` counts from 1 in the words sent, and `text` is the line as sent. While the analysis is being
-  /// accepted, the block is AnalysisRefused (409) with the code NOT_ACCEPTABLE. Answers the analysis with the questions
-  /// left out. Answers NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it
-  /// answers AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
+  /// are written into the question's issues at the acceptance, so a line of them that carries a date refuses the whole
+  /// block as TextDated (422), the first such line named: `item` is the question's key, `part` is `answer`, `line`
+  /// counts from 1 in the words sent, and `text` is the line as sent. While the analysis is being accepted, the block
+  /// is AnalysisRefused (409) with the code NOT_ACCEPTABLE. Answers the analysis with the questions left out. Answers
+  /// NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers
+  /// AnalysisNeedsChat (403), and while the installation cannot be read InstallationUnreadable (503).
   Future<AnalysisAnswered> answerAnalysisQuestions(String project, String analysis, AnalysisQuestionsRequest request) =>
       _caller.json(
         'answerAnalysisQuestions',
@@ -467,12 +495,13 @@ final class PlannerClient {
   /// `analysis.tokensPerIssue` (40,000,000 where they name none above 0), times the issues of its stories, or cannot be
   /// read at three polls in a row; each of these stops every agent's task. While the stock holds fewer keys left than
   /// the agents to start it answers AnalysisKeysNotReleased (409) with the release in `parameters`, and starts nothing.
-  /// An analysis already started or accepted is AnalysisRefused (409). Answers the analysis's tasks. Answers NoAnalysis
-  /// (404) for an analysis the project does not hold. Without the Matrix homeserver it answers AnalysisNeedsChat (403)
-  /// and starts no task, and while the installation cannot be read InstallationUnreadable (503). A Porelo that refuses
-  /// the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in `parameters.refusal`: the planner
-  /// tries to stop each agent this call had started, one it cannot stop goes on, and the analysis stands as before. A
-  /// Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers AnalysisNeedsChat (403).
+  /// An analysis already started, accepted or ended is AnalysisRefused (409). Answers the analysis's tasks. Answers
+  /// NoAnalysis (404) for an analysis the project does not hold. Without the Matrix homeserver it answers
+  /// AnalysisNeedsChat (403) and starts no task, and while the installation cannot be read InstallationUnreadable
+  /// (503). A Porelo that refuses the start of an agent is AnalysisStartRefused (409) with Porelo's refusal in
+  /// `parameters.refusal`: the planner tries to stop each agent this call had started, one it cannot stop goes on, and
+  /// the analysis stands as before. A Porelo that cannot be reached is PoreloUnreachable (503). The mock mode answers
+  /// AnalysisNeedsChat (403).
   Future<AnalysisStarted> startAnalysis(String project, String analysis) => _caller.json(
     'startAnalysis',
     'POST',
@@ -2147,6 +2176,9 @@ final class Analysis {
     this.standing,
     this.accepting,
     this.movesTo,
+    required this.endable,
+    required this.changed,
+    required this.notAnalyzed,
   });
 
   factory Analysis.fromJson(Object? document, [String place = '']) {
@@ -2172,6 +2204,9 @@ final class Analysis {
       standing: members.optional('standing', Members.text),
       accepting: members.optional('accepting', AnalysisAccepting.fromJson),
       movesTo: members.optional('movesTo', Members.text),
+      endable: members.required('endable', Members.flag),
+      changed: members.required('changed', Members.listOf(AnalysisOverwrite.fromJson)),
+      notAnalyzed: members.required('notAnalyzed', Members.listOf(Members.text)),
     );
   }
 
@@ -2185,8 +2220,8 @@ final class Analysis {
   final int revision;
 
   /// MADE before its agents start, RUNNING while they run, STOPPED once a bound stopped them, ACCEPTED once the person
-  /// accepted it, and ENDED once a change of its draft's stories, or the stop or the undone Start of the run that made
-  /// it, ended it, its agents stopped; an ended analysis takes no more answers.
+  /// accepted it, and ENDED once the person ended it (endAnalysis), or a change of its draft's stories, or the stop or
+  /// the undone Start of the run that made it, its agents stopped; an ended analysis takes no more answers.
   ///
   /// One of [AnalysisState], or a word this code does not know.
   final String state;
@@ -2230,8 +2265,9 @@ final class Analysis {
 
   /// What still holds the acceptance, one line each, as NOT_ACCEPTABLE names it; empty where it can be accepted: an
   /// agent without a finished result to the current revision, an agent whose newest result was refused, an open issue
-  /// of its stories without an analysis, a blocking finding, and an open question to the person or between agents.
-  /// Points the person has not decided are not named here: the acceptance takes them by their keys.
+  /// without an analysis that an agent was given, a blocking finding, and an open question to the person or between
+  /// agents. An agent whose task ended without a finished result is named as such. Neither points the person has not
+  /// decided nor what `changed` holds are named here: the acceptance takes both by their keys.
   final List<String> waiting;
 
   /// How it stands for the person; absent once it is accepted or ended.
@@ -2247,6 +2283,24 @@ final class Analysis {
   /// an issue acceptAnalysis leaves where it is does not go there. Absent where the acceptance moves no issue, where
   /// its issues go to different states, and once it is ended.
   final String? movesTo;
+
+  /// Whether endAnalysis ends it: true while it is open and neither the run of a story nor the draft of a plan has it,
+  /// before its start too; false while it is being accepted, and once it is accepted or ended.
+  final bool endable;
+
+  /// What accepting it would write over: each part of an issue it writes, by the issue's analysis or by a proposal for
+  /// its size or estimate, where the value on the board now is neither the one the analysis began with, nor the one its
+  /// own last save wrote, nor the one it is about to write. A section it does not write is none. A person changed it,
+  /// or a program did. Worked out over the board the planner holds; a move, a title or a label is never named. Empty
+  /// where nothing differs, and once it is accepted or ended.
+  final List<AnalysisOverwrite> changed;
+
+  /// The open issues of its stories, by the board the planner holds now, that nobody analyzes in it: those that are not
+  /// part of it, such as one that joined a story later or was left out at the Start, and those in a repository no lane
+  /// works, such as the project's own, with no analysis among the agents' newest results or the points the person
+  /// decided. A story gone from the board is left out. They get no plan, hold no acceptance and keep their state at it,
+  /// also in the analysis of a plan's draft. Empty once it is accepted or ended.
+  final List<String> notAnalyzed;
 
   Map<String, Object?> toJson() => {
     'analysis': analysis,
@@ -2269,30 +2323,41 @@ final class Analysis {
     'standing': ?standing,
     'accepting': ?accepting?.toJson(),
     'movesTo': ?movesTo,
+    'endable': endable,
+    'changed': [for (final e1 in changed) e1.toJson()],
+    'notAnalyzed': notAnalyzed,
   };
 
   @override
   String toString() =>
-      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting, standing, accepting, movesTo)';
+      'Analysis(analysis, stories, chat, revision, state, stoppedBy, end, hours, bound, usage, release, agents, points, questions, between, changes, waiting, standing, accepting, movesTo, endable, changed, notAnalyzed)';
 }
 
 /// What the person said yes to with the acceptance.
 final class AnalysisAcceptRequest {
-  const AnalysisAcceptRequest({required this.undecided});
+  const AnalysisAcceptRequest({required this.undecided, this.changed});
 
   factory AnalysisAcceptRequest.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
-    return AnalysisAcceptRequest(undecided: members.required('undecided', Members.listOf(Members.text)));
+    return AnalysisAcceptRequest(
+      undecided: members.required('undecided', Members.listOf(Members.text)),
+      changed: members.optional('changed', Members.listOf(Members.text)),
+    );
   }
 
   /// The key of each point the person has not decided yet, OPEN or IN_DISCUSSION, as the person was shown them,
   /// blocking findings excepted; empty where none is undecided.
   final List<String> undecided;
 
-  Map<String, Object?> toJson() => {'undecided': undecided};
+  /// The key of each entry of the analysis's `changed` the person was shown and said yes to write over. Left out, none
+  /// was shown, as with an empty list: the acceptance is refused where there is one. A key that stands for no
+  /// difference any more changes nothing.
+  final List<String>? changed;
+
+  Map<String, Object?> toJson() => {'undecided': undecided, 'changed': ?changed};
 
   @override
-  String toString() => 'AnalysisAcceptRequest(undecided)';
+  String toString() => 'AnalysisAcceptRequest(undecided, changed)';
 }
 
 /// One step of an acceptance, with what it does.
@@ -2432,7 +2497,9 @@ final class AnalysisAgent {
   /// WAITING before its start; RUNNING while it works or answers another agent, also with a result to the current
   /// revision that is not finished; ASKING while it waits for the person; RESULT_GIVEN with a finished result to the
   /// current revision, one that analyzes every issue it was to and leaves no question open; REVISING with its newest
-  /// result to an older revision; ENDED once its task was stopped.
+  /// result to an older revision; ENDED once its task was stopped by a bound, by the acceptance or by the end of the
+  /// analysis, and before that once its task ended without a finished result to the current revision. An agent whose
+  /// task ends by itself after its finished result stays RESULT_GIVEN.
   ///
   /// One of [AnalysisAgentLive], or a word this code does not know.
   final String live;
@@ -2743,6 +2810,58 @@ final class AnalysisNeed {
   String toString() => 'AnalysisNeed(analysis, stories, standing)';
 }
 
+/// One part of an issue that changed on the board since the analysis began, and that accepting it would write over.
+final class AnalysisOverwrite {
+  const AnalysisOverwrite({required this.key, required this.issue, required this.part, this.now, this.writes});
+
+  factory AnalysisOverwrite.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return AnalysisOverwrite(
+      key: members.required('key', Members.text),
+      issue: members.required('issue', Members.text),
+      part: members.required('part', Members.text),
+      now: members.optional('now', Members.text),
+      writes: members.optional('writes', Members.text),
+    );
+  }
+
+  /// Its key, which an acceptance names. It stands for the issue, the part, and both values as they read, for a section
+  /// its whole text: where one of them changes, the key is another, so a yes never counts for a change the person was
+  /// not shown.
+  final String key;
+
+  final String issue;
+
+  /// Which part: the section Plan, Acceptance or To be checked, the size or the estimate.
+  ///
+  /// One of [AnalysisOverwritePart], or a word this code does not know.
+  final String part;
+
+  /// The value on the board now, for SIZE its word and for ESTIMATE its minutes in digits; absent where the issue has
+  /// none. For a section always absent: its text stands in the issue.
+  final String? now;
+
+  /// The value the analysis writes, in the same form; for a section always absent: its text stands in the analysis's
+  /// point.
+  final String? writes;
+
+  Map<String, Object?> toJson() => {'key': key, 'issue': issue, 'part': part, 'now': ?now, 'writes': ?writes};
+
+  @override
+  String toString() => 'AnalysisOverwrite(key, issue, part, now, writes)';
+}
+
+/// The known words; a later version may add one.
+abstract final class AnalysisOverwritePart {
+  static const plan = 'PLAN';
+  static const acceptance = 'ACCEPTANCE';
+  static const toBeChecked = 'TO_BE_CHECKED';
+  static const size = 'SIZE';
+  static const estimate = 'ESTIMATE';
+
+  static const values = [plan, acceptance, toBeChecked, size, estimate];
+}
+
 /// One point of an agent's newest result, by `kind`: ISSUE, an issue's analysis (`issue`, `plan`, `size`, `estimate`,
 /// `toCheck`, and `acceptance` where the agent gave one); FINDING, a finding across issues (`findingKind`, `issues`,
 /// `text`, `blocks`); PROPOSAL, a proposed change on the board (`proposalKind`, and as it needs `issue`, `story`,
@@ -3040,9 +3159,10 @@ final class AnalysisProblemParameters {
   final String? code;
 
   /// For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each reason: what still holds the
-  /// acceptance; how many undecided points the request does not name, or names that are undecided no more; each point
-  /// that cannot be applied, with its issue and why; each issue the board refused with why, with the issues written
-  /// already where a write failed after others stood; or that the analysis is being accepted.
+  /// acceptance; how many undecided points the request does not name, or names that are undecided no more; each entry
+  /// of `changed` the request does not name, with its issue, its part and, for a size or an estimate, both values; each
+  /// point that cannot be applied, with its issue and why; each issue the board refused with why, with the issues
+  /// written already where a write failed after others stood; or that the analysis is being accepted.
   final List<String>? reasons;
 
   final AnalysisRelease? release;
@@ -3096,6 +3216,7 @@ abstract final class AnalysisProblemParametersCode {
   static const notAcceptable = 'NOT_ACCEPTABLE';
   static const accepted = 'ACCEPTED';
   static const ended = 'ENDED';
+  static const notEndable = 'NOT_ENDABLE';
 
   static const values = [
     unknownPoint,
@@ -3109,10 +3230,12 @@ abstract final class AnalysisProblemParametersCode {
     notAcceptable,
     accepted,
     ended,
+    notEndable,
   ];
 }
 
-/// One question of an agent to the person.
+/// One question of an agent to the person. Once answered, it is written as a decision into each issue it names at the
+/// acceptance, whether it carries a finding or not.
 final class AnalysisQuestion {
   const AnalysisQuestion({
     required this.key,
@@ -3159,8 +3282,7 @@ final class AnalysisQuestion {
 
   /// The id of the blocking SCOPE finding of the same agent's result the question carries: a part of an issue's
   /// proposed plan that neither the order nor an approved design the story names. The analysis is not accepted while
-  /// the question is open; the person's answer settles the finding, and the choice taken is written under the issue's
-  /// Operator decisions at the acceptance. Absent for a question that carries none.
+  /// the question is open, and the person's answer settles the finding. Absent for a question that carries none.
   final String? finding;
 
   /// The choices offered; empty for a question for a fact, whose answer is the person's words alone.
@@ -3271,11 +3393,12 @@ final class AnalysisRelease {
   /// The stock's purpose, `planner/analysis/<id>`.
   final String stock;
 
-  /// The stock's total of tasks: one for each agent at the start, and for an Extend or an Analyze again the stock's new
-  /// total with one for each agent it starts anew; never an increment.
+  /// The unused keys the stock is to hold before the agents start, those it holds already included: one for each agent
+  /// the start, Extend or Analyze again starts. Keys already used are not in it; it is the `count` KeyStock takes.
   final int tasksWanted;
 
-  /// The repositories the lanes work, each with the tasks wanted there.
+  /// The repositories the lanes work, each with the unused keys wanted there, one for each agent that works it, never
+  /// counting tasks started before.
   final List<ReleaseRepository> releaseRepositories;
 
   /// True where a whole-set reviewer, or a lane of more than one repository, reads all repositories of the project.

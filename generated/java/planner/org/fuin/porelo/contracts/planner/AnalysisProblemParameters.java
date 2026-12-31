@@ -18,9 +18,11 @@ import org.jspecify.annotations.Nullable;
  * @param code For AnalysisRefused, what was refused.
  * @param reasons For AnalysisChanged, each story or issue that changed; for NOT_ACCEPTABLE, each
  *     reason: what still holds the acceptance; how many undecided points the request does not name,
- *     or names that are undecided no more; each point that cannot be applied, with its issue and
- *     why; each issue the board refused with why, with the issues written already where a write
- *     failed after others stood; or that the analysis is being accepted.
+ *     or names that are undecided no more; each entry of `changed` the request does not name, with
+ *     its issue, its part and, for a size or an estimate, both values; each point that cannot be
+ *     applied, with its issue and why; each issue the board refused with why, with the issues
+ *     written already where a write failed after others stood; or that the analysis is being
+ *     accepted.
  * @param release The values the person's key stock for the analysis, `planner/analysis/&lt;id&gt;`,
  *     is released with: the planner fills every one, so the person only confirms them.
  * @param operation The operation an OperationNotGranted refusal names, as this description names
@@ -196,6 +198,9 @@ public record AnalysisProblemParameters(
 
         /** ENDED. */
         public static final String ENDED = "ENDED";
+
+        /** NOT_ENDABLE. */
+        public static final String NOT_ENDABLE = "NOT_ENDABLE";
 
         private CodeWords() {
             throw new UnsupportedOperationException("Utility class");

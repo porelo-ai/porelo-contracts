@@ -114,6 +114,15 @@ While it is `HELD`, `ending` says what to do:
   so is said by `result` of their work rules, `ANALYSIS` or `ESTIMATE`, never by a state's name.
 - **An accept names in `undecided` the points it takes along**, exactly those the person said yes to. Where others are
   undecided by then it is refused: read the analysis and ask again.
+- **`changed` of an analysis names what a person changed in an issue since it began**, and an accept would write over.
+  Show each entry, and send the keys of those the person said yes to in `changed` of the accept; one that is not named
+  refuses it.
+- **`notAnalyzed` names the open issues no agent was given.** They get no plan and keep their state; show them before the
+  start and before the accept.
+- **Offer to end an analysis only where `endable` is true.** One of a story's run ends with the stop of its work, one of a
+  plan's draft with the draft.
+- **`tasksWanted` of an analysis's release is how many unused keys the stock is to hold**, those it holds already
+  included, not how many to add.
 - **An accept that is refused says why in `reasons`**, one for each issue the board refused or point that cannot be
   applied. While an analysis is being accepted, `accepting` says how far it is; it can be read but not answered.
 - **Porelo may refuse an agent of an analysis**: `AnalysisStartRefused` holds Porelo's refusal in `refusal`. Show its

@@ -25,7 +25,9 @@ import org.jspecify.annotations.Nullable;
  *     a result to the current revision that is not finished; ASKING while it waits for the person;
  *     RESULT_GIVEN with a finished result to the current revision, one that analyzes every issue it
  *     was to and leaves no question open; REVISING with its newest result to an older revision;
- *     ENDED once its task was stopped.
+ *     ENDED once its task was stopped by a bound, by the acceptance or by the end of the analysis,
+ *     and before that once its task ended without a finished result to the current revision. An
+ *     agent whose task ends by itself after its finished result stays RESULT_GIVEN.
  * @param results How many results of it were read.
  * @param resultRevision The revision its newest result is to, 0 before its first.
  * @param refused The faults of its newest result where that was refused, which its task was told;

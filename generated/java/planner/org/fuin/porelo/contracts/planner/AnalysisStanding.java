@@ -5,9 +5,11 @@ package org.fuin.porelo.contracts.planner;
  * the same. The first that holds: RUNNING while its agents are being started or it is being
  * accepted; NOT_STARTED where it is made and no start of it is under way; READY where nothing holds
  * its acceptance (`waiting` is empty), also after a bound stopped it; STOPPED once a bound stopped
- * it; QUESTION where a question to the person is open, or where no agent works any more and a
- * blocking finding waits for the person; RUNNING otherwise. Points the person has not decided
- * change nothing of it.
+ * it, or once the task of one of its agents ended without a finished result, also while other
+ * agents still work: `waiting` names that agent, `state` stays RUNNING, `stoppedBy` stays absent,
+ * and extendAnalysis answers NOT_STOPPED, so analyzeAgain is the way on; QUESTION where a question
+ * to the person is open, or where no agent works any more and a blocking finding waits for the
+ * person; RUNNING otherwise. Points the person has not decided change nothing of it.
  *
  * <p>The words known today; a reader passes over one it does not know.
  */
