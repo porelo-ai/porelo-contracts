@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.15",
+    "version": "1.16",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -61,6 +61,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -287,7 +290,7 @@
     "/TaskControl/CanStart": {
       "post": {
         "operationId": "CanStart",
-        "description": "Whether work could start here, asked before anything is created.\n\nThis exists because the only other way to find out was to start a task and read an exit code and\na stream of prose. It takes the same choices Start takes and answers from the same code, so a\ncheck that says READY and a Start that refuses cannot disagree.\n\nWhat it CANNOT tell you: whether the credential is still valid at the provider. It answers that\nsomething usable is stored under the name this run would look for, which is a different claim.",
+        "description": "Whether work could start here, asked before anything is created.\n\nThis exists because the only other way to find out was to start a task and read an exit code and\na stream of prose. It takes the same choices Start takes and answers from the same code, so a\ncheck that says READY and a Start that refuses cannot disagree. A directory of the host is the exception: it is no\nchoice here, and Start may refuse it after READY as HostDirectoryRefused.\n\nWhat it CANNOT tell you: whether the credential is still valid at the provider. It answers that\nsomething usable is stored under the name this run would look for, which is a different claim.",
         "parameters": [],
         "responses": {
           "200": {
@@ -338,6 +341,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -615,6 +621,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -893,6 +902,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -1120,7 +1132,7 @@
     "/TaskControl/Describe": {
       "post": {
         "operationId": "Describe",
-        "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket\ncarries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs\none method relies on its function's name and asks nothing else.\n\nprotections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of\nthese words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"security_label\": the processes of a task's container are confined by the machine's SELinux or AppArmor label:\nSELinux enforces and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo. Where\nneither holds, as for an account's own install under AppArmor, the word is not named; tasks start there too.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row: runtime names what it runs under, and lacks the protections it is without; a\ntask started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
+        "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket\ncarries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs\none method relies on its function's name and asks nothing else. HostDirectory has no method: its name says that Start\ntakes the members marked with it and does what they say.\n\nprotections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of\nthese words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"security_label\": the processes of a task's container are confined by the machine's SELinux or AppArmor label:\nSELinux enforces and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo. Where\nneither holds, as for an account's own install under AppArmor, the word is not named; tasks start there too.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row: runtime names what it runs under, and lacks the protections it is without; a\ntask started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
         "parameters": [],
         "responses": {
           "200": {
@@ -1171,6 +1183,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -1448,6 +1463,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -1725,6 +1743,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -2002,6 +2023,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -2279,6 +2303,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -2556,6 +2583,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -2833,6 +2863,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -3110,6 +3143,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -3392,6 +3428,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -3675,6 +3714,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -3954,6 +3996,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -4231,6 +4276,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -4514,6 +4562,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -4797,6 +4848,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/ForgeCredentialRefused"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HostDirectoryRefused"
                     }
                   ]
                 }
@@ -6816,6 +6870,50 @@
           "egress"
         ]
       },
+      "HostDirectoryReason": {
+        "type": "string",
+        "description": "Why a directory of the host is not mounted.\n\n- `NOT_ACCEPTED`: The start does not say that the person accepted the reminder. Judged first, before the disk is read.\n- `NOT_THERE`: Nothing stands at the path.\n- `NO_FOLDER`: What stands there is no directory.\n- `KEPT_CLOSED`: It is, holds or lies in what no task may see, by whatever path or link it was named: Porelo's own\nconfiguration, data, state and runtime directory with the sockets, and the person's SSH directory. The person's\nacceptance does not lift it.\n- `NO_ACCESS_LISTS`: Its file system has no access lists, without which the task could not work in it.\n- `REPLACED`: Another directory stands at the path than the one the task was made with, or than the one just judged.",
+        "x-porelo-words": [
+          "NOT_ACCEPTED",
+          "NOT_THERE",
+          "NO_FOLDER",
+          "KEPT_CLOSED",
+          "NO_ACCESS_LISTS",
+          "REPLACED"
+        ]
+      },
+      "HostDirectoryRefused": {
+        "type": "object",
+        "required": [
+          "error",
+          "parameters"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "enum": [
+              "HostDirectoryRefused"
+            ]
+          },
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "reason": {
+                "$ref": "#/components/schemas/HostDirectoryReason"
+              }
+            },
+            "required": [
+              "path",
+              "reason"
+            ]
+          }
+        },
+        "description": "The directory of the host is not mounted, and no task starts without it; 'reason' says why. It also answers a start\nthat brings a task back, with NOT_THERE or REPLACED: the task stays stopped, with its work.",
+        "x-porelo-kind": "refused"
+      },
       "HostKey": {
         "type": "object",
         "required": [
@@ -7203,6 +7301,27 @@
           "UNATTENDED"
         ],
         "description": "How a person is meant to be involved in a task.\n\n- `SHELL`: A terminal in the container, driven by hand.\n- `AGENT`: The agent's own session, attached, with a person working through it.\n- `UNATTENDED`: Started with a prompt and left to run. Nobody is expected to be watching."
+      },
+      "MountedDirectory": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "Its absolute path on the machine the task runs on; \"\" when the task has none."
+          },
+          "place": {
+            "type": "string",
+            "description": "Where it stands in the task, an absolute path in its container. Absent when the task has none."
+          },
+          "accepted": {
+            "type": "string",
+            "description": "UTC, when the person accepted the reminder. Absent when the task has none."
+          }
+        },
+        "description": "The directory of the host a person had mounted into a task, or that there is none."
       },
       "Need": {
         "type": "object",
@@ -9643,6 +9762,18 @@
             "$ref": "#/components/schemas/NewCheckout",
             "description": "Where the new checkout is made; required with sources and refused with exitCode 64 without. A start that fails\nbefore its task is made removes the checkout and leaves the folder as it was. Not offered through a task's MCP\nstart.",
             "x-porelo-function": "Projects"
+          },
+          "hostDirectory": {
+            "type": "string",
+            "description": "A directory of the machine the task runs on, by its absolute path, to be mounted into the task at\n/porelo/exchange: the task and the person both read, change and delete what is in it. Porelo adds entries to the\ndirectory's access list for it and never changes its owner; Remove takes them away again, unless another task\nstill uses the directory, and leaves everything in it. What is judged, changed and mounted is one and the same\ndirectory, links in its path resolved, and the start is refused where that is not certain. A path that is not\nabsolute, an empty one too, is InvalidParameter naming hostDirectory. One that cannot be mounted, or whose\nreminder was not accepted, is HostDirectoryRefused, before anything is made or changed. With dryRun it is judged\nthe same way, and nothing is changed, the access list neither.\n\nPorelo keeps it with the task, outside what the task can reach: a start that brings the task back leaves both\nmembers out, mounts the same directory again and needs no new reminder; one that names either for a task that\nexists is InvalidParameter naming it. Send it only to a daemon whose Describe names HostDirectory, since one\nolder than its members may pass over them. Default: none. Not offered through a task's MCP start, and refused at\na start asked on a task's own socket.",
+            "x-porelo-function": "HostDirectory",
+            "x-porelo-task": "false a directory of the host is the person's alone to open to a task"
+          },
+          "hostDirectoryAccepted": {
+            "type": "boolean",
+            "description": "True says that the person was reminded, for this directory of this machine and this start, and goes on: that it is\npotentially insecure, since the task can read, change and delete everything in it, a program it leaves there runs\nas the person when they use it, and Porelo changes the directory's access list. Left out or false beside hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without\nhostDirectory it changes nothing. Never set by a client on its own. Not offered through a task's MCP start.",
+            "x-porelo-function": "HostDirectory",
+            "x-porelo-task": "false only the person accepts the reminder"
           }
         },
         "description": "The request of Start.\n\nA member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does\nnot offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read\nor made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,\nan empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to."
@@ -10140,6 +10271,7 @@
           "parameters",
           "run",
           "handInLimit",
+          "takeOutLimit",
           "files",
           "builds",
           "buildReader",
@@ -10442,6 +10574,15 @@
             "type": "integer",
             "format": "int64",
             "description": "The bytes one file handed to this task may have: the project's limits.hand_in when it started (64 MiB\nunless the project file says otherwise), fixed for the task's life like its other limits. A client\nrefuses a larger file before reading it; HandIn refuses it too, as FileTooLarge."
+          },
+          "takeOutLimit": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The bytes one file taken out of this task may have: the project's limits.take_out when the task was made (64 MiB\nunless the project file says otherwise, and for a task made before the setting), fixed for the task's life. A\nclient refuses a larger file before it asks for a part; TakeOut refuses it too, as FileTooLarge."
+          },
+          "hostDirectory": {
+            "$ref": "#/components/schemas/MountedDirectory",
+            "description": "The directory of the host that is mounted into this task. An empty path says that the task has none. Absent, the\ndaemon cannot say: the task's record cannot be read, or the daemon is older than 1.16. From a daemon that offers\nHostDirectory, a client about to remove a task and make it anew takes absent as not known, never as none, and\nremoves nothing. A daemon that does not offer it mounts none."
           },
           "files": {
             "type": "array",
@@ -11086,6 +11227,11 @@
         "name": "TaskControl",
         "mandatory": true,
         "since": 0
+      },
+      {
+        "name": "HostDirectory",
+        "mandatory": false,
+        "since": 16
       }
     ]
   }

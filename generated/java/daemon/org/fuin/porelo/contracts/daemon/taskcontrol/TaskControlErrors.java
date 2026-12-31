@@ -38,6 +38,7 @@ public final class TaskControlErrors {
                     org.fuin.porelo.contracts.daemon.common.FirstStartRefused.typed(answered);
             case "ForgeCredentialRefused" -> ForgeCredentialRefused.typed(answered);
             case "ForgeRateLimited" -> ForgeRateLimited.typed(answered);
+            case "HostDirectoryRefused" -> HostDirectoryRefused.typed(answered);
             case "MadeWithAnother" -> MadeWithAnother.typed(answered);
             case "NoAgent" -> NoAgent.typed(answered);
             case "NoCertifiedKey" -> NoCertifiedKey.typed(answered);

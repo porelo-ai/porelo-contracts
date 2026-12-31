@@ -6,20 +6,33 @@ using TypeSpec.Http;
 using TypeSpec.OpenAPI;
 using Porelo.Common;
 
-/** Files handed to a running task. */
+/** Files handed to a running task, and files a person takes out of a task. */
 @service(#{ title: "TaskFiles" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "task-files",
     contract: "TaskFiles",
     functions: #[
         #{ name: "TaskFiles", mandatory: true, since: 0 },
+        #{ name: "TakeOut", mandatory: false, since: 3 },
     ],
 })
 namespace Porelo.TaskFiles;
 
 /** What every call of this contract may answer instead. */
-alias Errors = CommonErrors | NotRunning | FileTooLarge | FileDiffers | PartOutOfOrder | HandInInProgress | NoSuchFile;
+alias Errors =
+    | CommonErrors
+    | NotRunning
+    | FileTooLarge
+    | FileDiffers
+    | PartOutOfOrder
+    | HandInInProgress
+    | NoSuchFile
+    | ReminderNotAccepted
+    | NoSuchPath
+    | NotAPlainFile
+    | CopyGone
+    | FolderRefused;
 
 /** One line of a task's hand-in record. */
 model HandIn {
@@ -68,8 +81,8 @@ model HandInAnswer {
  * hand-in of the same name with other bytes or sha256 while one is in flight is refused as HandInInProgress. A file
  * HandInFetched is handing in never holds this call back, whatever its name.
  *
- * A name already in /porelo/files is replaced, and the record says so. The task must be running. Nothing comes
- * back out of a task through this or any other method here.
+ * A name already in /porelo/files is replaced, and the record says so. The task must be running. This call brings
+ * nothing back: TakeOut takes a file out of a task, for the person alone and after the reminder.
  */
 @post
 @route("/TaskFiles/HandIn")
@@ -160,8 +173,8 @@ model HandInsAnswer {
 /**
  * Every hand-in, replacement and removal under a task's name, oldest first: of every run that carried the
  * name, told apart by 'run' - and also after the task is gone, since the record is kept in the state
- * directory. It names the files and never holds their content. It records what these methods did; a file
- * copied into a container by other means is not in it.
+ * directory. It names the files and never holds their content. It records what HandIn, HandInFetched and TakeBack did; a
+ * file copied into a container by other means is not in it, nor is one TakeOut took out.
  */
 @post
 @route("/TaskFiles/HandIns")
@@ -169,7 +182,141 @@ model HandInsAnswer {
 @extension("x-mcp", true)
 op HandIns(@body request: HandInsRequest): HandInsAnswer | Errors;
 
-/** A file goes only to a running task, and only a running task gives one back. */
+/** The request of TakeOut. */
+model TakeOutRequest {
+    task: string;
+    /**
+     * The file's absolute path in the task's container, such as /workspace/shop/report.pdf. One that is not absolute is
+     * InvalidParameter naming path. Every part repeats it.
+     */
+    path: string;
+    /**
+     * True says that the person was reminded, for this one file, that it comes from an agent and may do harm when it is
+     * opened or run, and goes on; a yes to one file is none to another. False is
+     * ReminderNotAccepted, before anything is read; left out, null or no truth value it is InvalidParameter naming
+     * accepted. Every part repeats it.
+     */
+    accepted: boolean;
+    /** Where the part starts, 0 for the first; below 0 or above the file's bytes is InvalidParameter naming offset. */
+    offset: int64;
+    /**
+     * The copy the first answer named; every later part names it. Absent, a new copy is made, and offset is then 0, or
+     * InvalidParameter naming offset.
+     */
+    copy?: string;
+}
+
+/** The answer of TakeOut: one part, and what the whole file is. */
+model TakeOutAnswer {
+    /** The copy every further part is read from, a name the daemon drew. */
+    copy: string;
+    /**
+     * The last segment of the path asked for. The agent chose it: it is a proposal to show as text, never a path to
+     * write to. The person chooses where the file goes; a client takes over no right to run it and never opens it by
+     * itself.
+     */
+    name: string;
+    /** The whole file's size. */
+    bytes: int64;
+    /** The whole file's sha256, lower-case hex. */
+    sha256: string;
+    /** Where this part starts, as asked. */
+    offset: int64;
+    /** The part, base64, at most 2 MiB (2 097 152 bytes) decoded; empty only where offset equals bytes. */
+    part: string;
+}
+
+/**
+ * Takes one file out of a task, in parts, for the person alone. Served on the person's own socket only: a task's own
+ * socket answers MethodNotFound and its description lacks the call.
+ *
+ * The first call copies the whole file, answers nothing before the copy is complete, and every part is read from that
+ * copy and never from the task again, so the parts fit together though the agent changes the file meanwhile. The limit
+ * holds for the bytes read, whatever size the file says it has. The first answer names the copy, the whole file's bytes and its sha256; the caller goes on
+ * at offset plus the part's length until it holds bytes, and believes the file only when the sha256 is right. After a
+ * lost connection it goes on where it stopped, with the same copy. An empty file is a success with an empty part, and so
+ * is an offset equal to bytes. A copy belongs to its task, to that run of it (Task.run) and to its path: with another one it is CopyGone. It stays
+ * after the last part, so an answer that was lost can be asked for again, and goes once an offset equal to bytes was
+ * answered, when nobody asked for a part for 10 minutes, and when the daemon starts again; CopyGone then says to begin
+ * anew, and a new copy may hold other bytes.
+ *
+ * Every part of the path, links in it too, is followed inside what the task itself sees, a
+ * directory a person mounted into it included, and never leads out of that to the host. Only a plain file comes out. The
+ * task may be running or stopped, and a stopped one stays stopped. Porelo writes down who took which file out, with its
+ * path, bytes and sha256, in a record of its own that HandIns does not list.
+ */
+@post
+@route("/TaskFiles/TakeOut")
+@extension("x-porelo-function", "TakeOut")
+@extension("x-porelo-since", 3)
+@extension("x-mcp", "false only the person takes a file out of a task, after the reminder")
+op TakeOut(@body request: TakeOutRequest): TakeOutAnswer | Errors;
+
+/** The request of FilesOf. */
+model FilesOfRequest {
+    task: string;
+    /** The folder's absolute path in the task's container. Absent: /workspace. One that is not absolute is InvalidParameter. */
+    path?: string;
+    /** Whether files and folders whose name begins with a dot are listed too. Absent: they are not. */
+    hidden?: boolean;
+    /** The next of the page before. Absent: the first page. */
+    from?: int64;
+}
+
+/** The answer of FilesOf. */
+model FilesOfAnswer {
+    /** The folder as it was named, without . and .. in it; a link in it stays. */
+    path: string;
+    /** The folder above it, absent for the root. */
+    parent?: string;
+    /** Always /workspace, where the task's work is. */
+    home: string;
+    entries: TaskFileEntry[];
+    /** The from of the entries after these, absent when there are none. */
+    next?: int64;
+}
+
+/**
+ * One file or folder in a folder of a task. Its name is the agent's: show it as text, never as markup, a command or a
+ * path of the person's machine, and make characters nobody sees visible, such as those that turn the direction of writing.
+ */
+model TaskFileEntry {
+    /** Its name; what is no valid text and each control character in it is replaced by U+FFFD. */
+    name: string;
+    /** Its absolute path in the container, to ask with. Absent where a character of the name was replaced: shown, not to be chosen. */
+    path?: string;
+    /** Whether it opens as a folder; true for a link that leads to one. */
+    folder: boolean;
+    /** Whether it is a link. */
+    link: boolean;
+    /**
+     * Whether it can be opened, as a folder, or taken out, as a file. False for a link that leads nowhere, for a pipe, a
+     * socket or a device, and for what the daemon cannot read.
+     */
+    readable: boolean;
+    /** A plain file's size, through a link the size of the file it leads to. Absent for everything else. */
+    bytes?: int64;
+}
+
+/**
+ * The files and folders in one folder of a task, one level, for the person alone. Served on the person's own socket only:
+ * a task's own socket answers MethodNotFound and its description lacks the call.
+ *
+ * It needs no accepted reminder, since only names and sizes leave the task, never what a file holds. Sorted by name, case
+ * ignored, at most 1000 entries in one answer. Each call reads the folder anew, so a page may miss or repeat an entry the
+ * agent made or removed meanwhile. The folder asked for, every link in its path and every link in it lead where they lead
+ * inside what the task itself sees, a directory a person mounted into it included, and never out of that to the host.
+ * The task may be running or stopped, and a stopped one stays stopped. A folder that cannot be read is FolderRefused,
+ * as Machine's Folder answers it, never with NO_CHECKOUT.
+ */
+@post
+@route("/TaskFiles/FilesOf")
+@extension("x-porelo-function", "TakeOut")
+@extension("x-porelo-since", 3)
+@extension("x-mcp", "false the person looks through a task's files to take one out")
+op FilesOf(@body request: FilesOfRequest): FilesOfAnswer | Errors;
+
+/** HandIn, HandInFetched and TakeBack need a running task. TakeOut and FilesOf never answer it: they serve a stopped one too. */
 @error
 @extension("x-porelo-kind", "conflict")
 model NotRunning {
@@ -180,7 +327,10 @@ model NotRunning {
     };
 }
 
-/** The file has more bytes than the task's handInLimit. Refused before any byte is kept. */
+/**
+ * The file has more bytes than the task lets through, which 'limit' says: its handInLimit for a file handed in, refused
+ * before any byte is kept, its takeOutLimit for TakeOut, refused before any byte is answered.
+ */
 @error
 @extension("x-porelo-kind", "invalid")
 model FileTooLarge {
@@ -241,5 +391,76 @@ model NoSuchFile {
     parameters: {
         task: string;
         name: string;
+    };
+}
+
+/** A file is taken out only when the person accepted the reminder for it; nothing was read. */
+@error
+@extension("x-porelo-kind", "refused")
+model ReminderNotAccepted {
+    @statusCode _: 403;
+    error: "ReminderNotAccepted";
+    parameters: {
+        path: string;
+    };
+}
+
+/** Nothing stands at that path in the task, or a link there leads nowhere. */
+@error
+@extension("x-porelo-kind", "unknown")
+model NoSuchPath {
+    @statusCode _: 404;
+    error: "NoSuchPath";
+    parameters: {
+        task: string;
+        path: string;
+    };
+}
+
+/** What stands at a path that is no plain file. */
+@extension("x-porelo-words", #["FOLDER", "PIPE", "SOCKET", "DEVICE", "OTHER"])
+scalar FileKind extends string;
+
+/** Only a plain file is taken out; 'kind' says what stands there. */
+@error
+@extension("x-porelo-kind", "invalid")
+model NotAPlainFile {
+    @statusCode _: 422;
+    error: "NotAPlainFile";
+    parameters: {
+        path: string;
+        kind: FileKind;
+    };
+}
+
+/** The daemon holds no such copy for this task and path any more: begin anew, without copy and at offset 0. */
+@error
+@extension("x-porelo-kind", "conflict")
+model CopyGone {
+    @statusCode _: 409;
+    error: "CopyGone";
+    parameters: {
+        copy: string;
+    };
+}
+
+/**
+ * Why a folder is not read: it is not there, is no folder, the account cannot open it, or, for Checkout, git takes it
+ * for no repository of this account.
+ *
+ * One of `NOT_THERE`, `NO_FOLDER`, `NO_ACCESS`, `NO_CHECKOUT`.
+ */
+@extension("x-porelo-words", #["NOT_THERE", "NO_FOLDER", "NO_ACCESS", "NO_CHECKOUT"])
+scalar FolderReason extends string;
+
+/** The folder is not read; 'reason' says why. */
+@error
+@extension("x-porelo-kind", "refused")
+model FolderRefused {
+    @statusCode _: 403;
+    error: "FolderRefused";
+    parameters: {
+        path: string;
+        reason: FolderReason;
     };
 }

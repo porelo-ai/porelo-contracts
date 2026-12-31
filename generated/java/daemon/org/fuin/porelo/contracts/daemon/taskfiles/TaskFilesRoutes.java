@@ -30,6 +30,15 @@ public final class TaskFilesRoutes {
                 guard,
                 operation ->
                         switch (operation) {
+                            case FILES_OF ->
+                                    OperationRoutes.Binding.of(
+                                            FilesOfRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.filesOf(
+                                                                    call.as(
+                                                                            FilesOfRequest
+                                                                                    .class))));
                             case HAND_IN ->
                                     OperationRoutes.Binding.of(
                                             HandInRequest::read,
@@ -63,6 +72,15 @@ public final class TaskFilesRoutes {
                                                             server.takeBack(
                                                                     call.as(
                                                                             TakeBackRequest
+                                                                                    .class))));
+                            case TAKE_OUT ->
+                                    OperationRoutes.Binding.of(
+                                            TakeOutRequest::read,
+                                            (call, answers) ->
+                                                    answers.last(
+                                                            server.takeOut(
+                                                                    call.as(
+                                                                            TakeOutRequest
                                                                                     .class))));
                         });
     }

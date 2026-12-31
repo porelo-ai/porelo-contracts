@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.15.
+/// The contract TaskControl 1.16.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 15;
+  static const major = 1, minor = 16;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -156,6 +156,7 @@ abstract final class TaskControlContract {
     ListedError('FirstStartRefused', 403),
     ListedError('ForgeCredentialRefused', 403),
     ListedError('ForgeRateLimited', 503),
+    ListedError('HostDirectoryRefused', 403),
     ListedError('InvalidParameter', 422),
     ListedError('MadeWithAnother', 409),
     ListedError('MethodNotFound', 404),
@@ -220,7 +221,8 @@ final class TaskControlClient {
   ///
   /// This exists because the only other way to find out was to start a task and read an exit code and a stream of
   /// prose. It takes the same choices Start takes and answers from the same code, so a check that says READY and a
-  /// Start that refuses cannot disagree.
+  /// Start that refuses cannot disagree. A directory of the host is the exception: it is no choice here, and Start may
+  /// refuse it after READY as HostDirectoryRefused.
   ///
   /// What it CANNOT tell you: whether the credential is still valid at the provider. It answers that something usable
   /// is stored under the name this run would look for, which is a different claim.
@@ -252,7 +254,8 @@ final class TaskControlClient {
   /// functions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every
   /// method this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket
   /// carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that
-  /// needs one method relies on its function's name and asks nothing else.
+  /// needs one method relies on its function's name and asks nothing else. HostDirectory has no method: its name says
+  /// that Start takes the members marked with it and does what they say.
   ///
   /// protections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one
   /// of these words: "keeps_work_over_stop": the work of a task is kept over a stop of its container, the files it
@@ -1553,6 +1556,18 @@ abstract final class HelperName {
   static const values = [gate, broker, repository, clearance, mcp, egress];
 }
 
+/// The known words; a later version may add one.
+abstract final class HostDirectoryReason {
+  static const notAccepted = 'NOT_ACCEPTED';
+  static const notThere = 'NOT_THERE';
+  static const noFolder = 'NO_FOLDER';
+  static const keptClosed = 'KEPT_CLOSED';
+  static const noAccessLists = 'NO_ACCESS_LISTS';
+  static const replaced = 'REPLACED';
+
+  static const values = [notAccepted, notThere, noFolder, keptClosed, noAccessLists, replaced];
+}
+
 /// The answer of Info.
 final class InfoAnswer {
   const InfoAnswer({
@@ -1804,6 +1819,34 @@ abstract final class Mode {
   static const unattended = 'UNATTENDED';
 
   static const values = [shell, agent, unattended];
+}
+
+/// The directory of the host a person had mounted into a task, or that there is none.
+final class MountedDirectory {
+  const MountedDirectory({required this.path, this.place, this.accepted});
+
+  factory MountedDirectory.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return MountedDirectory(
+      path: members.required('path', Members.text),
+      place: members.optional('place', Members.text),
+      accepted: members.optional('accepted', Members.text),
+    );
+  }
+
+  /// Its absolute path on the machine the task runs on; "" when the task has none.
+  final String path;
+
+  /// Where it stands in the task, an absolute path in its container. Absent when the task has none.
+  final String? place;
+
+  /// UTC, when the person accepted the reminder. Absent when the task has none.
+  final String? accepted;
+
+  Map<String, Object?> toJson() => {'path': path, 'place': ?place, 'accepted': ?accepted};
+
+  @override
+  String toString() => 'MountedDirectory(path, place, accepted)';
 }
 
 /// Where a new checkout is made.
@@ -2956,6 +2999,8 @@ final class StartRequest {
     this.place,
     this.sources,
     this.checkout,
+    this.hostDirectory,
+    this.hostDirectoryAccepted,
   });
 
   factory StartRequest.fromJson(Object? document, [String place = '']) {
@@ -3013,6 +3058,8 @@ final class StartRequest {
       place: members.optional('place', Place.fromJson),
       sources: members.optional('sources', Members.listOf(ChosenSource.fromJson)),
       checkout: members.optional('checkout', NewCheckout.fromJson),
+      hostDirectory: members.optional('hostDirectory', Members.text),
+      hostDirectoryAccepted: members.optional('hostDirectoryAccepted', Members.flag),
     );
   }
 
@@ -3043,6 +3090,8 @@ final class StartRequest {
     'place': 'Gate',
     'sources': 'Projects',
     'checkout': 'Projects',
+    'hostDirectory': 'HostDirectory',
+    'hostDirectoryAccepted': 'HostDirectory',
   };
 
   /// Task name within the project. Omitted, the repository's name, or the next free one (my-first-2), never an existing
@@ -3419,6 +3468,29 @@ final class StartRequest {
   /// start.
   final NewCheckout? checkout;
 
+  /// A directory of the machine the task runs on, by its absolute path, to be mounted into the task at
+  /// /porelo/exchange: the task and the person both read, change and delete what is in it. Porelo adds entries to the
+  /// directory's access list for it and never changes its owner; Remove takes them away again, unless another task
+  /// still uses the directory, and leaves everything in it. What is judged, changed and mounted is one and the same
+  /// directory, links in its path resolved, and the start is refused where that is not certain. A path that is not
+  /// absolute, an empty one too, is InvalidParameter naming hostDirectory. One that cannot be mounted, or whose
+  /// reminder was not accepted, is HostDirectoryRefused, before anything is made or changed. With dryRun it is judged
+  /// the same way, and nothing is changed, the access list neither.
+  ///
+  /// Porelo keeps it with the task, outside what the task can reach: a start that brings the task back leaves both
+  /// members out, mounts the same directory again and needs no new reminder; one that names either for a task that
+  /// exists is InvalidParameter naming it. Send it only to a daemon whose Describe names HostDirectory, since one older
+  /// than its members may pass over them. Default: none. Not offered through a task's MCP start, and refused at a start
+  /// asked on a task's own socket.
+  final String? hostDirectory;
+
+  /// True says that the person was reminded, for this directory of this machine and this start, and goes on: that it is
+  /// potentially insecure, since the task can read, change and delete everything in it, a program it leaves there runs
+  /// as the person when they use it, and Porelo changes the directory's access list. Left out or false beside
+  /// hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without hostDirectory it changes nothing.
+  /// Never set by a client on its own. Not offered through a task's MCP start.
+  final bool? hostDirectoryAccepted;
+
   Map<String, Object?> toJson() => {
     'task': ?task,
     'short': ?short,
@@ -3472,11 +3544,13 @@ final class StartRequest {
     'place': ?place?.toJson(),
     if (sources case final v1?) 'sources': [for (final e2 in v1) e2.toJson()],
     'checkout': ?checkout?.toJson(),
+    'hostDirectory': ?hostDirectory,
+    'hostDirectoryAccepted': ?hostDirectoryAccepted,
   };
 
   @override
   String toString() =>
-      'StartRequest(task, short, display, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+      'StartRequest(task, short, display, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout, hostDirectory, hostDirectoryAccepted)';
 }
 
 /// The answer of StartReview.
@@ -3861,6 +3935,8 @@ final class Task {
     required this.parameters,
     required this.run,
     required this.handInLimit,
+    required this.takeOutLimit,
+    this.hostDirectory,
     required this.files,
     required this.builds,
     required this.buildReader,
@@ -3950,6 +4026,8 @@ final class Task {
       parameters: members.required('parameters', Members.mapOf(ParameterValue.fromJson)),
       run: members.required('run', Members.text),
       handInLimit: members.required('handInLimit', Members.whole),
+      takeOutLimit: members.required('takeOutLimit', Members.whole),
+      hostDirectory: members.optional('hostDirectory', MountedDirectory.fromJson),
       files: members.required('files', Members.listOf(HandedFile.fromJson)),
       builds: members.required('builds', Members.listOf(Build.fromJson)),
       buildReader: members.required('buildReader', Members.text),
@@ -4318,6 +4396,17 @@ final class Task {
   /// before reading it; HandIn refuses it too, as FileTooLarge.
   final int handInLimit;
 
+  /// The bytes one file taken out of this task may have: the project's limits.take_out when the task was made (64 MiB
+  /// unless the project file says otherwise, and for a task made before the setting), fixed for the task's life. A
+  /// client refuses a larger file before it asks for a part; TakeOut refuses it too, as FileTooLarge.
+  final int takeOutLimit;
+
+  /// The directory of the host that is mounted into this task. An empty path says that the task has none. Absent, the
+  /// daemon cannot say: the task's record cannot be read, or the daemon is older than 1.16. From a daemon that offers
+  /// HostDirectory, a client about to remove a task and make it anew takes absent as not known, never as none, and
+  /// removes nothing. A daemon that does not offer it mounts none.
+  final MountedDirectory? hostDirectory;
+
   /// What is in /porelo/files now, as this run was handed it, oldest first. Empty when nothing was.
   final List<HandedFile> files;
 
@@ -4463,6 +4552,8 @@ final class Task {
     'parameters': {for (final e1 in parameters.entries) e1.key: e1.value.toJson()},
     'run': run,
     'handInLimit': handInLimit,
+    'takeOutLimit': takeOutLimit,
+    'hostDirectory': ?hostDirectory?.toJson(),
     'files': [for (final e1 in files) e1.toJson()],
     'builds': [for (final e1 in builds) e1.toJson()],
     'buildReader': buildReader,
@@ -4484,7 +4575,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, certificateMeantToEnd, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, certificateMeantToEnd, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, takeOutLimit, hostDirectory, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
 }
 
 /// The known words; a later version may add one.

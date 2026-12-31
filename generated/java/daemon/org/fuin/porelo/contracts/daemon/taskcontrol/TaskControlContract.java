@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract TaskControl 1.15. */
+/** The contract TaskControl 1.16. */
 public final class TaskControlContract {
 
     /** Name, version and functions. */
@@ -13,7 +13,7 @@ public final class TaskControlContract {
                     "task-control",
                     "TaskControl",
                     1,
-                    15,
+                    16,
                     List.of(
                             new Function(
                                     "TaskControl",
@@ -37,7 +37,8 @@ public final class TaskControlContract {
                                             "Stop",
                                             "StopStart",
                                             "Tail",
-                                            "Watch"))));
+                                            "Watch")),
+                            new Function("HostDirectory", false, 16, List.of())));
 
     private TaskControlContract() {
         throw new UnsupportedOperationException("Utility class");

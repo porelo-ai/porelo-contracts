@@ -253,6 +253,15 @@ import org.jspecify.annotations.Nullable;
  *     when it started (64 MiB unless the project file says otherwise), fixed for the task's life
  *     like its other limits. A client refuses a larger file before reading it; HandIn refuses it
  *     too, as FileTooLarge.
+ * @param takeOutLimit The bytes one file taken out of this task may have: the project's
+ *     limits.take_out when the task was made (64 MiB unless the project file says otherwise, and
+ *     for a task made before the setting), fixed for the task's life. A client refuses a larger
+ *     file before it asks for a part; TakeOut refuses it too, as FileTooLarge.
+ * @param hostDirectory The directory of the host that is mounted into this task. An empty path says
+ *     that the task has none. Absent, the daemon cannot say: the task's record cannot be read, or
+ *     the daemon is older than 1.16. From a daemon that offers HostDirectory, a client about to
+ *     remove a task and make it anew takes absent as not known, never as none, and removes nothing.
+ *     A daemon that does not offer it mounts none.
  * @param files What is in /porelo/files now, as this run was handed it, oldest first. Empty when
  *     nothing was.
  * @param builds What the builds of this run's pushes did, the newest push first, each with its
@@ -371,6 +380,8 @@ public record Task(
         Map<String, ParameterValue> parameters,
         String run,
         long handInLimit,
+        long takeOutLimit,
+        @Nullable MountedDirectory hostDirectory,
         List<HandedFile> files,
         List<Build> builds,
         String buildReader,
@@ -476,6 +487,9 @@ public record Task(
                                 members_.required("parameters", Shapes.map(ParameterValue.SHAPE));
                         final String run = members_.required("run", Shapes.TEXT);
                         final Long handInLimit = members_.required("handInLimit", Shapes.WHOLE);
+                        final Long takeOutLimit = members_.required("takeOutLimit", Shapes.WHOLE);
+                        final MountedDirectory hostDirectory =
+                                members_.optional("hostDirectory", MountedDirectory.SHAPE);
                         final List<HandedFile> files =
                                 members_.required("files", Shapes.list(HandedFile.SHAPE));
                         final List<Build> builds =
@@ -558,6 +572,7 @@ public record Task(
                                 || parameters == null
                                 || run == null
                                 || handInLimit == null
+                                || takeOutLimit == null
                                 || files == null
                                 || builds == null
                                 || buildReader == null
@@ -637,6 +652,8 @@ public record Task(
                                 parameters,
                                 run,
                                 handInLimit,
+                                takeOutLimit,
+                                hostDirectory,
                                 files,
                                 builds,
                                 buildReader,
@@ -819,6 +836,10 @@ public record Task(
         document.put("parameters", Shapes.eachValue(this.parameters, each1 -> each1.toDocument()));
         document.put("run", this.run);
         document.put("handInLimit", this.handInLimit);
+        document.put("takeOutLimit", this.takeOutLimit);
+        if (this.hostDirectory != null) {
+            document.put("hostDirectory", this.hostDirectory.toDocument());
+        }
         document.put("files", Shapes.each(this.files, each1 -> each1.toDocument()));
         document.put("builds", Shapes.each(this.builds, each1 -> each1.toDocument()));
         document.put("buildReader", this.buildReader);
@@ -938,6 +959,8 @@ public record Task(
                 .parameters(this.parameters)
                 .run(this.run)
                 .handInLimit(this.handInLimit)
+                .takeOutLimit(this.takeOutLimit)
+                .hostDirectory(this.hostDirectory)
                 .files(this.files)
                 .builds(this.builds)
                 .buildReader(this.buildReader)
@@ -969,10 +992,10 @@ public record Task(
                    + " afterRestartWhy, recordUpdatedAt, waiting, task, short_, named, display,"
                    + " startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven,"
                    + " lastMessage, asked, askedFrom, session, sessionContinued, credentials,"
-                   + " grants, parameters, run, handInLimit, files, builds, buildReader,"
-                   + " buildProblem, buildsCredential, rights, toolGrants, readLanded,"
-                   + " projectServices, place, pullRequestNumber, held, heldRevision, sources,"
-                   + " built, checkoutMade, view]";
+                   + " grants, parameters, run, handInLimit, takeOutLimit, hostDirectory, files,"
+                   + " builds, buildReader, buildProblem, buildsCredential, rights, toolGrants,"
+                   + " readLanded, projectServices, place, pullRequestNumber, held, heldRevision,"
+                   + " sources, built, checkoutMade, view]";
     }
 
     /** Builds the record. */
@@ -1044,6 +1067,8 @@ public record Task(
         private @Nullable Map<String, ParameterValue> parameters;
         private @Nullable String run;
         private @Nullable Long handInLimit;
+        private @Nullable Long takeOutLimit;
+        private @Nullable MountedDirectory hostDirectory;
         private @Nullable List<HandedFile> files;
         private @Nullable List<Build> builds;
         private @Nullable String buildReader;
@@ -1802,6 +1827,28 @@ public record Task(
         }
 
         /**
+         * Sets takeOutLimit.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder takeOutLimit(final long value) {
+            this.takeOutLimit = value;
+            return this;
+        }
+
+        /**
+         * Sets hostDirectory.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder hostDirectory(final @Nullable MountedDirectory value) {
+            this.hostDirectory = value;
+            return this;
+        }
+
+        /**
          * Sets files.
          *
          * @param value The value.
@@ -2063,6 +2110,8 @@ public record Task(
                     Objects.requireNonNull(this.parameters, "parameters"),
                     Objects.requireNonNull(this.run, "run"),
                     Objects.requireNonNull(this.handInLimit, "handInLimit"),
+                    Objects.requireNonNull(this.takeOutLimit, "takeOutLimit"),
+                    this.hostDirectory,
                     Objects.requireNonNull(this.files, "files"),
                     Objects.requireNonNull(this.builds, "builds"),
                     Objects.requireNonNull(this.buildReader, "buildReader"),

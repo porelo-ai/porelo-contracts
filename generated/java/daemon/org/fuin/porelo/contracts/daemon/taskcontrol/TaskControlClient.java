@@ -40,7 +40,9 @@ public record TaskControlClient(HttpClient http) {
      *
      * <p>This exists because the only other way to find out was to start a task and read an exit
      * code and a stream of prose. It takes the same choices Start takes and answers from the same
-     * code, so a check that says READY and a Start that refuses cannot disagree.
+     * code, so a check that says READY and a Start that refuses cannot disagree. A directory of the
+     * host is the exception: it is no choice here, and Start may refuse it after READY as
+     * HostDirectoryRefused.
      *
      * <p>What it CANNOT tell you: whether the credential is still valid at the provider. It answers
      * that something usable is stored under the name this run would look for, which is a different
@@ -119,7 +121,8 @@ public record TaskControlClient(HttpClient http) {
      * names them) whose every method this daemon answers on the person's own socket: SignFor and
      * HandInFetched, which only a task's own socket carries, are not counted. A name says the
      * methods are there, never that a call of them succeeds. A client that needs one method relies
-     * on its function's name and asks nothing else.
+     * on its function's name and asks nothing else. HostDirectory has no method: its name says that
+     * Start takes the members marked with it and does what they say.
      *
      * <p>protections names each protection this daemon keeps for a task of the standard runtime
      * that runs here now, as one of these words: "keeps_work_over_stop": the work of a task is kept

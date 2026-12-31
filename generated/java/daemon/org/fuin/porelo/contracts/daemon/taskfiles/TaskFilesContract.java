@@ -4,7 +4,7 @@ import java.util.List;
 import org.fuin.porelo.contracts.base.Contract;
 import org.fuin.porelo.contracts.base.Function;
 
-/** The contract TaskFiles 1.2. */
+/** The contract TaskFiles 1.3. */
 public final class TaskFilesContract {
 
     /** Name, version and functions. */
@@ -13,13 +13,14 @@ public final class TaskFilesContract {
                     "task-files",
                     "TaskFiles",
                     1,
-                    2,
+                    3,
                     List.of(
                             new Function(
                                     "TaskFiles",
                                     true,
                                     0,
-                                    List.of("HandIn", "HandInFetched", "HandIns", "TakeBack"))));
+                                    List.of("HandIn", "HandInFetched", "HandIns", "TakeBack")),
+                            new Function("TakeOut", false, 3, List.of("FilesOf", "TakeOut"))));
 
     private TaskFilesContract() {
         throw new UnsupportedOperationException("Utility class");

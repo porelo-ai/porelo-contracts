@@ -9,7 +9,11 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** The file has more bytes than the task's handInLimit. Refused before any byte is kept. */
+/**
+ * The file has more bytes than the task lets through, which 'limit' says: its handInLimit for a
+ * file handed in, refused before any byte is kept, its takeOutLimit for TakeOut, refused before any
+ * byte is answered.
+ */
 public final class FileTooLarge extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

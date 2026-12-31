@@ -128,7 +128,9 @@ public enum Operation implements ContractOperation {
             "projectServices",
             "place",
             "sources",
-            "checkout"),
+            "checkout",
+            "hostDirectory",
+            "hostDirectoryAccepted"),
     /**
      * Has an agent review one open pull request of a checkout's repository, in a task of 'default'.
      */

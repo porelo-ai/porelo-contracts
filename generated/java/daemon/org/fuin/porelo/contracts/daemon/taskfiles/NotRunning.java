@@ -9,7 +9,10 @@ import org.fuin.porelo.contracts.http.ContractException;
 import org.fuin.porelo.contracts.http.ErrorKind;
 import org.jspecify.annotations.Nullable;
 
-/** A file goes only to a running task, and only a running task gives one back. */
+/**
+ * HandIn, HandInFetched and TakeBack need a running task. TakeOut and FilesOf never answer it: they
+ * serve a stopped one too.
+ */
 public final class NotRunning extends ContractException {
 
     @Serial private static final long serialVersionUID = 1L;

@@ -343,6 +343,27 @@ import org.jspecify.annotations.Nullable;
  * @param checkout Where the new checkout is made; required with sources and refused with exitCode
  *     64 without. A start that fails before its task is made removes the checkout and leaves the
  *     folder as it was. Not offered through a task's MCP start.
+ * @param hostDirectory A directory of the machine the task runs on, by its absolute path, to be
+ *     mounted into the task at /porelo/exchange: the task and the person both read, change and
+ *     delete what is in it. Porelo adds entries to the directory's access list for it and never
+ *     changes its owner; Remove takes them away again, unless another task still uses the
+ *     directory, and leaves everything in it. What is judged, changed and mounted is one and the
+ *     same directory, links in its path resolved, and the start is refused where that is not
+ *     certain. A path that is not absolute, an empty one too, is InvalidParameter naming
+ *     hostDirectory. One that cannot be mounted, or whose reminder was not accepted, is
+ *     HostDirectoryRefused, before anything is made or changed. With dryRun it is judged the same
+ *     way, and nothing is changed, the access list neither. Porelo keeps it with the task, outside
+ *     what the task can reach: a start that brings the task back leaves both members out, mounts
+ *     the same directory again and needs no new reminder; one that names either for a task that
+ *     exists is InvalidParameter naming it. Send it only to a daemon whose Describe names
+ *     HostDirectory, since one older than its members may pass over them. Default: none. Not
+ *     offered through a task's MCP start, and refused at a start asked on a task's own socket.
+ * @param hostDirectoryAccepted True says that the person was reminded, for this directory of this
+ *     machine and this start, and goes on: that it is potentially insecure, since the task can
+ *     read, change and delete everything in it, a program it leaves there runs as the person when
+ *     they use it, and Porelo changes the directory's access list. Left out or false beside
+ *     hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without hostDirectory it
+ *     changes nothing. Never set by a client on its own. Not offered through a task's MCP start.
  */
 public record StartRequest(
         @Nullable String task,
@@ -396,7 +417,9 @@ public record StartRequest(
         @Nullable Boolean projectServices,
         @Nullable Place place,
         @Nullable List<ChosenSource> sources,
-        @Nullable NewCheckout checkout)
+        @Nullable NewCheckout checkout,
+        @Nullable String hostDirectory,
+        @Nullable Boolean hostDirectoryAccepted)
         implements WireRecord {
 
     /** How it is read. */
@@ -471,6 +494,10 @@ public record StartRequest(
                                 members_.optional("sources", Shapes.list(ChosenSource.SHAPE));
                         final NewCheckout checkout =
                                 members_.optional("checkout", NewCheckout.SHAPE);
+                        final String hostDirectory =
+                                members_.optional("hostDirectory", Shapes.TEXT);
+                        final Boolean hostDirectoryAccepted =
+                                members_.optional("hostDirectoryAccepted", Shapes.TRUTH);
                         if (!members_.sound()) {
                             return null;
                         }
@@ -526,7 +553,9 @@ public record StartRequest(
                                 projectServices,
                                 place,
                                 sources,
-                                checkout);
+                                checkout,
+                                hostDirectory,
+                                hostDirectoryAccepted);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -710,6 +739,12 @@ public record StartRequest(
         if (this.checkout != null) {
             document.put("checkout", this.checkout.toDocument());
         }
+        if (this.hostDirectory != null) {
+            document.put("hostDirectory", this.hostDirectory);
+        }
+        if (this.hostDirectoryAccepted != null) {
+            document.put("hostDirectoryAccepted", this.hostDirectoryAccepted);
+        }
         return document;
     }
 
@@ -780,7 +815,9 @@ public record StartRequest(
                 .projectServices(this.projectServices)
                 .place(this.place)
                 .sources(this.sources)
-                .checkout(this.checkout);
+                .checkout(this.checkout)
+                .hostDirectory(this.hostDirectory)
+                .hostDirectoryAccepted(this.hostDirectoryAccepted);
     }
 
     /** Names the members, never a value. */
@@ -793,7 +830,8 @@ public record StartRequest(
                    + " rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns,"
                    + " subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd,"
                    + " conversation, certify, steps, rights, toolGrants, readLanded,"
-                   + " projectServices, place, sources, checkout]";
+                   + " projectServices, place, sources, checkout, hostDirectory,"
+                   + " hostDirectoryAccepted]";
     }
 
     /** Builds the record. */
@@ -850,6 +888,8 @@ public record StartRequest(
         private @Nullable Place place;
         private @Nullable List<ChosenSource> sources;
         private @Nullable NewCheckout checkout;
+        private @Nullable String hostDirectory;
+        private @Nullable Boolean hostDirectoryAccepted;
 
         private Builder() {}
 
@@ -1426,6 +1466,28 @@ public record StartRequest(
         }
 
         /**
+         * Sets hostDirectory.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder hostDirectory(final @Nullable String value) {
+            this.hostDirectory = value;
+            return this;
+        }
+
+        /**
+         * Sets hostDirectoryAccepted.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder hostDirectoryAccepted(final @Nullable Boolean value) {
+            this.hostDirectoryAccepted = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1484,7 +1546,9 @@ public record StartRequest(
                     this.projectServices,
                     this.place,
                     this.sources,
-                    this.checkout);
+                    this.checkout,
+                    this.hostDirectory,
+                    this.hostDirectoryAccepted);
         }
     }
 }

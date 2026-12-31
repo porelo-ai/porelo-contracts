@@ -77,12 +77,13 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.15" })
+@info(#{ version: "1.16" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
     functions: #[
         #{ name: "TaskControl", mandatory: true, since: 0 },
+        #{ name: "HostDirectory", mandatory: false, since: 16 },
     ],
 })
 namespace Porelo.TaskControl;
@@ -122,7 +123,8 @@ alias Errors =
     | ReviewKeepsClass
     | SeveralReviews
     | AgentNotNamed
-    | ViewNotClosed;
+    | ViewNotClosed
+    | HostDirectoryRefused;
 
 /**
  * What the work in a task is doing, as against what its container is doing.
@@ -670,6 +672,19 @@ model Task {
      * refuses a larger file before reading it; HandIn refuses it too, as FileTooLarge.
      */
     handInLimit: int64;
+    /**
+     * The bytes one file taken out of this task may have: the project's limits.take_out when the task was made (64 MiB
+     * unless the project file says otherwise, and for a task made before the setting), fixed for the task's life. A
+     * client refuses a larger file before it asks for a part; TakeOut refuses it too, as FileTooLarge.
+     */
+    takeOutLimit: int64;
+    /**
+     * The directory of the host that is mounted into this task. An empty path says that the task has none. Absent, the
+     * daemon cannot say: the task's record cannot be read, or the daemon is older than 1.16. From a daemon that offers
+     * HostDirectory, a client about to remove a task and make it anew takes absent as not known, never as none, and
+     * removes nothing. A daemon that does not offer it mounts none.
+     */
+    hostDirectory?: MountedDirectory;
     /** What is in /porelo/files now, as this run was handed it, oldest first. Empty when nothing was. */
     files: HandedFile[];
     /**
@@ -1206,6 +1221,16 @@ model StartStep {
     directory?: string;
 }
 
+/** The directory of the host a person had mounted into a task, or that there is none. */
+model MountedDirectory {
+    /** Its absolute path on the machine the task runs on; "" when the task has none. */
+    path: string;
+    /** Where it stands in the task, an absolute path in its container. Absent when the task has none. */
+    place?: string;
+    /** UTC, when the person accepted the reminder. Absent when the task has none. */
+    accepted?: string;
+}
+
 /**
  * The request of Start.
  *
@@ -1680,6 +1705,34 @@ model StartRequest {
      */
     @extension("x-porelo-function", "Projects")
     checkout?: NewCheckout;
+    /**
+     * A directory of the machine the task runs on, by its absolute path, to be mounted into the task at
+     * /porelo/exchange: the task and the person both read, change and delete what is in it. Porelo adds entries to the
+     * directory's access list for it and never changes its owner; Remove takes them away again, unless another task
+     * still uses the directory, and leaves everything in it. What is judged, changed and mounted is one and the same
+     * directory, links in its path resolved, and the start is refused where that is not certain. A path that is not
+     * absolute, an empty one too, is InvalidParameter naming hostDirectory. One that cannot be mounted, or whose
+     * reminder was not accepted, is HostDirectoryRefused, before anything is made or changed. With dryRun it is judged
+     * the same way, and nothing is changed, the access list neither.
+     *
+     * Porelo keeps it with the task, outside what the task can reach: a start that brings the task back leaves both
+     * members out, mounts the same directory again and needs no new reminder; one that names either for a task that
+     * exists is InvalidParameter naming it. Send it only to a daemon whose Describe names HostDirectory, since one
+     * older than its members may pass over them. Default: none. Not offered through a task's MCP start, and refused at
+     * a start asked on a task's own socket.
+     */
+    @extension("x-porelo-task", "false a directory of the host is the person's alone to open to a task")
+    @extension("x-porelo-function", "HostDirectory")
+    hostDirectory?: string;
+    /**
+     * True says that the person was reminded, for this directory of this machine and this start, and goes on: that it is
+     * potentially insecure, since the task can read, change and delete everything in it, a program it leaves there runs
+     * as the person when they use it, and Porelo changes the directory's access list. Left out or false beside hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without
+     * hostDirectory it changes nothing. Never set by a client on its own. Not offered through a task's MCP start.
+     */
+    @extension("x-porelo-task", "false only the person accepts the reminder")
+    @extension("x-porelo-function", "HostDirectory")
+    hostDirectoryAccepted?: boolean;
 }
 
 /** The answer of Start. */
@@ -2740,7 +2793,8 @@ model CanStartAnswer {
  *
  * This exists because the only other way to find out was to start a task and read an exit code and
  * a stream of prose. It takes the same choices Start takes and answers from the same code, so a
- * check that says READY and a Start that refuses cannot disagree.
+ * check that says READY and a Start that refuses cannot disagree. A directory of the host is the exception: it is no
+ * choice here, and Start may refuse it after READY as HostDirectoryRefused.
  *
  * What it CANNOT tell you: whether the credential is still valid at the provider. It answers that
  * something usable is stored under the name this run would look for, which is a different claim.
@@ -3195,6 +3249,36 @@ model SignInNeeded {
     };
 }
 
+/**
+ * Why a directory of the host is not mounted.
+ *
+ * - `NOT_ACCEPTED`: The start does not say that the person accepted the reminder. Judged first, before the disk is read.
+ * - `NOT_THERE`: Nothing stands at the path.
+ * - `NO_FOLDER`: What stands there is no directory.
+ * - `KEPT_CLOSED`: It is, holds or lies in what no task may see, by whatever path or link it was named: Porelo's own
+ *   configuration, data, state and runtime directory with the sockets, and the person's SSH directory. The person's
+ *   acceptance does not lift it.
+ * - `NO_ACCESS_LISTS`: Its file system has no access lists, without which the task could not work in it.
+ * - `REPLACED`: Another directory stands at the path than the one the task was made with, or than the one just judged.
+ */
+@extension("x-porelo-words", #["NOT_ACCEPTED", "NOT_THERE", "NO_FOLDER", "KEPT_CLOSED", "NO_ACCESS_LISTS", "REPLACED"])
+scalar HostDirectoryReason extends string;
+
+/**
+ * The directory of the host is not mounted, and no task starts without it; 'reason' says why. It also answers a start
+ * that brings a task back, with NOT_THERE or REPLACED: the task stays stopped, with its work.
+ */
+@error
+@extension("x-porelo-kind", "refused")
+model HostDirectoryRefused {
+    @statusCode _: 403;
+    error: "HostDirectoryRefused";
+    parameters: {
+        path: string;
+        reason: HostDirectoryReason;
+    };
+}
+
 /** The request of Projects. */
 model ProjectsRequest {}
 
@@ -3445,7 +3529,8 @@ scalar Protection extends string;
  * functions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every
  * method this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket
  * carries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs
- * one method relies on its function's name and asks nothing else.
+ * one method relies on its function's name and asks nothing else. HostDirectory has no method: its name says that Start
+ * takes the members marked with it and does what they say.
  *
  * protections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of
  * these words:

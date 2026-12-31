@@ -8,6 +8,8 @@ import org.fuin.porelo.contracts.http.ContractOperation;
 
 /** The calls of TaskFiles. */
 public enum Operation implements ContractOperation {
+    /** The files and folders in one folder of a task, one level, for the person alone. */
+    FILES_OF("FilesOf", "TakeOut", false, false, "task", "path", "hidden", "from"),
     /** Hands a file to a running task. */
     HAND_IN(
             "HandIn",
@@ -39,7 +41,9 @@ public enum Operation implements ContractOperation {
      */
     HAND_INS("HandIns", "TaskFiles", false, false, "task"),
     /** Takes a handed-in file out of /porelo/files again. */
-    TAKE_BACK("TakeBack", "TaskFiles", false, false, "task", "name");
+    TAKE_BACK("TakeBack", "TaskFiles", false, false, "task", "name"),
+    /** Takes one file out of a task, in parts, for the person alone. */
+    TAKE_OUT("TakeOut", "TakeOut", false, false, "task", "path", "accepted", "offset", "copy");
     private final String call;
 
     private final String function;

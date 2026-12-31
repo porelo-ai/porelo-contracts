@@ -59,6 +59,15 @@ is answered with
   or what the starting task holds; an empty list grants nothing. At another task's unreviewed work, left out grants
   nothing too.
 - **A daemon older than 1.3 does not judge `toolGrants`.** Ask `Info` before you rely on it.
+- **`hostDirectory` of `Start` mounts a directory of the host into the task**, which the task can then read, change and
+  delete in. Remind the person of the risk first and send `hostDirectoryAccepted` only when they go on. Offer it only
+  where `Describe` names `HostDirectory`; no task can ask for it. `CanStart` does not judge it, so `Start` may refuse it
+  after `READY`.
+- **`hostDirectory` of a task names it, and an empty `path` says there is none.** Absent from a
+  daemon that offers `HostDirectory`, it is not known: do not remove such a task to make it anew, or its directory is
+  lost without a word.
+- **`HostDirectoryRefused` also answers a start that brings a task back**, when the directory is gone or another one
+  stands there.
 - **`runtime` and `lacks` say what one task runs under and which protections it is without.** `Describe` speaks for the
   machine and its standard runtime; a task's own row is what its last start recorded.
     - `lacks` empty: the task lacks none.

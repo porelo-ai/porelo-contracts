@@ -1,0 +1,2 @@
+title: The contracts TaskControl 1.16 and TaskFiles 1.3 carry a directory of the host mounted into a task, which only a person can ask for and only after accepting a reminder, and `TakeOut` and `FilesOf`, by which a person takes a file out of a task and lists its folders to choose from.
+type: added

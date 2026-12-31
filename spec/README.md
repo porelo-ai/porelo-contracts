@@ -16,7 +16,7 @@ and who serves and calls it.
 | Folder | What it describes | Its page |
 |---|---|---|
 | [task-control](task-control/README.md) | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts | [TaskControl](../doc/contracts/task-control.md) |
-| [task-files](task-files/README.md) | Files handed to a running task | [TaskFiles](../doc/contracts/task-files.md) |
+| [task-files](task-files/README.md) | Files handed to a running task, and files a person takes out of a task | [TaskFiles](../doc/contracts/task-files.md) |
 | [task-reports](task-reports/README.md) | What a task reports and shows to whoever started it | [TaskReports](../doc/contracts/task-reports.md) |
 | [task-history](task-history/README.md) | What a task wrote and used: logs, usage, work records | [TaskHistory](../doc/contracts/task-history.md) |
 | [task-certificates](task-certificates/README.md) | The certificates of tasks, and what is signed and checked with them | [TaskCertificates](../doc/contracts/task-certificates.md) |

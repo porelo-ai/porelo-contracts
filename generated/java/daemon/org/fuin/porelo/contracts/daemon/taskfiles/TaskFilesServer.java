@@ -6,6 +6,26 @@ import org.fuin.porelo.contracts.http.Call;
 /** What serves TaskFiles. */
 public interface TaskFilesServer {
     /**
+     * The files and folders in one folder of a task, one level, for the person alone. Served on the
+     * person's own socket only: a task's own socket answers MethodNotFound and its description
+     * lacks the call.
+     *
+     * <p>It needs no accepted reminder, since only names and sizes leave the task, never what a
+     * file holds. Sorted by name, case ignored, at most 1000 entries in one answer. Each call reads
+     * the folder anew, so a page may miss or repeat an entry the agent made or removed meanwhile.
+     * The folder asked for, every link in its path and every link in it lead where they lead inside
+     * what the task itself sees, a directory a person mounted into it included, and never out of
+     * that to the host. The task may be running or stopped, and a stopped one stays stopped. A
+     * folder that cannot be read is FolderRefused, as Machine's Folder answers it, never with
+     * NO_CHECKOUT.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    FilesOfAnswer filesOf(Call<FilesOfRequest> call) throws IOException;
+
+    /**
      * Hands a file to a running task. It appears in the container as /porelo/files/&lt;name&gt;,
      * owned by root and readable by the agent, which cannot change or remove it, and it appears
      * whole or not at all: nothing reaches the task until the last part has arrived and the
@@ -26,7 +46,8 @@ public interface TaskFilesServer {
      * in never holds this call back, whatever its name.
      *
      * <p>A name already in /porelo/files is replaced, and the record says so. The task must be
-     * running. Nothing comes back out of a task through this or any other method here.
+     * running. This call brings nothing back: TakeOut takes a file out of a task, for the person
+     * alone and after the reminder.
      *
      * @param call The call.
      * @return The answer.
@@ -60,7 +81,8 @@ public interface TaskFilesServer {
      * Every hand-in, replacement and removal under a task's name, oldest first: of every run that
      * carried the name, told apart by 'run' - and also after the task is gone, since the record is
      * kept in the state directory. It names the files and never holds their content. It records
-     * what these methods did; a file copied into a container by other means is not in it.
+     * what HandIn, HandInFetched and TakeBack did; a file copied into a container by other means is
+     * not in it, nor is one TakeOut took out.
      *
      * @param call The call.
      * @return The answer.
@@ -76,4 +98,33 @@ public interface TaskFilesServer {
      * @throws IOException If it cannot be answered.
      */
     TakeBackAnswer takeBack(Call<TakeBackRequest> call) throws IOException;
+
+    /**
+     * Takes one file out of a task, in parts, for the person alone. Served on the person's own
+     * socket only: a task's own socket answers MethodNotFound and its description lacks the call.
+     *
+     * <p>The first call copies the whole file, answers nothing before the copy is complete, and
+     * every part is read from that copy and never from the task again, so the parts fit together
+     * though the agent changes the file meanwhile. The limit holds for the bytes read, whatever
+     * size the file says it has. The first answer names the copy, the whole file's bytes and its
+     * sha256; the caller goes on at offset plus the part's length until it holds bytes, and
+     * believes the file only when the sha256 is right. After a lost connection it goes on where it
+     * stopped, with the same copy. An empty file is a success with an empty part, and so is an
+     * offset equal to bytes. A copy belongs to its task, to that run of it (Task.run) and to its
+     * path: with another one it is CopyGone. It stays after the last part, so an answer that was
+     * lost can be asked for again, and goes once an offset equal to bytes was answered, when nobody
+     * asked for a part for 10 minutes, and when the daemon starts again; CopyGone then says to
+     * begin anew, and a new copy may hold other bytes.
+     *
+     * <p>Every part of the path, links in it too, is followed inside what the task itself sees, a
+     * directory a person mounted into it included, and never leads out of that to the host. Only a
+     * plain file comes out. The task may be running or stopped, and a stopped one stays stopped.
+     * Porelo writes down who took which file out, with its path, bytes and sha256, in a record of
+     * its own that HandIns does not list.
+     *
+     * @param call The call.
+     * @return The answer.
+     * @throws IOException If it cannot be answered.
+     */
+    TakeOutAnswer takeOut(Call<TakeOutRequest> call) throws IOException;
 }

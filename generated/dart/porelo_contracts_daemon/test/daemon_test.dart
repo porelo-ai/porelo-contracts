@@ -180,6 +180,85 @@ void main() {
     expect(without.toJson(), silent);
   });
 
+  // Harm: a client that makes a task anew loses its directory without a word.
+  test('a task with a directory of the host, one without and one not known are told apart', () {
+    final silent = _silentTask();
+    for (final directory in const [
+      {'path': '/srv/exchange', 'place': '/porelo/exchange', 'accepted': '2026-05-04T09:12:33Z'},
+      {'path': ''},
+    ]) {
+      final said = {...silent, 'hostDirectory': directory};
+      final task = task_control.Task.fromJson(said);
+      expect(task.hostDirectory!.path, directory['path']);
+      expect(task.toJson(), said);
+    }
+    expect(task_control.Task.fromJson(silent).hostDirectory, isNull);
+    const start = {'hostDirectory': '/srv/exchange', 'hostDirectoryAccepted': true};
+    expect(task_control.StartRequest.fromJson(start).toJson(), start);
+    expect(task_control.StartRequest.functions['hostDirectory'], 'HostDirectory');
+    expect(task_control.StartRequest.functions['hostDirectoryAccepted'], 'HostDirectory');
+  });
+
+  // Harm: a later part comes from another copy than the first, or a name not to be chosen is offered.
+  test('a file is taken out in parts of one copy, chosen from a list', () {
+    for (final part in const <Map<String, Object?>>[
+      {'task': 'fix-1', 'path': '/workspace/a.pdf', 'accepted': true, 'offset': 0},
+      {'task': 'fix-1', 'path': '/workspace/a.pdf', 'accepted': true, 'offset': 7, 'copy': 'c1'},
+    ]) {
+      expect(task_files.TakeOutRequest.fromJson(part).toJson(), part);
+    }
+    const answer = {'copy': 'c1', 'name': 'a.pdf', 'bytes': 0, 'sha256': 'e3b0', 'offset': 0, 'part': ''};
+    expect(task_files.TakeOutAnswer.fromJson(answer).toJson(), answer);
+    const list = {
+      'path': '/workspace',
+      'parent': '/',
+      'home': '/workspace',
+      'entries': [
+        {'name': 'a.pdf', 'path': '/workspace/a.pdf', 'folder': false, 'link': false, 'readable': true, 'bytes': 7},
+        {'name': 'x\uFFFDy', 'folder': true, 'link': true, 'readable': false},
+      ],
+      'next': 1000,
+    };
+    final read = task_files.FilesOfAnswer.fromJson(list);
+    expect(read.entries.last.path, isNull);
+    expect(read.toJson(), list);
+  });
+
+  // Harm: a refusal reaches the person without what was refused, or a call goes to another path.
+  test('both calls for files of a task are sent as asked, and each refusal keeps its values', () async {
+    const list = {'path': '/', 'home': '/workspace', 'entries': <Object?>[]};
+    final listing = _Transport('application/json', jsonEncode(list));
+    const wanted = {'task': 'fix-1', 'path': '/', 'hidden': true, 'from': 1000};
+    final answer = await task_files.TaskFilesClient(listing).filesOf(task_files.FilesOfRequest.fromJson(wanted));
+    expect(answer.toJson(), list);
+    expect(jsonDecode(utf8.decode(listing.sent!.body!)), wanted);
+    expect(task_files.FilesOfRequest.fromJson(const {'task': 'fix-1'}).toJson(), {'task': 'fix-1'});
+    const part = {'task': 'fix-1', 'path': '/workspace/a', 'accepted': true, 'offset': 7, 'copy': 'c1'};
+    for (final (name, status, parameters) in const [
+      ('ReminderNotAccepted', 403, {'path': '/workspace/a'}),
+      ('NoSuchPath', 404, {'task': 'fix-1', 'path': '/workspace/a'}),
+      ('NotAPlainFile', 422, {'path': '/workspace/a', 'kind': 'PIPE'}),
+      ('CopyGone', 409, {'copy': 'c1'}),
+      ('FolderRefused', 403, {'path': '/workspace/a', 'reason': 'NO_ACCESS'}),
+    ]) {
+      final transport = _Transport(
+        'application/json',
+        jsonEncode({'error': name, 'parameters': parameters}),
+        status: status,
+      );
+      await expectLater(
+        task_files.TaskFilesClient(transport).takeOut(task_files.TakeOutRequest.fromJson(part)),
+        throwsA(
+          isA<events.ContractError>()
+              .having((error) => (error.name, error.status), 'name and status', (name, status))
+              .having((error) => error.parameters, 'parameters', parameters),
+        ),
+      );
+      expect(jsonDecode(utf8.decode(transport.sent!.body!)), part);
+      expect(task_files.TaskFilesContract.errors.map((error) => (error.name, error.status)), contains((name, status)));
+    }
+  });
+
   test('a stream of a task\'s calls is asked for as one, and its error is the contract\'s', () async {
     const body = 'event: error\ndata: {"error":"NoSuchTask","parameters":{}}\n\n';
     final transport = _Transport('text/event-stream', body);
@@ -258,7 +337,7 @@ Map<String, Object?> _silentTask() {
       '',
     ),
     ...members('running noAgent certified screenUnproven sessionContinued projectServices certificateMeantToEnd', false),
-    ...members('helpers minutes inboxWaiting reports waiting handInLimit', 0),
+    ...members('helpers minutes inboxWaiting reports waiting handInLimit takeOutLimit', 0),
     ...members('landed files builds rights toolGrants readLanded sources', const <Object?>[]),
     ...members('credentials grants parameters', const <String, Object?>{}),
   };

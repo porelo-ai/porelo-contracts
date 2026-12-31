@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.15",
+  "version": "1.16",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -60,6 +60,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -286,7 +289,7 @@
   "/TaskControl/CanStart": {
    "post": {
     "operationId": "CanStart",
-    "description": "Whether work could start here, asked before anything is created.\n\nThis exists because the only other way to find out was to start a task and read an exit code and\na stream of prose. It takes the same choices Start takes and answers from the same code, so a\ncheck that says READY and a Start that refuses cannot disagree.\n\nWhat it CANNOT tell you: whether the credential is still valid at the provider. It answers that\nsomething usable is stored under the name this run would look for, which is a different claim.",
+    "description": "Whether work could start here, asked before anything is created.\n\nThis exists because the only other way to find out was to start a task and read an exit code and\na stream of prose. It takes the same choices Start takes and answers from the same code, so a\ncheck that says READY and a Start that refuses cannot disagree. A directory of the host is the exception: it is no\nchoice here, and Start may refuse it after READY as HostDirectoryRefused.\n\nWhat it CANNOT tell you: whether the credential is still valid at the provider. It answers that\nsomething usable is stored under the name this run would look for, which is a different claim.",
     "parameters": [],
     "responses": {
      "200": {
@@ -337,6 +340,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -614,6 +620,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -892,6 +901,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -1119,7 +1131,7 @@
   "/TaskControl/Describe": {
    "post": {
     "operationId": "Describe",
-    "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket\ncarries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs\none method relies on its function's name and asks nothing else.\n\nprotections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of\nthese words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"security_label\": the processes of a task's container are confined by the machine's SELinux or AppArmor label:\nSELinux enforces and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo. Where\nneither holds, as for an account's own install under AppArmor, the word is not named; tasks start there too.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row: runtime names what it runs under, and lacks the protections it is without; a\ntask started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
+    "description": "What this daemon offers and what it protects a task with, in one answer. A method of the task core, every daemon\nanswers it, one that offers nothing but the core too; on the person's own socket alone, never on a task's.\n\nfunctions names each function of this contract (as porelo-tasks-contract's parts list names them) whose every\nmethod this daemon answers on the person's own socket: SignFor and HandInFetched, which only a task's own socket\ncarries, are not counted. A name says the methods are there, never that a call of them succeeds. A client that needs\none method relies on its function's name and asks nothing else. HostDirectory has no method: its name says that Start\ntakes the members marked with it and does what they say.\n\nprotections names each protection this daemon keeps for a task of the standard runtime that runs here now, as one of\nthese words:\n\"keeps_work_over_stop\": the work of a task is kept over a stop of its container, the files it wrote inside its\nworkspace and outside it.\n\"no_new_privileges\": nothing in a task's container gains a privilege it did not start with.\n\"capabilities_dropped\": a task's container holds no capability beyond the few Porelo adds back.\n\"private_network\": a task's container has a network namespace of its own, where its firewall is loaded.\n\"reaping_init\": the first process of a task's container reaps every process orphaned in it.\n\"memory_limit\": a task's container is held to a memory limit.\n\"processor_limit\": a task's container is held to a processor limit.\n\"process_limit\": a task's container is held to a limit on its number of processes.\n\"security_label\": the processes of a task's container are confined by the machine's SELinux or AppArmor label:\nSELinux enforces and podman labels its containers, or Porelo's AppArmor profile is in force for this Porelo. Where\nneither holds, as for an account's own install under AppArmor, the word is not named; tasks start there too.\n\"egress_enforced\": the programs and hooks the network block needs, to load it and to change it, are there; each\nstart proves the block in its own task and is refused where it does not hold.\n\"credentials_outside\": a task gets stand-ins worthless elsewhere, and the real credential stays outside its\ncontainer. A property of this build's start, which has no other way to hand a task a credential: no probe\nreads it.\n\"gate\": what the git gate needs is there, so a task's work can be held for a person.\nThe first eight are what the container runtime keeps; the last four Porelo reads or keeps itself. A word stands only where\nthe probes it rests on (the same as porelo doctor's, without its proof; no container is started) answered OK\nwithin 10 seconds: one that is degraded, unknown, could not run or did not answer in time leaves its word out, and\nthe call itself does not fail. Where a start is refused on every task, no word is named: a podman that fails\n'podman version', answers a version that cannot be read or is below 5, or whose pause.pid names a process that\ndoes not run, which fails every podman call; OpenSSH or pasta too old; the hooks not registered; nft or nsenter missing, without which the hook that loads a task's\nfirewall refuses its container; or a runtime that tells no process of its tasks. A word says what is kept when\na task runs here now, never that the next start keeps it: each start still proves its own and is refused where\nit does not hold. One whole reading of the probes is answered again for 30 seconds from when it began, so a word\nmay be that old; one that its 10 seconds cut answers its own call alone. The functions are read at each call.\nWhat one task has is in its own row: runtime names what it runs under, and lacks the protections it is without; a\ntask started without a gate is marked there.\n\nBoth lists are sets, in no order a client relies on. A word not named is a protection not there; a word a client\ndoes not know is shown and not relied on.",
     "parameters": [],
     "responses": {
      "200": {
@@ -1170,6 +1182,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -1447,6 +1462,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -1724,6 +1742,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -2001,6 +2022,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -2278,6 +2302,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -2555,6 +2582,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -2832,6 +2862,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -3109,6 +3142,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -3391,6 +3427,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -3674,6 +3713,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -3953,6 +3995,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -4230,6 +4275,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -4513,6 +4561,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -4796,6 +4847,9 @@
           },
           {
            "$ref": "#/components/schemas/ForgeCredentialRefused"
+          },
+          {
+           "$ref": "#/components/schemas/HostDirectoryRefused"
           }
          ]
         }
@@ -5041,10 +5095,10 @@
     "x-mcp": "false the description of the calls is what the MCP tools are made from"
    }
   },
-  "/TaskFiles/HandIn": {
+  "/TaskFiles/FilesOf": {
    "post": {
-    "operationId": "HandIn",
-    "description": "Hands a file to a running task. It appears in the container as /porelo/files/<name>, owned by root and\nreadable by the agent, which cannot change or remove it, and it appears whole or not at all: nothing reaches\nthe task until the last part has arrived and the content's sha256 is what the caller said.\n\nIn parts, because a reply is one message: a whole request, the JSON around 'part' included, may be at most\n8 MiB (8 388 608 bytes), so a part's base64 stays below about 8 000 000 characters. Any part from 1 byte up\nis accepted; parts of at most 2 MiB decoded are recommended, and a client on a slow link sends smaller ones.\nEvery part repeats name, bytes and sha256, and 'offset' is where it starts. A client on another machine\ncarries bytes over this, never a path, so the same call works from anywhere the socket reaches.\n\nA part whose offset is not what the daemon holds for that name, bytes and sha256 is refused as\nPartOutOfOrder, which says where to go on: a client resumes there after a lost connection. A hand-in nobody\ncontinues for 10 minutes is dropped, and the record says nothing of it - it never reached the task. A second\nhand-in of the same name with other bytes or sha256 while one is in flight is refused as HandInInProgress. A file\nHandInFetched is handing in never holds this call back, whatever its name.\n\nA name already in /porelo/files is replaced, and the record says so. The task must be running. Nothing comes\nback out of a task through this or any other method here.",
+    "operationId": "FilesOf",
+    "description": "The files and folders in one folder of a task, one level, for the person alone. Served on the person's own socket only:\na task's own socket answers MethodNotFound and its description lacks the call.\n\nIt needs no accepted reminder, since only names and sizes leave the task, never what a file holds. Sorted by name, case\nignored, at most 1000 entries in one answer. Each call reads the folder anew, so a page may miss or repeat an entry the\nagent made or removed meanwhile. The folder asked for, every link in its path and every link in it lead where they lead\ninside what the task itself sees, a directory a person mounted into it included, and never out of that to the host.\nThe task may be running or stopped, and a stopped one stays stopped. A folder that cannot be read is FolderRefused,\nas Machine's Folder answers it, never with NO_CHECKOUT.",
     "parameters": [],
     "responses": {
      "200": {
@@ -5052,7 +5106,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/HandInAnswer"
+         "$ref": "#/components/schemas/FilesOfAnswer"
         }
        }
       }
@@ -5077,6 +5131,12 @@
           },
           {
            "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
           }
          ]
         }
@@ -5118,6 +5178,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
           }
          ]
         }
@@ -5141,6 +5204,9 @@
           },
           {
            "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
           }
          ]
         }
@@ -5176,6 +5242,221 @@
           },
           {
            "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FilesOfRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false the person looks through a task's files to take one out",
+    "x-porelo-since": 3,
+    "x-porelo-function": "TakeOut"
+   }
+  },
+  "/TaskFiles/HandIn": {
+   "post": {
+    "operationId": "HandIn",
+    "description": "Hands a file to a running task. It appears in the container as /porelo/files/<name>, owned by root and\nreadable by the agent, which cannot change or remove it, and it appears whole or not at all: nothing reaches\nthe task until the last part has arrived and the content's sha256 is what the caller said.\n\nIn parts, because a reply is one message: a whole request, the JSON around 'part' included, may be at most\n8 MiB (8 388 608 bytes), so a part's base64 stays below about 8 000 000 characters. Any part from 1 byte up\nis accepted; parts of at most 2 MiB decoded are recommended, and a client on a slow link sends smaller ones.\nEvery part repeats name, bytes and sha256, and 'offset' is where it starts. A client on another machine\ncarries bytes over this, never a path, so the same call works from anywhere the socket reaches.\n\nA part whose offset is not what the daemon holds for that name, bytes and sha256 is refused as\nPartOutOfOrder, which says where to go on: a client resumes there after a lost connection. A hand-in nobody\ncontinues for 10 minutes is dropped, and the record says nothing of it - it never reached the task. A second\nhand-in of the same name with other bytes or sha256 while one is in flight is refused as HandInInProgress. A file\nHandInFetched is handing in never holds this call back, whatever its name.\n\nA name already in /porelo/files is replaced, and the record says so. The task must be running. This call brings\nnothing back: TakeOut takes a file out of a task, for the person alone and after the reminder.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HandInAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotRunning"
+          },
+          {
+           "$ref": "#/components/schemas/PartOutOfOrder"
+          },
+          {
+           "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
           }
          ]
         }
@@ -5273,6 +5554,12 @@
           },
           {
            "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
           }
          ]
         }
@@ -5314,6 +5601,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
           }
          ]
         }
@@ -5337,6 +5627,9 @@
           },
           {
            "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
           }
          ]
         }
@@ -5372,6 +5665,9 @@
           },
           {
            "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
           }
          ]
         }
@@ -5437,7 +5733,7 @@
   "/TaskFiles/HandIns": {
    "post": {
     "operationId": "HandIns",
-    "description": "Every hand-in, replacement and removal under a task's name, oldest first: of every run that carried the\nname, told apart by 'run' - and also after the task is gone, since the record is kept in the state\ndirectory. It names the files and never holds their content. It records what these methods did; a file\ncopied into a container by other means is not in it.",
+    "description": "Every hand-in, replacement and removal under a task's name, oldest first: of every run that carried the\nname, told apart by 'run' - and also after the task is gone, since the record is kept in the state\ndirectory. It names the files and never holds their content. It records what HandIn, HandInFetched and TakeBack did; a\nfile copied into a container by other means is not in it, nor is one TakeOut took out.",
     "parameters": [],
     "responses": {
      "200": {
@@ -5470,6 +5766,12 @@
           },
           {
            "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
           }
          ]
         }
@@ -5511,6 +5813,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
           }
          ]
         }
@@ -5534,6 +5839,9 @@
           },
           {
            "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
           }
          ]
         }
@@ -5569,6 +5877,9 @@
           },
           {
            "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
           }
          ]
         }
@@ -5666,6 +5977,12 @@
           },
           {
            "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
           }
          ]
         }
@@ -5707,6 +6024,9 @@
           },
           {
            "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
           }
          ]
         }
@@ -5730,6 +6050,9 @@
           },
           {
            "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
           }
          ]
         }
@@ -5765,6 +6088,9 @@
           },
           {
            "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
           }
          ]
         }
@@ -5824,6 +6150,218 @@
     },
     "x-mcp": "false what a person hands into a task",
     "x-porelo-function": "TaskFiles"
+   }
+  },
+  "/TaskFiles/TakeOut": {
+   "post": {
+    "operationId": "TakeOut",
+    "description": "Takes one file out of a task, in parts, for the person alone. Served on the person's own socket only: a task's own\nsocket answers MethodNotFound and its description lacks the call.\n\nThe first call copies the whole file, answers nothing before the copy is complete, and every part is read from that\ncopy and never from the task again, so the parts fit together though the agent changes the file meanwhile. The limit\nholds for the bytes read, whatever size the file says it has. The first answer names the copy, the whole file's bytes and its sha256; the caller goes on\nat offset plus the part's length until it holds bytes, and believes the file only when the sha256 is right. After a\nlost connection it goes on where it stopped, with the same copy. An empty file is a success with an empty part, and so\nis an offset equal to bytes. A copy belongs to its task, to that run of it (Task.run) and to its path: with another one it is CopyGone. It stays\nafter the last part, so an answer that was lost can be asked for again, and goes once an offset equal to bytes was\nanswered, when nobody asked for a part for 10 minutes, and when the daemon starts again; CopyGone then says to begin\nanew, and a new copy may hold other bytes.\n\nEvery part of the path, links in it too, is followed inside what the task itself sees, a\ndirectory a person mounted into it included, and never leads out of that to the host. Only a plain file comes out. The\ntask may be running or stopped, and a stopped one stays stopped. Porelo writes down who took which file out, with its\npath, bytes and sha256, in a record of its own that HandIns does not list.",
+    "parameters": [],
+    "responses": {
+     "200": {
+      "description": "The request has succeeded.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/TakeOutAnswer"
+        }
+       }
+      }
+     },
+     "403": {
+      "description": "A Stop, a Start bringing a task back, or another call naming a task, named a task the caller did not\nstart, or none; any call but Stop may also name the caller itself. 'parent' is the task that did, \"\"\nfor one a person started or none.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/NotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectNotItsOwn"
+          },
+          {
+           "$ref": "#/components/schemas/NotTheTasksPush"
+          },
+          {
+           "$ref": "#/components/schemas/NotAllowed"
+          },
+          {
+           "$ref": "#/components/schemas/FirstStartRefused"
+          },
+          {
+           "$ref": "#/components/schemas/ReminderNotAccepted"
+          },
+          {
+           "$ref": "#/components/schemas/FolderRefused"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "404": {
+      "description": "A call that is not there, or one this socket does not offer: 'method' is the call as its path names it, such as\nTaskControl/List.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/MethodNotFound"
+          },
+          {
+           "$ref": "#/components/schemas/NoConversation"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchDestination"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchTask"
+          },
+          {
+           "$ref": "#/components/schemas/UnknownForge"
+          },
+          {
+           "$ref": "#/components/schemas/NoPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchLog"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPullRequest"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchProject"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchFile"
+          },
+          {
+           "$ref": "#/components/schemas/NoSuchPath"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "409": {
+      "description": "Start refuses a repository reached over ssh at a host this machine never met, before anything is\nmade: CanStart answers the same as UNKNOWN_HOST_KEY. detail says what to do.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UnknownHostKey"
+          },
+          {
+           "$ref": "#/components/schemas/NotRunning"
+          },
+          {
+           "$ref": "#/components/schemas/PartOutOfOrder"
+          },
+          {
+           "$ref": "#/components/schemas/HandInInProgress"
+          },
+          {
+           "$ref": "#/components/schemas/CopyGone"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "A member of the request is wrong: 'parameter' names its place, such as identity.repositories[0], and never what was\nsent.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/InvalidParameter"
+          },
+          {
+           "$ref": "#/components/schemas/StreamRequired"
+          },
+          {
+           "$ref": "#/components/schemas/ProjectRequired"
+          },
+          {
+           "$ref": "#/components/schemas/FileNameRefused"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPicture"
+          },
+          {
+           "$ref": "#/components/schemas/PictureTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileTooLarge"
+          },
+          {
+           "$ref": "#/components/schemas/FileDiffers"
+          },
+          {
+           "$ref": "#/components/schemas/NotAPlainFile"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "500": {
+      "description": "Anything else that went wrong. The message is for a person, not for a client to match on.",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/Failed"
+          },
+          {
+           "$ref": "#/components/schemas/EcosystemsNotListed"
+          }
+         ]
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Start refuses a repository whose upstream cannot be read when there is no mirror yet to start from,\nbefore anything is made: CanStart answers the same as UPSTREAM_<cause>. 'cause' is KEY_REFUSED,\nNOT_FOUND, UNREACHABLE or UNREADABLE, or UNKNOWN_HOST_KEY for a host whose key changed since it was\ntrusted; 'fix' is the command that helps, or \"\".",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/UpstreamUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/CheckImpossible"
+          },
+          {
+           "$ref": "#/components/schemas/PlaceUnreadable"
+          },
+          {
+           "$ref": "#/components/schemas/VaultLocked"
+          }
+         ]
+        }
+       }
+      }
+     }
+    },
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TakeOutRequest"
+       }
+      }
+     }
+    },
+    "x-mcp": "false only the person takes a file out of a task, after the reminder",
+    "x-porelo-since": 3,
+    "x-porelo-function": "TakeOut"
    }
   },
   "/TaskReports/Done": {
@@ -42632,6 +43170,50 @@
      "egress"
     ]
    },
+   "HostDirectoryReason": {
+    "type": "string",
+    "description": "Why a directory of the host is not mounted.\n\n- `NOT_ACCEPTED`: The start does not say that the person accepted the reminder. Judged first, before the disk is read.\n- `NOT_THERE`: Nothing stands at the path.\n- `NO_FOLDER`: What stands there is no directory.\n- `KEPT_CLOSED`: It is, holds or lies in what no task may see, by whatever path or link it was named: Porelo's own\nconfiguration, data, state and runtime directory with the sockets, and the person's SSH directory. The person's\nacceptance does not lift it.\n- `NO_ACCESS_LISTS`: Its file system has no access lists, without which the task could not work in it.\n- `REPLACED`: Another directory stands at the path than the one the task was made with, or than the one just judged.",
+    "x-porelo-words": [
+     "NOT_ACCEPTED",
+     "NOT_THERE",
+     "NO_FOLDER",
+     "KEPT_CLOSED",
+     "NO_ACCESS_LISTS",
+     "REPLACED"
+    ]
+   },
+   "HostDirectoryRefused": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "HostDirectoryRefused"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "reason": {
+        "$ref": "#/components/schemas/HostDirectoryReason"
+       }
+      },
+      "required": [
+       "path",
+       "reason"
+      ]
+     }
+    },
+    "description": "The directory of the host is not mounted, and no task starts without it; 'reason' says why. It also answers a start\nthat brings a task back, with NOT_THERE or REPLACED: the task stays stopped, with its work.",
+    "x-porelo-kind": "refused"
+   },
    "HostKey": {
     "type": "object",
     "required": [
@@ -43011,6 +43593,27 @@
      "UNATTENDED"
     ],
     "description": "How a person is meant to be involved in a task.\n\n- `SHELL`: A terminal in the container, driven by hand.\n- `AGENT`: The agent's own session, attached, with a person working through it.\n- `UNATTENDED`: Started with a prompt and left to run. Nobody is expected to be watching."
+   },
+   "MountedDirectory": {
+    "type": "object",
+    "required": [
+     "path"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "Its absolute path on the machine the task runs on; \"\" when the task has none."
+     },
+     "place": {
+      "type": "string",
+      "description": "Where it stands in the task, an absolute path in its container. Absent when the task has none."
+     },
+     "accepted": {
+      "type": "string",
+      "description": "UTC, when the person accepted the reminder. Absent when the task has none."
+     }
+    },
+    "description": "The directory of the host a person had mounted into a task, or that there is none."
    },
    "Need": {
     "type": "object",
@@ -45888,6 +46491,7 @@
      "parameters",
      "run",
      "handInLimit",
+     "takeOutLimit",
      "files",
      "builds",
      "buildReader",
@@ -46190,6 +46794,15 @@
       "type": "integer",
       "format": "int64",
       "description": "The bytes one file handed to this task may have: the project's limits.hand_in when it started (64 MiB\nunless the project file says otherwise), fixed for the task's life like its other limits. A client\nrefuses a larger file before reading it; HandIn refuses it too, as FileTooLarge."
+     },
+     "takeOutLimit": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The bytes one file taken out of this task may have: the project's limits.take_out when the task was made (64 MiB\nunless the project file says otherwise, and for a task made before the setting), fixed for the task's life. A\nclient refuses a larger file before it asks for a part; TakeOut refuses it too, as FileTooLarge."
+     },
+     "hostDirectory": {
+      "$ref": "#/components/schemas/MountedDirectory",
+      "description": "The directory of the host that is mounted into this task. An empty path says that the task has none. Absent, the\ndaemon cannot say: the task's record cannot be read, or the daemon is older than 1.16. From a daemon that offers\nHostDirectory, a client about to remove a task and make it anew takes absent as not known, never as none, and\nremoves nothing. A daemon that does not offer it mounts none."
      },
      "files": {
       "type": "array",
@@ -46816,6 +47429,34 @@
     ],
     "x-porelo-common": true
    },
+   "CopyGone": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "CopyGone"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "copy": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "copy"
+      ]
+     }
+    },
+    "description": "The daemon holds no such copy for this task and path any more: begin anew, without copy and at offset 0.",
+    "x-porelo-kind": "conflict"
+   },
    "FileDiffers": {
     "type": "object",
     "required": [
@@ -46848,6 +47489,17 @@
     "description": "The parts did not add up to the sha256 that was said, or ran past 'bytes'. Nothing was placed.",
     "x-porelo-kind": "invalid"
    },
+   "FileKind": {
+    "type": "string",
+    "description": "What stands at a path that is no plain file.",
+    "x-porelo-words": [
+     "FOLDER",
+     "PIPE",
+     "SOCKET",
+     "DEVICE",
+     "OTHER"
+    ]
+   },
    "FileTooLarge": {
     "type": "object",
     "required": [
@@ -46879,8 +47531,109 @@
       ]
      }
     },
-    "description": "The file has more bytes than the task's handInLimit. Refused before any byte is kept.",
+    "description": "The file has more bytes than the task lets through, which 'limit' says: its handInLimit for a file handed in, refused\nbefore any byte is kept, its takeOutLimit for TakeOut, refused before any byte is answered.",
     "x-porelo-kind": "invalid"
+   },
+   "FilesOfAnswer": {
+    "type": "object",
+    "required": [
+     "path",
+     "home",
+     "entries"
+    ],
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "The folder as it was named, without . and .. in it; a link in it stays."
+     },
+     "parent": {
+      "type": "string",
+      "description": "The folder above it, absent for the root."
+     },
+     "home": {
+      "type": "string",
+      "description": "Always /workspace, where the task's work is."
+     },
+     "entries": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/TaskFileEntry"
+      }
+     },
+     "next": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The from of the entries after these, absent when there are none."
+     }
+    },
+    "description": "The answer of FilesOf."
+   },
+   "FilesOfRequest": {
+    "type": "object",
+    "required": [
+     "task"
+    ],
+    "properties": {
+     "task": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "The folder's absolute path in the task's container. Absent: /workspace. One that is not absolute is InvalidParameter."
+     },
+     "hidden": {
+      "type": "boolean",
+      "description": "Whether files and folders whose name begins with a dot are listed too. Absent: they are not."
+     },
+     "from": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The next of the page before. Absent: the first page."
+     }
+    },
+    "description": "The request of FilesOf."
+   },
+   "FolderReason": {
+    "type": "string",
+    "description": "Why a folder is not read: it is not there, is no folder, the account cannot open it, or, for Checkout, git takes it\nfor no repository of this account.\n\nOne of `NOT_THERE`, `NO_FOLDER`, `NO_ACCESS`, `NO_CHECKOUT`.",
+    "x-porelo-words": [
+     "NOT_THERE",
+     "NO_FOLDER",
+     "NO_ACCESS",
+     "NO_CHECKOUT"
+    ]
+   },
+   "FolderRefused": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "FolderRefused"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "reason": {
+        "$ref": "#/components/schemas/FolderReason"
+       }
+      },
+      "required": [
+       "path",
+       "reason"
+      ]
+     }
+    },
+    "description": "The folder is not read; 'reason' says why.",
+    "x-porelo-kind": "refused"
    },
    "HandIn": {
     "type": "object",
@@ -47111,6 +47864,70 @@
     "description": "The task holds no handed-in file of that name.",
     "x-porelo-kind": "unknown"
    },
+   "NoSuchPath": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NoSuchPath"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "task": {
+        "type": "string"
+       },
+       "path": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "task",
+       "path"
+      ]
+     }
+    },
+    "description": "Nothing stands at that path in the task, or a link there leads nowhere.",
+    "x-porelo-kind": "unknown"
+   },
+   "NotAPlainFile": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "NotAPlainFile"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       },
+       "kind": {
+        "$ref": "#/components/schemas/FileKind"
+       }
+      },
+      "required": [
+       "path",
+       "kind"
+      ]
+     }
+    },
+    "description": "Only a plain file is taken out; 'kind' says what stands there.",
+    "x-porelo-kind": "invalid"
+   },
    "NotRunning": {
     "type": "object",
     "required": [
@@ -47136,7 +47953,7 @@
       ]
      }
     },
-    "description": "A file goes only to a running task, and only a running task gives one back.",
+    "description": "HandIn, HandInFetched and TakeBack need a running task. TakeOut and FilesOf never answer it: they serve a stopped one too.",
     "x-porelo-kind": "conflict"
    },
    "PartOutOfOrder": {
@@ -47172,6 +47989,34 @@
     "description": "The part does not start where the daemon is: go on at 'received'.",
     "x-porelo-kind": "conflict"
    },
+   "ReminderNotAccepted": {
+    "type": "object",
+    "required": [
+     "error",
+     "parameters"
+    ],
+    "properties": {
+     "error": {
+      "type": "string",
+      "enum": [
+       "ReminderNotAccepted"
+      ]
+     },
+     "parameters": {
+      "type": "object",
+      "properties": {
+       "path": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "path"
+      ]
+     }
+    },
+    "description": "A file is taken out only when the person accepted the reminder for it; nothing was read.",
+    "x-porelo-kind": "refused"
+   },
    "TakeBackAnswer": {
     "type": "object",
     "required": [
@@ -47199,6 +48044,115 @@
      }
     },
     "description": "The request of TakeBack."
+   },
+   "TakeOutAnswer": {
+    "type": "object",
+    "required": [
+     "copy",
+     "name",
+     "bytes",
+     "sha256",
+     "offset",
+     "part"
+    ],
+    "properties": {
+     "copy": {
+      "type": "string",
+      "description": "The copy every further part is read from, a name the daemon drew."
+     },
+     "name": {
+      "type": "string",
+      "description": "The last segment of the path asked for. The agent chose it: it is a proposal to show as text, never a path to\nwrite to. The person chooses where the file goes; a client takes over no right to run it and never opens it by\nitself."
+     },
+     "bytes": {
+      "type": "integer",
+      "format": "int64",
+      "description": "The whole file's size."
+     },
+     "sha256": {
+      "type": "string",
+      "description": "The whole file's sha256, lower-case hex."
+     },
+     "offset": {
+      "type": "integer",
+      "format": "int64",
+      "description": "Where this part starts, as asked."
+     },
+     "part": {
+      "type": "string",
+      "description": "The part, base64, at most 2 MiB (2 097 152 bytes) decoded; empty only where offset equals bytes."
+     }
+    },
+    "description": "The answer of TakeOut: one part, and what the whole file is."
+   },
+   "TakeOutRequest": {
+    "type": "object",
+    "required": [
+     "task",
+     "path",
+     "accepted",
+     "offset"
+    ],
+    "properties": {
+     "task": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "The file's absolute path in the task's container, such as /workspace/shop/report.pdf. One that is not absolute is\nInvalidParameter naming path. Every part repeats it."
+     },
+     "accepted": {
+      "type": "boolean",
+      "description": "True says that the person was reminded, for this one file, that it comes from an agent and may do harm when it is\nopened or run, and goes on; a yes to one file is none to another. False is\nReminderNotAccepted, before anything is read; left out, null or no truth value it is InvalidParameter naming\naccepted. Every part repeats it."
+     },
+     "offset": {
+      "type": "integer",
+      "format": "int64",
+      "description": "Where the part starts, 0 for the first; below 0 or above the file's bytes is InvalidParameter naming offset."
+     },
+     "copy": {
+      "type": "string",
+      "description": "The copy the first answer named; every later part names it. Absent, a new copy is made, and offset is then 0, or\nInvalidParameter naming offset."
+     }
+    },
+    "description": "The request of TakeOut."
+   },
+   "TaskFileEntry": {
+    "type": "object",
+    "required": [
+     "name",
+     "folder",
+     "link",
+     "readable"
+    ],
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Its name; what is no valid text and each control character in it is replaced by U+FFFD."
+     },
+     "path": {
+      "type": "string",
+      "description": "Its absolute path in the container, to ask with. Absent where a character of the name was replaced: shown, not to be chosen."
+     },
+     "folder": {
+      "type": "boolean",
+      "description": "Whether it opens as a folder; true for a link that leads to one."
+     },
+     "link": {
+      "type": "boolean",
+      "description": "Whether it is a link."
+     },
+     "readable": {
+      "type": "boolean",
+      "description": "Whether it can be opened, as a folder, or taken out, as a file. False for a link that leads nowhere, for a pipe, a\nsocket or a device, and for what the daemon cannot read."
+     },
+     "bytes": {
+      "type": "integer",
+      "format": "int64",
+      "description": "A plain file's size, through a link the size of the file it leads to. Absent for everything else."
+     }
+    },
+    "description": "One file or folder in a folder of a task. Its name is the agent's: show it as text, never as markup, a command or a\npath of the person's machine, and make characters nobody sees visible, such as those that turn the direction of writing."
    },
    "DoneAnswer": {
     "type": "object",
@@ -60434,48 +61388,6 @@
     },
     "description": "One folder in a folder."
    },
-   "FolderReason": {
-    "type": "string",
-    "description": "Why a folder is not read: it is not there, is no folder, the account cannot open it, or, for Checkout, git takes it\nfor no repository of this account.\n\nOne of `NOT_THERE`, `NO_FOLDER`, `NO_ACCESS`, `NO_CHECKOUT`.",
-    "x-porelo-words": [
-     "NOT_THERE",
-     "NO_FOLDER",
-     "NO_ACCESS",
-     "NO_CHECKOUT"
-    ]
-   },
-   "FolderRefused": {
-    "type": "object",
-    "required": [
-     "error",
-     "parameters"
-    ],
-    "properties": {
-     "error": {
-      "type": "string",
-      "enum": [
-       "FolderRefused"
-      ]
-     },
-     "parameters": {
-      "type": "object",
-      "properties": {
-       "path": {
-        "type": "string"
-       },
-       "reason": {
-        "$ref": "#/components/schemas/FolderReason"
-       }
-      },
-      "required": [
-       "path",
-       "reason"
-      ]
-     }
-    },
-    "description": "The folder is not read; 'reason' says why.",
-    "x-porelo-kind": "refused"
-   },
    "FolderRequest": {
     "type": "object",
     "properties": {
@@ -60937,9 +61849,14 @@
      "name": "TaskControl",
      "mandatory": true,
      "since": 0
+    },
+    {
+     "name": "HostDirectory",
+     "mandatory": false,
+     "since": 16
     }
    ],
-   "version": "1.15"
+   "version": "1.16"
   },
   {
    "service": "task-files",
@@ -60949,9 +61866,14 @@
      "name": "TaskFiles",
      "mandatory": true,
      "since": 0
+    },
+    {
+     "name": "TakeOut",
+     "mandatory": false,
+     "since": 3
     }
    ],
-   "version": "1.2"
+   "version": "1.3"
   },
   {
    "service": "task-reports",

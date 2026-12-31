@@ -20,6 +20,7 @@ public final class TaskFilesErrors {
         return switch (answered.error()) {
             case "CheckImpossible" ->
                     org.fuin.porelo.contracts.daemon.common.CheckImpossible.typed(answered);
+            case "CopyGone" -> CopyGone.typed(answered);
             case "EcosystemsNotListed" ->
                     org.fuin.porelo.contracts.daemon.common.EcosystemsNotListed.typed(answered);
             case "Failed" -> org.fuin.porelo.contracts.daemon.common.Failed.typed(answered);
@@ -29,6 +30,7 @@ public final class TaskFilesErrors {
             case "FileTooLarge" -> FileTooLarge.typed(answered);
             case "FirstStartRefused" ->
                     org.fuin.porelo.contracts.daemon.common.FirstStartRefused.typed(answered);
+            case "FolderRefused" -> FolderRefused.typed(answered);
             case "HandInInProgress" -> HandInInProgress.typed(answered);
             case "NoConversation" ->
                     org.fuin.porelo.contracts.daemon.common.NoConversation.typed(answered);
@@ -38,6 +40,7 @@ public final class TaskFilesErrors {
                     org.fuin.porelo.contracts.daemon.common.NoSuchDestination.typed(answered);
             case "NoSuchFile" -> NoSuchFile.typed(answered);
             case "NoSuchLog" -> org.fuin.porelo.contracts.daemon.common.NoSuchLog.typed(answered);
+            case "NoSuchPath" -> NoSuchPath.typed(answered);
             case "NoSuchProject" ->
                     org.fuin.porelo.contracts.daemon.common.NoSuchProject.typed(answered);
             case "NoSuchPullRequest" ->
@@ -45,6 +48,7 @@ public final class TaskFilesErrors {
             case "NoSuchTask" -> org.fuin.porelo.contracts.daemon.common.NoSuchTask.typed(answered);
             case "NotAPicture" ->
                     org.fuin.porelo.contracts.daemon.common.NotAPicture.typed(answered);
+            case "NotAPlainFile" -> NotAPlainFile.typed(answered);
             case "NotAllowed" -> org.fuin.porelo.contracts.daemon.common.NotAllowed.typed(answered);
             case "NotItsOwn" -> org.fuin.porelo.contracts.daemon.common.NotItsOwn.typed(answered);
             case "NotRunning" -> NotRunning.typed(answered);
@@ -59,6 +63,7 @@ public final class TaskFilesErrors {
                     org.fuin.porelo.contracts.daemon.common.ProjectNotItsOwn.typed(answered);
             case "ProjectRequired" ->
                     org.fuin.porelo.contracts.daemon.common.ProjectRequired.typed(answered);
+            case "ReminderNotAccepted" -> ReminderNotAccepted.typed(answered);
             case "UnknownForge" ->
                     org.fuin.porelo.contracts.daemon.common.UnknownForge.typed(answered);
             case "UnknownHostKey" ->

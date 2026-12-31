@@ -20,7 +20,7 @@ final class SilentTask {
     private static final String FLAGS =
             "running noAgent certified screenUnproven sessionContinued projectServices";
     private static final String NUMBERS =
-            "helpers minutes inboxWaiting reports waiting handInLimit";
+            "helpers minutes inboxWaiting reports waiting handInLimit takeOutLimit";
     private static final String LISTS = "landed files builds rights toolGrants readLanded sources";
     private static final String MAPS = "credentials grants parameters";
 
