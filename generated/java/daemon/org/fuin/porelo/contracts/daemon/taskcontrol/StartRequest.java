@@ -27,6 +27,13 @@ import org.jspecify.annotations.Nullable;
  * @param short_ Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore
  *     or porelo- prefix. Recorded at creation, alongside the project's short spelling; an existing
  *     task keeps its name. Container creation currently retains the legacy name.
+ * @param display The name a person is shown for the task, given back as display by its row and by
+ *     its running start. One line of 1 to 100 characters, counted as code points, without control
+ *     characters and without the separators U+2028 and U+2029. Any other is refused as
+ *     InvalidParameter naming display, before anything is made, in a dry run too; it is never cut.
+ *     It need not be unique, no call takes it, and no name, key, certificate or right comes from
+ *     it. A start that brings back a task keeps the one the task has, or none. Default: none. Not
+ *     offered through a task's MCP start.
  * @param project Project NAME, as Projects.name gives it. REQUIRED - there is no default directory
  *     any more.
  * @param agent Agent to run, by the name Agents reports. Default: the agent the project file names
@@ -261,6 +268,11 @@ import org.jspecify.annotations.Nullable;
  *     before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before
  *     its container gives its key back; after that the key is spent. A task's endpoint cannot give
  *     it (ParameterNotAllowed). Default: none, and the start certifies as before.
+ * @param certificateMeantToEnd Says that the task's work is meant to end with the time its key was
+ *     released for, as an analysis's is; its row says so in certificateMeantToEnd. It changes no
+ *     certificate, no end and no right. true without certifiedAhead is refused as InvalidParameter
+ *     naming certificateMeantToEnd, before anything is made, since such a task has no released
+ *     time. Omitted means false. Not offered through a task's MCP start.
  * @param conversation The conversation of its project the task is put into, [a-z][a-z0-9-]{0,47}:
  *     any other name is refused with exitCode 64 before anything is made. Kept with the task: one
  *     brought back keeps it, and naming another is refused with exitCode 64. Absent, the task is in
@@ -335,6 +347,7 @@ import org.jspecify.annotations.Nullable;
 public record StartRequest(
         @Nullable String task,
         @Nullable String short_,
+        @Nullable String display,
         @Nullable String project,
         @Nullable String agent,
         @Nullable String provider,
@@ -373,6 +386,7 @@ public record StartRequest(
         @Nullable Long minutes,
         @Nullable String callerKey,
         @Nullable String certifiedAhead,
+        @Nullable Boolean certificateMeantToEnd,
         @Nullable String conversation,
         @Nullable Boolean certify,
         @Nullable Boolean steps,
@@ -391,6 +405,7 @@ public record StartRequest(
                     members_ -> {
                         final String task = members_.optional("task", Shapes.TEXT);
                         final String short_ = members_.optional("short", Shapes.TEXT);
+                        final String display = members_.optional("display", Shapes.TEXT);
                         final String project = members_.optional("project", Shapes.TEXT);
                         final String agent = members_.optional("agent", Shapes.TEXT);
                         final String provider = members_.optional("provider", Shapes.TEXT);
@@ -438,6 +453,8 @@ public record StartRequest(
                         final String callerKey = members_.optional("callerKey", Shapes.TEXT);
                         final String certifiedAhead =
                                 members_.optional("certifiedAhead", Shapes.TEXT);
+                        final Boolean certificateMeantToEnd =
+                                members_.optional("certificateMeantToEnd", Shapes.TRUTH);
                         final String conversation = members_.optional("conversation", Shapes.TEXT);
                         final Boolean certify = members_.optional("certify", Shapes.TRUTH);
                         final Boolean steps = members_.optional("steps", Shapes.TRUTH);
@@ -460,6 +477,7 @@ public record StartRequest(
                         return new StartRequest(
                                 task,
                                 short_,
+                                display,
                                 project,
                                 agent,
                                 provider,
@@ -498,6 +516,7 @@ public record StartRequest(
                                 minutes,
                                 callerKey,
                                 certifiedAhead,
+                                certificateMeantToEnd,
                                 conversation,
                                 certify,
                                 steps,
@@ -539,6 +558,9 @@ public record StartRequest(
         }
         if (this.short_ != null) {
             document.put("short", this.short_);
+        }
+        if (this.display != null) {
+            document.put("display", this.display);
         }
         if (this.project != null) {
             document.put("project", this.project);
@@ -655,6 +677,9 @@ public record StartRequest(
         if (this.certifiedAhead != null) {
             document.put("certifiedAhead", this.certifiedAhead);
         }
+        if (this.certificateMeantToEnd != null) {
+            document.put("certificateMeantToEnd", this.certificateMeantToEnd);
+        }
         if (this.conversation != null) {
             document.put("conversation", this.conversation);
         }
@@ -706,6 +731,7 @@ public record StartRequest(
         return new Builder()
                 .task(this.task)
                 .short_(this.short_)
+                .display(this.display)
                 .project(this.project)
                 .agent(this.agent)
                 .provider(this.provider)
@@ -744,6 +770,7 @@ public record StartRequest(
                 .minutes(this.minutes)
                 .callerKey(this.callerKey)
                 .certifiedAhead(this.certifiedAhead)
+                .certificateMeantToEnd(this.certificateMeantToEnd)
                 .conversation(this.conversation)
                 .certify(this.certify)
                 .steps(this.steps)
@@ -759,19 +786,21 @@ public record StartRequest(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "StartRequest[task, short_, project, agent, provider, credentialType, waitForSignIn,"
-                   + " stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials,"
-                   + " parameters, branch, online, from, fromLanded, goesOnIn, noGate,"
+        return "StartRequest[task, short_, display, project, agent, provider, credentialType,"
+                   + " waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository,"
+                   + " credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate,"
                    + " allRepositories, readOnly, result, given, screenGiven, dryRun, clearance,"
                    + " rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns,"
-                   + " subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps,"
-                   + " rights, toolGrants, readLanded, projectServices, place, sources, checkout]";
+                   + " subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd,"
+                   + " conversation, certify, steps, rights, toolGrants, readLanded,"
+                   + " projectServices, place, sources, checkout]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable String task;
         private @Nullable String short_;
+        private @Nullable String display;
         private @Nullable String project;
         private @Nullable String agent;
         private @Nullable String provider;
@@ -810,6 +839,7 @@ public record StartRequest(
         private @Nullable Long minutes;
         private @Nullable String callerKey;
         private @Nullable String certifiedAhead;
+        private @Nullable Boolean certificateMeantToEnd;
         private @Nullable String conversation;
         private @Nullable Boolean certify;
         private @Nullable Boolean steps;
@@ -842,6 +872,17 @@ public record StartRequest(
          */
         public Builder short_(final @Nullable String value) {
             this.short_ = value;
+            return this;
+        }
+
+        /**
+         * Sets display.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder display(final @Nullable String value) {
+            this.display = value;
             return this;
         }
 
@@ -1264,6 +1305,17 @@ public record StartRequest(
         }
 
         /**
+         * Sets certificateMeantToEnd.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder certificateMeantToEnd(final @Nullable Boolean value) {
+            this.certificateMeantToEnd = value;
+            return this;
+        }
+
+        /**
          * Sets conversation.
          *
          * @param value The value, or {@code null} for none.
@@ -1383,6 +1435,7 @@ public record StartRequest(
             return new StartRequest(
                     this.task,
                     this.short_,
+                    this.display,
                     this.project,
                     this.agent,
                     this.provider,
@@ -1421,6 +1474,7 @@ public record StartRequest(
                     this.minutes,
                     this.callerKey,
                     this.certifiedAhead,
+                    this.certificateMeantToEnd,
                     this.conversation,
                     this.certify,
                     this.steps,

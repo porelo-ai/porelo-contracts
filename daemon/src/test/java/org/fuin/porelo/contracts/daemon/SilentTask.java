@@ -30,7 +30,20 @@ final class SilentTask {
 
     private SilentTask() {}
 
+    /** A row whose certificate is not meant to end, unless {@code more} says it. */
     static Task task(final String more) {
+        final String member = "certificateMeantToEnd";
+        return Task.read(
+                        Json.parseExact(
+                                document(
+                                        more.contains(member)
+                                                ? more
+                                                : more + ",\"" + member + "\":false")))
+                .orThrow();
+    }
+
+    /** The row's text without whether its certificate is meant to end, which {@code more} adds. */
+    static String document(final String more) {
         final String members =
                 Stream.of(
                                 members(TEXTS, "\"\""),
@@ -40,6 +53,6 @@ final class SilentTask {
                                 members(MAPS, "{}"))
                         .flatMap(each -> each)
                         .collect(Collectors.joining(","));
-        return Task.read(Json.parseExact("{" + members + more + "}")).orThrow();
+        return "{" + members + more + "}";
     }
 }

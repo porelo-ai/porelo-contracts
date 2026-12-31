@@ -1,0 +1,2 @@
+title: The contract TaskControl is 1.15. A start can give its task a name for a person in `display`, and can say with `certificateMeantToEnd` that its work ends with the time its key was released for. A task's row says so too, so that nobody is asked for another certificate.
+type: added

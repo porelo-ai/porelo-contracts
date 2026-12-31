@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.14.
+/// The contract TaskControl 1.15.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 14;
+  static const major = 1, minor = 15;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -615,9 +615,8 @@ final class Agent {
   /// How this agent logs itself in, as arguments to its own binary, and where that is described.
   ///
   /// Declared by the agent, never guessed here: some agents open a browser and some print a link and a code, and only
-  /// the second kind works on a machine somebody reaches over ssh. A client runs these in a TERMINAL on that machine -
-  /// the login writes into the agent's own config directory, and 'porelo vault import <agent>' then takes what it wrote
-  /// into the vault.
+  /// the second kind works on a machine somebody reaches over ssh. A client runs loginCommand in a TERMINAL on that
+  /// machine: the login runs in a container of its own, and what it makes goes into the vault.
   ///
   /// canLogIn is false for most agents: one whose credential is an API key has nothing to log in to, and the manifest
   /// saying nothing is how it says so.
@@ -826,9 +825,9 @@ final class CanStartAnswer {
   /// that builds it is a second place it can drift.
   final List<String> storeCommand;
 
-  /// What to run ON THAT MACHINE to copy what the agent already holds into the vault, as arguments, with
-  /// CREDENTIAL_MISSING for an agent found signed in by a route the import can take. Empty otherwise. Offer it before
-  /// storeCommand, since nothing has to be retyped.
+  /// What to run ON THAT MACHINE to copy the API key the agent already holds into the vault, as arguments, with
+  /// CREDENTIAL_MISSING. Empty otherwise, also for an agent found signed in with a subscription, whose sign-in is never
+  /// copied: the person signs in for Porelo instead. Offer it before storeCommand, since nothing has to be retyped.
   final List<String> importCommand;
 
   /// Where the agent was named: FLAG, PROJECT (the repository's own agent in the project file), SIGNED_IN (the one
@@ -2907,6 +2906,7 @@ final class StartRequest {
   const StartRequest({
     this.task,
     this.short,
+    this.display,
     this.project,
     this.agent,
     this.provider,
@@ -2945,6 +2945,7 @@ final class StartRequest {
     this.minutes,
     this.callerKey,
     this.certifiedAhead,
+    this.certificateMeantToEnd,
     this.conversation,
     this.certify,
     this.steps,
@@ -2962,6 +2963,7 @@ final class StartRequest {
     return StartRequest(
       task: members.optional('task', Members.text),
       short: members.optional('short', Members.text),
+      display: members.optional('display', Members.text),
       project: members.optional('project', Members.text),
       agent: members.optional('agent', Members.text),
       provider: members.optional('provider', Members.text),
@@ -3000,6 +3002,7 @@ final class StartRequest {
       minutes: members.optional('minutes', Members.whole),
       callerKey: members.optional('callerKey', Members.text),
       certifiedAhead: members.optional('certifiedAhead', Members.text),
+      certificateMeantToEnd: members.optional('certificateMeantToEnd', Members.flag),
       conversation: members.optional('conversation', Members.text),
       certify: members.optional('certify', Members.flag),
       steps: members.optional('steps', Members.flag),
@@ -3032,6 +3035,7 @@ final class StartRequest {
     'screenGiven': 'Messaging',
     'clearance': 'Egress',
     'certifiedAhead': 'TaskCertificates',
+    'certificateMeantToEnd': 'TaskCertificates',
     'conversation': 'Messaging',
     'certify': 'TaskCertificates',
     'readLanded': 'Gate',
@@ -3049,6 +3053,14 @@ final class StartRequest {
   /// creation, alongside the project's short spelling; an existing task keeps its name. Container creation currently
   /// retains the legacy name.
   final String? short;
+
+  /// The name a person is shown for the task, given back as display by its row and by its running start. One line of 1
+  /// to 100 characters, counted as code points, without control characters and without the separators U+2028 and
+  /// U+2029. Any other is refused as InvalidParameter naming display, before anything is made, in a dry run too; it is
+  /// never cut. It need not be unique, no call takes it, and no name, key, certificate or right comes from it. A start
+  /// that brings back a task keeps the one the task has, or none. Default: none. Not offered through a task's MCP
+  /// start.
+  final String? display;
 
   /// Project NAME, as Projects.name gives it. REQUIRED - there is no default directory any more.
   final String? project;
@@ -3324,6 +3336,12 @@ final class StartRequest {
   /// certifies as before.
   final String? certifiedAhead;
 
+  /// Says that the task's work is meant to end with the time its key was released for, as an analysis's is; its row
+  /// says so in certificateMeantToEnd. It changes no certificate, no end and no right. true without certifiedAhead is
+  /// refused as InvalidParameter naming certificateMeantToEnd, before anything is made, since such a task has no
+  /// released time. Omitted means false. Not offered through a task's MCP start.
+  final bool? certificateMeantToEnd;
+
   /// The conversation of its project the task is put into, [a-z][a-z0-9-]{0,47}: any other name is refused with
   /// exitCode 64 before anything is made. Kept with the task: one brought back keeps it, and naming another is refused
   /// with exitCode 64. Absent, the task is in none. Not offered through a task's MCP start.
@@ -3404,6 +3422,7 @@ final class StartRequest {
   Map<String, Object?> toJson() => {
     'task': ?task,
     'short': ?short,
+    'display': ?display,
     'project': ?project,
     'agent': ?agent,
     'provider': ?provider,
@@ -3442,6 +3461,7 @@ final class StartRequest {
     'minutes': ?minutes,
     'callerKey': ?callerKey,
     'certifiedAhead': ?certifiedAhead,
+    'certificateMeantToEnd': ?certificateMeantToEnd,
     'conversation': ?conversation,
     'certify': ?certify,
     'steps': ?steps,
@@ -3456,7 +3476,7 @@ final class StartRequest {
 
   @override
   String toString() =>
-      'StartRequest(task, short, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+      'StartRequest(task, short, display, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// The answer of StartReview.
@@ -3800,6 +3820,7 @@ final class Task {
     required this.landed,
     required this.certified,
     required this.certifiedUntil,
+    required this.certificateMeantToEnd,
     this.verified,
     required this.since,
     required this.activity,
@@ -3888,6 +3909,7 @@ final class Task {
       landed: members.required('landed', Members.listOf(Landed.fromJson)),
       certified: members.required('certified', Members.flag),
       certifiedUntil: members.required('certifiedUntil', Members.text),
+      certificateMeantToEnd: members.required('certificateMeantToEnd', Members.flag),
       verified: members.optional('verified', Members.flag),
       since: members.required('since', Members.text),
       activity: members.required('activity', Members.text),
@@ -4067,6 +4089,12 @@ final class Task {
   /// a task started before this field existed.
   final String certifiedUntil;
 
+  /// Whether its work is meant to end with its current certificate, at certifiedUntil, so that nobody need be asked to
+  /// renew it. true only where its start said so with certificateMeantToEnd and that certificate is still the one its
+  /// key was released with; false once it was certified anew, and for every other task. A key certified ahead does not
+  /// make it true: such a task can still be at work when its certificate ends.
+  final bool certificateMeantToEnd;
+
   /// Whether the file of its project was verified: false where nothing verified it (commit is ""), true for the project
   /// default, which has no file to verify. With certified it is the task's mark, shown wherever the task is: certified
   /// false is "unsigned", verified false is "unverified". Absent from a daemon before this field, which is never read
@@ -4201,8 +4229,8 @@ final class Task {
   /// from the repository, numbered it, or was made before this field existed.
   final String named;
 
-  /// What a client shows for the task: named, else short, else the container name. Never what a method takes - that is
-  /// name - and two tasks of two projects can show the same one.
+  /// What a client shows for the task: the display its start was given, else named, else short, else the container
+  /// name. Never what a method takes - that is name - and two tasks, also of one project, can show the same one.
   final String display;
 
   /// What Start would do to this task, without doing it.
@@ -4394,6 +4422,7 @@ final class Task {
     'landed': [for (final e1 in landed) e1.toJson()],
     'certified': certified,
     'certifiedUntil': certifiedUntil,
+    'certificateMeantToEnd': certificateMeantToEnd,
     'verified': ?verified,
     'since': since,
     'activity': activity,
@@ -4455,7 +4484,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, certificateMeantToEnd, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
 }
 
 /// The known words; a later version may add one.

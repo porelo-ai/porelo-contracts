@@ -10,12 +10,12 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One sign-in an installed agent holds on this machine, by name only.
+ * One API key an installed agent holds on this machine, by name only.
  *
  * @param agent The agent, as Agents names it.
  * @param provider The provider it is for, as Providers names it; "" for an agent that is not
  *     brokered.
- * @param kind Its kind, "" for none.
+ * @param kind Its kind: always api-key, as only an API key can be taken over.
  */
 public record ImportableCredential(String agent, String provider, String kind)
         implements WireRecord {

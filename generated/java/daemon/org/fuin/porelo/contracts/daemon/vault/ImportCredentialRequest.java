@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param agent Which agent to import from. Omit when only one is installed.
  * @param configDirectory Where it keeps its credentials. Omit for what the agent declares.
- * @param provider The provider whose sign-in to import, stored under that name. Omit for the one
+ * @param provider The provider whose API key to import, stored under that name. Omit for the one
  *     the agent answers, which is stored under the provider it names, or else under its default.
  */
 public record ImportCredentialRequest(

@@ -11,7 +11,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A sign-in could not start. reason is NO_SUCH_AGENT, UNSUPPORTED (the agent declares no login),
- * LOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN, VAULT_LOCKED (nothing could store what
+ * LOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN (this machine's own agent directory
+ * holds an API key, which ImportCredential can take over), VAULT_LOCKED (nothing could store what
  * it makes), or FAILED (the image or the container could not be made); detail says it in words.
  */
 public final class SignInRefused extends ContractException {

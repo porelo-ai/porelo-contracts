@@ -742,7 +742,10 @@ model Finding {
     /** For a sign-in, its state; absent or not readable means the agent cannot say. */
     @extension("x-porelo-unreadable", "leave-out")
     signedIn?: SignedIn;
-    /** For a sign-in, whether an import into the vault can take this route. */
+    /**
+     * For a sign-in, whether the agent's own extraction can read this route. Porelo takes over an API key alone,
+     * whatever this says: for a subscription the person signs in for Porelo instead.
+     */
     @extension("x-porelo-unreadable", "leave-out")
     importable?: boolean;
     /** For a sign-in, a provider of this agent's definition where known. */

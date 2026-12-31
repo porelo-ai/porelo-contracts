@@ -35,7 +35,7 @@ is answered with
 
 - **`Credentials`** lists what is stored, and **`CredentialCheck`** says which credential a need would use and whether
   it would work.
-- **`CredentialDeclare`** records one, **`ImportCredential`** takes over a sign-in an agent holds, and
+- **`CredentialDeclare`** records one, **`ImportCredential`** takes over an API key an agent holds, and
   **`CredentialForget`** and **`CredentialRemove`** take one away.
 - **`Authorize`** grants an authorization once, for later tasks.
 - **`CredentialReceiver`**, **`SealCredential`** and **`ReceiveCredential`** carry an entry to another machine,
@@ -49,6 +49,9 @@ is answered with
 
 - **No list and no check answers a value.** You learn that a credential is there, not what it is.
 - **To store a new credential**, run the command `storeCommand` names and give it the value on standard input.
+- **Only an API key is taken over from an agent, and a subscription sign-in is never carried.** `SIGN_IN_INSTEAD` of `ImportCredential` and `SealCredential` says that
+  they met a subscription sign-in: nothing was stored or sealed, and `detail` says how the person signs in for Porelo
+  instead.
 - **Forgetting is not removing**: `CredentialForget` drops the record and leaves the secret where it is.
 - **A few calls do carry a secret** over the socket, such as `CredentialReplace`, `UnlockWithShare` and
   `HostIdentityRead`. Never log their requests and answers.

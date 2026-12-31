@@ -358,8 +358,9 @@ model AgentSignInStartRequest {
     /** The agent, as Agents names it. */
     agent: string;
     /**
-     * Signs in although this machine's own agent directory holds a sign-in. Without it that is
-     * SignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first.
+     * Signs in although this machine's own agent directory holds an API key. Without it that is
+     * SignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first. A subscription
+     * sign-in there does not stop the login, since it is never copied.
      */
     force?: boolean;
     /**
@@ -430,8 +431,9 @@ op AgentSignInWait(@body request: AgentSignInWaitRequest): AgentSignInWaitAnswer
 
 /**
  * A sign-in could not start. reason is NO_SUCH_AGENT, UNSUPPORTED (the agent declares no login),
- * LOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN, VAULT_LOCKED (nothing could store what it
- * makes), or FAILED (the image or the container could not be made); detail says it in words.
+ * LOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN (this machine's own agent directory holds an API
+ * key, which ImportCredential can take over), VAULT_LOCKED (nothing could store what it makes), or FAILED (the
+ * image or the container could not be made); detail says it in words.
  */
 @error
 @extension("x-porelo-kind", "refused")

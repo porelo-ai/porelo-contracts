@@ -2,7 +2,7 @@
  "openapi": "3.1.0",
  "info": {
   "title": "Porelo",
-  "version": "1.14",
+  "version": "1.15",
   "description": "What porelod serves, all contracts in one document."
  },
  "paths": {
@@ -22874,7 +22874,7 @@
   "/Vault/ImportCredential": {
    "post": {
     "operationId": "ImportCredential",
-    "description": "Copies a credential an agent already holds on this machine into the vault.\n\nThe one credential operation that carries no secret over this socket in either direction: the\ndaemon reads a file on its own disk and writes its own vault, and all that crosses is an agent's\nname. So it is unaffected by whether storing a typed secret is ever allowed.\n\nIt is the better first offer wherever an agent can log itself in, because nothing has to be\nretyped - and the commonest typo when retyping is storing the guide's placeholder.",
+    "description": "Copies an API key an agent already holds on this machine into the vault. A subscription sign-in is never\ncopied: that is SIGN_IN_INSTEAD.\n\nThe one credential operation that carries no secret over this socket in either direction: the\ndaemon reads a file on its own disk and writes its own vault, and all that crosses is an agent's\nname. So it is unaffected by whether storing a typed secret is ever allowed.\n\nIt is the better first offer wherever an agent holds an API key, because nothing has to be\nretyped - and the commonest typo when retyping is storing the guide's placeholder.",
     "parameters": [],
     "responses": {
      "200": {
@@ -23073,7 +23073,7 @@
   "/Vault/ImportableCredentials": {
    "post": {
     "operationId": "ImportableCredentials",
-    "description": "The sign-ins the installed agents hold on this machine, which ImportCredential would store and\nSealCredential would carry: for each agent, each provider it can drive whose sign-in its own file\nholds, or the one it answers when it is not brokered. Read from the agents' files, so a shut vault\ndoes not matter; names only, never a value. Each agent is asked once per provider, so this is not\ncheap.",
+    "description": "The API keys the installed agents hold on this machine, which ImportCredential would store and\nSealCredential would carry: for each agent, each provider it can drive whose API key its own file\nholds, or the one it answers when it is not brokered. A subscription sign-in is not listed, since it is\nnever copied. Read from the agents' files, so a shut vault does not matter; names only, never a value. Each agent is asked once per provider, so this is not\ncheap.",
     "parameters": [],
     "responses": {
      "200": {
@@ -24665,7 +24665,7 @@
   "/Vault/SealCredential": {
    "post": {
     "operationId": "SealCredential",
-    "description": "Seals one entry of this machine's vault, or a sign-in an agent holds on this machine, to a key\nCredentialReceiver made on another machine.\n\nThe answer holds ciphertext only that machine's daemon opens, and only under this name and kind:\na window carries it from one daemon to the other at once and must not keep or log it.\n\nGive either name or agent and provider. An agent's sign-in is read from the agent's own file as\nImportCredential reads it and sealed under the name and kind that import would store it under, so\nthe host keeps it where its tasks look; this machine's vault is neither opened nor written, and a\nshut one does not matter.",
+    "description": "Seals one entry of this machine's vault, or an API key an agent holds on this machine, to a key\nCredentialReceiver made on another machine. A subscription sign-in is never carried, whether an agent\nholds it or the vault does: that is SIGN_IN_INSTEAD.\n\nThe answer holds ciphertext only that machine's daemon opens, and only under this name and kind:\na window carries it from one daemon to the other at once and must not keep or log it.\n\nGive either name or agent and provider. An agent's API key is read from the agent's own file as\nImportCredential reads it and sealed under the name and kind that import would store it under, so\nthe host keeps it where its tasks look; this machine's vault is neither opened nor written, and a\nshut one does not matter.",
     "parameters": [],
     "responses": {
      "200": {
@@ -41002,7 +41002,7 @@
      },
      "canLogIn": {
       "type": "boolean",
-      "description": "How this agent logs itself in, as arguments to its own binary, and where that is described.\n\nDeclared by the agent, never guessed here: some agents open a browser and some print a link\nand a code, and only the second kind works on a machine somebody reaches over ssh. A client\nruns these in a TERMINAL on that machine - the login writes into the agent's own config\ndirectory, and 'porelo vault import <agent>' then takes what it wrote into the vault.\n\ncanLogIn is false for most agents: one whose credential is an API key has nothing to log in\nto, and the manifest saying nothing is how it says so."
+      "description": "How this agent logs itself in, as arguments to its own binary, and where that is described.\n\nDeclared by the agent, never guessed here: some agents open a browser and some print a link\nand a code, and only the second kind works on a machine somebody reaches over ssh. A client\nruns loginCommand in a TERMINAL on that machine: the login runs in a container of its own, and what\nit makes goes into the vault.\n\ncanLogIn is false for most agents: one whose credential is an API key has nothing to log in\nto, and the manifest saying nothing is how it says so."
      },
      "loginCommand": {
       "type": "array",
@@ -41528,7 +41528,7 @@
       "items": {
        "type": "string"
       },
-      "description": "What to run ON THAT MACHINE to copy what the agent already holds into the vault, as arguments,\nwith CREDENTIAL_MISSING for an agent found signed in by a route the import can take. Empty\notherwise. Offer it before storeCommand, since nothing has to be retyped."
+      "description": "What to run ON THAT MACHINE to copy the API key the agent already holds into the vault, as arguments,\nwith CREDENTIAL_MISSING. Empty otherwise, also for an agent found signed in with a subscription, whose\nsign-in is never copied: the person signs in for Porelo instead. Offer it before storeCommand, since\nnothing has to be retyped."
      },
      "agentSource": {
       "type": "string",
@@ -43627,7 +43627,7 @@
       ]
      }
     },
-    "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
+    "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead, certificateMeantToEnd and callerKey are not a task's to set: a child draws no key from a\nstock. Nor is display, the name a person is shown.",
     "x-porelo-kind": "refused"
    },
    "ParameterValue": {
@@ -45200,6 +45200,11 @@
       "type": "string",
       "description": "Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore or porelo- prefix.\nRecorded at creation, alongside the project's short spelling; an existing task keeps its name.\nContainer creation currently retains the legacy name."
      },
+     "display": {
+      "type": "string",
+      "description": "The name a person is shown for the task, given back as display by its row and by its running start. One line of\n1 to 100 characters, counted as code points, without control characters and without the separators U+2028 and\nU+2029. Any other is refused as InvalidParameter naming display, before anything is made, in a dry run too; it is\nnever cut. It need not be unique, no call takes it, and no name, key, certificate or right comes from it. A\nstart that brings back a task keeps the one the task has, or none. Default: none. Not offered through a task's\nMCP start.",
+      "x-porelo-task": "false a task could show the person another one under a name they trust"
+     },
      "project": {
       "type": "string",
       "description": "Project NAME, as Projects.name gives it. REQUIRED - there is no default directory any more."
@@ -45388,6 +45393,12 @@
       "type": "string",
       "description": "The purpose of a key the person certified ahead (KeyStock, CertifyStock): the start takes the oldest\nkey of exactly this purpose from the project's stock whose release covers the start, that key names\nthe task, and the task starts certified with no ssh agent asked, attended or not, with a workspace or\nwithout one. A start with allRepositories needs a key released for the whole project; every other\nstart, with a workspace, readOnly or noGate, a key whose repositories hold the repository the start\nis settled on, by its key in the project file (the project's own for noGate naming none); a key\ncertified before releases covers every start until it ends. It needs callerKey and no task name.\nThe stock is looked at first: with keys left and none released for the start, it is refused\nNotReleased; with no key left, or only ones other starts took, NoCertifiedKey. Both make nothing,\nreserve no name, spend no key and leave the caller's key unclaimed. A key found, the caller key is\nclaimed before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before its container\ngives its key back; after that the key is spent. A task's endpoint cannot give it\n(ParameterNotAllowed). Default: none, and the start certifies as before.",
       "x-porelo-function": "TaskCertificates"
+     },
+     "certificateMeantToEnd": {
+      "type": "boolean",
+      "description": "Says that the task's work is meant to end with the time its key was released for, as an analysis's is; its row\nsays so in certificateMeantToEnd. It changes no certificate, no end and no right. true without certifiedAhead\nis refused as InvalidParameter naming certificateMeantToEnd, before anything is made, since such a task has no\nreleased time. Omitted means false. Not offered through a task's MCP start.",
+      "x-porelo-function": "TaskCertificates",
+      "x-porelo-task": "false a task draws no key from a stock"
      },
      "conversation": {
       "type": "string",
@@ -45913,6 +45924,7 @@
      "landed",
      "certified",
      "certifiedUntil",
+     "certificateMeantToEnd",
      "since",
      "activity",
      "lastWrote",
@@ -46067,6 +46079,10 @@
       "type": "string",
       "description": "When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task certify'. \"\" when it\nhas none, or for a task started before this field existed."
      },
+     "certificateMeantToEnd": {
+      "type": "boolean",
+      "description": "Whether its work is meant to end with its current certificate, at certifiedUntil, so that nobody need be asked\nto renew it. true only where its start said so with certificateMeantToEnd and that certificate is still the one\nits key was released with; false once it was certified anew, and for every other task. A key certified ahead\ndoes not make it true: such a task can still be at work when its certificate ends."
+     },
      "verified": {
       "type": "boolean",
       "description": "Whether the file of its project was verified: false where nothing verified it (commit is \"\"),\ntrue for the project default, which has no file to verify. With certified it is the task's\nmark, shown wherever the task is: certified false is \"unsigned\", verified false is\n\"unverified\". Absent from a daemon before this field, which is never read as true."
@@ -46167,7 +46183,7 @@
      },
      "display": {
       "type": "string",
-      "description": "What a client shows for the task: named, else short, else the container name. Never what a\nmethod takes - that is name - and two tasks of two projects can show the same one."
+      "description": "What a client shows for the task: the display its start was given, else named, else short, else the\ncontainer name. Never what a method takes - that is name - and two tasks, also of one project, can show\nthe same one."
      },
      "startAction": {
       "$ref": "#/components/schemas/StartAction",
@@ -53856,7 +53872,7 @@
     "properties": {
      "outcome": {
       "type": "string",
-      "description": "IMPORTED, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT, VAULT_LOCKED, WRONG_PROVIDER\nor FAILED.\n\nNOTHING_TO_IMPORT is the ordinary case rather than a fault: the agent is installed and nobody\nhas logged in with it here yet. VAULT_LOCKED is not a missing credential and must not be shown\nas one - it is \"we cannot tell you until you unlock it at the machine\". WRONG_PROVIDER stores\nnothing: this agent cannot drive that provider, or its answer named another or none."
+      "description": "IMPORTED, SIGN_IN_INSTEAD, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT, VAULT_LOCKED,\nWRONG_PROVIDER or FAILED.\n\nSIGN_IN_INSTEAD stores nothing: the agent holds a sign-in that ends, such as a subscription's, not an\nAPI key. A copy of it cannot be renewed, so the person signs in for Porelo instead; 'detail' names\nthe way that works on this machine, or says that no installed agent signs in to that provider.\n\nNOTHING_TO_IMPORT is the ordinary case rather than a fault: the agent is installed and nobody\nhas logged in with it here yet. VAULT_LOCKED is not a missing credential and must not be shown\nas one - it is \"we cannot tell you until you unlock it at the machine\". WRONG_PROVIDER stores\nnothing: this agent cannot drive that provider, or its answer named another or none."
      },
      "name": {
       "type": "string",
@@ -53877,7 +53893,7 @@
      },
      "detail": {
       "type": "string",
-      "description": "Why it failed, or a warning about what was stored - a credential that looks like a\nplaceholder, or one a task will refuse. \"\" when there is nothing to say."
+      "description": "Why it failed, how to sign in with SIGN_IN_INSTEAD, or a warning about what was stored - a\ncredential that looks like a placeholder, or one a task will refuse. \"\" when there is nothing to say."
      }
     },
     "description": "The answer of ImportCredential."
@@ -53895,7 +53911,7 @@
      },
      "provider": {
       "type": "string",
-      "description": "The provider whose sign-in to import, stored under that name. Omit for the one the agent\nanswers, which is stored under the provider it names, or else under its default."
+      "description": "The provider whose API key to import, stored under that name. Omit for the one the agent\nanswers, which is stored under the provider it names, or else under its default."
      }
     },
     "description": "The request of ImportCredential."
@@ -53918,10 +53934,10 @@
      },
      "kind": {
       "type": "string",
-      "description": "Its kind, \"\" for none."
+      "description": "Its kind: always api-key, as only an API key can be taken over."
      }
     },
-    "description": "One sign-in an installed agent holds on this machine, by name only."
+    "description": "One API key an installed agent holds on this machine, by name only."
    },
    "ImportableCredentialsAnswer": {
     "type": "object",
@@ -54244,7 +54260,7 @@
     "properties": {
      "outcome": {
       "type": "string",
-      "description": "SEALED, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself, such as a task's entry or a\nhost's identity, which Credentials never lists and nothing carries), VAULT_LOCKED, BAD_KEY (not a 32-byte X25519 public key) or TOO_LARGE\n(sealed, more than 1 MiB, which no receiver opens). For an agent's sign-in also, as\nImportCredential answers them: NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent\nholds no sign-in here; the ordinary case, not a fault), WRONG_PROVIDER or FAILED; FAILED too\nwhen both name and agent or provider are given. Never VAULT_LOCKED for a sign-in."
+      "description": "SEALED, SIGN_IN_INSTEAD, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself, such as a task's entry or a\nhost's identity, which Credentials never lists and nothing carries), VAULT_LOCKED, BAD_KEY (not a 32-byte X25519 public key) or TOO_LARGE\n(sealed, more than 1 MiB, which no receiver opens). For what an agent holds also, as\nImportCredential answers them: NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent\nholds nothing here; the ordinary case, not a fault), WRONG_PROVIDER or FAILED; FAILED too\nwhen both name and agent or provider are given. Never VAULT_LOCKED for what an agent holds.\n\nSIGN_IN_INSTEAD seals nothing: what the agent holds, or the stored entry named, is a sign-in that ends,\nsuch as a subscription's, not an API key. The person signs in on the machine it was meant for instead,\nas 'detail' says."
      },
      "sealed": {
       "type": "string",
@@ -54252,7 +54268,7 @@
      },
      "name": {
       "type": "string",
-      "description": "The entry's name, as it is to be stored there: for a sign-in the vault key ImportCredential\nwould store it under. \"\" for a sign-in that was not read; once read, named even when the seal\nthen fails (BAD_KEY, TOO_LARGE)."
+      "description": "The entry's name, as it is to be stored there: for an agent's API key the vault key ImportCredential\nwould store it under. \"\" for one that was not read; once read, named even when the seal then fails\n(BAD_KEY, TOO_LARGE). With SIGN_IN_INSTEAD the name given, \"\" for an agent's own sign-in."
      },
      "kind": {
       "type": "string",
@@ -54277,19 +54293,19 @@
      },
      "name": {
       "type": "string",
-      "description": "The vault entry to seal, by name. Omit to seal an agent's sign-in."
+      "description": "The vault entry to seal, by name. Omit to seal an API key an agent holds."
      },
      "agent": {
       "type": "string",
-      "description": "The agent whose sign-in to seal, as ImportCredential takes it. Omit when only one is installed\nand a provider is given."
+      "description": "The agent whose API key to seal, as ImportCredential takes it. Omit when only one is installed\nand a provider is given."
      },
      "provider": {
       "type": "string",
-      "description": "The provider whose sign-in to seal, as ImportCredential takes it. Omit for the one the agent\nanswers."
+      "description": "The provider whose API key to seal, as ImportCredential takes it. Omit for the one the agent\nanswers."
      },
      "configDirectory": {
       "type": "string",
-      "description": "Where the agent keeps its sign-in. Omit for what the agent declares."
+      "description": "Where the agent keeps its credentials. Omit for what the agent declares."
      }
     },
     "description": "The request of SealCredential."
@@ -58580,7 +58596,7 @@
      },
      "force": {
       "type": "boolean",
-      "description": "Signs in although this machine's own agent directory holds a sign-in. Without it that is\nSignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first."
+      "description": "Signs in although this machine's own agent directory holds an API key. Without it that is\nSignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first. A subscription\nsign-in there does not stop the login, since it is never copied."
      },
      "remote": {
       "type": "boolean",
@@ -59116,7 +59132,7 @@
       ]
      }
     },
-    "description": "A sign-in could not start. reason is NO_SUCH_AGENT, UNSUPPORTED (the agent declares no login),\nLOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN, VAULT_LOCKED (nothing could store what it\nmakes), or FAILED (the image or the container could not be made); detail says it in words.",
+    "description": "A sign-in could not start. reason is NO_SUCH_AGENT, UNSUPPORTED (the agent declares no login),\nLOOPBACK_OVER_SSH, NO_CONFIG_DIRECTORY, ALREADY_SIGNED_IN (this machine's own agent directory holds an API\nkey, which ImportCredential can take over), VAULT_LOCKED (nothing could store what it makes), or FAILED (the\nimage or the container could not be made); detail says it in words.",
     "x-porelo-kind": "refused"
    },
    "ConversationRefused": {
@@ -60999,7 +61015,7 @@
      "since": 0
     }
    ],
-   "version": "1.14"
+   "version": "1.15"
   },
   {
    "service": "task-files",
@@ -61095,7 +61111,7 @@
      "since": 0
     }
    ],
-   "version": "1.1"
+   "version": "1.2"
   },
   {
    "service": "gate",

@@ -158,10 +158,10 @@ import org.jspecify.annotations.Nullable;
  *     CREDENTIAL_MISSING. Empty otherwise. Answered here rather than joined together from
  *     Providers() by a client: it is a string this already builds, and a second place that builds
  *     it is a second place it can drift.
- * @param importCommand What to run ON THAT MACHINE to copy what the agent already holds into the
- *     vault, as arguments, with CREDENTIAL_MISSING for an agent found signed in by a route the
- *     import can take. Empty otherwise. Offer it before storeCommand, since nothing has to be
- *     retyped.
+ * @param importCommand What to run ON THAT MACHINE to copy the API key the agent already holds into
+ *     the vault, as arguments, with CREDENTIAL_MISSING. Empty otherwise, also for an agent found
+ *     signed in with a subscription, whose sign-in is never copied: the person signs in for Porelo
+ *     instead. Offer it before storeCommand, since nothing has to be retyped.
  * @param agentSource Where the agent was named: FLAG, PROJECT (the repository's own agent in the
  *     project file), SIGNED_IN (the one agent found signed in) or ONLY_ONE. "" when none was
  *     settled. Show an unknown one as it comes.

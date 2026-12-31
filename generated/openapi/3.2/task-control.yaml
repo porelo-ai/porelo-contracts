@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: TaskControl
-  version: '1.14'
+  version: '1.15'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -2900,8 +2900,8 @@ components:
 
             Declared by the agent, never guessed here: some agents open a browser and some print a link
             and a code, and only the second kind works on a machine somebody reaches over ssh. A client
-            runs these in a TERMINAL on that machine - the login writes into the agent's own config
-            directory, and 'porelo vault import <agent>' then takes what it wrote into the vault.
+            runs loginCommand in a TERMINAL on that machine: the login runs in a container of its own, and what
+            it makes goes into the vault.
 
             canLogIn is false for most agents: one whose credential is an API key has nothing to log in
             to, and the manifest saying nothing is how it says so.
@@ -3380,9 +3380,10 @@ components:
           items:
             type: string
           description: |-
-            What to run ON THAT MACHINE to copy what the agent already holds into the vault, as arguments,
-            with CREDENTIAL_MISSING for an agent found signed in by a route the import can take. Empty
-            otherwise. Offer it before storeCommand, since nothing has to be retyped.
+            What to run ON THAT MACHINE to copy the API key the agent already holds into the vault, as arguments,
+            with CREDENTIAL_MISSING. Empty otherwise, also for an agent found signed in with a subscription, whose
+            sign-in is never copied: the person signs in for Porelo instead. Offer it before storeCommand, since
+            nothing has to be retyped.
         agentSource:
           type: string
           description: |-
@@ -5114,7 +5115,8 @@ components:
         A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,
         projectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
         dryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or
-        a person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.
+        a person's. certifiedAhead, certificateMeantToEnd and callerKey are not a task's to set: a child draws no key from a
+        stock. Nor is display, the name a person is shown.
       x-porelo-kind: refused
     ParameterValue:
       type: object
@@ -6833,6 +6835,16 @@ components:
             Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore or porelo- prefix.
             Recorded at creation, alongside the project's short spelling; an existing task keeps its name.
             Container creation currently retains the legacy name.
+        display:
+          type: string
+          description: |-
+            The name a person is shown for the task, given back as display by its row and by its running start. One line of
+            1 to 100 characters, counted as code points, without control characters and without the separators U+2028 and
+            U+2029. Any other is refused as InvalidParameter naming display, before anything is made, in a dry run too; it is
+            never cut. It need not be unique, no call takes it, and no name, key, certificate or right comes from it. A
+            start that brings back a task keeps the one the task has, or none. Default: none. Not offered through a task's
+            MCP start.
+          x-porelo-task: false a task could show the person another one under a name they trust
         project:
           type: string
           description: Project NAME, as Projects.name gives it. REQUIRED - there is no default directory any more.
@@ -7188,6 +7200,15 @@ components:
             gives its key back; after that the key is spent. A task's endpoint cannot give it
             (ParameterNotAllowed). Default: none, and the start certifies as before.
           x-porelo-function: TaskCertificates
+        certificateMeantToEnd:
+          type: boolean
+          description: |-
+            Says that the task's work is meant to end with the time its key was released for, as an analysis's is; its row
+            says so in certificateMeantToEnd. It changes no certificate, no end and no right. true without certifiedAhead
+            is refused as InvalidParameter naming certificateMeantToEnd, before anything is made, since such a task has no
+            released time. Omitted means false. Not offered through a task's MCP start.
+          x-porelo-function: TaskCertificates
+          x-porelo-task: false a task draws no key from a stock
         conversation:
           type: string
           description: |-
@@ -7695,6 +7716,7 @@ components:
         - landed
         - certified
         - certifiedUntil
+        - certificateMeantToEnd
         - since
         - activity
         - lastWrote
@@ -7879,6 +7901,13 @@ components:
           description: |-
             When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task certify'. "" when it
             has none, or for a task started before this field existed.
+        certificateMeantToEnd:
+          type: boolean
+          description: |-
+            Whether its work is meant to end with its current certificate, at certifiedUntil, so that nobody need be asked
+            to renew it. true only where its start said so with certificateMeantToEnd and that certificate is still the one
+            its key was released with; false once it was certified anew, and for every other task. A key certified ahead
+            does not make it true: such a task can still be at work when its certificate ends.
         verified:
           type: boolean
           description: |-
@@ -8039,8 +8068,9 @@ components:
         display:
           type: string
           description: |-
-            What a client shows for the task: named, else short, else the container name. Never what a
-            method takes - that is name - and two tasks of two projects can show the same one.
+            What a client shows for the task: the display its start was given, else named, else short, else the
+            container name. Never what a method takes - that is name - and two tasks, also of one project, can show
+            the same one.
         startAction:
           $ref: '#/components/schemas/StartAction'
           description: What Start would do to this task, without doing it.

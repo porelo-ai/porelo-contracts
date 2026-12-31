@@ -16,7 +16,9 @@ import org.jspecify.annotations.Nullable;
  * @param path Absolute path it was found at, at most 4096 bytes, with no ".." and no control
  *     character.
  * @param signedIn For a sign-in, its state; absent or not readable means the agent cannot say.
- * @param importable For a sign-in, whether an import into the vault can take this route.
+ * @param importable For a sign-in, whether the agent's own extraction can read this route. Porelo
+ *     takes over an API key alone, whatever this says: for a subscription the person signs in for
+ *     Porelo instead.
  * @param provider For a sign-in, a provider of this agent's definition where known.
  * @param kind For a sign-in, its kind where known.
  */

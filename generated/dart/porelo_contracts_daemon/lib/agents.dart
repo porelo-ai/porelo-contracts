@@ -215,8 +215,9 @@ final class AgentSignInStartRequest {
   /// The agent, as Agents names it.
   final String agent;
 
-  /// Signs in although this machine's own agent directory holds a sign-in. Without it that is SignInRefused with
-  /// ALREADY_SIGNED_IN, so the window offers ImportCredential first.
+  /// Signs in although this machine's own agent directory holds an API key. Without it that is SignInRefused with
+  /// ALREADY_SIGNED_IN, so the window offers ImportCredential first. A subscription sign-in there does not stop the
+  /// login, since it is never copied.
   final bool? force;
 
   /// Whether the person reaches this machine from another one. A LOOPBACK sign-in is then refused with

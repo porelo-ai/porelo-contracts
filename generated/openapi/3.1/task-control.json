@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.14",
+    "version": "1.15",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -5186,7 +5186,7 @@
           },
           "canLogIn": {
             "type": "boolean",
-            "description": "How this agent logs itself in, as arguments to its own binary, and where that is described.\n\nDeclared by the agent, never guessed here: some agents open a browser and some print a link\nand a code, and only the second kind works on a machine somebody reaches over ssh. A client\nruns these in a TERMINAL on that machine - the login writes into the agent's own config\ndirectory, and 'porelo vault import <agent>' then takes what it wrote into the vault.\n\ncanLogIn is false for most agents: one whose credential is an API key has nothing to log in\nto, and the manifest saying nothing is how it says so."
+            "description": "How this agent logs itself in, as arguments to its own binary, and where that is described.\n\nDeclared by the agent, never guessed here: some agents open a browser and some print a link\nand a code, and only the second kind works on a machine somebody reaches over ssh. A client\nruns loginCommand in a TERMINAL on that machine: the login runs in a container of its own, and what\nit makes goes into the vault.\n\ncanLogIn is false for most agents: one whose credential is an API key has nothing to log in\nto, and the manifest saying nothing is how it says so."
           },
           "loginCommand": {
             "type": "array",
@@ -5712,7 +5712,7 @@
             "items": {
               "type": "string"
             },
-            "description": "What to run ON THAT MACHINE to copy what the agent already holds into the vault, as arguments,\nwith CREDENTIAL_MISSING for an agent found signed in by a route the import can take. Empty\notherwise. Offer it before storeCommand, since nothing has to be retyped."
+            "description": "What to run ON THAT MACHINE to copy the API key the agent already holds into the vault, as arguments,\nwith CREDENTIAL_MISSING. Empty otherwise, also for an agent found signed in with a subscription, whose\nsign-in is never copied: the person signs in for Porelo instead. Offer it before storeCommand, since\nnothing has to be retyped."
           },
           "agentSource": {
             "type": "string",
@@ -7811,7 +7811,7 @@
             ]
           }
         },
-        "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.",
+        "description": "A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,\nprojectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,\ndryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or\na person's. certifiedAhead, certificateMeantToEnd and callerKey are not a task's to set: a child draws no key from a\nstock. Nor is display, the name a person is shown.",
         "x-porelo-kind": "refused"
       },
       "ParameterValue": {
@@ -9384,6 +9384,11 @@
             "type": "string",
             "description": "Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore or porelo- prefix.\nRecorded at creation, alongside the project's short spelling; an existing task keeps its name.\nContainer creation currently retains the legacy name."
           },
+          "display": {
+            "type": "string",
+            "description": "The name a person is shown for the task, given back as display by its row and by its running start. One line of\n1 to 100 characters, counted as code points, without control characters and without the separators U+2028 and\nU+2029. Any other is refused as InvalidParameter naming display, before anything is made, in a dry run too; it is\nnever cut. It need not be unique, no call takes it, and no name, key, certificate or right comes from it. A\nstart that brings back a task keeps the one the task has, or none. Default: none. Not offered through a task's\nMCP start.",
+            "x-porelo-task": "false a task could show the person another one under a name they trust"
+          },
           "project": {
             "type": "string",
             "description": "Project NAME, as Projects.name gives it. REQUIRED - there is no default directory any more."
@@ -9572,6 +9577,12 @@
             "type": "string",
             "description": "The purpose of a key the person certified ahead (KeyStock, CertifyStock): the start takes the oldest\nkey of exactly this purpose from the project's stock whose release covers the start, that key names\nthe task, and the task starts certified with no ssh agent asked, attended or not, with a workspace or\nwithout one. A start with allRepositories needs a key released for the whole project; every other\nstart, with a workspace, readOnly or noGate, a key whose repositories hold the repository the start\nis settled on, by its key in the project file (the project's own for noGate naming none); a key\ncertified before releases covers every start until it ends. It needs callerKey and no task name.\nThe stock is looked at first: with keys left and none released for the start, it is refused\nNotReleased; with no key left, or only ones other starts took, NoCertifiedKey. Both make nothing,\nreserve no name, spend no key and leave the caller's key unclaimed. A key found, the caller key is\nclaimed before it is drawn, so a start refused CallerKeyUsed draws nothing. A start refused before its container\ngives its key back; after that the key is spent. A task's endpoint cannot give it\n(ParameterNotAllowed). Default: none, and the start certifies as before.",
             "x-porelo-function": "TaskCertificates"
+          },
+          "certificateMeantToEnd": {
+            "type": "boolean",
+            "description": "Says that the task's work is meant to end with the time its key was released for, as an analysis's is; its row\nsays so in certificateMeantToEnd. It changes no certificate, no end and no right. true without certifiedAhead\nis refused as InvalidParameter naming certificateMeantToEnd, before anything is made, since such a task has no\nreleased time. Omitted means false. Not offered through a task's MCP start.",
+            "x-porelo-function": "TaskCertificates",
+            "x-porelo-task": "false a task draws no key from a stock"
           },
           "conversation": {
             "type": "string",
@@ -10097,6 +10108,7 @@
           "landed",
           "certified",
           "certifiedUntil",
+          "certificateMeantToEnd",
           "since",
           "activity",
           "lastWrote",
@@ -10251,6 +10263,10 @@
             "type": "string",
             "description": "When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task certify'. \"\" when it\nhas none, or for a task started before this field existed."
           },
+          "certificateMeantToEnd": {
+            "type": "boolean",
+            "description": "Whether its work is meant to end with its current certificate, at certifiedUntil, so that nobody need be asked\nto renew it. true only where its start said so with certificateMeantToEnd and that certificate is still the one\nits key was released with; false once it was certified anew, and for every other task. A key certified ahead\ndoes not make it true: such a task can still be at work when its certificate ends."
+          },
           "verified": {
             "type": "boolean",
             "description": "Whether the file of its project was verified: false where nothing verified it (commit is \"\"),\ntrue for the project default, which has no file to verify. With certified it is the task's\nmark, shown wherever the task is: certified false is \"unsigned\", verified false is\n\"unverified\". Absent from a daemon before this field, which is never read as true."
@@ -10351,7 +10367,7 @@
           },
           "display": {
             "type": "string",
-            "description": "What a client shows for the task: named, else short, else the container name. Never what a\nmethod takes - that is name - and two tasks of two projects can show the same one."
+            "description": "What a client shows for the task: the display its start was given, else named, else short, else the\ncontainer name. Never what a method takes - that is name - and two tasks, also of one project, can show\nthe same one."
           },
           "startAction": {
             "$ref": "#/components/schemas/StartAction",

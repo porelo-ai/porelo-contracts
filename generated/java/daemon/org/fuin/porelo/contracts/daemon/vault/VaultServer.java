@@ -236,14 +236,15 @@ public interface VaultServer {
     HostVaultShareAnswer hostVaultShare(Call<HostVaultShareRequest> call) throws IOException;
 
     /**
-     * Copies a credential an agent already holds on this machine into the vault.
+     * Copies an API key an agent already holds on this machine into the vault. A subscription
+     * sign-in is never copied: that is SIGN_IN_INSTEAD.
      *
      * <p>The one credential operation that carries no secret over this socket in either direction:
      * the daemon reads a file on its own disk and writes its own vault, and all that crosses is an
      * agent's name. So it is unaffected by whether storing a typed secret is ever allowed.
      *
-     * <p>It is the better first offer wherever an agent can log itself in, because nothing has to
-     * be retyped - and the commonest typo when retyping is storing the guide's placeholder.
+     * <p>It is the better first offer wherever an agent holds an API key, because nothing has to be
+     * retyped - and the commonest typo when retyping is storing the guide's placeholder.
      *
      * @param call The call.
      * @return The answer.
@@ -252,11 +253,12 @@ public interface VaultServer {
     ImportCredentialAnswer importCredential(Call<ImportCredentialRequest> call) throws IOException;
 
     /**
-     * The sign-ins the installed agents hold on this machine, which ImportCredential would store
-     * and SealCredential would carry: for each agent, each provider it can drive whose sign-in its
-     * own file holds, or the one it answers when it is not brokered. Read from the agents' files,
-     * so a shut vault does not matter; names only, never a value. Each agent is asked once per
-     * provider, so this is not cheap.
+     * The API keys the installed agents hold on this machine, which ImportCredential would store
+     * and SealCredential would carry: for each agent, each provider it can drive whose API key its
+     * own file holds, or the one it answers when it is not brokered. A subscription sign-in is not
+     * listed, since it is never copied. Read from the agents' files, so a shut vault does not
+     * matter; names only, never a value. Each agent is asked once per provider, so this is not
+     * cheap.
      *
      * @param call The call.
      * @return The answer.
@@ -352,13 +354,14 @@ public interface VaultServer {
     RevokeKeyslotAnswer revokeKeyslot(Call<RevokeKeyslotRequest> call) throws IOException;
 
     /**
-     * Seals one entry of this machine's vault, or a sign-in an agent holds on this machine, to a
-     * key CredentialReceiver made on another machine.
+     * Seals one entry of this machine's vault, or an API key an agent holds on this machine, to a
+     * key CredentialReceiver made on another machine. A subscription sign-in is never carried,
+     * whether an agent holds it or the vault does: that is SIGN_IN_INSTEAD.
      *
      * <p>The answer holds ciphertext only that machine's daemon opens, and only under this name and
      * kind: a window carries it from one daemon to the other at once and must not keep or log it.
      *
-     * <p>Give either name or agent and provider. An agent's sign-in is read from the agent's own
+     * <p>Give either name or agent and provider. An agent's API key is read from the agent's own
      * file as ImportCredential reads it and sealed under the name and kind that import would store
      * it under, so the host keeps it where its tasks look; this machine's vault is neither opened
      * nor written, and a shut one does not matter.

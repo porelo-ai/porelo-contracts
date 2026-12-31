@@ -1506,7 +1506,7 @@
           },
           "importable": {
             "type": "boolean",
-            "description": "For a sign-in, whether an import into the vault can take this route.",
+            "description": "For a sign-in, whether the agent's own extraction can read this route. Porelo takes over an API key alone,\nwhatever this says: for a subscription the person signs in for Porelo instead.",
             "x-porelo-unreadable": "leave-out"
           },
           "provider": {

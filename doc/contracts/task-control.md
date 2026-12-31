@@ -47,6 +47,10 @@ is answered with
   `x-porelo-function`, one without it belongs to `TaskControl`. An input whose function is not in `Describe`'s answer is
   refused as `InvalidParameter` with its name, before anything is made; left out, `null` or `false` it asks for nothing,
   while an empty list does.
+- **`display` of `Start` names the task for a person**, in one line of at most 100 characters. Its row and its running
+  start give it back as `display`. It need not be unique, so never take it for the task: every call takes `name`.
+- **`certificateMeantToEnd` of a task says not to offer another certificate**: its work is meant to end at
+  `certifiedUntil`. Only the caller of `Start` can say so, beside `certifiedAhead`; a key certified ahead alone does not.
 - **`online` makes one task online**: its work goes to the central forge at once, with no approval. Without it a task of
   `default` is guarded. Show the person `target` of `CanStart` first, which names the address and the branch.
 - **`CanStart` names what is missing for the forge.** `FORGE_CREDENTIAL_MISSING` and `SIGNING_KEY_MISSING` each carry the

@@ -13,8 +13,9 @@ import org.jspecify.annotations.Nullable;
  * The request of AgentSignInStart.
  *
  * @param agent The agent, as Agents names it.
- * @param force Signs in although this machine's own agent directory holds a sign-in. Without it
- *     that is SignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first.
+ * @param force Signs in although this machine's own agent directory holds an API key. Without it
+ *     that is SignInRefused with ALREADY_SIGNED_IN, so the window offers ImportCredential first. A
+ *     subscription sign-in there does not stop the login, since it is never copied.
  * @param remote Whether the person reaches this machine from another one. A LOOPBACK sign-in is
  *     then refused with LOOPBACK_OVER_SSH: its redirect to this machine cannot reach their browser.
  */

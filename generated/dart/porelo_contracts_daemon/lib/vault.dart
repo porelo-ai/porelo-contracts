@@ -1,4 +1,4 @@
-/// The contract Vault 1.1.
+/// The contract Vault 1.2.
 ///
 /// The credentials of this account, never their values.
 library;
@@ -24,7 +24,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class VaultContract {
   static const name = 'Vault';
-  static const major = 1, minor = 1;
+  static const major = 1, minor = 2;
 
   static const calls = [
     ContractCall('Authorizations', '/Vault/Authorizations', streams: Streams.only),
@@ -225,21 +225,23 @@ final class VaultClient {
   Future<HostVaultShareAnswer> hostVaultShare(HostVaultShareRequest request) =>
       _caller.once(VaultContract.name, 'HostVaultShare', request.toJson(), HostVaultShareAnswer.fromJson);
 
-  /// Copies a credential an agent already holds on this machine into the vault.
+  /// Copies an API key an agent already holds on this machine into the vault. A subscription sign-in is never copied:
+  /// that is SIGN_IN_INSTEAD.
   ///
   /// The one credential operation that carries no secret over this socket in either direction: the daemon reads a file
   /// on its own disk and writes its own vault, and all that crosses is an agent's name. So it is unaffected by whether
   /// storing a typed secret is ever allowed.
   ///
-  /// It is the better first offer wherever an agent can log itself in, because nothing has to be retyped - and the
+  /// It is the better first offer wherever an agent holds an API key, because nothing has to be retyped - and the
   /// commonest typo when retyping is storing the guide's placeholder.
   Future<ImportCredentialAnswer> importCredential(ImportCredentialRequest request) =>
       _caller.once(VaultContract.name, 'ImportCredential', request.toJson(), ImportCredentialAnswer.fromJson);
 
-  /// The sign-ins the installed agents hold on this machine, which ImportCredential would store and SealCredential
-  /// would carry: for each agent, each provider it can drive whose sign-in its own file holds, or the one it answers
-  /// when it is not brokered. Read from the agents' files, so a shut vault does not matter; names only, never a value.
-  /// Each agent is asked once per provider, so this is not cheap.
+  /// The API keys the installed agents hold on this machine, which ImportCredential would store and SealCredential
+  /// would carry: for each agent, each provider it can drive whose API key its own file holds, or the one it answers
+  /// when it is not brokered. A subscription sign-in is not listed, since it is never copied. Read from the agents'
+  /// files, so a shut vault does not matter; names only, never a value. Each agent is asked once per provider, so this
+  /// is not cheap.
   Future<ImportableCredentialsAnswer> importableCredentials(ImportableCredentialsRequest request) =>
       _caller.once(VaultContract.name, 'ImportableCredentials', request.toJson(), ImportableCredentialsAnswer.fromJson);
 
@@ -288,13 +290,14 @@ final class VaultClient {
   Future<RevokeKeyslotAnswer> revokeKeyslot(RevokeKeyslotRequest request) =>
       _caller.once(VaultContract.name, 'RevokeKeyslot', request.toJson(), RevokeKeyslotAnswer.fromJson);
 
-  /// Seals one entry of this machine's vault, or a sign-in an agent holds on this machine, to a key CredentialReceiver
-  /// made on another machine.
+  /// Seals one entry of this machine's vault, or an API key an agent holds on this machine, to a key CredentialReceiver
+  /// made on another machine. A subscription sign-in is never carried, whether an agent holds it or the vault does:
+  /// that is SIGN_IN_INSTEAD.
   ///
   /// The answer holds ciphertext only that machine's daemon opens, and only under this name and kind: a window carries
   /// it from one daemon to the other at once and must not keep or log it.
   ///
-  /// Give either name or agent and provider. An agent's sign-in is read from the agent's own file as ImportCredential
+  /// Give either name or agent and provider. An agent's API key is read from the agent's own file as ImportCredential
   /// reads it and sealed under the name and kind that import would store it under, so the host keeps it where its tasks
   /// look; this machine's vault is neither opened nor written, and a shut one does not matter.
   Future<SealCredentialAnswer> sealCredential(SealCredentialRequest request) =>
@@ -1820,7 +1823,12 @@ final class ImportCredentialAnswer {
     );
   }
 
-  /// IMPORTED, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT, VAULT_LOCKED, WRONG_PROVIDER or FAILED.
+  /// IMPORTED, SIGN_IN_INSTEAD, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT, VAULT_LOCKED, WRONG_PROVIDER or
+  /// FAILED.
+  ///
+  /// SIGN_IN_INSTEAD stores nothing: the agent holds a sign-in that ends, such as a subscription's, not an API key. A
+  /// copy of it cannot be renewed, so the person signs in for Porelo instead; 'detail' names the way that works on this
+  /// machine, or says that no installed agent signs in to that provider.
   ///
   /// NOTHING_TO_IMPORT is the ordinary case rather than a fault: the agent is installed and nobody has logged in with
   /// it here yet. VAULT_LOCKED is not a missing credential and must not be shown as one - it is "we cannot tell you
@@ -1841,8 +1849,8 @@ final class ImportCredentialAnswer {
   /// The file it was read from, on the daemon's machine. "" when nothing was stored.
   final String source;
 
-  /// Why it failed, or a warning about what was stored - a credential that looks like a placeholder, or one a task will
-  /// refuse. "" when there is nothing to say.
+  /// Why it failed, how to sign in with SIGN_IN_INSTEAD, or a warning about what was stored - a credential that looks
+  /// like a placeholder, or one a task will refuse. "" when there is nothing to say.
   final String detail;
 
   Map<String, Object?> toJson() => {
@@ -1877,7 +1885,7 @@ final class ImportCredentialRequest {
   /// Where it keeps its credentials. Omit for what the agent declares.
   final String? configDirectory;
 
-  /// The provider whose sign-in to import, stored under that name. Omit for the one the agent answers, which is stored
+  /// The provider whose API key to import, stored under that name. Omit for the one the agent answers, which is stored
   /// under the provider it names, or else under its default.
   final String? provider;
 
@@ -1887,7 +1895,7 @@ final class ImportCredentialRequest {
   String toString() => 'ImportCredentialRequest(agent, configDirectory, provider)';
 }
 
-/// One sign-in an installed agent holds on this machine, by name only.
+/// One API key an installed agent holds on this machine, by name only.
 final class ImportableCredential {
   const ImportableCredential({required this.agent, required this.provider, required this.kind});
 
@@ -1906,7 +1914,7 @@ final class ImportableCredential {
   /// The provider it is for, as Providers names it; "" for an agent that is not brokered.
   final String provider;
 
-  /// Its kind, "" for none.
+  /// Its kind: always api-key, as only an API key can be taken over.
   final String kind;
 
   Map<String, Object?> toJson() => {'agent': agent, 'provider': provider, 'kind': kind};
@@ -2330,19 +2338,23 @@ final class SealCredentialAnswer {
     );
   }
 
-  /// SEALED, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself, such as a task's entry or a host's identity,
-  /// which Credentials never lists and nothing carries), VAULT_LOCKED, BAD_KEY (not a 32-byte X25519 public key) or
-  /// TOO_LARGE (sealed, more than 1 MiB, which no receiver opens). For an agent's sign-in also, as ImportCredential
-  /// answers them: NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent holds no sign-in here; the ordinary
-  /// case, not a fault), WRONG_PROVIDER or FAILED; FAILED too when both name and agent or provider are given. Never
-  /// VAULT_LOCKED for a sign-in.
+  /// SEALED, SIGN_IN_INSTEAD, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself, such as a task's entry or a
+  /// host's identity, which Credentials never lists and nothing carries), VAULT_LOCKED, BAD_KEY (not a 32-byte X25519
+  /// public key) or TOO_LARGE (sealed, more than 1 MiB, which no receiver opens). For what an agent holds also, as
+  /// ImportCredential answers them: NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent holds nothing
+  /// here; the ordinary case, not a fault), WRONG_PROVIDER or FAILED; FAILED too when both name and agent or provider
+  /// are given. Never VAULT_LOCKED for what an agent holds.
+  ///
+  /// SIGN_IN_INSTEAD seals nothing: what the agent holds, or the stored entry named, is a sign-in that ends, such as a
+  /// subscription's, not an API key. The person signs in on the machine it was meant for instead, as 'detail' says.
   final String outcome;
 
   /// The sealed entry, base64. "" unless SEALED.
   final String sealed;
 
-  /// The entry's name, as it is to be stored there: for a sign-in the vault key ImportCredential would store it under.
-  /// "" for a sign-in that was not read; once read, named even when the seal then fails (BAD_KEY, TOO_LARGE).
+  /// The entry's name, as it is to be stored there: for an agent's API key the vault key ImportCredential would store
+  /// it under. "" for one that was not read; once read, named even when the seal then fails (BAD_KEY, TOO_LARGE). With
+  /// SIGN_IN_INSTEAD the name given, "" for an agent's own sign-in.
   final String name;
 
   /// The entry's kind, "" for none; ReceiveCredential needs it back unchanged.
@@ -2375,17 +2387,17 @@ final class SealCredentialRequest {
   /// The receiving key, as CredentialReceiver answered it.
   final String key;
 
-  /// The vault entry to seal, by name. Omit to seal an agent's sign-in.
+  /// The vault entry to seal, by name. Omit to seal an API key an agent holds.
   final String? name;
 
-  /// The agent whose sign-in to seal, as ImportCredential takes it. Omit when only one is installed and a provider is
+  /// The agent whose API key to seal, as ImportCredential takes it. Omit when only one is installed and a provider is
   /// given.
   final String? agent;
 
-  /// The provider whose sign-in to seal, as ImportCredential takes it. Omit for the one the agent answers.
+  /// The provider whose API key to seal, as ImportCredential takes it. Omit for the one the agent answers.
   final String? provider;
 
-  /// Where the agent keeps its sign-in. Omit for what the agent declares.
+  /// Where the agent keeps its credentials. Omit for what the agent declares.
   final String? configDirectory;
 
   Map<String, Object?> toJson() => {

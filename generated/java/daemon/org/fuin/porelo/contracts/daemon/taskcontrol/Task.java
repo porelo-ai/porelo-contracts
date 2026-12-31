@@ -102,6 +102,11 @@ import org.jspecify.annotations.Nullable;
  *     started before this field existed.
  * @param certifiedUntil When its current certificate ends, ISO-8601 in UTC, renewed by 'porelo task
  *     certify'. "" when it has none, or for a task started before this field existed.
+ * @param certificateMeantToEnd Whether its work is meant to end with its current certificate, at
+ *     certifiedUntil, so that nobody need be asked to renew it. true only where its start said so
+ *     with certificateMeantToEnd and that certificate is still the one its key was released with;
+ *     false once it was certified anew, and for every other task. A key certified ahead does not
+ *     make it true: such a task can still be at work when its certificate ends.
  * @param verified Whether the file of its project was verified: false where nothing verified it
  *     (commit is ""), true for the project default, which has no file to verify. With certified it
  *     is the task's mark, shown wherever the task is: certified false is "unsigned", verified false
@@ -193,9 +198,9 @@ import org.jspecify.annotations.Nullable;
  * @param named The name the task's start was given by the person or the task that started it; ""
  *     when the start took its name from the repository, numbered it, or was made before this field
  *     existed.
- * @param display What a client shows for the task: named, else short, else the container name.
- *     Never what a method takes - that is name - and two tasks of two projects can show the same
- *     one.
+ * @param display What a client shows for the task: the display its start was given, else named,
+ *     else short, else the container name. Never what a method takes - that is name - and two
+ *     tasks, also of one project, can show the same one.
  * @param startAction What Start would do to this task, without doing it.
  * @param startDetail Which refusal, when startAction is one: the StartOutcome value for NOT_READY,
  *     the task a SUPERSEDED_NAME belonged to, free text otherwise. For RESUME, "" - or, for a task
@@ -325,6 +330,7 @@ public record Task(
         List<Landed> landed,
         boolean certified,
         String certifiedUntil,
+        boolean certificateMeantToEnd,
         @Nullable Boolean verified,
         String since,
         String activity,
@@ -418,6 +424,8 @@ public record Task(
                         final Boolean certified = members_.required("certified", Shapes.TRUTH);
                         final String certifiedUntil =
                                 members_.required("certifiedUntil", Shapes.TEXT);
+                        final Boolean certificateMeantToEnd =
+                                members_.required("certificateMeantToEnd", Shapes.TRUTH);
                         final Boolean verified = members_.optional("verified", Shapes.TRUTH);
                         final String since = members_.required("since", Shapes.TEXT);
                         final String activity = members_.required("activity", Shapes.TEXT);
@@ -518,6 +526,7 @@ public record Task(
                                 || landed == null
                                 || certified == null
                                 || certifiedUntil == null
+                                || certificateMeantToEnd == null
                                 || since == null
                                 || activity == null
                                 || lastWrote == null
@@ -587,6 +596,7 @@ public record Task(
                                 landed,
                                 certified,
                                 certifiedUntil,
+                                certificateMeantToEnd,
                                 verified,
                                 since,
                                 activity,
@@ -749,6 +759,7 @@ public record Task(
         document.put("landed", Shapes.each(this.landed, each1 -> each1.toDocument()));
         document.put("certified", this.certified);
         document.put("certifiedUntil", this.certifiedUntil);
+        document.put("certificateMeantToEnd", this.certificateMeantToEnd);
         if (this.verified != null) {
             document.put("verified", this.verified);
         }
@@ -886,6 +897,7 @@ public record Task(
                 .landed(this.landed)
                 .certified(this.certified)
                 .certifiedUntil(this.certifiedUntil)
+                .certificateMeantToEnd(this.certificateMeantToEnd)
                 .verified(this.verified)
                 .since(this.since)
                 .activity(this.activity)
@@ -951,9 +963,9 @@ public record Task(
         return "Task[name, project, repository, commit, securityClass, runtime, lacks, state,"
                    + " running, helpers, agent, provider, model, modelLabel, modelFrom, effort,"
                    + " conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed,"
-                   + " certified, certifiedUntil, verified, since, activity, lastWrote,"
-                   + " inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports,"
-                   + " workspace, waitingFor, clearance, label, callerKey, afterRestart,"
+                   + " certified, certifiedUntil, certificateMeantToEnd, verified, since, activity,"
+                   + " lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result,"
+                   + " reports, workspace, waitingFor, clearance, label, callerKey, afterRestart,"
                    + " afterRestartWhy, recordUpdatedAt, waiting, task, short_, named, display,"
                    + " startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven,"
                    + " lastMessage, asked, askedFrom, session, sessionContinued, credentials,"
@@ -991,6 +1003,7 @@ public record Task(
         private @Nullable List<Landed> landed;
         private @Nullable Boolean certified;
         private @Nullable String certifiedUntil;
+        private @Nullable Boolean certificateMeantToEnd;
         private @Nullable Boolean verified;
         private @Nullable String since;
         private @Nullable String activity;
@@ -1334,6 +1347,17 @@ public record Task(
          */
         public Builder certifiedUntil(final String value) {
             this.certifiedUntil = value;
+            return this;
+        }
+
+        /**
+         * Sets certificateMeantToEnd.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder certificateMeantToEnd(final boolean value) {
+            this.certificateMeantToEnd = value;
             return this;
         }
 
@@ -1998,6 +2022,7 @@ public record Task(
                     Objects.requireNonNull(this.landed, "landed"),
                     Objects.requireNonNull(this.certified, "certified"),
                     Objects.requireNonNull(this.certifiedUntil, "certifiedUntil"),
+                    Objects.requireNonNull(this.certificateMeantToEnd, "certificateMeantToEnd"),
                     this.verified,
                     Objects.requireNonNull(this.since, "since"),
                     Objects.requireNonNull(this.activity, "activity"),

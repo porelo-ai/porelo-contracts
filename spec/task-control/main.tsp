@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.14" })
+@info(#{ version: "1.15" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -415,6 +415,13 @@ model Task {
      */
     certifiedUntil: string;
     /**
+     * Whether its work is meant to end with its current certificate, at certifiedUntil, so that nobody need be asked
+     * to renew it. true only where its start said so with certificateMeantToEnd and that certificate is still the one
+     * its key was released with; false once it was certified anew, and for every other task. A key certified ahead
+     * does not make it true: such a task can still be at work when its certificate ends.
+     */
+    certificateMeantToEnd: boolean;
+    /**
      * Whether the file of its project was verified: false where nothing verified it (commit is ""),
      * true for the project default, which has no file to verify. With certified it is the task's
      * mark, shown wherever the task is: certified false is "unsigned", verified false is
@@ -565,8 +572,9 @@ model Task {
      */
     named: string;
     /**
-     * What a client shows for the task: named, else short, else the container name. Never what a
-     * method takes - that is name - and two tasks of two projects can show the same one.
+     * What a client shows for the task: the display its start was given, else named, else short, else the
+     * container name. Never what a method takes - that is name - and two tasks, also of one project, can show
+     * the same one.
      */
     display: string;
     /** What Start would do to this task, without doing it. */
@@ -1218,6 +1226,16 @@ model StartRequest {
      * Container creation currently retains the legacy name.
      */
     short?: string;
+    /**
+     * The name a person is shown for the task, given back as display by its row and by its running start. One line of
+     * 1 to 100 characters, counted as code points, without control characters and without the separators U+2028 and
+     * U+2029. Any other is refused as InvalidParameter naming display, before anything is made, in a dry run too; it is
+     * never cut. It need not be unique, no call takes it, and no name, key, certificate or right comes from it. A
+     * start that brings back a task keeps the one the task has, or none. Default: none. Not offered through a task's
+     * MCP start.
+     */
+    @extension("x-porelo-task", "false a task could show the person another one under a name they trust")
+    display?: string;
     /** Project NAME, as Projects.name gives it. REQUIRED - there is no default directory any more. */
     project?: string;
     /**
@@ -1556,6 +1574,15 @@ model StartRequest {
      */
     @extension("x-porelo-function", "TaskCertificates")
     certifiedAhead?: string;
+    /**
+     * Says that the task's work is meant to end with the time its key was released for, as an analysis's is; its row
+     * says so in certificateMeantToEnd. It changes no certificate, no end and no right. true without certifiedAhead
+     * is refused as InvalidParameter naming certificateMeantToEnd, before anything is made, since such a task has no
+     * released time. Omitted means false. Not offered through a task's MCP start.
+     */
+    @extension("x-porelo-task", "false a task draws no key from a stock")
+    @extension("x-porelo-function", "TaskCertificates")
+    certificateMeantToEnd?: boolean;
     /**
      * The conversation of its project the task is put into, [a-z][a-z0-9-]{0,47}: any other name is refused with
      * exitCode 64 before anything is made. Kept with the task: one brought back keeps it, and naming another is
@@ -2644,9 +2671,10 @@ model CanStartAnswer {
      */
     storeCommand: string[];
     /**
-     * What to run ON THAT MACHINE to copy what the agent already holds into the vault, as arguments,
-     * with CREDENTIAL_MISSING for an agent found signed in by a route the import can take. Empty
-     * otherwise. Offer it before storeCommand, since nothing has to be retyped.
+     * What to run ON THAT MACHINE to copy the API key the agent already holds into the vault, as arguments,
+     * with CREDENTIAL_MISSING. Empty otherwise, also for an agent found signed in with a subscription, whose
+     * sign-in is never copied: the person signs in for Porelo instead. Offer it before storeCommand, since
+     * nothing has to be retyped.
      */
     importCommand: string[];
     /**
@@ -2984,7 +3012,8 @@ model AgentNotAllowed {
  * A Start carried a parameter a task may not set. It may set rights, toolGrants, readLanded,
  * projectServices, task, project, repository, branch, from, prompt, agent, model, effort, minutes, mode, maxTurns, parameters,
  * dryRun and steps; whatever widens what the started task may reach, hold or spend is the project file's or
- * a person's. certifiedAhead and callerKey are not a task's to set: a child draws no key from a stock.
+ * a person's. certifiedAhead, certificateMeantToEnd and callerKey are not a task's to set: a child draws no key from a
+ * stock. Nor is display, the name a person is shown.
  */
 @error
 @extension("x-porelo-kind", "refused")
@@ -3258,8 +3287,8 @@ model Agent {
      *
      * Declared by the agent, never guessed here: some agents open a browser and some print a link
      * and a code, and only the second kind works on a machine somebody reaches over ssh. A client
-     * runs these in a TERMINAL on that machine - the login writes into the agent's own config
-     * directory, and 'porelo vault import <agent>' then takes what it wrote into the vault.
+     * runs loginCommand in a TERMINAL on that machine: the login runs in a container of its own, and what
+     * it makes goes into the vault.
      *
      * canLogIn is false for most agents: one whose credential is an API key has nothing to log in
      * to, and the manifest saying nothing is how it says so.

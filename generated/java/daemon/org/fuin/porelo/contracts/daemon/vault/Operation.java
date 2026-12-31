@@ -78,12 +78,12 @@ public enum Operation implements ContractOperation {
     HOST_IDENTITY_READ("HostIdentityRead", "Vault", false, false, "host"),
     /** Whether this daemon holds a share for the host vault. */
     HOST_VAULT_SHARE("HostVaultShare", "Vault", false, false, "vault"),
-    /** Copies a credential an agent already holds on this machine into the vault. */
+    /** Copies an API key an agent already holds on this machine into the vault. */
     IMPORT_CREDENTIAL(
             "ImportCredential", "Vault", false, false, "agent", "configDirectory", "provider"),
     /**
-     * The sign-ins the installed agents hold on this machine, which ImportCredential would store
-     * and SealCredential would carry: for each agent, each provider it can drive whose sign-in its
+     * The API keys the installed agents hold on this machine, which ImportCredential would store
+     * and SealCredential would carry: for each agent, each provider it can drive whose API key its
      * own file holds, or the one it answers when it is not brokered.
      */
     IMPORTABLE_CREDENTIALS("ImportableCredentials", "Vault", false, false),
@@ -108,7 +108,7 @@ public enum Operation implements ContractOperation {
     /** Takes a device's way in away. */
     REVOKE_KEYSLOT("RevokeKeyslot", "Vault", false, false, "id"),
     /**
-     * Seals one entry of this machine's vault, or a sign-in an agent holds on this machine, to a
+     * Seals one entry of this machine's vault, or an API key an agent holds on this machine, to a
      * key CredentialReceiver made on another machine.
      */
     SEAL_CREDENTIAL(

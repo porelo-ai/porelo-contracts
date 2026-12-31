@@ -1,0 +1,2 @@
+title: The contract Vault is 1.2. `ImportCredential` takes over an API key alone, and `SealCredential` carries no subscription sign-in. For such a sign-in they answer `SIGN_IN_INSTEAD`, since a copy of it cannot be renewed and the person signs in for Porelo instead.
+type: changed

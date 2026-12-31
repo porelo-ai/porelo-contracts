@@ -13,12 +13,12 @@ import org.jspecify.annotations.Nullable;
  * The request of SealCredential.
  *
  * @param key The receiving key, as CredentialReceiver answered it.
- * @param name The vault entry to seal, by name. Omit to seal an agent's sign-in.
- * @param agent The agent whose sign-in to seal, as ImportCredential takes it. Omit when only one is
+ * @param name The vault entry to seal, by name. Omit to seal an API key an agent holds.
+ * @param agent The agent whose API key to seal, as ImportCredential takes it. Omit when only one is
  *     installed and a provider is given.
- * @param provider The provider whose sign-in to seal, as ImportCredential takes it. Omit for the
+ * @param provider The provider whose API key to seal, as ImportCredential takes it. Omit for the
  *     one the agent answers.
- * @param configDirectory Where the agent keeps its sign-in. Omit for what the agent declares.
+ * @param configDirectory Where the agent keeps its credentials. Omit for what the agent declares.
  */
 public record SealCredentialRequest(
         String key,

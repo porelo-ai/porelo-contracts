@@ -12,17 +12,21 @@ import org.jspecify.annotations.Nullable;
 /**
  * The answer of SealCredential.
  *
- * @param outcome SEALED, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself, such as a task's
- *     entry or a host's identity, which Credentials never lists and nothing carries), VAULT_LOCKED,
- *     BAD_KEY (not a 32-byte X25519 public key) or TOO_LARGE (sealed, more than 1 MiB, which no
- *     receiver opens). For an agent's sign-in also, as ImportCredential answers them:
- *     NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent holds no sign-in here; the
- *     ordinary case, not a fault), WRONG_PROVIDER or FAILED; FAILED too when both name and agent or
- *     provider are given. Never VAULT_LOCKED for a sign-in.
+ * @param outcome SEALED, SIGN_IN_INSTEAD, NO_SUCH_ENTRY, RESERVED (a name Porelo keeps for itself,
+ *     such as a task's entry or a host's identity, which Credentials never lists and nothing
+ *     carries), VAULT_LOCKED, BAD_KEY (not a 32-byte X25519 public key) or TOO_LARGE (sealed, more
+ *     than 1 MiB, which no receiver opens). For what an agent holds also, as ImportCredential
+ *     answers them: NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT (the agent holds nothing
+ *     here; the ordinary case, not a fault), WRONG_PROVIDER or FAILED; FAILED too when both name
+ *     and agent or provider are given. Never VAULT_LOCKED for what an agent holds. SIGN_IN_INSTEAD
+ *     seals nothing: what the agent holds, or the stored entry named, is a sign-in that ends, such
+ *     as a subscription's, not an API key. The person signs in on the machine it was meant for
+ *     instead, as 'detail' says.
  * @param sealed The sealed entry, base64. "" unless SEALED.
- * @param name The entry's name, as it is to be stored there: for a sign-in the vault key
- *     ImportCredential would store it under. "" for a sign-in that was not read; once read, named
- *     even when the seal then fails (BAD_KEY, TOO_LARGE).
+ * @param name The entry's name, as it is to be stored there: for an agent's API key the vault key
+ *     ImportCredential would store it under. "" for one that was not read; once read, named even
+ *     when the seal then fails (BAD_KEY, TOO_LARGE). With SIGN_IN_INSTEAD the name given, "" for an
+ *     agent's own sign-in.
  * @param kind The entry's kind, "" for none; ReceiveCredential needs it back unchanged.
  * @param detail Why it was not sealed. "" when sealed. Never the value.
  */

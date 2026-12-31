@@ -44,10 +44,10 @@ import org.jspecify.annotations.Nullable;
  * @param canLogIn How this agent logs itself in, as arguments to its own binary, and where that is
  *     described. Declared by the agent, never guessed here: some agents open a browser and some
  *     print a link and a code, and only the second kind works on a machine somebody reaches over
- *     ssh. A client runs these in a TERMINAL on that machine - the login writes into the agent's
- *     own config directory, and 'porelo vault import &lt;agent&gt;' then takes what it wrote into
- *     the vault. canLogIn is false for most agents: one whose credential is an API key has nothing
- *     to log in to, and the manifest saying nothing is how it says so.
+ *     ssh. A client runs loginCommand in a TERMINAL on that machine: the login runs in a container
+ *     of its own, and what it makes goes into the vault. canLogIn is false for most agents: one
+ *     whose credential is an API key has nothing to log in to, and the manifest saying nothing is
+ *     how it says so.
  * @param loginCommand What to run ON THAT MACHINE, in a terminal, to log this agent in. Empty when
  *     it cannot. Answered rather than composed by a client: a client that spells out 'porelo vault
  *     login &lt;agent&gt;' is right until the day that verb moves, and then every client is wrong

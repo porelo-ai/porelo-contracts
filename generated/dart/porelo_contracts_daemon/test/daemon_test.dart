@@ -257,7 +257,7 @@ Map<String, Object?> _silentTask() {
           'session run buildReader buildProblem',
       '',
     ),
-    ...members('running noAgent certified screenUnproven sessionContinued projectServices', false),
+    ...members('running noAgent certified screenUnproven sessionContinued projectServices certificateMeantToEnd', false),
     ...members('helpers minutes inboxWaiting reports waiting handInLimit', 0),
     ...members('landed files builds rights toolGrants readLanded sources', const <Object?>[]),
     ...members('credentials grants parameters', const <String, Object?>{}),

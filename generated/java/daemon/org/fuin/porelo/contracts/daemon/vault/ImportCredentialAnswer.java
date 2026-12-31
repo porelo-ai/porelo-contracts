@@ -12,19 +12,23 @@ import org.jspecify.annotations.Nullable;
 /**
  * The answer of ImportCredential.
  *
- * @param outcome IMPORTED, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT, VAULT_LOCKED,
- *     WRONG_PROVIDER or FAILED. NOTHING_TO_IMPORT is the ordinary case rather than a fault: the
- *     agent is installed and nobody has logged in with it here yet. VAULT_LOCKED is not a missing
- *     credential and must not be shown as one - it is "we cannot tell you until you unlock it at
- *     the machine". WRONG_PROVIDER stores nothing: this agent cannot drive that provider, or its
- *     answer named another or none.
+ * @param outcome IMPORTED, SIGN_IN_INSTEAD, NO_SUCH_AGENT, NO_CONFIG_DIRECTORY, NOTHING_TO_IMPORT,
+ *     VAULT_LOCKED, WRONG_PROVIDER or FAILED. SIGN_IN_INSTEAD stores nothing: the agent holds a
+ *     sign-in that ends, such as a subscription's, not an API key. A copy of it cannot be renewed,
+ *     so the person signs in for Porelo instead; 'detail' names the way that works on this machine,
+ *     or says that no installed agent signs in to that provider. NOTHING_TO_IMPORT is the ordinary
+ *     case rather than a fault: the agent is installed and nobody has logged in with it here yet.
+ *     VAULT_LOCKED is not a missing credential and must not be shown as one - it is "we cannot tell
+ *     you until you unlock it at the machine". WRONG_PROVIDER stores nothing: this agent cannot
+ *     drive that provider, or its answer named another or none.
  * @param name The vault key it was stored under. "" when nothing was stored.
  * @param type The kind, as the agent recorded it. "" when nothing was stored.
  * @param length How many characters arrived, so somebody can see that it worked without seeing what
  *     worked. Never the value. 0 when nothing was stored.
  * @param source The file it was read from, on the daemon's machine. "" when nothing was stored.
- * @param detail Why it failed, or a warning about what was stored - a credential that looks like a
- *     placeholder, or one a task will refuse. "" when there is nothing to say.
+ * @param detail Why it failed, how to sign in with SIGN_IN_INSTEAD, or a warning about what was
+ *     stored - a credential that looks like a placeholder, or one a task will refuse. "" when there
+ *     is nothing to say.
  */
 public record ImportCredentialAnswer(
         String outcome, String name, String type, long length, String source, String detail)
