@@ -47,6 +47,14 @@ import org.jspecify.annotations.Nullable;
  * @param short_ Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore
  *     or porelo- prefix. Recorded at creation, alongside the project's short spelling; an existing
  *     task keeps its name. Container creation currently retains the legacy name.
+ * @param noAgent Whether the run would have no agent, as Start takes it. No agent, provider,
+ *     sign-in or model is then asked for, and agent and provider of the answer are "", as is
+ *     credential but with UNKNOWN_DESTINATION, where it names the entry. A model the project file
+ *     names for a provider this machine does not know is still UNKNOWN_PROVIDER, and everything
+ *     else is checked as for any start. With it, agent, provider, credentialType, effort, a
+ *     non-empty credentials and a non-empty rights are refused as InvalidParameter naming the
+ *     member, where Start answers exitCode 64. A credential nobody has granted does not hold such a
+ *     start back, since it is a shell. Omitted means false.
  * @param agent Agent to run. Omitted, the agent the project file names for the repository, else the
  *     only one installed.
  * @param provider Provider to route through. Omitted, the one Start would take.
@@ -91,6 +99,7 @@ public record CanStartRequest(
         @Nullable String effort,
         @Nullable String task,
         @Nullable String short_,
+        @Nullable Boolean noAgent,
         @Nullable String agent,
         @Nullable String provider,
         @Nullable String credentialType,
@@ -126,6 +135,7 @@ public record CanStartRequest(
                         final String effort = members_.optional("effort", Shapes.TEXT);
                         final String task = members_.optional("task", Shapes.TEXT);
                         final String short_ = members_.optional("short", Shapes.TEXT);
+                        final Boolean noAgent = members_.optional("noAgent", Shapes.TRUTH);
                         final String agent = members_.optional("agent", Shapes.TEXT);
                         final String provider = members_.optional("provider", Shapes.TEXT);
                         final String credentialType =
@@ -167,6 +177,7 @@ public record CanStartRequest(
                                 effort,
                                 task,
                                 short_,
+                                noAgent,
                                 agent,
                                 provider,
                                 credentialType,
@@ -237,6 +248,9 @@ public record CanStartRequest(
         }
         if (this.short_ != null) {
             document.put("short", this.short_);
+        }
+        if (this.noAgent != null) {
+            document.put("noAgent", this.noAgent);
         }
         if (this.agent != null) {
             document.put("agent", this.agent);
@@ -321,6 +335,7 @@ public record CanStartRequest(
                 .effort(this.effort)
                 .task(this.task)
                 .short_(this.short_)
+                .noAgent(this.noAgent)
                 .agent(this.agent)
                 .provider(this.provider)
                 .credentialType(this.credentialType)
@@ -345,7 +360,7 @@ public record CanStartRequest(
     @Override
     public String toString() {
         return "CanStartRequest[project, repository, noGate, allRepositories, readOnly, given,"
-                   + " effort, task, short_, agent, provider, credentialType, credentials,"
+                   + " effort, task, short_, noAgent, agent, provider, credentialType, credentials,"
                    + " parameters, branch, online, from, fromLanded, goesOnIn, upstream, rights,"
                    + " toolGrants, readLanded, projectServices, place, sources, checkout]";
     }
@@ -361,6 +376,7 @@ public record CanStartRequest(
         private @Nullable String effort;
         private @Nullable String task;
         private @Nullable String short_;
+        private @Nullable Boolean noAgent;
         private @Nullable String agent;
         private @Nullable String provider;
         private @Nullable String credentialType;
@@ -478,6 +494,17 @@ public record CanStartRequest(
          */
         public Builder short_(final @Nullable String value) {
             this.short_ = value;
+            return this;
+        }
+
+        /**
+         * Sets noAgent.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder noAgent(final @Nullable Boolean value) {
+            this.noAgent = value;
             return this;
         }
 
@@ -696,6 +723,7 @@ public record CanStartRequest(
                     this.effort,
                     this.task,
                     this.short_,
+                    this.noAgent,
                     this.agent,
                     this.provider,
                     this.credentialType,

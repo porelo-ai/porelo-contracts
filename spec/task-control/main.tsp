@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.16" })
+@info(#{ version: "1.17" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -2610,6 +2610,15 @@ model CanStartRequest {
      * Container creation currently retains the legacy name.
      */
     short?: string;
+    /**
+     * Whether the run would have no agent, as Start takes it. No agent, provider, sign-in or model is then asked for, and
+     * agent and provider of the answer are "", as is credential but with UNKNOWN_DESTINATION, where it names the entry.
+     * A model the project file names for a provider this machine does not know is still UNKNOWN_PROVIDER, and everything
+     * else is checked as for any start. With it, agent, provider, credentialType, effort, a non-empty credentials and a
+     * non-empty rights are refused as InvalidParameter naming the member, where Start answers exitCode 64. A credential
+     * nobody has granted does not hold such a start back, since it is a shell. Omitted means false.
+     */
+    noAgent?: boolean;
     /**
      * Agent to run. Omitted, the agent the project file names for the repository, else the only one
      * installed.

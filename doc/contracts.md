@@ -10,7 +10,7 @@ window, the IDE plugin, the planner and porelo-mcp call them.
 
 | Contract | Version | What it is |
 |---|---|---|
-| [`TaskControl`](contracts/task-control.md) | 1.16 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
+| [`TaskControl`](contracts/task-control.md) | 1.17 | What tasks there are, how one starts, runs and ends, and what this daemon is; `Info` names the other contracts |
 | [`TaskFiles`](contracts/task-files.md) | 1.3 | Files handed to a running task, and files a person takes out of a task |
 | [`TaskReports`](contracts/task-reports.md) | 1.1 | What a task reports and shows to whoever started it |
 | [`TaskHistory`](contracts/task-history.md) | 1.2 | What a task wrote and used: logs, usage, work records |

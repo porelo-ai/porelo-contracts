@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: TaskControl
-  version: '1.16'
+  version: '1.17'
   description: |-
     What tasks there are, how one starts, runs and ends, and what this daemon is.
 
@@ -3451,6 +3451,15 @@ components:
             Optional container spelling: [a-z][a-z0-9-]*, at most 16 characters, no underscore or porelo- prefix.
             Recorded at creation, alongside the project's short spelling; an existing task keeps its name.
             Container creation currently retains the legacy name.
+        noAgent:
+          type: boolean
+          description: |-
+            Whether the run would have no agent, as Start takes it. No agent, provider, sign-in or model is then asked for, and
+            agent and provider of the answer are "", as is credential but with UNKNOWN_DESTINATION, where it names the entry.
+            A model the project file names for a provider this machine does not know is still UNKNOWN_PROVIDER, and everything
+            else is checked as for any start. With it, agent, provider, credentialType, effort, a non-empty credentials and a
+            non-empty rights are refused as InvalidParameter naming the member, where Start answers exitCode 64. A credential
+            nobody has granted does not hold such a start back, since it is a shell. Omitted means false.
         agent:
           type: string
           description: |-

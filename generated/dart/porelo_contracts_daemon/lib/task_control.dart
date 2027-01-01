@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.16.
+/// The contract TaskControl 1.17.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 16;
+  static const major = 1, minor = 17;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -938,6 +938,7 @@ final class CanStartRequest {
     this.effort,
     this.task,
     this.short,
+    this.noAgent,
     this.agent,
     this.provider,
     this.credentialType,
@@ -970,6 +971,7 @@ final class CanStartRequest {
       effort: members.optional('effort', Members.text),
       task: members.optional('task', Members.text),
       short: members.optional('short', Members.text),
+      noAgent: members.optional('noAgent', Members.flag),
       agent: members.optional('agent', Members.text),
       provider: members.optional('provider', Members.text),
       credentialType: members.optional('credentialType', Members.text),
@@ -1054,6 +1056,14 @@ final class CanStartRequest {
   /// retains the legacy name.
   final String? short;
 
+  /// Whether the run would have no agent, as Start takes it. No agent, provider, sign-in or model is then asked for,
+  /// and agent and provider of the answer are "", as is credential but with UNKNOWN_DESTINATION, where it names the
+  /// entry. A model the project file names for a provider this machine does not know is still UNKNOWN_PROVIDER, and
+  /// everything else is checked as for any start. With it, agent, provider, credentialType, effort, a non-empty
+  /// credentials and a non-empty rights are refused as InvalidParameter naming the member, where Start answers exitCode
+  /// 64. A credential nobody has granted does not hold such a start back, since it is a shell. Omitted means false.
+  final bool? noAgent;
+
   /// Agent to run. Omitted, the agent the project file names for the repository, else the only one installed.
   final String? agent;
 
@@ -1129,6 +1139,7 @@ final class CanStartRequest {
     'effort': ?effort,
     'task': ?task,
     'short': ?short,
+    'noAgent': ?noAgent,
     'agent': ?agent,
     'provider': ?provider,
     'credentialType': ?credentialType,
@@ -1151,7 +1162,7 @@ final class CanStartRequest {
 
   @override
   String toString() =>
-      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, agent, provider, credentialType, credentials, parameters, branch, online, from, fromLanded, goesOnIn, upstream, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
+      'CanStartRequest(project, repository, noGate, allRepositories, readOnly, given, effort, task, short, noAgent, agent, provider, credentialType, credentials, parameters, branch, online, from, fromLanded, goesOnIn, upstream, rights, toolGrants, readLanded, projectServices, place, sources, checkout)';
 }
 
 /// What a start asks a person's computer to certify: the key of the one principal, until the end.

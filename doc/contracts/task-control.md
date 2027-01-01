@@ -51,6 +51,9 @@ is answered with
   start give it back as `display`. It need not be unique, so never take it for the task: every call takes `name`.
 - **`certificateMeantToEnd` of a task says not to offer another certificate**: its work is meant to end at
   `certifiedUntil`. Only the caller of `Start` can say so, beside `certifiedAhead`; a key certified ahead alone does not.
+- **Send `noAgent` to `CanStart` too when the start will have no agent.** The answer then asks for no agent, provider,
+  sign-in or model. What `Start` refuses beside it with `exitCode` 64, `CanStart` refuses as `InvalidParameter`.
+  `UNKNOWN_PROVIDER` can still come, for a model the project file names.
 - **`online` makes one task online**: its work goes to the central forge at once, with no approval. Without it a task of
   `default` is guarded. Show the person `target` of `CanStart` first, which names the address and the branch.
 - **`CanStart` names what is missing for the forge.** `FORGE_CREDENTIAL_MISSING` and `SIGNING_KEY_MISSING` each carry the

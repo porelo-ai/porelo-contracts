@@ -25,6 +25,7 @@ public enum Operation implements ContractOperation {
             "effort",
             "task",
             "short",
+            "noAgent",
             "agent",
             "provider",
             "credentialType",

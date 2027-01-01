@@ -1,0 +1,2 @@
+title: The contract TaskControl 1.17 lets `CanStart` take `noAgent` as `Start` does, so a caller can ask whether a start without an agent would work.
+type: added
