@@ -119,6 +119,9 @@ public record ProjectWorkNeed(
         /** UNPUSHED. */
         public static final String UNPUSHED = "UNPUSHED";
 
+        /** NOTHING_PUSHED. */
+        public static final String NOTHING_PUSHED = "NOTHING_PUSHED";
+
         /** FAILED. */
         public static final String FAILED = "FAILED";
 

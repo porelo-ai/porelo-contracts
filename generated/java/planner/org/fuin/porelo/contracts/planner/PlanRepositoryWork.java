@@ -17,8 +17,13 @@ import org.jspecify.annotations.Nullable;
  * @param repository The name of a project or a repository.
  * @param issues The proposal's issue identities in order; immutable at acceptance.
  * @param main The member main.
+ * @param goesOnIn The standing tasks this repository's rework goes on in, by their container names,
+ *     as Porelo answered when the work was proposed; more than one where its issues were built by
+ *     different tasks. In a proposal alone: absent in a run's record, and never read from an order.
+ *     Absent where the work starts in new tasks, and where Porelo gave no whole answer.
  */
-public record PlanRepositoryWork(String repository, List<String> issues, PlanWorker main)
+public record PlanRepositoryWork(
+        String repository, List<String> issues, PlanWorker main, @Nullable List<String> goesOnIn)
         implements WireRecord {
 
     /** How it is read. */
@@ -29,13 +34,15 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
                         final List<String> issues =
                                 members_.required("issues", Shapes.list(Shapes.TEXT));
                         final PlanWorker main = members_.required("main", PlanWorker.SHAPE);
+                        final List<String> goesOnIn =
+                                members_.optional("goesOnIn", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || repository == null
                                 || issues == null
                                 || main == null) {
                             return null;
                         }
-                        return new PlanRepositoryWork(repository, issues, main);
+                        return new PlanRepositoryWork(repository, issues, main, goesOnIn);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -43,6 +50,7 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
         Objects.requireNonNull(repository, "repository");
         issues = List.copyOf(issues);
         Objects.requireNonNull(main, "main");
+        goesOnIn = goesOnIn == null ? null : List.copyOf(goesOnIn);
     }
 
     /**
@@ -71,6 +79,9 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
         document.put("repository", this.repository);
         document.put("issues", this.issues);
         document.put("main", this.main.toDocument());
+        if (this.goesOnIn != null) {
+            document.put("goesOnIn", this.goesOnIn);
+        }
         return document;
     }
 
@@ -89,13 +100,17 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().repository(this.repository).issues(this.issues).main(this.main);
+        return new Builder()
+                .repository(this.repository)
+                .issues(this.issues)
+                .main(this.main)
+                .goesOnIn(this.goesOnIn);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanRepositoryWork[repository, issues, main]";
+        return "PlanRepositoryWork[repository, issues, main, goesOnIn]";
     }
 
     /**
@@ -105,11 +120,13 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
      * @param repository As {@link PlanRepositoryWork#repository}.
      * @param issues As {@link PlanRepositoryWork#issues}.
      * @param main As {@link PlanRepositoryWork#main}.
+     * @param goesOnIn As {@link PlanRepositoryWork#goesOnIn}.
      */
     public record Draft(
             @Nullable String repository,
             @Nullable List<@Nullable String> issues,
-            PlanWorker.@Nullable Draft main) {
+            PlanWorker.@Nullable Draft main,
+            @Nullable List<@Nullable String> goesOnIn) {
 
         /** How it is read. */
         public static final Shape<Draft> SHAPE =
@@ -118,15 +135,17 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
                                 new Draft(
                                         members_.required("repository", Shapes.TEXT),
                                         members_.required("issues", Shapes.draftList(Shapes.TEXT)),
-                                        members_.required("main", PlanWorker.Draft.SHAPE)));
+                                        members_.required("main", PlanWorker.Draft.SHAPE),
+                                        members_.optional(
+                                                "goesOnIn", Shapes.draftList(Shapes.TEXT))));
 
         /** The draft with nothing in it. */
-        public static final Draft EMPTY = new Draft(null, null, null);
+        public static final Draft EMPTY = new Draft(null, null, null, null);
 
         /** Names the members, never a value. */
         @Override
         public String toString() {
-            return "PlanRepositoryWork.Draft[repository, issues, main]";
+            return "PlanRepositoryWork.Draft[repository, issues, main, goesOnIn]";
         }
     }
 
@@ -135,6 +154,7 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
         private @Nullable String repository;
         private @Nullable List<String> issues;
         private @Nullable PlanWorker main;
+        private @Nullable List<String> goesOnIn;
 
         private Builder() {}
 
@@ -172,6 +192,17 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
         }
 
         /**
+         * Sets goesOnIn.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder goesOnIn(final @Nullable List<String> value) {
+            this.goesOnIn = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -181,7 +212,8 @@ public record PlanRepositoryWork(String repository, List<String> issues, PlanWor
             return new PlanRepositoryWork(
                     Objects.requireNonNull(this.repository, "repository"),
                     Objects.requireNonNull(this.issues, "issues"),
-                    Objects.requireNonNull(this.main, "main"));
+                    Objects.requireNonNull(this.main, "main"),
+                    this.goesOnIn);
         }
     }
 }

@@ -49,9 +49,11 @@ import org.jspecify.annotations.Nullable;
  *     refused, never taken as none.
  * @param priority The new issue's priority; Medium when it is left out.
  * @param story The story the new issue is hung into, last in its list; none when it is left out.
- * @param state The requested initial state, or the workflow's first state when left out. A
- *     tracker's store checks the placement before creating anything and writes it in the create's
- *     single save; closed states are refused. Other stores create in the first state and then move,
+ * @param state The requested initial state. Without a state the issue is made in the workflow's
+ *     first state. Under a story that stands in the pre-analysis it is made in the first state
+ *     after it, whatever open state is named; a closed or unknown state is refused. A tracker's
+ *     store checks the placement before creating anything and writes it in the create's single
+ *     save; closed states are refused. Other stores create in the first state and then move,
  *     answering PartlySaved if that move fails.
  * @param confirm Whether the warnings of the move to state are confirmed, as a batch of moves
  *     confirms them, and the lines of the title and mustBeTrue that name who asked for them;

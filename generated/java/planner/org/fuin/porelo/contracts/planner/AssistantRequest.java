@@ -36,13 +36,20 @@ import org.jspecify.annotations.Nullable;
  *     sound work rule's agent, model and effort.
  * @param model The model the person chose, with the same bounds as `agent`; any plain name, the
  *     rule's own only being the default.
+ * @param story The story the assistant is for: an open story without issues, or only with issues
+ *     closed as not planned, in a state before the pre-analysis. Absent for an assistant of no
+ *     story.
+ * @param seen The versions seen; the target is the story. `story` and `seen` come together: one
+ *     without the other is refused (InvalidSettings).
  */
 public record AssistantRequest(
         @Nullable String requestKey,
         String words,
         @Nullable Boolean confirm,
         @Nullable String agent,
-        @Nullable String model)
+        @Nullable String model,
+        @Nullable String story,
+        @Nullable Map<String, String> seen)
         implements WireRecord {
 
     /** How it is read. */
@@ -54,15 +61,20 @@ public record AssistantRequest(
                         final Boolean confirm = members_.optional("confirm", Shapes.TRUTH);
                         final String agent = members_.optional("agent", Shapes.TEXT);
                         final String model = members_.optional("model", Shapes.TEXT);
+                        final String story = members_.optional("story", Shapes.TEXT);
+                        final Map<String, String> seen =
+                                members_.optional("seen", Shapes.map(Shapes.TEXT));
                         if (!members_.sound() || words == null) {
                             return null;
                         }
-                        return new AssistantRequest(requestKey, words, confirm, agent, model);
+                        return new AssistantRequest(
+                                requestKey, words, confirm, agent, model, story, seen);
                     });
 
     /** Refuses a missing member and copies the lists. */
     public AssistantRequest {
         Objects.requireNonNull(words, "words");
+        seen = seen == null ? null : Shapes.copy(seen);
     }
 
     /**
@@ -101,6 +113,12 @@ public record AssistantRequest(
         if (this.model != null) {
             document.put("model", this.model);
         }
+        if (this.story != null) {
+            document.put("story", this.story);
+        }
+        if (this.seen != null) {
+            document.put("seen", this.seen);
+        }
         return document;
     }
 
@@ -124,13 +142,15 @@ public record AssistantRequest(
                 .words(this.words)
                 .confirm(this.confirm)
                 .agent(this.agent)
-                .model(this.model);
+                .model(this.model)
+                .story(this.story)
+                .seen(this.seen);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "AssistantRequest[requestKey, words, confirm, agent, model]";
+        return "AssistantRequest[requestKey, words, confirm, agent, model, story, seen]";
     }
 
     /**
@@ -142,13 +162,17 @@ public record AssistantRequest(
      * @param confirm As {@link AssistantRequest#confirm}.
      * @param agent As {@link AssistantRequest#agent}.
      * @param model As {@link AssistantRequest#model}.
+     * @param story As {@link AssistantRequest#story}.
+     * @param seen As {@link AssistantRequest#seen}.
      */
     public record Draft(
             @Nullable String requestKey,
             @Nullable String words,
             @Nullable Boolean confirm,
             @Nullable String agent,
-            @Nullable String model) {
+            @Nullable String model,
+            @Nullable String story,
+            @Nullable Map<String, @Nullable String> seen) {
 
         /** How it is read. */
         public static final Shape<Draft> SHAPE =
@@ -159,15 +183,17 @@ public record AssistantRequest(
                                         members_.required("words", Shapes.TEXT),
                                         members_.optional("confirm", Shapes.TRUTH),
                                         members_.optional("agent", Shapes.TEXT),
-                                        members_.optional("model", Shapes.TEXT)));
+                                        members_.optional("model", Shapes.TEXT),
+                                        members_.optional("story", Shapes.TEXT),
+                                        members_.optional("seen", Shapes.draftMap(Shapes.TEXT))));
 
         /** The draft with nothing in it. */
-        public static final Draft EMPTY = new Draft(null, null, null, null, null);
+        public static final Draft EMPTY = new Draft(null, null, null, null, null, null, null);
 
         /** Names the members, never a value. */
         @Override
         public String toString() {
-            return "AssistantRequest.Draft[requestKey, words, confirm, agent, model]";
+            return "AssistantRequest.Draft[requestKey, words, confirm, agent, model, story, seen]";
         }
     }
 
@@ -178,6 +204,8 @@ public record AssistantRequest(
         private @Nullable Boolean confirm;
         private @Nullable String agent;
         private @Nullable String model;
+        private @Nullable String story;
+        private @Nullable Map<String, String> seen;
 
         private Builder() {}
 
@@ -237,6 +265,28 @@ public record AssistantRequest(
         }
 
         /**
+         * Sets story.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder story(final @Nullable String value) {
+            this.story = value;
+            return this;
+        }
+
+        /**
+         * Sets seen.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder seen(final @Nullable Map<String, String> value) {
+            this.seen = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -248,7 +298,9 @@ public record AssistantRequest(
                     Objects.requireNonNull(this.words, "words"),
                     this.confirm,
                     this.agent,
-                    this.model);
+                    this.model,
+                    this.story,
+                    this.seen);
         }
     }
 }

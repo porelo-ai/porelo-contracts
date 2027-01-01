@@ -33,8 +33,10 @@ import org.jspecify.annotations.Nullable;
  * @param note Words for the person on how the planner itself ended the save after the tracker did
  *     not tell whether its write stood, or once nothing of it was left to write: found written on
  *     the tracker, sent again on its own and written, or needless, since the board shows it already
- *     or a later change replaced it. Present only when SAVED and so ended; absent for a save
- *     written as it was sent, and for every other state.
+ *     or a later change replaced it. Also present when SAVED and the tracker refused to write the
+ *     state of a story whose issues the save moved or made: the save stands, and the planner writes
+ *     that state again with the next save that moves, makes or adds an issue of the story. Present
+ *     only when SAVED and in one of these cases; absent otherwise.
  * @param items The items the save writes, each once, in the order of its commands, a story whose
  *     priority it raised included; of a save stopped part way on its call, those of which a write
  *     stands; of one that ended REFUSED and left the queue, the same where a part stands, and every

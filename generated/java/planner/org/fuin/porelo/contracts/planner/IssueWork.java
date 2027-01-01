@@ -33,7 +33,9 @@ import org.jspecify.annotations.Nullable;
  * @param attention Why the person must act, the reason the run reported; NONE when needsYou is
  *     false. BLOCKING_FINDINGS says a reading found what blocks the issue in a run of no running
  *     plan, or where no rework may follow; in a running plan the rework follows by itself while
- *     readings are left. ROUND_LIMIT says the last reading granted found it. INVALID_FINDINGS says
+ *     readings are left. ROUND_LIMIT says the last reading granted found it. NOTHING_PUSHED says
+ *     the task ended and Porelo's gate knows no push of it: its agent made no change, or handed
+ *     none in; the issue stays in its state, and the task's answer says why. INVALID_FINDINGS says
  *     a reader's findings could not be read: its reading stops, readingStopped true, for Read again
  *     or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED
  *     says what was read where the issue's work waits, or another author's end, named another task
@@ -224,6 +226,9 @@ public record IssueWork(
 
         /** UNPUSHED. */
         public static final String UNPUSHED = "UNPUSHED";
+
+        /** NOTHING_PUSHED. */
+        public static final String NOTHING_PUSHED = "NOTHING_PUSHED";
 
         /** FAILED. */
         public static final String FAILED = "FAILED";

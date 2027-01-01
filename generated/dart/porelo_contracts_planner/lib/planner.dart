@@ -1,4 +1,4 @@
-/// The contract Planner 8.2.
+/// The contract Planner 8.3.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 8, minor = 2;
+  static const major = 8, minor = 3;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -510,9 +510,10 @@ final class PlannerClient {
   );
 
   /// Answers what the project's `project.yml` still lacks for the person's assistant, so a window shows the lines
-  /// before the person writes a word, and in `last` what became of the newest offer of one. startAssistant checks the
-  /// same again. Reads the project's file and Porelo's answer to it, and records, starts and writes nothing. Where
-  /// either cannot be read it answers ViewUnavailable with the view `assistant`, never an empty list.
+  /// before the person writes a word, in `last` what became of the newest offer of one, and in `preAnalysisWords` the
+  /// words the project gives for a story's pre-analysis. startAssistant checks the lines again. Reads the project's
+  /// file and Porelo's answer to it, and records, starts and writes nothing. Where either cannot be read it answers
+  /// ViewUnavailable with the view `assistant`, never an empty list.
   Future<AssistantStart> getAssistantStart(String project) => _caller.json(
     'getAssistantStart',
     'GET',
@@ -533,12 +534,18 @@ final class PlannerClient {
   /// and the planner cannot check it. The planner starts the task itself through Porelo's Start, with the offer as
   /// callerKey, again by itself only while it waits, and answers what became of it in `start` (see StartedTask; a
   /// locked vault, held starts, no certified key, an agent not signed in and one Porelo does not offer are named
-  /// there). Saves and announces nothing itself, and no task events are taken for its offer. The JSON body is at most
-  /// 65536 bytes; the words are 1 to 4000 characters and not blank, else InvalidSettings. NoAssistant (reason) when no
-  /// sound work rule offers an agent or the brief would exceed 65536 UTF-8 bytes. WorkRecordUnavailable(project,reason)
-  /// when the offer cannot be recorded; ViewUnavailable(view,reason) with the view `assistant` when the project's file
-  /// or Porelo's answer to it cannot be read. A line of the words that carries a date is refused (TextDated), and one
-  /// naming who asked for it until the body carries `confirm: true` (TextNeedsConfirm); neither records an offer.
+  /// there). With `story`, a story without issues, or only with issues closed as not planned, the assistant is for that
+  /// story's pre-analysis: the planner first moves the story into the state that carries `preAnalysis`, and only then
+  /// records and starts; where the move is refused, no assistant starts and no offer is recorded. A start Porelo
+  /// refuses at once moves the story back in the same call; one that waits leaves it in the pre-analysis, and the story
+  /// names the start in its `preAnalysis`. The changes stream announces the new board as it does after any save.
+  /// Without `story` the call saves and announces nothing itself. No task events are taken for its offer. The JSON body
+  /// is at most 65536 bytes; the words are 1 to 4000 characters and not blank, else InvalidSettings. NoAssistant
+  /// (reason) when no sound work rule offers an agent or the brief would exceed 65536 UTF-8 bytes.
+  /// WorkRecordUnavailable(project,reason) when the offer cannot be recorded; ViewUnavailable(view,reason) with the
+  /// view `assistant` when the project's file or Porelo's answer to it cannot be read. A line of the words that carries
+  /// a date is refused (TextDated), and one naming who asked for it until the body carries `confirm: true`
+  /// (TextNeedsConfirm); neither records an offer.
   Future<AssistantStarted> startAssistant(String project, AssistantRequest request) => _caller.json(
     'startAssistant',
     'POST',
@@ -1707,26 +1714,28 @@ final class PlannerClient {
   /// state only by its work, and is otherwise moved only to close it, through a waiting state's box (a State's `box`)
   /// from a state before it in the workflow, carrying its issues standing there, or to reopen it into the workflow's
   /// first state, unless no issue is left to it (none, or only issues closed as not planned): such a story moves to any
-  /// open state before the first measured state, written as its own state, carrying none. A story closed as not planned
-  /// closes its open issues with it; a reopened story moves none of its issues. The completed state, the workflow's
-  /// first closed one, is the person's to set, in the window: a move of an issue or a story into it is refused
-  /// (MoveNotAllowed). A task's move that names a closed state or a state behind a reading state (one later in the
-  /// workflow's order than the first reading state, the state of a work rule whose role reads), as its destination or a
-  /// state it passes, and any it sends while the project's work rules are not read, are each refused as that item's
-  /// PersonOnly (403) before it is judged, wherever the item stands; the batch's other moves go on. The person's
-  /// assistant alone may name an open state behind a reading state and a closed state after the first, as the head of
-  /// this contract says. The planner previews the batch on the board as it stands and judges it by the rules at once,
-  /// nothing waiting for the tracker: it answers each move the rules refuse with its refusal, and queues the rest as
-  /// one save, which is written later in the order the project's saves were taken, as saveMoves' saves are; a move of
-  /// an issue a task works on is queued like any other and stops no task: once it is written, the run asks the person
-  /// about that issue. The moves are queued, not saved: the answer names every issue sent once, in the order sent:
-  /// QUEUED when its move is queued, UNCHANGED when it stood there already, or REFUSED with the refusal as the call
-  /// alone would have answered it; `save` names the queued save, and is absent when nothing was queued. getSave with
-  /// that save id tells whether the moves were saved, with the revision, or held, and why. A queued save is judged on
-  /// the board the preview read; a change by anyone else since at the parts a move writes or its rule read refuses that
-  /// item alone when the save is written, and each move not saved then stays in `GET /projects/{project}/saves` with
-  /// its own reason. An agent's and a window's save of the same item are written in the order taken. The JSON body is
-  /// at most 65536 bytes. The changes stream announces the board when the save is queued, starts and ends.
+  /// open state before the pre-analysis, written as its own state, carrying none. It is moved into the pre-analysis by
+  /// startAssistant alone, and to no state after it before it has an issue (MoveNotAllowed); a workflow without a
+  /// pre-analysis moves it to any open state before the first measured one. A story closed as not planned closes its
+  /// open issues with it; a reopened story moves none of its issues. The completed state, the workflow's first closed
+  /// one, is the person's to set, in the window: a move of an issue or a story into it is refused (MoveNotAllowed). A
+  /// task's move that names a closed state or a state behind a reading state (one later in the workflow's order than
+  /// the first reading state, the state of a work rule whose role reads), as its destination or a state it passes, and
+  /// any it sends while the project's work rules are not read, are each refused as that item's PersonOnly (403) before
+  /// it is judged, wherever the item stands; the batch's other moves go on. The person's assistant alone may name an
+  /// open state behind a reading state and a closed state after the first, as the head of this contract says. The
+  /// planner previews the batch on the board as it stands and judges it by the rules at once, nothing waiting for the
+  /// tracker: it answers each move the rules refuse with its refusal, and queues the rest as one save, which is written
+  /// later in the order the project's saves were taken, as saveMoves' saves are; a move of an issue a task works on is
+  /// queued like any other and stops no task: once it is written, the run asks the person about that issue. The moves
+  /// are queued, not saved: the answer names every issue sent once, in the order sent: QUEUED when its move is queued,
+  /// UNCHANGED when it stood there already, or REFUSED with the refusal as the call alone would have answered it;
+  /// `save` names the queued save, and is absent when nothing was queued. getSave with that save id tells whether the
+  /// moves were saved, with the revision, or held, and why. A queued save is judged on the board the preview read; a
+  /// change by anyone else since at the parts a move writes or its rule read refuses that item alone when the save is
+  /// written, and each move not saved then stays in `GET /projects/{project}/saves` with its own reason. An agent's and
+  /// a window's save of the same item are written in the order taken. The JSON body is at most 65536 bytes. The changes
+  /// stream announces the board when the save is queued, starts and ends.
   Future<MovesQueued> moveIssues(String project, StateMoves request) => _caller.json(
     'moveIssues',
     'POST',
@@ -3529,7 +3538,15 @@ final class AnalysisTask {
 }
 
 final class AssistantRequest {
-  const AssistantRequest({this.requestKey, required this.words, this.confirm, this.agent, this.model});
+  const AssistantRequest({
+    this.requestKey,
+    required this.words,
+    this.confirm,
+    this.agent,
+    this.model,
+    this.story,
+    this.seen,
+  });
 
   factory AssistantRequest.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -3539,6 +3556,8 @@ final class AssistantRequest {
       confirm: members.optional('confirm', Members.flag),
       agent: members.optional('agent', Members.text),
       model: members.optional('model', Members.text),
+      story: members.optional('story', Members.text),
+      seen: members.optional('seen', Members.mapOf(Members.text)),
     );
   }
 
@@ -3561,27 +3580,38 @@ final class AssistantRequest {
   /// default.
   final String? model;
 
+  /// The story the assistant is for: an open story without issues, or only with issues closed as not planned, in a
+  /// state before the pre-analysis. Absent for an assistant of no story.
+  final String? story;
+
+  /// The versions seen; the target is the story. `story` and `seen` come together: one without the other is refused
+  /// (InvalidSettings).
+  final Map<String, String>? seen;
+
   Map<String, Object?> toJson() => {
     'requestKey': ?requestKey,
     'words': words,
     'confirm': ?confirm,
     'agent': ?agent,
     'model': ?model,
+    'story': ?story,
+    'seen': ?seen,
   };
 
   @override
-  String toString() => 'AssistantRequest(requestKey, words, confirm, agent, model)';
+  String toString() => 'AssistantRequest(requestKey, words, confirm, agent, model, story, seen)';
 }
 
 /// What the project's `project.yml` still lacks for the person's assistant.
 final class AssistantStart {
-  const AssistantStart({required this.projectFileLines, this.last});
+  const AssistantStart({required this.projectFileLines, this.last, this.preAnalysisWords});
 
   factory AssistantStart.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return AssistantStart(
       projectFileLines: members.required('projectFileLines', Members.listOf(Members.text)),
       last: members.optional('last', StartedTask.fromJson),
+      preAnalysisWords: members.optional('preAnalysisWords', Members.text),
     );
   }
 
@@ -3598,10 +3628,19 @@ final class AssistantStart {
   /// Porelo's list. Absent where none is recorded.
   final StartedTask? last;
 
-  Map<String, Object?> toJson() => {'projectFileLines': projectFileLines, 'last': ?last?.toJson()};
+  /// The words the start of a story's pre-analysis is filled in with, as the project's `stories/work.yml` gives them;
+  /// `{story}` in them stands for the story's id, and the window replaces it. Absent where the file gives none; the
+  /// window then uses its own.
+  final String? preAnalysisWords;
+
+  Map<String, Object?> toJson() => {
+    'projectFileLines': projectFileLines,
+    'last': ?last?.toJson(),
+    'preAnalysisWords': ?preAnalysisWords,
+  };
 
   @override
-  String toString() => 'AssistantStart(projectFileLines, last)';
+  String toString() => 'AssistantStart(projectFileLines, last, preAnalysisWords)';
 }
 
 /// The recorded offer of the person's assistant and what became of its start, as for a story's work.
@@ -6529,35 +6568,36 @@ final class IssueWork {
   /// Why the person must act, the reason the run reported; NONE when needsYou is false. BLOCKING_FINDINGS says a
   /// reading found what blocks the issue in a run of no running plan, or where no rework may follow; in a running plan
   /// the rework follows by itself while readings are left. ROUND_LIMIT says the last reading granted found it.
-  /// INVALID_FINDINGS says a reader's findings could not be read: its reading stops, readingStopped true, for Read
-  /// again or Review anyway. FAILED and BLOCKED of a reader stop its reading the same way. PLACE_CHANGED says what was
-  /// read where the issue's work waits, or another author's end, named another task or place than the one the run
-  /// keeps: the kept place stands and nothing moved. REJECTED_WITHOUT_POINTS says the push where the issue's work waits
-  /// was rejected with nothing open, so no rework can say what to change. REVIEW_ROUNDS_USED says points stand open
-  /// there after as many reworks at that place as the issue's readings allowed. PLACE_UNREADABLE says what is open
-  /// there could not be read, wholly or in part; nothing moved, and it is read again. START_REFUSED says Porelo refused
-  /// to start the issue's offered task, which stays offered: the refusal stands under Needs you until a Start of it
-  /// goes through. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one
-  /// polling period (`planner.poll-interval`, three minutes unless set; the planner counts it from its first pass that
-  /// finds none, so it begins again after a restart): the offer stays offered with no refusal and is asked for again,
-  /// and the reason is recorded again at a later pass if a person's move cleared it while no key is drawn. It ends once
-  /// a start draws a key, Porelo refuses the offer for another reason, which then stands, or the run stops. A task the
-  /// person pressed draws from the stock of its own press, which Certify more for the plan does not fill, so it asks
-  /// nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one polling period,
-  /// but none whose release names the task's repository, or the whole project for a task that reads every repository:
-  /// it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The person's release of
-  /// the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds the result of the
-  /// issue's stage task but the planner cannot take it for want of access to the forge; the planner takes it when the
-  /// task hands it in again after access is given, which clears the reason. A later hand-in refused or found missing
-  /// replaces it with NEXT_STEP_UNAVAILABLE, and a stop, a halt or the person's move ends it too. An issue whose
-  /// working state asks for the story's analysis or estimate says NONE while it waits for that analysis: the analysis
-  /// itself asks the person, as `needsYou` of getProjectWork names it. PLACE_CLOSED says the pull request there was
-  /// closed unmerged; MERGED_OTHER_HEAD says it merged, landed or was approved at another head than the one a reviewer
-  /// reviewed there, or with none reviewed. Under a reviewer's rule, work merged or landed at the head reviewed, or
-  /// approved there with nothing open and nothing held, moves the issue on to its rule's done state, Review; completing
-  /// it is the person's, and rejecting it the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy
-  /// reported the issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the
-  /// person answers it.
+  /// NOTHING_PUSHED says the task ended and Porelo's gate knows no push of it: its agent made no change, or handed none
+  /// in; the issue stays in its state, and the task's answer says why. INVALID_FINDINGS says a reader's findings could
+  /// not be read: its reading stops, readingStopped true, for Read again or Review anyway. FAILED and BLOCKED of a
+  /// reader stop its reading the same way. PLACE_CHANGED says what was read where the issue's work waits, or another
+  /// author's end, named another task or place than the one the run keeps: the kept place stands and nothing moved.
+  /// REJECTED_WITHOUT_POINTS says the push where the issue's work waits was rejected with nothing open, so no rework
+  /// can say what to change. REVIEW_ROUNDS_USED says points stand open there after as many reworks at that place as the
+  /// issue's readings allowed. PLACE_UNREADABLE says what is open there could not be read, wholly or in part; nothing
+  /// moved, and it is read again. START_REFUSED says Porelo refused to start the issue's offered task, which stays
+  /// offered: the refusal stands under Needs you until a Start of it goes through. NO_CERTIFIED_KEY says the issue's
+  /// offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three
+  /// minutes unless set; the planner counts it from its first pass that finds none, so it begins again after a
+  /// restart): the offer stays offered with no refusal and is asked for again, and the reason is recorded again at a
+  /// later pass if a person's move cleared it while no key is drawn. It ends once a start draws a key, Porelo refuses
+  /// the offer for another reason, which then stands, or the run stops. A task the person pressed draws from the stock
+  /// of its own press, which Certify more for the plan does not fill, so it asks nobody. NOT_RELEASED says the same of
+  /// an offered task that found keys left in its stock for one polling period, but none whose release names the task's
+  /// repository, or the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the
+  /// two replace each other when the cause changes. The person's release of the repository is the way out; an ended
+  /// plan asks for neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot
+  /// take it for want of access to the forge; the planner takes it when the task hands it in again after access is
+  /// given, which clears the reason. A later hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE,
+  /// and a stop, a halt or the person's move ends it too. An issue whose working state asks for the story's analysis or
+  /// estimate says NONE while it waits for that analysis: the analysis itself asks the person, as `needsYou` of
+  /// getProjectWork names it. PLACE_CLOSED says the pull request there was closed unmerged; MERGED_OTHER_HEAD says it
+  /// merged, landed or was approved at another head than the one a reviewer reviewed there, or with none reviewed.
+  /// Under a reviewer's rule, work merged or landed at the head reviewed, or approved there with nothing open and
+  /// nothing held, moves the issue on to its rule's done state, Review; completing it is the person's, and rejecting it
+  /// the person's or their assistant's. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was
+  /// stopped, or works on where the plan's stops of the hour are used up; only the person answers it.
   ///
   /// One of [IssueWorkAttention], or a word this code does not know.
   final String attention;
@@ -6597,6 +6637,7 @@ abstract final class IssueWorkAttention {
   static const blockingFindings = 'BLOCKING_FINDINGS';
   static const roundLimit = 'ROUND_LIMIT';
   static const unpushed = 'UNPUSHED';
+  static const nothingPushed = 'NOTHING_PUSHED';
   static const failed = 'FAILED';
   static const blocked = 'BLOCKED';
   static const stopped = 'STOPPED';
@@ -6621,6 +6662,7 @@ abstract final class IssueWorkAttention {
     blockingFindings,
     roundLimit,
     unpushed,
+    nothingPushed,
     failed,
     blocked,
     stopped,
@@ -6915,12 +6957,12 @@ final class ItemUpdateParts {
 }
 
 /// What a store could not read in a story or an issue it still shows. A warning about the item's state, parent,
-/// blockers, id, kind, worker or risk, but for ParentArchived, holds it back, and every issue under it at any depth: no
-/// work starts on them, no edit changes them or adds them to a story or as a blocker or takes them out, and no move
-/// names them. A warning about the state alone still lets the item move, since a move into a state of the workflow sets
-/// it right, and lets each issue under it move too; so does the correction a store offers for it. ClosedUnderOpenState
-/// and ParentArchived hold work alone, on the issue and on every issue under it: an edit and a move may still name
-/// them.
+/// blockers, id, kind, worker or risk, but for ParentArchived and PreAnalysisMissing, holds it back, and every issue
+/// under it at any depth: no work starts on them, no edit changes them or adds them to a story or as a blocker or takes
+/// them out, and no move names them. A warning about the state alone still lets the item move, since a move into a
+/// state of the workflow sets it right, and lets each issue under it move too; so does the correction a store offers
+/// for it. ClosedUnderOpenState and ParentArchived hold work alone, on the issue and on every issue under it: an edit
+/// and a move may still name them.
 final class ItemWarning {
   const ItemWarning({
     required this.kind,
@@ -6946,17 +6988,19 @@ final class ItemWarning {
   /// IssueOutsideProject, WrongParent, BodyNotSectioned, StoryOutsideOwnRepository, ParentInOtherRepository,
   /// BlockedByStory, ParentCircle, SubIssueOfSubIssue, PastOnePage, DependsOnUnplaced, UnknownWorker, UnknownRisk,
   /// StoryUnderIssue, AlsoNeedsNotOnBoard, BodyTooLong, UnknownSize, UnknownPriority, UnreadableNumber,
-  /// IssueBehindStory, UnknownLabel, ClosedUnderOpenState, OpenUnderClosedState. ClosedUnderOpenState is an issue's
-  /// that its tracker has closed while its state is an open one of the workflow: it is shown in that state and no work
-  /// starts on it. OpenUnderClosedState is an issue's that its tracker has open while its state is a closed one: it is
-  /// shown in that state, counts as done and holds nothing back. Either is repaired by a move of the issue: into
-  /// another state, which leaves an issue closed under an open state closed unless that state is a closed one, or into
-  /// the state it shows, which reopens or closes it on the tracker. ParentArchived is an issue's whose parent, a story
-  /// or an issue, is archived on the tracker and so not shown: the issue is shown without it and no work starts on it,
-  /// while an edit and a move may still name it. IssueBehindStory is a story's: its words name each of its issues that
-  /// stands before the state its issues give it, such as an issue in Idea in a story being implemented; it holds
-  /// nothing back. UnknownLabel is a local item's whose file names a label outside the topic labels, as a hand edit of
-  /// the file may; the label is shown and kept, and it holds nothing back.
+  /// IssueBehindStory, UnknownLabel, ClosedUnderOpenState, OpenUnderClosedState, PreAnalysisMissing.
+  /// ClosedUnderOpenState is an issue's that its tracker has closed while its state is an open one of the workflow: it
+  /// is shown in that state and no work starts on it. OpenUnderClosedState is an issue's that its tracker has open
+  /// while its state is a closed one: it is shown in that state, counts as done and holds nothing back. Either is
+  /// repaired by a move of the issue: into another state, which leaves an issue closed under an open state closed
+  /// unless that state is a closed one, or into the state it shows, which reopens or closes it on the tracker.
+  /// ParentArchived is an issue's whose parent, a story or an issue, is archived on the tracker and so not shown: the
+  /// issue is shown without it and no work starts on it, while an edit and a move may still name it. IssueBehindStory
+  /// is a story's: its words name each of its issues that stands before the state its issues give it, such as an issue
+  /// in Idea in a story being implemented; it holds nothing back. UnknownLabel is a local item's whose file names a
+  /// label outside the topic labels, as a hand edit of the file may; the label is shown and kept, and it holds nothing
+  /// back. PreAnalysisMissing is a story's with no issue left to it that was set at the tracker itself to a state after
+  /// the pre-analysis and before building: it holds neither work nor change back and offers no correction.
   final String kind;
 
   /// Words saying what is wrong, for a tooltip, shown as plain text. They are fixed but for the places a store names:
@@ -7725,9 +7769,11 @@ final class NewIssueRequest {
   /// The story the new issue is hung into, last in its list; none when it is left out.
   final String? story;
 
-  /// The requested initial state, or the workflow's first state when left out. A tracker's store checks the placement
-  /// before creating anything and writes it in the create's single save; closed states are refused. Other stores create
-  /// in the first state and then move, answering PartlySaved if that move fails.
+  /// The requested initial state. Without a state the issue is made in the workflow's first state. Under a story that
+  /// stands in the pre-analysis it is made in the first state after it, whatever open state is named; a closed or
+  /// unknown state is refused. A tracker's store checks the placement before creating anything and writes it in the
+  /// create's single save; closed states are refused. Other stores create in the first state and then move, answering
+  /// PartlySaved if that move fails.
   final String? state;
 
   /// Whether the warnings of the move to state are confirmed, as a batch of moves confirms them, and the lines of the
@@ -7763,7 +7809,9 @@ final class NewIssueRequest {
       'NewIssueRequest(requestKey, repository, title, mustBeTrue, size, estimateMinutes, worker, seen, proposedBy, priority, story, state, confirm, labels)';
 }
 
-/// One new issue, written into the workflow's first state unless `state` names another.
+/// One new issue. Without a state the issue is made in the workflow's first state. Under a story that stands in the
+/// pre-analysis it is made in the first state after it, whatever open state is named; a closed or unknown state is
+/// refused.
 final class NewItem {
   const NewItem({
     required this.key,
@@ -10857,7 +10905,7 @@ abstract final class PlanReportEntryGroup {
 }
 
 final class PlanRepositoryWork {
-  const PlanRepositoryWork({required this.repository, required this.issues, required this.main});
+  const PlanRepositoryWork({required this.repository, required this.issues, required this.main, this.goesOnIn});
 
   factory PlanRepositoryWork.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -10865,6 +10913,7 @@ final class PlanRepositoryWork {
       repository: members.required('repository', Members.text),
       issues: members.required('issues', Members.listOf(Members.text)),
       main: members.required('main', PlanWorker.fromJson),
+      goesOnIn: members.optional('goesOnIn', Members.listOf(Members.text)),
     );
   }
 
@@ -10875,10 +10924,21 @@ final class PlanRepositoryWork {
 
   final PlanWorker main;
 
-  Map<String, Object?> toJson() => {'repository': repository, 'issues': issues, 'main': main.toJson()};
+  /// The standing tasks this repository's rework goes on in, by their container names, as Porelo answered when the work
+  /// was proposed; more than one where its issues were built by different tasks. In a proposal alone: absent in a run's
+  /// record, and never read from an order. Absent where the work starts in new tasks, and where Porelo gave no whole
+  /// answer.
+  final List<String>? goesOnIn;
+
+  Map<String, Object?> toJson() => {
+    'repository': repository,
+    'issues': issues,
+    'main': main.toJson(),
+    'goesOnIn': ?goesOnIn,
+  };
 
   @override
-  String toString() => 'PlanRepositoryWork(repository, issues, main)';
+  String toString() => 'PlanRepositoryWork(repository, issues, main, goesOnIn)';
 }
 
 /// One plan's running work.
@@ -11967,43 +12027,44 @@ final class PlanWorkIssue {
   /// one without using up the limit, and no findings kept: the person has the same build read again or takes it to
   /// Review; an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED says the task
   /// did not finish or declared its work failed, BLOCKED that it declared its work blocked; the issue stays in its
-  /// state and the task's why says what went wrong. A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS
-  /// does, readingStopped true, with a round counted, roundsMost raised by one without using up the limit, and no
-  /// findings kept. PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named
-  /// another task or place than the run keeps, or that Porelo refused to start the issue's rework at its kept place as
-  /// NotTheTasksPush; the kept place stands and nothing moved. It also says that a rework waits, its offer still
-  /// offered, as another task holds the branch of the open pull request of the issue's last build, or its task cannot
-  /// go on there and the pull request's address is not known: no new task starts beside an open pull request, and the
-  /// start is tried again. PLACE_UNREADABLE says the same of a rework while that pull request or its forge cannot be
-  /// read. START_REFUSED says Porelo refused to start the issue's offered task, with `startRefusal` naming why; the
-  /// offer stays offered, and each issue the planner moved to its working state for that Start goes back to the state
-  /// it came from, in a write checked against the versions read just before, tried again while the tracker is busy;
-  /// where one of them was moved since, nothing goes back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back
-  /// follows a stop, a halt, a new order, a story gone and a wait for a key run out of an offer whose task never
-  /// started. STOP_HELD says Porelo would not stop the issue's started task because it holds work that never reached
-  /// the gate: the task and the issue's lane stay, and `startRefusal` carries Porelo's words as its `detail` under the
-  /// name HoldsWork. NO_CERTIFIED_KEY says the issue's offered task found no certified key in its plan's stock for one
-  /// polling period (`planner.poll-interval`, three minutes unless set; counted from the planner's first pass that
-  /// finds none, so it begins again after a restart): the offer stays offered with no refusal, and it starts once a
-  /// start draws a key, which clears the reason; the run's stop replaces it, and so does START_REFUSED where Porelo
-  /// refuses the offer for another reason. The person's Certify more for the plan is the way out, and a task the person
-  /// pressed, which draws from the stock of its own press, asks nobody. NOT_RELEASED says the same of an offered task
-  /// that found keys left in its stock for one polling period, but none whose release names the task's repository, or
-  /// the whole project for a task that reads every repository: it ends as NO_CERTIFIED_KEY does, and the two replace
-  /// each other when the cause changes. The person's release of the repository is the way out; an ended plan asks for
-  /// neither. RESULT_WAITS says Porelo holds the result of the issue's stage task but the planner cannot take it for
-  /// want of access to the forge; the planner takes it when the task hands it in again after access is given. A later
-  /// hand-in refused or found missing replaces it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends
-  /// it too. An issue that waits for its story's analysis or estimate says NONE, since the analysis itself asks the
-  /// person; acceptAnalysis moves the issue on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE,
-  /// PLACE_CLOSED and MERGED_OTHER_HEAD stop an issue whose work waits at a place: rejected with nothing open, its
-  /// reworks there used up, what is open there unreadable, closed unmerged, or merged, landed or approved at another
-  /// head than the one reviewed; nothing moved. Points or findings open there, with nothing held and no task of the
-  /// issue offered or at work, send the issue back to its rework instead, its author offered again in starts; a
-  /// reviewer offered there and not started yet holds the rework back, and an end read there voids that reviewer. A
-  /// move of the issue by hand clears its reason and its stop. STOPPED_ON_REPORT says the plan's deputy reported the
-  /// issue's task, which was stopped, or works on where the plan's stops of the hour are used up; only the person
-  /// answers it.
+  /// state and the task's why says what went wrong. NOTHING_PUSHED says the task ended and Porelo's gate knows no push
+  /// of it: its agent made no change, or handed none in; the issue stays in its state, and the task's answer says why.
+  /// A reader's FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a round
+  /// counted, roundsMost raised by one without using up the limit, and no findings kept. PLACE_CHANGED says what was
+  /// read where the issue's work waits, or another author's end, named another task or place than the run keeps, or
+  /// that Porelo refused to start the issue's rework at its kept place as NotTheTasksPush; the kept place stands and
+  /// nothing moved. It also says that a rework waits, its offer still offered, as another task holds the branch of the
+  /// open pull request of the issue's last build, or its task cannot go on there and the pull request's address is not
+  /// known: no new task starts beside an open pull request, and the start is tried again. PLACE_UNREADABLE says the
+  /// same of a rework while that pull request or its forge cannot be read. START_REFUSED says Porelo refused to start
+  /// the issue's offered task, with `startRefusal` naming why; the offer stays offered, and each issue the planner
+  /// moved to its working state for that Start goes back to the state it came from, in a write checked against the
+  /// versions read just before, tried again while the tracker is busy; where one of them was moved since, nothing goes
+  /// back and they ask with NEXT_STEP_UNAVAILABLE. The same give-back follows a stop, a halt, a new order, a story gone
+  /// and a wait for a key run out of an offer whose task never started. STOP_HELD says Porelo would not stop the
+  /// issue's started task because it holds work that never reached the gate: the task and the issue's lane stay, and
+  /// `startRefusal` carries Porelo's words as its `detail` under the name HoldsWork. NO_CERTIFIED_KEY says the issue's
+  /// offered task found no certified key in its plan's stock for one polling period (`planner.poll-interval`, three
+  /// minutes unless set; counted from the planner's first pass that finds none, so it begins again after a restart):
+  /// the offer stays offered with no refusal, and it starts once a start draws a key, which clears the reason; the
+  /// run's stop replaces it, and so does START_REFUSED where Porelo refuses the offer for another reason. The person's
+  /// Certify more for the plan is the way out, and a task the person pressed, which draws from the stock of its own
+  /// press, asks nobody. NOT_RELEASED says the same of an offered task that found keys left in its stock for one
+  /// polling period, but none whose release names the task's repository, or the whole project for a task that reads
+  /// every repository: it ends as NO_CERTIFIED_KEY does, and the two replace each other when the cause changes. The
+  /// person's release of the repository is the way out; an ended plan asks for neither. RESULT_WAITS says Porelo holds
+  /// the result of the issue's stage task but the planner cannot take it for want of access to the forge; the planner
+  /// takes it when the task hands it in again after access is given. A later hand-in refused or found missing replaces
+  /// it with NEXT_STEP_UNAVAILABLE; a stop, a halt or the person's move ends it too. An issue that waits for its
+  /// story's analysis or estimate says NONE, since the analysis itself asks the person; acceptAnalysis moves the issue
+  /// on. REJECTED_WITHOUT_POINTS, REVIEW_ROUNDS_USED, PLACE_UNREADABLE, PLACE_CLOSED and MERGED_OTHER_HEAD stop an
+  /// issue whose work waits at a place: rejected with nothing open, its reworks there used up, what is open there
+  /// unreadable, closed unmerged, or merged, landed or approved at another head than the one reviewed; nothing moved.
+  /// Points or findings open there, with nothing held and no task of the issue offered or at work, send the issue back
+  /// to its rework instead, its author offered again in starts; a reviewer offered there and not started yet holds the
+  /// rework back, and an end read there voids that reviewer. A move of the issue by hand clears its reason and its
+  /// stop. STOPPED_ON_REPORT says the plan's deputy reported the issue's task, which was stopped, or works on where the
+  /// plan's stops of the hour are used up; only the person answers it.
   ///
   /// One of [PlanWorkIssueReason], or a word this code does not know.
   final String reason;
@@ -12055,6 +12116,7 @@ abstract final class PlanWorkIssueReason {
   static const blockingFindings = 'BLOCKING_FINDINGS';
   static const roundLimit = 'ROUND_LIMIT';
   static const unpushed = 'UNPUSHED';
+  static const nothingPushed = 'NOTHING_PUSHED';
   static const failed = 'FAILED';
   static const blocked = 'BLOCKED';
   static const stopped = 'STOPPED';
@@ -12080,6 +12142,7 @@ abstract final class PlanWorkIssueReason {
     blockingFindings,
     roundLimit,
     unpushed,
+    nothingPushed,
     failed,
     blocked,
     stopped,
@@ -12175,6 +12238,7 @@ abstract final class PlanWorkNeedReason {
   static const blockingFindings = 'BLOCKING_FINDINGS';
   static const roundLimit = 'ROUND_LIMIT';
   static const unpushed = 'UNPUSHED';
+  static const nothingPushed = 'NOTHING_PUSHED';
   static const failed = 'FAILED';
   static const blocked = 'BLOCKED';
   static const stopped = 'STOPPED';
@@ -12198,6 +12262,7 @@ abstract final class PlanWorkNeedReason {
     blockingFindings,
     roundLimit,
     unpushed,
+    nothingPushed,
     failed,
     blocked,
     stopped,
@@ -12880,6 +12945,7 @@ abstract final class ProjectWorkNeedReason {
   static const blockingFindings = 'BLOCKING_FINDINGS';
   static const roundLimit = 'ROUND_LIMIT';
   static const unpushed = 'UNPUSHED';
+  static const nothingPushed = 'NOTHING_PUSHED';
   static const failed = 'FAILED';
   static const blocked = 'BLOCKED';
   static const stopped = 'STOPPED';
@@ -12903,6 +12969,7 @@ abstract final class ProjectWorkNeedReason {
     blockingFindings,
     roundLimit,
     unpushed,
+    nothingPushed,
     failed,
     blocked,
     stopped,
@@ -13958,8 +14025,10 @@ final class SaveState {
 
   /// Words for the person on how the planner itself ended the save after the tracker did not tell whether its write
   /// stood, or once nothing of it was left to write: found written on the tracker, sent again on its own and written,
-  /// or needless, since the board shows it already or a later change replaced it. Present only when SAVED and so ended;
-  /// absent for a save written as it was sent, and for every other state.
+  /// or needless, since the board shows it already or a later change replaced it. Also present when SAVED and the
+  /// tracker refused to write the state of a story whose issues the save moved or made: the save stands, and the
+  /// planner writes that state again with the next save that moves, makes or adds an issue of the story. Present only
+  /// when SAVED and in one of these cases; absent otherwise.
   final String? note;
 
   /// The items the save writes, each once, in the order of its commands, a story whose priority it raised included; of
@@ -14352,7 +14421,7 @@ final class StartsHold {
 
 /// One state of the workflow.
 final class State {
-  const State({required this.name, required this.kind, required this.measured, this.box});
+  const State({required this.name, required this.kind, required this.measured, this.box, this.preAnalysis});
 
   factory State.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -14361,6 +14430,7 @@ final class State {
       kind: members.required('kind', Members.text),
       measured: members.required('measured', Members.flag),
       box: members.optional('box', Members.text),
+      preAnalysis: members.optional('preAnalysis', Members.flag),
     );
   }
 
@@ -14383,10 +14453,21 @@ final class State {
   /// state's start, which no box stands on.
   final String? box;
 
-  Map<String, Object?> toJson() => {'name': name, 'kind': kind, 'measured': measured, 'box': ?box};
+  /// Whether the state is the pre-analysis, in which a story without issues, or only with issues closed as not planned,
+  /// stands until its first issues are made; absent reads as false. At most one state carries it, and its `kind` is
+  /// WORKING.
+  final bool? preAnalysis;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'kind': kind,
+    'measured': measured,
+    'box': ?box,
+    'preAnalysis': ?preAnalysis,
+  };
 
   @override
-  String toString() => 'State(name, kind, measured, box)';
+  String toString() => 'State(name, kind, measured, box, preAnalysis)';
 }
 
 /// The known words; a later version may add one.
@@ -14511,6 +14592,7 @@ final class Story {
     required this.link,
     required this.issues,
     required this.warnings,
+    this.preAnalysis,
   });
 
   factory Story.fromJson(Object? document, [String place = '']) {
@@ -14530,6 +14612,7 @@ final class Story {
       link: members.nullable('link', Members.text),
       issues: members.required('issues', Members.listOf(Issue.fromJson)),
       warnings: members.required('warnings', Members.listOf(ItemWarning.fromJson)),
+      preAnalysis: members.optional('preAnalysis', StartedTask.fromJson),
     );
   }
 
@@ -14576,6 +14659,10 @@ final class Story {
   /// never left out for it.
   final List<ItemWarning> warnings;
 
+  /// The start of the assistant for the story's pre-analysis and what became of it, so that a window can open its
+  /// terminal or say why none runs. Absent where no pre-analysis of the story is recorded, and once it is over.
+  final StartedTask? preAnalysis;
+
   Map<String, Object?> toJson() => {
     'version': version,
     'id': id,
@@ -14591,11 +14678,12 @@ final class Story {
     'link': link,
     'issues': [for (final e1 in issues) e1.toJson()],
     'warnings': [for (final e1 in warnings) e1.toJson()],
+    'preAnalysis': ?preAnalysis?.toJson(),
   };
 
   @override
   String toString() =>
-      'Story(version, id, sortKey, shortName, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings)';
+      'Story(version, id, sortKey, shortName, title, state, closedAt, priority, leastPriority, size, labels, link, issues, warnings, preAnalysis)';
 }
 
 /// The new story's id, its issues' ids - the new ones in the idea's order, or the existing ones in the order named -

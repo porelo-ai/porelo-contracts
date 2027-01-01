@@ -30,7 +30,9 @@ import org.jspecify.annotations.Nullable;
  *     limit, and no findings kept: the person has the same build read again or takes it to Review;
  *     an issue moved meanwhile gets NEXT_STEP_UNAVAILABLE without a stop, as at any end. FAILED
  *     says the task did not finish or declared its work failed, BLOCKED that it declared its work
- *     blocked; the issue stays in its state and the task's why says what went wrong. A reader's
+ *     blocked; the issue stays in its state and the task's why says what went wrong. NOTHING_PUSHED
+ *     says the task ended and Porelo's gate knows no push of it: its agent made no change, or
+ *     handed none in; the issue stays in its state, and the task's answer says why. A reader's
  *     FAILED or BLOCKED stops its reading as INVALID_FINDINGS does, readingStopped true, with a
  *     round counted, roundsMost raised by one without using up the limit, and no findings kept.
  *     PLACE_CHANGED says what was read where the issue's work waits, or another author's end, named
@@ -226,6 +228,9 @@ public record PlanWorkIssue(
 
         /** UNPUSHED. */
         public static final String UNPUSHED = "UNPUSHED";
+
+        /** NOTHING_PUSHED. */
+        public static final String NOTHING_PUSHED = "NOTHING_PUSHED";
 
         /** FAILED. */
         public static final String FAILED = "FAILED";

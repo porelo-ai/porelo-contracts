@@ -55,6 +55,9 @@ import org.jspecify.annotations.Nullable;
  *     them.
  * @param warnings What the store could not read in the story, which the board shows beside it;
  *     empty when nothing. The story is never left out for it.
+ * @param preAnalysis The start of the assistant for the story's pre-analysis and what became of it,
+ *     so that a window can open its terminal or say why none runs. Absent where no pre-analysis of
+ *     the story is recorded, and once it is over.
  */
 public record Story(
         String version,
@@ -70,7 +73,8 @@ public record Story(
         List<String> labels,
         @Nullable String link,
         List<Issue> issues,
-        List<ItemWarning> warnings)
+        List<ItemWarning> warnings,
+        @Nullable StartedTask preAnalysis)
         implements WireRecord {
 
     /** How it is read. */
@@ -95,6 +99,8 @@ public record Story(
                                 members_.required("issues", Shapes.list(Issue.SHAPE));
                         final List<ItemWarning> warnings =
                                 members_.required("warnings", Shapes.list(ItemWarning.SHAPE));
+                        final StartedTask preAnalysis =
+                                members_.optional("preAnalysis", StartedTask.SHAPE);
                         if (!members_.sound()
                                 || version == null
                                 || id == null
@@ -122,7 +128,8 @@ public record Story(
                                 labels,
                                 link,
                                 issues,
-                                warnings);
+                                warnings,
+                                preAnalysis);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -166,6 +173,9 @@ public record Story(
         document.put("link", this.link);
         document.put("issues", Shapes.each(this.issues, each1 -> each1.toDocument()));
         document.put("warnings", Shapes.each(this.warnings, each1 -> each1.toDocument()));
+        if (this.preAnalysis != null) {
+            document.put("preAnalysis", this.preAnalysis.toDocument());
+        }
         return document;
     }
 
@@ -198,14 +208,15 @@ public record Story(
                 .labels(this.labels)
                 .link(this.link)
                 .issues(this.issues)
-                .warnings(this.warnings);
+                .warnings(this.warnings)
+                .preAnalysis(this.preAnalysis);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "Story[version, id, sortKey, shortName, title, state, closedAt, priority,"
-                   + " leastPriority, size, labels, link, issues, warnings]";
+                   + " leastPriority, size, labels, link, issues, warnings, preAnalysis]";
     }
 
     /** Builds the record. */
@@ -224,6 +235,7 @@ public record Story(
         private @Nullable String link;
         private @Nullable List<Issue> issues;
         private @Nullable List<ItemWarning> warnings;
+        private @Nullable StartedTask preAnalysis;
 
         private Builder() {}
 
@@ -382,6 +394,17 @@ public record Story(
         }
 
         /**
+         * Sets preAnalysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder preAnalysis(final @Nullable StartedTask value) {
+            this.preAnalysis = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -402,7 +425,8 @@ public record Story(
                     Objects.requireNonNull(this.labels, "labels"),
                     this.link,
                     Objects.requireNonNull(this.issues, "issues"),
-                    Objects.requireNonNull(this.warnings, "warnings"));
+                    Objects.requireNonNull(this.warnings, "warnings"),
+                    this.preAnalysis);
         }
     }
 }

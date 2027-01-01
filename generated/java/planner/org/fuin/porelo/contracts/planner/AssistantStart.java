@@ -23,8 +23,14 @@ import org.jspecify.annotations.Nullable;
  * @param last The newest offer of the person's assistant recorded for this project and what became
  *     of it, in any state, whether its task still runs or not, so that a window opened anew finds
  *     it: its `key` is the callerKey of the start in Porelo's list. Absent where none is recorded.
+ * @param preAnalysisWords The words the start of a story's pre-analysis is filled in with, as the
+ *     project's `stories/work.yml` gives them; `{story}` in them stands for the story's id, and the
+ *     window replaces it. Absent where the file gives none; the window then uses its own.
  */
-public record AssistantStart(List<String> projectFileLines, @Nullable StartedTask last)
+public record AssistantStart(
+        List<String> projectFileLines,
+        @Nullable StartedTask last,
+        @Nullable String preAnalysisWords)
         implements WireRecord {
 
     /** How it is read. */
@@ -34,10 +40,12 @@ public record AssistantStart(List<String> projectFileLines, @Nullable StartedTas
                         final List<String> projectFileLines =
                                 members_.required("projectFileLines", Shapes.list(Shapes.TEXT));
                         final StartedTask last = members_.optional("last", StartedTask.SHAPE);
+                        final String preAnalysisWords =
+                                members_.optional("preAnalysisWords", Shapes.TEXT);
                         if (!members_.sound() || projectFileLines == null) {
                             return null;
                         }
-                        return new AssistantStart(projectFileLines, last);
+                        return new AssistantStart(projectFileLines, last, preAnalysisWords);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -62,6 +70,9 @@ public record AssistantStart(List<String> projectFileLines, @Nullable StartedTas
         if (this.last != null) {
             document.put("last", this.last.toDocument());
         }
+        if (this.preAnalysisWords != null) {
+            document.put("preAnalysisWords", this.preAnalysisWords);
+        }
         return document;
     }
 
@@ -80,19 +91,23 @@ public record AssistantStart(List<String> projectFileLines, @Nullable StartedTas
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().projectFileLines(this.projectFileLines).last(this.last);
+        return new Builder()
+                .projectFileLines(this.projectFileLines)
+                .last(this.last)
+                .preAnalysisWords(this.preAnalysisWords);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "AssistantStart[projectFileLines, last]";
+        return "AssistantStart[projectFileLines, last, preAnalysisWords]";
     }
 
     /** Builds the record. */
     public static final class Builder {
         private @Nullable List<String> projectFileLines;
         private @Nullable StartedTask last;
+        private @Nullable String preAnalysisWords;
 
         private Builder() {}
 
@@ -119,6 +134,17 @@ public record AssistantStart(List<String> projectFileLines, @Nullable StartedTas
         }
 
         /**
+         * Sets preAnalysisWords.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder preAnalysisWords(final @Nullable String value) {
+            this.preAnalysisWords = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -126,7 +152,9 @@ public record AssistantStart(List<String> projectFileLines, @Nullable StartedTas
          */
         public AssistantStart build() {
             return new AssistantStart(
-                    Objects.requireNonNull(this.projectFileLines, "projectFileLines"), this.last);
+                    Objects.requireNonNull(this.projectFileLines, "projectFileLines"),
+                    this.last,
+                    this.preAnalysisWords);
         }
     }
 }

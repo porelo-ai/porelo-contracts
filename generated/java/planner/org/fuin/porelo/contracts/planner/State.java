@@ -23,8 +23,16 @@ import org.jspecify.annotations.Nullable;
  *     open story from a state before it in the workflow, in any phase, a closed state's box any
  *     open story. Absent when the state takes no drop but a working state's start, which no box
  *     stands on.
+ * @param preAnalysis Whether the state is the pre-analysis, in which a story without issues, or
+ *     only with issues closed as not planned, stands until its first issues are made; absent reads
+ *     as false. At most one state carries it, and its `kind` is WORKING.
  */
-public record State(String name, String kind, boolean measured, @Nullable String box)
+public record State(
+        String name,
+        String kind,
+        boolean measured,
+        @Nullable String box,
+        @Nullable Boolean preAnalysis)
         implements WireRecord {
 
     /** How it is read. */
@@ -35,10 +43,11 @@ public record State(String name, String kind, boolean measured, @Nullable String
                         final String kind = members_.required("kind", Shapes.TEXT);
                         final Boolean measured = members_.required("measured", Shapes.TRUTH);
                         final String box = members_.optional("box", Shapes.TEXT);
+                        final Boolean preAnalysis = members_.optional("preAnalysis", Shapes.TRUTH);
                         if (!members_.sound() || name == null || kind == null || measured == null) {
                             return null;
                         }
-                        return new State(name, kind, measured, box);
+                        return new State(name, kind, measured, box, preAnalysis);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -66,6 +75,9 @@ public record State(String name, String kind, boolean measured, @Nullable String
         if (this.box != null) {
             document.put("box", this.box);
         }
+        if (this.preAnalysis != null) {
+            document.put("preAnalysis", this.preAnalysis);
+        }
         return document;
     }
 
@@ -84,13 +96,18 @@ public record State(String name, String kind, boolean measured, @Nullable String
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().name(this.name).kind(this.kind).measured(this.measured).box(this.box);
+        return new Builder()
+                .name(this.name)
+                .kind(this.kind)
+                .measured(this.measured)
+                .box(this.box)
+                .preAnalysis(this.preAnalysis);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "State[name, kind, measured, box]";
+        return "State[name, kind, measured, box, preAnalysis]";
     }
 
     /** The words {@code kind} has today; a reader passes over one it does not know. */
@@ -118,6 +135,7 @@ public record State(String name, String kind, boolean measured, @Nullable String
         private @Nullable String kind;
         private @Nullable Boolean measured;
         private @Nullable String box;
+        private @Nullable Boolean preAnalysis;
 
         private Builder() {}
 
@@ -166,6 +184,17 @@ public record State(String name, String kind, boolean measured, @Nullable String
         }
 
         /**
+         * Sets preAnalysis.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder preAnalysis(final @Nullable Boolean value) {
+            this.preAnalysis = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -176,7 +205,8 @@ public record State(String name, String kind, boolean measured, @Nullable String
                     Objects.requireNonNull(this.name, "name"),
                     Objects.requireNonNull(this.kind, "kind"),
                     Objects.requireNonNull(this.measured, "measured"),
-                    this.box);
+                    this.box,
+                    this.preAnalysis);
         }
     }
 }

@@ -12,7 +12,9 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * One new issue, written into the workflow's first state unless `state` names another.
+ * One new issue. Without a state the issue is made in the workflow's first state. Under a story
+ * that stands in the pre-analysis it is made in the first state after it, whatever open state is
+ * named; a closed or unknown state is refused.
  *
  * @param key A key of the caller's naming a new issue inside one body.
  * @param repository The name of a project or a repository.

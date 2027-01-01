@@ -130,6 +130,9 @@ While it is `HELD`, `ending` says what to do:
   answer at all.
 - **A window opened anew finds the assistant that is starting** by `last` of `getAssistantStart`: its `key` is the
   `callerKey` of the start in Porelo's list.
+- **A story without issues, or only with issues closed as not planned, is accepted through a
+  pre-analysis**: `POST /assistant` with `story` and `seen` moves it into the state marked `preAnalysis` and starts the
+  assistant for it. The story's own `preAnalysis` names that start.
 - **A draft may lack its analysis**: the check `ANALYSIS_NOT_MADE` says why. The person's next read of the draft and its
   release try again; a task's read does not.
 - **`BoardLoading` is no failure**: ask again after the seconds `Retry-After` names.
