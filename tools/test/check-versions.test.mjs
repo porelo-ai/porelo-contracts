@@ -147,6 +147,13 @@ test("a contract equal to its baseline passes", () => {
     assert.equal(status, 0);
 });
 
+/** The sample with a member whose absence reads as its default. */
+const filled = () => {
+    const document = sample();
+    document.components.schemas.ReadAnswer.properties.weak = { type: "boolean", default: true, "x-porelo-absent": "default" };
+    return document;
+};
+
 /** Each change by what it is: how the sample changes, the place told, and the base it starts from when not `sample`. */
 const schemas = (document) => document.components.schemas;
 const members = (document, name) => schemas(document)[name].properties;
@@ -268,6 +275,12 @@ const breaking = {
     "the function of an input taken away": [
         (d) => delete members(d, "ReadRequest").hint["x-porelo-function"],
         "ReadRequest.hint",
+    ],
+    "what an absent member reads as turned round": [(d) => (members(d, "ReadAnswer").weak.default = false), "ReadAnswer.weak", filled],
+    "a default that is no longer read for an absent member": [
+        (d) => delete members(d, "ReadAnswer").weak["x-porelo-absent"],
+        "ReadAnswer.weak",
+        filled,
     ],
     "a word added to a document's closed list": [(d) => members(d, "ReadRequest").order.enum.push("new"), "ReadRequest.order", documents],
     "a member of a document made optional": [(d) => (schemas(d).Row.required = []), "Row.id", documents],

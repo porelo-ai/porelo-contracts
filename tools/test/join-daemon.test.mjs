@@ -69,7 +69,7 @@ test("the task's document lacks exactly the members marked as not offered to a t
             }
         }
         const start = ["allRepositories", "certificateMeantToEnd", "conversation", "display", "endWithAgent", "given", "hostDirectory",
-            "hostDirectoryAccepted", "online", "readOnly", "stopOnExit", "waitForSignIn"];
+            "hostDirectoryAccepted", "online", "readOnly", "runtimeNoticeShown", "stopOnExit", "waitForSignIn"];
         assert.deepEqual(taken.sort(), ["ListAnswer.starts", ...start.map((name) => `StartRequest.${name}`), "WatchAnswer.starts"]);
         const offered = readFileSync(task, "utf8");
         assert.deepEqual(JSON.parse(offered), expected);

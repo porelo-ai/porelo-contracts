@@ -8,7 +8,7 @@ using Porelo.Common;
 
 /** What a task wrote and used: its logs, its usage and its work records. */
 @service(#{ title: "TaskHistory" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "task-history",
     contract: "TaskHistory",
@@ -403,6 +403,22 @@ model TaskRecord {
     sources?: TaskSource[];
     built?: TaskBuilt;
     checkoutMade?: MadeCheckout;
+    /**
+     * As Task.runtime of TaskControl, for the record's last start, kept after the task's removal. Absent, it is not
+     * known.
+     */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, for the record's last start, kept after the task's removal. Empty, it lacked
+     * none; absent, nothing is known.
+     */
+    lacks?: string[];
+    /**
+     * As Task.weaker of TaskControl, for the record's last start, kept after the task's removal. Absent, it reads as
+     * true.
+     */
+    @extension("x-porelo-absent", "default")
+    weaker?: boolean = true;
 }
 
 /** Where the next page of Records starts: given by the daemon, passed back whole, never made by a client. */

@@ -106,7 +106,7 @@ public record {{{class}}}({{#members}}{{{type}}} {{{name}}}{{^-last}}, {{/-last}
     /** Builds the record. */
     public static final class Builder {
 {{#members}}
-        private {{{field}}} {{{name}}};
+        private {{{field}}} {{{name}}}{{#filled}} = {{{fallback}}}{{/filled}};
 {{/members}}
         private Builder() {}
 {{#members}}

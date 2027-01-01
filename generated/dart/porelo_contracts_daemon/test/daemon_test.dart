@@ -142,7 +142,31 @@ void main() {
     expect(task.toJson()['helpersEnded'], ended);
     final without = task_control.Task.fromJson(silent);
     expect(without.helpersEnded, isNull);
-    expect(without.toJson(), silent);
+    expect(without.toJson(), {...silent, 'weaker': true});
+  });
+
+  // Harm: a task of which nobody said that it is weaker is shown as one with Porelo's protection.
+  test('a task and a push that do not say it count as weaker, and an incoming item says nothing', () {
+    final silent = _silentTask();
+    expect(task_control.Task.fromJson(silent).weaker, isTrue);
+    expect(task_control.Task.fromJson({...silent, 'weaker': null}).weaker, isTrue);
+    expect(task_control.Task.fromJson({...silent, 'weaker': false}).weaker, isFalse);
+    final push = {'name': 'a', 'commit': 'c', 'subject': '', 'waiting': '', 'at': '', 'fetch': ''};
+    expect(gate.PendingPush.fromJson(push).weaker, isTrue);
+    expect(gate.PendingPush.fromJson({...push, 'weaker': false}).weaker, isFalse);
+    final item = {
+      'id': 'i',
+      'task': 'a',
+      'place': 'p',
+      'direction': 'incoming',
+      'destination': 'a',
+      'operation': 'comment',
+      'commit': 'c',
+      'digest': 'd',
+      'at': '',
+      'run': 1,
+    };
+    expect(gate.HeldItem.fromJson(item).weaker, isNull);
   });
 
   // Harm: a task of which nothing is known is shown as one that lacks no protection.
@@ -156,11 +180,11 @@ void main() {
     final task = task_control.Task.fromJson(said);
     expect(task.runtime, 'later');
     expect(task.lacks, ['security_label', 'moat']);
-    expect(task.toJson(), said);
+    expect(task.toJson(), {...said, 'weaker': true});
     expect(task_control.Task.fromJson({...silent, 'runtime': 'gvisor', 'lacks': const <Object?>[]}).lacks, isEmpty);
     final before = task_control.Task.fromJson(silent);
     expect((before.runtime, before.lacks), (null, null));
-    expect(before.toJson(), silent);
+    expect(before.toJson(), {...silent, 'weaker': true});
   });
 
   // Harm: a task without a view is shown as one whose view is closed, and offers to open it.
@@ -173,11 +197,11 @@ void main() {
       };
       final task = task_control.Task.fromJson(said);
       expect(task.view!.open, open);
-      expect(task.toJson(), said);
+      expect(task.toJson(), {...said, 'weaker': true});
     }
     final without = task_control.Task.fromJson(silent);
     expect(without.view, isNull);
-    expect(without.toJson(), silent);
+    expect(without.toJson(), {...silent, 'weaker': true});
   });
 
   // Harm: a client that makes a task anew loses its directory without a word.
@@ -190,7 +214,7 @@ void main() {
       final said = {...silent, 'hostDirectory': directory};
       final task = task_control.Task.fromJson(said);
       expect(task.hostDirectory!.path, directory['path']);
-      expect(task.toJson(), said);
+      expect(task.toJson(), {...said, 'weaker': true});
     }
     expect(task_control.Task.fromJson(silent).hostDirectory, isNull);
     const start = {'hostDirectory': '/srv/exchange', 'hostDirectoryAccepted': true};

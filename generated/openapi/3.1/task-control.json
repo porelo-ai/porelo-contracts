@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "TaskControl",
-    "version": "1.17",
+    "version": "1.18",
     "description": "What tasks there are, how one starts, runs and ends, and what this daemon is.\n\nThe daemon's contracts are the interface between Porelo and anything with a user in front of it. This one stands\nfirst among them: every daemon serves it, and `Info` names the others.\n\nEverything is reached over one unix socket, owner-only, in Porelo's runtime directory\n($XDG_RUNTIME_DIR/porelo/porelod.sock). There is no port and no authentication of its own: the\nfilesystem decides who may connect, and a remote client forwards the socket over SSH rather\nthan reaching a listener.\n\nA call is an HTTP/1.1 POST with one JSON object, its answer is one JSON object. A call sent with\n`Accept: text/event-stream` asks for a stream where the call has one: each answer but the last is the event `more`,\nthe last one the event `last`, and an error after the first event the event `error`. A stream that ends without\n`last` or `error` is a broken call, never an end.\n\nA member marked optional is genuinely absent, not empty. Everything else is always present -\na string that has no value arrives as \"\", because an interface has to render something.\n\nCompatibility: NOT IN FORCE YET. Everything below describes what this interface promises once there is a\nrelease. There is none: the version is a snapshot, there is no release tag, and the only\nclients are the daemon and the interface in this same organization, changed together by the\npeople writing them. Until that stops being true, a call here may be renamed, removed or\ngiven a different meaning in place, and the interface is adapted in the same breath - rather\nthan raising a major version to carry a mistake nobody ever depended on.\n\nWhat this exemption does NOT license: silently changing a call while a client still reads\nthe old meaning. The rule it replaces is \"keep the old shape\"; the rule it does not replace is\n\"both sides agree, deliberately, and the change is written down\".\n\nIt ends at the first release, and the decision to release is the decision to freeze this. From\nthen on the interface only grows, exactly as described below, and a shape that turns out wrong\ncosts a new major version instead of an edit.\n\nA fleet is not upgraded at once, so a client has to work against a daemon older than\nitself. Three things make that possible, and a client should use all three.\n\n1. The major version of a contract is the promise. Within it a contract only ever\ngrows: new calls, new optional request members, new answer members, each raising the minor. Nothing that is\nhere will be removed, renamed, given a different type, or made to mean something else. A change that\ncannot be made that way raises the major. A client reads each contract's version from `Info` and uses a\ncontract whose major it understands. Version numbers are compared for nothing else.\n\n2. Per feature, not per connection. Calling a call an older daemon does not have answers\nMethodNotFound. That is a normal answer, not a fault: an interface\ndisables that one feature and keeps everything else. The same goes for an optional request member an\nolder daemon ignores - it will behave as though it were not given, which is what its\ndefault says it does.\n\n3. Unknown values must not be fatal. New answer members will appear in answers a client did\nnot expect, and new values will appear in lists of words it does not know - Outcome in\nparticular will gain entries. A client MUST ignore members it does not recognize and MUST\nrender an unrecognized word rather than failing on it. This is part of the\ncontract: adding a word to an answer is not treated as a breaking change, so a client that cannot\nsurvive one will break on a routine release.\n\n`Info` also reports the daemon's own version, which is a build\nversion and moves independently of the contracts' versions. Show it, log it, and\nput it in a bug report - but do not gate features on it. What a daemon can do is answered\nby 1 and 2 above, which stay true no matter how the product is numbered.\n\n`GET /openapi` returns this description from the running daemon, with every contract it serves.\nA client that wants certainty rather than assumption can read the contract off the thing\nit is talking to."
   },
   "tags": [],
@@ -5849,6 +5849,10 @@
               "type": "string"
             },
             "description": "With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise."
+          },
+          "runtimeNotice": {
+            "$ref": "#/components/schemas/RuntimeNotice",
+            "description": "There only for a start whose task would count as weaker, while this account was not yet told what a task of this\nruntime lacks. The daemon that runs the tasks keeps what was said, for each runtime with the set of protections it\nlacks; another set is said again. A client shows it and passes its id with the start, and a start that goes ahead\nrecords it. A start without it goes ahead too and leaves the notice to be said. The command line gives the notice\nitself."
           }
         },
         "description": "The answer of CanStart."
@@ -8892,6 +8896,32 @@
           "FAILED"
         ]
       },
+      "RuntimeNotice": {
+        "type": "object",
+        "required": [
+          "runtime",
+          "lacks",
+          "id"
+        ],
+        "properties": {
+          "runtime": {
+            "$ref": "#/components/schemas/TaskRuntime",
+            "description": "As Task.runtime, for the task this start would make."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Protection"
+            },
+            "description": "As Task.lacks, for the task this start would make."
+          },
+          "id": {
+            "type": "string",
+            "description": "What StartRequest.runtimeNoticeShown takes. Given by the daemon, never made by a client."
+          }
+        },
+        "description": "What a person is told once before the first task that lacks these protections under this runtime."
+      },
       "ScreenAnswer": {
         "type": "object",
         "required": [
@@ -9778,6 +9808,11 @@
             "description": "True says that the person was reminded, for this directory of this machine and this start, and goes on: that it is\npotentially insecure, since the task can read, change and delete everything in it, a program it leaves there runs\nas the person when they use it, and Porelo changes the directory's access list. Left out or false beside hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without\nhostDirectory it changes nothing. Never set by a client on its own. Not offered through a task's MCP start.",
             "x-porelo-function": "HostDirectory",
             "x-porelo-task": "false only the person accepts the reminder"
+          },
+          "runtimeNoticeShown": {
+            "type": "string",
+            "description": "The id of the CanStartAnswer.runtimeNotice the person was shown. A start that goes ahead records that notice as\nsaid; an id that is not the one of this start's own notice records nothing and refuses nothing. Omitted, the\nstart goes ahead too, and the notice is left to be said.",
+            "x-porelo-task": "false a task could mark as said what the person was never shown"
           }
         },
         "description": "The request of Start.\n\nA member marked x-porelo-function belongs to that function, one without the mark to TaskControl. A daemon that does\nnot offer the function, as Describe tells, refuses the member as InvalidParameter naming it, before anything is read\nor made; with several, the first in this order. Left out, null or false it asks for nothing; any other value does,\nan empty list too. A task's own socket judges by the functions of the person's, not by the calls it is cut to."
@@ -10309,14 +10344,20 @@
           },
           "runtime": {
             "$ref": "#/components/schemas/TaskRuntime",
-            "description": "The runtime its container runs under. Absent for a task started before this was recorded, or from a daemon\nbefore this member: it reads as standard, and nothing is known of what the task lacks."
+            "description": "The runtime its container runs under. Absent, nothing recorded it: the runtime is not known, and the task counts\nas weaker."
           },
           "lacks": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Protection"
             },
-            "description": "The protections this task does not have, in the words Describe explains, as its last start recorded them: not\nwhat the machine keeps now. It is there whenever runtime is, for every runtime: a standard task\nthat no security label confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is\nnever read as lacking none."
+            "description": "The protections this task does not have, in the words Describe explains, as its last start recorded them: not\nwhat the machine keeps now. It is there whenever runtime is, for every runtime: a standard task\nthat no security label confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is\nnever read as lacking none.\ngate is named where the task has work to hand on and no gate holds it. A task with none to hand on, as workspace\nsays (none, readOnly, allRepositories), does not name it."
+          },
+          "weaker": {
+            "type": "boolean",
+            "description": "Whether this task runs with less protection than Porelo's own. True when its runtime or what it lacks is not\nknown, or when it lacks egress_enforced, credentials_outside or gate; false otherwise, also where only\nsecurity_label is missing. The daemon says it, and a client keeps no rule of its own. Absent, it reads as true.",
+            "x-porelo-absent": "default",
+            "default": true
           },
           "state": {
             "type": "string",

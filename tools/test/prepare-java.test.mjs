@@ -49,6 +49,14 @@ const refused = {
         (_, schemas) => (schemas.Fault.properties.place = { type: "string", "x-porelo-unreadable": "leaveout" }),
         /Fault\.place.*leaveout/,
     ],
+    "a default asked of a member that is a text": [
+        (_, schemas) => (schemas.Fault.properties.place = { type: "string", default: "a", "x-porelo-absent": "default" }),
+        /Fault\.place/,
+    ],
+    "a default asked of a member that has none": [
+        (_, schemas) => (schemas.Fault.properties.place = { type: "boolean", "x-porelo-absent": "default" }),
+        /Fault\.place/,
+    ],
     "an object without a name of its own": [
         (_, schemas) => (schemas.Fault.properties.place = { type: "object", properties: { a: { type: "string" } } }),
         /Fault\.place/,

@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: TaskHistory
-  version: '1.2'
+  version: '1.3'
   description: 'What a task wrote and used: its logs, its usage and its work records.'
 tags: []
 paths:
@@ -2224,6 +2224,25 @@ components:
           $ref: '#/components/schemas/TaskBuilt'
         checkoutMade:
           $ref: '#/components/schemas/MadeCheckout'
+        runtime:
+          type: string
+          description: |-
+            As Task.runtime of TaskControl, for the record's last start, kept after the task's removal. Absent, it is not
+            known.
+        lacks:
+          type: array
+          items:
+            type: string
+          description: |-
+            As Task.lacks of TaskControl, for the record's last start, kept after the task's removal. Empty, it lacked
+            none; absent, nothing is known.
+        weaker:
+          type: boolean
+          description: |-
+            As Task.weaker of TaskControl, for the record's last start, kept after the task's removal. Absent, it reads as
+            true.
+          x-porelo-absent: default
+          default: true
       description: |-
         What one task worked on, from when to when, and with what: written when the task is made, completed at each run's
         end, at a stop and at its removal, and kept past the removal as its usage record is.

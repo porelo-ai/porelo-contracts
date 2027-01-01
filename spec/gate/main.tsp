@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The review of what tasks pushed, and the way of approved work into its checkout or to its forge. */
 @service(#{ title: "Gate" })
-@info(#{ version: "1.8" })
+@info(#{ version: "1.9" })
 @extension("x-porelo-contract", #{
     service: "gate",
     contract: "Gate",
@@ -270,7 +270,12 @@ model HostPullRequest {
      */
     author: string;
     committer: string;
-    /** At most 50 Assisted-by and Co-Authored-By trailers, unfolded by git. */
+    /**
+     * At most 50 Assisted-by, Co-Authored-By and Porelo-Gate trailers, unfolded by git.
+     *
+     * `Porelo-Gate: none` is on each commit made in a task without a gate, written by the commit hook of the program that
+     * runs the task. It is a notice, not proof: whoever takes the work out can remove it.
+     */
     trailers: string[];
     /** open, merged or closed. These are observations, not signature or approval judgments. */
     state: string;
@@ -528,6 +533,16 @@ model PendingPush {
      * task's start, or for work without a record the one its repository's entry gives. Absent in an offline project alone.
      */
     target?: WorkTarget;
+    /** As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is not known. */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked none; absent, nothing is
+     * known.
+     */
+    lacks?: string[];
+    /** As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads as true. */
+    @extension("x-porelo-absent", "default")
+    weaker?: boolean = true;
 }
 
 /** One commit of a pending push, with who made it. */
@@ -735,6 +750,16 @@ model ReviewAnswer {
      * when there are none.
      */
     outsideSources?: string[];
+    /** As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is not known. */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked none; absent, nothing is
+     * known.
+     */
+    lacks?: string[];
+    /** As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads as true. */
+    @extension("x-porelo-absent", "default")
+    weaker?: boolean = true;
 }
 
 /** What a pending push contains, so it can be judged before it is forwarded. */
@@ -1543,7 +1568,9 @@ model CommentsAnswer {
 
 /**
  * Every comment and reply of a waiting push, as SARIF in Porelo's profile, one page at a time, the oldest
- * thread first. Each item names its producer by channel: the owner account, or a task.
+ * thread first. Each item names its producer by channel: the owner account, or a task. The property `porelo/weaker`
+ * is there only with a task's item and only as `true`: that task counts as weaker, as Task.weaker of TaskControl says.
+ * Absent, it says nothing.
  */
 @post
 @route("/Gate/Comments")
@@ -1875,6 +1902,21 @@ model HeldItem {
     run: int64;
     /** Absent: the item waits for its first decision. Otherwise it was released and did not arrive. */
     undelivered?: HeldItemUndelivered;
+    /**
+     * As Task.runtime of TaskControl, as it stood when this item arrived. Absent on an incoming item; on an outgoing
+     * one, it is not known.
+     */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, as it stood when this item arrived. Empty, it lacked none. Absent on an incoming
+     * item; on an outgoing one, nothing is known.
+     */
+    lacks?: string[];
+    /**
+     * As Task.weaker of TaskControl, as it stood when this item arrived. Absent on an incoming item, where it says
+     * nothing; absent on an outgoing one, it reads as true.
+     */
+    weaker?: boolean;
 }
 
 /** The request of HeldItems. */

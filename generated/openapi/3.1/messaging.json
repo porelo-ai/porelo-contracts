@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Messaging",
-    "version": "1.2",
+    "version": "1.3",
     "description": "The conversations of a project, and the messages held for a person."
   },
   "tags": [],
@@ -2920,6 +2920,21 @@
           "mark": {
             "type": "string",
             "description": "This machine's verdict on its sender when it held it, as TalkEvent.mark: \"unsigned\", \"unverified\" or \"\".\nShown with the release action; never read from the message. Absent from a daemon before this field.\nAn open set: today \"unsigned\", \"unverified\" or \"\". A reader shows a value it does not know as given, never as\ntrusted."
+          },
+          "runtime": {
+            "type": "string",
+            "description": "As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,\nas it stood when this host first recorded the message. Absent for a sender that is no task of this machine, and where nothing was recorded."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known\nhere."
+          },
+          "weaker": {
+            "type": "boolean",
+            "description": "Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood when this host first recorded the message.\nTrue where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this\nmachine: not known here."
           }
         },
         "description": "One message a person may be asked to decide about."
@@ -4308,6 +4323,21 @@
           "mark": {
             "type": "string",
             "description": "This machine's own verdict on who sent it: \"unsigned\" when no certified key of a task signed it - one\nthat arrived without a believed signature, or one its own task had no key to sign - \"unverified\" when\nits key is believed and nothing here verified the sending task's project, \"\" otherwise. Read from what\nthe pass checked, never from the message; a sender that leaves a mark out is not certified by that.\nAbsent from a daemon before this field.\nAn open set: today \"unsigned\", \"unverified\" or \"\". A reader shows a value it does not know as given, never as\ntrusted."
+          },
+          "runtime": {
+            "type": "string",
+            "description": "As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,\nas it stood at this event. Absent for a sender that is no task of this machine, and where nothing was recorded."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known\nhere."
+          },
+          "weaker": {
+            "type": "boolean",
+            "description": "Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood at this event.\nTrue where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this\nmachine: not known here."
           }
         },
         "description": "The answer of Talk."
@@ -4355,6 +4385,21 @@
           "mark": {
             "type": "string",
             "description": "This machine's own verdict on who sent it: \"unsigned\" when no certified key of a task signed it - one\nthat arrived without a believed signature, or one its own task had no key to sign - \"unverified\" when\nits key is believed and nothing here verified the sending task's project, \"\" otherwise. Read from what\nthe pass checked, never from the message; a sender that leaves a mark out is not certified by that.\nAbsent from a daemon before this field.\nAn open set: today \"unsigned\", \"unverified\" or \"\". A reader shows a value it does not know as given, never as\ntrusted."
+          },
+          "runtime": {
+            "type": "string",
+            "description": "As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,\nas it stood at this event. Absent for a sender that is no task of this machine, and where nothing was recorded."
+          },
+          "lacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known\nhere."
+          },
+          "weaker": {
+            "type": "boolean",
+            "description": "Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood at this event.\nTrue where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this\nmachine: not known here."
           }
         },
         "description": "What happened to one message of a task's mailbox."

@@ -13,7 +13,7 @@ using Porelo.Common;
 
 /** The conversations of a project, and the messages held for a person. */
 @service(#{ title: "Messaging" })
-@info(#{ version: "1.2" })
+@info(#{ version: "1.3" })
 @extension("x-porelo-contract", #{
     service: "messaging",
     contract: "Messaging",
@@ -257,6 +257,22 @@ model HeldMessage {
      * trusted.
      */
     mark?: string;
+    /**
+     * As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,
+     * as it stood when this host first recorded the message. Absent for a sender that is no task of this machine, and where nothing was recorded.
+     */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+     * here.
+     */
+    lacks?: string[];
+    /**
+     * Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood when this host first recorded the message.
+     * True where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+     * machine: not known here.
+     */
+    weaker?: boolean;
 }
 
 /** The request of Say. */
@@ -765,4 +781,20 @@ model TalkEvent {
      * trusted.
      */
     mark?: string;
+    /**
+     * As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,
+     * as it stood at this event. Absent for a sender that is no task of this machine, and where nothing was recorded.
+     */
+    runtime?: string;
+    /**
+     * As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+     * here.
+     */
+    lacks?: string[];
+    /**
+     * Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood at this event.
+     * True where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+     * machine: not known here.
+     */
+    weaker?: boolean;
 }

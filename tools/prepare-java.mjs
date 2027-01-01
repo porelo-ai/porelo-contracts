@@ -210,12 +210,17 @@ function emit(pkg, schemas, extras, isCommon) {
             const given = !must && v.nullable && raw["x-porelo-null"] !== "left-out";
             const leave = strip(raw).schema["x-porelo-unreadable"] ?? raw["x-porelo-unreadable"];
             if (leave !== undefined && leave !== "leave-out") problems.push(`${where}.${wire}: x-porelo-unreadable is ${leave}`);
+            const absence = raw["x-porelo-absent"];
+            const filled = absence !== undefined;
+            if (filled && (absence !== "default" || must || v.type !== "Boolean" || v.nullable || leave || typeof raw.default !== "boolean")) {
+                problems.push(`${where}.${wire}: x-porelo-absent is ${absence}, for an optional member that is true or false and has a default`);
+            }
             const how = must ? (v.nullable ? "nullable" : "required") : given ? "given" : leave ? "readable" : "optional";
             const name = taken.has(java(wire)) ? `${java(wire)}_` : java(wire);
             if (seen.has(name)) problems.push(`${where}.${wire}: a second member named ${name} in Java`);
             seen.add(name);
             const inner = strip(raw).schema;
-            const absent = !must || v.nullable;
+            const absent = (!must && !filled) || v.nullable;
             const type = given ? `@Nullable Given<${v.type}>` : absent ? nullableType(v.type) : v.primitive ?? v.type;
             const draftBase = given ? `Given<${v.draftType}>` : v.draftType;
             const written = (of) => given ? `Shapes.given(${of}, each0 -> ${v.write("each0")})`
@@ -224,13 +229,13 @@ function emit(pkg, schemas, extras, isCommon) {
             const copied = v.copy ? (given ? `${name} == null || ${name}.value() == null ? ${name} : Given.of(${v.copy(`${name}.value()`)})`
                 : absent ? `${name} == null ? null : ${v.copy(name)}` : v.copy(name)) : undefined;
             return {
-                name, wire: text(wire), type, absent, how, shape: v.shape, draftShape: v.draftShape,
-                field: given ? `@Nullable Given<${v.type}>` : nullableType(v.type), draftType: nullableType(draftBase),
+                name, wire: text(wire), type, absent, filled, fallback: String(raw.default), how, shape: v.shape, draftShape: v.draftShape,
+                field: given ? `@Nullable Given<${v.type}>` : filled ? type : nullableType(v.type), draftType: nullableType(draftBase),
                 mdoc: inline(raw.description ?? inner.description ?? all[refName(raw.$ref ?? "")]?.description,
                     `The member ${wire}.`).map((l) => l.trim()).join(" "),
                 local: given ? `Given<${v.type}>` : v.type,
                 must: must && !v.nullable, check: must && !v.nullable && !v.primitive && !v.copy,
-                copies: copied !== undefined, copied: copied ?? "", putPresent: !must,
+                copies: copied !== undefined, copied: copied ?? "", putPresent: !must && !filled,
                 put: written(`this.${name}`), putPlain: written(name),
                 hasWords: list.length > 0, wordsClass: `${upper(name)}Words`,
                 wordList: list.map((w) => ({ constant: constant(w), text: text(w), word: w || "empty" })),

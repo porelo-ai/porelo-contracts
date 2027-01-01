@@ -36,6 +36,15 @@ import org.jspecify.annotations.Nullable;
  *     "unverified" or "". Shown with the release action; never read from the message. Absent from a
  *     daemon before this field. An open set: today "unsigned", "unverified" or "". A reader shows a
  *     value it does not know as given, never as trusted.
+ * @param runtime As Task.runtime of TaskControl, for the sending task, from this machine's own
+ *     record of it, never from the message, as it stood when this host first recorded the message.
+ *     Absent for a sender that is no task of this machine, and where nothing was recorded.
+ * @param lacks As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked
+ *     none; absent, nothing is known here.
+ * @param weaker Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from
+ *     the same record, as it stood when this host first recorded the message. True where that
+ *     record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+ *     machine: not known here.
  */
 public record HeldMessage(
         String task,
@@ -50,7 +59,10 @@ public record HeldMessage(
         String cause,
         List<HeldExplanation> explanations,
         String direction,
-        @Nullable String mark)
+        @Nullable String mark,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        @Nullable Boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -72,6 +84,10 @@ public record HeldMessage(
                                         "explanations", Shapes.list(HeldExplanation.SHAPE));
                         final String direction = members_.required("direction", Shapes.TEXT);
                         final String mark = members_.optional("mark", Shapes.TEXT);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
                         if (!members_.sound()
                                 || task == null
                                 || standing == null
@@ -100,7 +116,10 @@ public record HeldMessage(
                                 cause,
                                 explanations,
                                 direction,
-                                mark);
+                                mark,
+                                runtime,
+                                lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -117,6 +136,7 @@ public record HeldMessage(
         Objects.requireNonNull(cause, "cause");
         explanations = List.copyOf(explanations);
         Objects.requireNonNull(direction, "direction");
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -146,6 +166,15 @@ public record HeldMessage(
         document.put("direction", this.direction);
         if (this.mark != null) {
             document.put("mark", this.mark);
+        }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
         }
         return document;
     }
@@ -178,14 +207,17 @@ public record HeldMessage(
                 .cause(this.cause)
                 .explanations(this.explanations)
                 .direction(this.direction)
-                .mark(this.mark);
+                .mark(this.mark)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "HeldMessage[task, standing, message, id, role, peer, kind, at, reason, cause,"
-                   + " explanations, direction, mark]";
+                   + " explanations, direction, mark, runtime, lacks, weaker]";
     }
 
     /** Builds the record. */
@@ -203,6 +235,9 @@ public record HeldMessage(
         private @Nullable List<HeldExplanation> explanations;
         private @Nullable String direction;
         private @Nullable String mark;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private @Nullable Boolean weaker;
 
         private Builder() {}
 
@@ -350,6 +385,39 @@ public record HeldMessage(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -369,7 +437,10 @@ public record HeldMessage(
                     Objects.requireNonNull(this.cause, "cause"),
                     Objects.requireNonNull(this.explanations, "explanations"),
                     Objects.requireNonNull(this.direction, "direction"),
-                    this.mark);
+                    this.mark,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

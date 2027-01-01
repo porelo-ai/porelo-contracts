@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.daemon.gate;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -54,6 +55,12 @@ import org.jspecify.annotations.Nullable;
  * @param run The run's number at its place for its task, from 1.
  * @param undelivered Absent: the item waits for its first decision. Otherwise it was released and
  *     did not arrive.
+ * @param runtime As Task.runtime of TaskControl, as it stood when this item arrived. Absent on an
+ *     incoming item; on an outgoing one, it is not known.
+ * @param lacks As Task.lacks of TaskControl, as it stood when this item arrived. Empty, it lacked
+ *     none. Absent on an incoming item; on an outgoing one, nothing is known.
+ * @param weaker As Task.weaker of TaskControl, as it stood when this item arrived. Absent on an
+ *     incoming item, where it says nothing; absent on an outgoing one, it reads as true.
  */
 public record HeldItem(
         String id,
@@ -77,7 +84,10 @@ public record HeldItem(
         @Nullable Boolean edited,
         String at,
         long run,
-        @Nullable HeldItemUndelivered undelivered)
+        @Nullable HeldItemUndelivered undelivered,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        @Nullable Boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -108,6 +118,10 @@ public record HeldItem(
                         final Long run = members_.required("run", Shapes.WHOLE);
                         final HeldItemUndelivered undelivered =
                                 members_.optional("undelivered", HeldItemUndelivered.SHAPE);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
                         if (!members_.sound()
                                 || id == null
                                 || task == null
@@ -143,7 +157,10 @@ public record HeldItem(
                                 edited,
                                 at,
                                 run,
-                                undelivered);
+                                undelivered,
+                                runtime,
+                                lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -157,6 +174,7 @@ public record HeldItem(
         Objects.requireNonNull(commit, "commit");
         Objects.requireNonNull(digest, "digest");
         Objects.requireNonNull(at, "at");
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -218,6 +236,15 @@ public record HeldItem(
         if (this.undelivered != null) {
             document.put("undelivered", this.undelivered.toDocument());
         }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
+        }
         return document;
     }
 
@@ -258,7 +285,10 @@ public record HeldItem(
                 .edited(this.edited)
                 .at(this.at)
                 .run(this.run)
-                .undelivered(this.undelivered);
+                .undelivered(this.undelivered)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
@@ -266,7 +296,7 @@ public record HeldItem(
     public String toString() {
         return "HeldItem[id, task, place, direction, destination, operation, path, side, startLine,"
                    + " endLine, thread, suggestion, commit, originalCommit, text, digest, from,"
-                   + " mark, edited, at, run, undelivered]";
+                   + " mark, edited, at, run, undelivered, runtime, lacks, weaker]";
     }
 
     /** Builds the record. */
@@ -293,6 +323,9 @@ public record HeldItem(
         private @Nullable String at;
         private @Nullable Long run;
         private @Nullable HeldItemUndelivered undelivered;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private @Nullable Boolean weaker;
 
         private Builder() {}
 
@@ -539,6 +572,39 @@ public record HeldItem(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -567,7 +633,10 @@ public record HeldItem(
                     this.edited,
                     Objects.requireNonNull(this.at, "at"),
                     Objects.requireNonNull(this.run, "run"),
-                    this.undelivered);
+                    this.undelivered,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

@@ -188,7 +188,8 @@
             "porelo/threadState": { "enum": ["open", "resolved"] },
             "porelo/sourceKind": { "enum": ["owner-account", "task"] },
             "porelo/taskId": { "type": "string", "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?(?![\\s\\S])" },
-            "porelo/unsigned": { "const": true }
+            "porelo/unsigned": { "const": true },
+            "porelo/weaker": { "const": true }
           },
           "allOf": [
             {
@@ -198,6 +199,10 @@
             },
             {
               "if": { "required": ["porelo/unsigned"] },
+              "then": { "properties": { "porelo/sourceKind": { "const": "task" } } }
+            },
+            {
+              "if": { "required": ["porelo/weaker"] },
               "then": { "properties": { "porelo/sourceKind": { "const": "task" } } }
             }
           ]

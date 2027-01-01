@@ -1,4 +1,4 @@
-/// The contract Gate 1.8.
+/// The contract Gate 1.9.
 ///
 /// The review of what tasks pushed, and the way of approved work into its checkout or to its forge.
 library;
@@ -28,7 +28,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class GateContract {
   static const name = 'Gate';
-  static const major = 1, minor = 8;
+  static const major = 1, minor = 9;
 
   static const calls = [
     ContractCall('Adapters', '/Gate/Adapters'),
@@ -191,7 +191,9 @@ final class GateClient {
       _caller.once(GateContract.name, 'Comment', request.toJson(), CommentAnswer.fromJson);
 
   /// Every comment and reply of a waiting push, as SARIF in Porelo's profile, one page at a time, the oldest thread
-  /// first. Each item names its producer by channel: the owner account, or a task.
+  /// first. Each item names its producer by channel: the owner account, or a task. The property `porelo/weaker` is
+  /// there only with a task's item and only as `true`: that task counts as weaker, as Task.weaker of TaskControl says.
+  /// Absent, it says nothing.
   Future<CommentsAnswer> comments(CommentsRequest request) =>
       _caller.once(GateContract.name, 'Comments', request.toJson(), CommentsAnswer.fromJson);
 
@@ -1343,6 +1345,9 @@ final class HeldItem {
     required this.at,
     required this.run,
     this.undelivered,
+    this.runtime,
+    this.lacks,
+    this.weaker,
   });
 
   factory HeldItem.fromJson(Object? document, [String place = '']) {
@@ -1370,6 +1375,9 @@ final class HeldItem {
       at: members.required('at', Members.text),
       run: members.required('run', Members.whole),
       undelivered: members.optional('undelivered', HeldItemUndelivered.fromJson),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag),
     );
   }
 
@@ -1451,6 +1459,18 @@ final class HeldItem {
   /// Absent: the item waits for its first decision. Otherwise it was released and did not arrive.
   final HeldItemUndelivered? undelivered;
 
+  /// As Task.runtime of TaskControl, as it stood when this item arrived. Absent on an incoming item; on an outgoing
+  /// one, it is not known.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, as it stood when this item arrived. Empty, it lacked none. Absent on an incoming
+  /// item; on an outgoing one, nothing is known.
+  final List<String>? lacks;
+
+  /// As Task.weaker of TaskControl, as it stood when this item arrived. Absent on an incoming item, where it says
+  /// nothing; absent on an outgoing one, it reads as true.
+  final bool? weaker;
+
   Map<String, Object?> toJson() => {
     'id': id,
     'task': task,
@@ -1474,11 +1494,14 @@ final class HeldItem {
     'at': at,
     'run': run,
     'undelivered': ?undelivered?.toJson(),
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': ?weaker,
   };
 
   @override
   String toString() =>
-      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, originalCommit, text, digest, from, mark, edited, at, run, undelivered)';
+      'HeldItem(id, task, place, direction, destination, operation, path, side, startLine, endLine, thread, suggestion, commit, originalCommit, text, digest, from, mark, edited, at, run, undelivered, runtime, lacks, weaker)';
 }
 
 /// The known words; a later version may add one.
@@ -1750,7 +1773,10 @@ final class HostPullRequest {
 
   final String committer;
 
-  /// At most 50 Assisted-by and Co-Authored-By trailers, unfolded by git.
+  /// At most 50 Assisted-by, Co-Authored-By and Porelo-Gate trailers, unfolded by git.
+  ///
+  /// `Porelo-Gate: none` is on each commit made in a task without a gate, written by the commit hook of the program
+  /// that runs the task. It is a notice, not proof: whoever takes the work out can remove it.
   final List<String> trailers;
 
   /// open, merged or closed. These are observations, not signature or approval judgments.
@@ -2047,6 +2073,9 @@ final class PendingPush {
     this.message,
     this.arrival,
     this.target,
+    this.runtime,
+    this.lacks,
+    this.weaker = true,
   });
 
   factory PendingPush.fromJson(Object? document, [String place = '']) {
@@ -2065,6 +2094,9 @@ final class PendingPush {
       message: members.optional('message', Members.text),
       arrival: members.optional('arrival', Members.text),
       target: members.optional('target', WorkTarget.fromJson),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag) ?? true,
     );
   }
 
@@ -2120,6 +2152,15 @@ final class PendingPush {
   /// alone.
   final WorkTarget? target;
 
+  /// As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is not known.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked none; absent, nothing is known.
+  final List<String>? lacks;
+
+  /// As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads as true.
+  final bool weaker;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'commit': commit,
@@ -2134,11 +2175,14 @@ final class PendingPush {
     'message': ?message,
     'arrival': ?arrival,
     'target': ?target?.toJson(),
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': weaker,
   };
 
   @override
   String toString() =>
-      'PendingPush(name, commit, subject, waiting, at, fetch, alreadyUpstream, author, committer, trailers, message, arrival, target)';
+      'PendingPush(name, commit, subject, waiting, at, fetch, alreadyUpstream, author, committer, trailers, message, arrival, target, runtime, lacks, weaker)';
 }
 
 /// The request of Pending.
@@ -2602,6 +2646,9 @@ final class ReviewAnswer {
     this.paged,
     this.warnings,
     this.outsideSources,
+    this.runtime,
+    this.lacks,
+    this.weaker = true,
   });
 
   factory ReviewAnswer.fromJson(Object? document, [String place = '']) {
@@ -2620,6 +2667,9 @@ final class ReviewAnswer {
       paged: members.optional('paged', ReviewPaged.fromJson),
       warnings: members.optional('warnings', Members.listOf(Members.text)),
       outsideSources: members.optional('outsideSources', Members.listOf(Members.text)),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag) ?? true,
     );
   }
 
@@ -2687,6 +2737,15 @@ final class ReviewAnswer {
   /// when there are none.
   final List<String>? outsideSources;
 
+  /// As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is not known.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked none; absent, nothing is known.
+  final List<String>? lacks;
+
+  /// As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads as true.
+  final bool weaker;
+
   Map<String, Object?> toJson() => {
     'commit': ?commit,
     'base': base,
@@ -2701,11 +2760,14 @@ final class ReviewAnswer {
     'paged': ?paged?.toJson(),
     'warnings': ?warnings,
     'outsideSources': ?outsideSources,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': weaker,
   };
 
   @override
   String toString() =>
-      'ReviewAnswer(commit, base, baseBranch, diff, log, commits, files, asked, arrival, cut, paged, warnings, outsideSources)';
+      'ReviewAnswer(commit, base, baseBranch, diff, log, commits, files, asked, arrival, cut, paged, warnings, outsideSources, runtime, lacks, weaker)';
 }
 
 /// One commit of a pending push, with who made it.

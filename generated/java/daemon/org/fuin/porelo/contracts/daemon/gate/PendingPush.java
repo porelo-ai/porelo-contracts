@@ -50,6 +50,12 @@ import org.jspecify.annotations.Nullable;
  * @param target Where Approve brings this work when its request names neither an upstream nor a
  *     branch: the target recorded at the task's start, or for work without a record the one its
  *     repository's entry gives. Absent in an offline project alone.
+ * @param runtime As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is
+ *     not known.
+ * @param lacks As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked
+ *     none; absent, nothing is known.
+ * @param weaker As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads
+ *     as true.
  */
 public record PendingPush(
         String name,
@@ -64,7 +70,10 @@ public record PendingPush(
         @Nullable List<String> trailers,
         @Nullable String message,
         @Nullable String arrival,
-        @Nullable WorkTarget target)
+        @Nullable WorkTarget target,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -86,6 +95,12 @@ public record PendingPush(
                         final String message = members_.optional("message", Shapes.TEXT);
                         final String arrival = members_.optional("arrival", Shapes.TEXT);
                         final WorkTarget target = members_.optional("target", WorkTarget.SHAPE);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker =
+                                Objects.requireNonNullElse(
+                                        members_.optional("weaker", Shapes.TRUTH), true);
                         if (!members_.sound()
                                 || name == null
                                 || commit == null
@@ -108,7 +123,10 @@ public record PendingPush(
                                 trailers,
                                 message,
                                 arrival,
-                                target);
+                                target,
+                                runtime,
+                                lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -120,6 +138,7 @@ public record PendingPush(
         Objects.requireNonNull(at, "at");
         Objects.requireNonNull(fetch, "fetch");
         trailers = trailers == null ? null : List.copyOf(trailers);
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -162,6 +181,13 @@ public record PendingPush(
         if (this.target != null) {
             document.put("target", this.target.toDocument());
         }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        document.put("weaker", this.weaker);
         return document;
     }
 
@@ -193,14 +219,17 @@ public record PendingPush(
                 .trailers(this.trailers)
                 .message(this.message)
                 .arrival(this.arrival)
-                .target(this.target);
+                .target(this.target)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "PendingPush[name, commit, subject, waiting, at, fetch, alreadyUpstream, author,"
-                   + " committer, trailers, message, arrival, target]";
+                   + " committer, trailers, message, arrival, target, runtime, lacks, weaker]";
     }
 
     /** Builds the record. */
@@ -218,6 +247,9 @@ public record PendingPush(
         private @Nullable String message;
         private @Nullable String arrival;
         private @Nullable WorkTarget target;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private boolean weaker = true;
 
         private Builder() {}
 
@@ -365,6 +397,39 @@ public record PendingPush(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder weaker(final boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -384,7 +449,10 @@ public record PendingPush(
                     this.trailers,
                     this.message,
                     this.arrival,
-                    this.target);
+                    this.target,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

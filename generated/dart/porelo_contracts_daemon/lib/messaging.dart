@@ -1,4 +1,4 @@
-/// The contract Messaging 1.2.
+/// The contract Messaging 1.3.
 ///
 /// The conversations of a project, and the messages held for a person.
 library;
@@ -12,7 +12,7 @@ export 'common.dart' show CheckImpossibleReason, HostKey, PlaceUnreadableReason;
 /// The contract's name, version, calls and errors.
 abstract final class MessagingContract {
   static const name = 'Messaging';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('Held', '/Messaging/Held'),
@@ -253,6 +253,9 @@ final class HeldMessage {
     required this.explanations,
     required this.direction,
     this.mark,
+    this.runtime,
+    this.lacks,
+    this.weaker,
   });
 
   factory HeldMessage.fromJson(Object? document, [String place = '']) {
@@ -271,6 +274,9 @@ final class HeldMessage {
       explanations: members.required('explanations', Members.listOf(HeldExplanation.fromJson)),
       direction: members.required('direction', Members.text),
       mark: members.optional('mark', Members.text),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag),
     );
   }
 
@@ -321,6 +327,20 @@ final class HeldMessage {
   /// "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as trusted.
   final String? mark;
 
+  /// As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the
+  /// message, as it stood when this host first recorded the message. Absent for a sender that is no task of this
+  /// machine, and where nothing was recorded.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+  /// here.
+  final List<String>? lacks;
+
+  /// Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood
+  /// when this host first recorded the message. True where that record does not say its runtime or what it lacks.
+  /// Absent for a sender that is no task of this machine: not known here.
+  final bool? weaker;
+
   Map<String, Object?> toJson() => {
     'task': task,
     'standing': standing,
@@ -335,11 +355,14 @@ final class HeldMessage {
     'explanations': [for (final e1 in explanations) e1.toJson()],
     'direction': direction,
     'mark': ?mark,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': ?weaker,
   };
 
   @override
   String toString() =>
-      'HeldMessage(task, standing, message, id, role, peer, kind, at, reason, cause, explanations, direction, mark)';
+      'HeldMessage(task, standing, message, id, role, peer, kind, at, reason, cause, explanations, direction, mark, runtime, lacks, weaker)';
 }
 
 /// The request of Held.
@@ -1094,6 +1117,9 @@ final class TalkAnswer {
     required this.peer,
     required this.detail,
     this.mark,
+    this.runtime,
+    this.lacks,
+    this.weaker,
   });
 
   factory TalkAnswer.fromJson(Object? document, [String place = '']) {
@@ -1107,6 +1133,9 @@ final class TalkAnswer {
       peer: members.required('peer', Members.text),
       detail: members.required('detail', Members.text),
       mark: members.optional('mark', Members.text),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag),
     );
   }
 
@@ -1140,6 +1169,20 @@ final class TalkAnswer {
   /// set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as trusted.
   final String? mark;
 
+  /// As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the
+  /// message, as it stood at this event. Absent for a sender that is no task of this machine, and where nothing was
+  /// recorded.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+  /// here.
+  final List<String>? lacks;
+
+  /// Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood
+  /// at this event. True where that record does not say its runtime or what it lacks. Absent for a sender that is no
+  /// task of this machine: not known here.
+  final bool? weaker;
+
   Map<String, Object?> toJson() => {
     'task': task,
     'at': at,
@@ -1149,10 +1192,13 @@ final class TalkAnswer {
     'peer': peer,
     'detail': detail,
     'mark': ?mark,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': ?weaker,
   };
 
   @override
-  String toString() => 'TalkAnswer(task, at, event, message, id, peer, detail, mark)';
+  String toString() => 'TalkAnswer(task, at, event, message, id, peer, detail, mark, runtime, lacks, weaker)';
 }
 
 /// What happened to one message of a task's mailbox.
@@ -1166,6 +1212,9 @@ final class TalkEvent {
     required this.peer,
     required this.detail,
     this.mark,
+    this.runtime,
+    this.lacks,
+    this.weaker,
   });
 
   factory TalkEvent.fromJson(Object? document, [String place = '']) {
@@ -1179,6 +1228,9 @@ final class TalkEvent {
       peer: members.required('peer', Members.text),
       detail: members.required('detail', Members.text),
       mark: members.optional('mark', Members.text),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag),
     );
   }
 
@@ -1212,6 +1264,20 @@ final class TalkEvent {
   /// set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as trusted.
   final String? mark;
 
+  /// As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the
+  /// message, as it stood at this event. Absent for a sender that is no task of this machine, and where nothing was
+  /// recorded.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+  /// here.
+  final List<String>? lacks;
+
+  /// Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood
+  /// at this event. True where that record does not say its runtime or what it lacks. Absent for a sender that is no
+  /// task of this machine: not known here.
+  final bool? weaker;
+
   Map<String, Object?> toJson() => {
     'task': task,
     'at': at,
@@ -1221,10 +1287,13 @@ final class TalkEvent {
     'peer': peer,
     'detail': detail,
     'mark': ?mark,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': ?weaker,
   };
 
   @override
-  String toString() => 'TalkEvent(task, at, event, message, id, peer, detail, mark)';
+  String toString() => 'TalkEvent(task, at, event, message, id, peer, detail, mark, runtime, lacks, weaker)';
 }
 
 /// A peer a task may address, and what a person decided about it.

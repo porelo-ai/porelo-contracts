@@ -191,7 +191,8 @@ final class Contracts {
             object(schema.getOrDefault("properties", Map.of()))
                     .forEach(
                             (name, member) -> {
-                                if (whole || required(schema, name)) {
+                                // What is written always says such a member, left out or not.
+                                if (whole || required(schema, name) || filled(object(member))) {
                                     final Object one =
                                             whole || !nullable(object(member))
                                                     ? make(object(member))
@@ -217,6 +218,11 @@ final class Contracts {
 
     static boolean required(final Map<String, Object> schema, final String member) {
         return schema.get("required") instanceof final List<?> names && names.contains(member);
+    }
+
+    /** Whether a reader takes the member's default where it is left out. */
+    static boolean filled(final Map<String, Object> schema) {
+        return "default".equals(schema.get("x-porelo-absent"));
     }
 
     static boolean nullable(final Map<String, Object> schema) {

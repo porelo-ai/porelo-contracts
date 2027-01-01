@@ -82,7 +82,8 @@ public interface GateServer {
     /**
      * Every comment and reply of a waiting push, as SARIF in Porelo's profile, one page at a time,
      * the oldest thread first. Each item names its producer by channel: the owner account, or a
-     * task.
+     * task. The property `porelo/weaker` is there only with a task's item and only as `true`: that
+     * task counts as weaker, as Task.weaker of TaskControl says. Absent, it says nothing.
      *
      * @param call The call.
      * @return The answer.

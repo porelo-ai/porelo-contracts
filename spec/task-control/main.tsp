@@ -77,7 +77,7 @@ using Porelo.Common;
  * it is talking to.
  */
 @service(#{ title: "TaskControl" })
-@info(#{ version: "1.17" })
+@info(#{ version: "1.18" })
 @extension("x-porelo-contract", #{
     service: "task-control",
     contract: "TaskControl",
@@ -310,8 +310,8 @@ model Task {
     /** offline, guarded or online - or "" when nothing recorded it. */
     securityClass: string;
     /**
-     * The runtime its container runs under. Absent for a task started before this was recorded, or from a daemon
-     * before this member: it reads as standard, and nothing is known of what the task lacks.
+     * The runtime its container runs under. Absent, nothing recorded it: the runtime is not known, and the task counts
+     * as weaker.
      */
     runtime?: TaskRuntime;
     /**
@@ -319,8 +319,17 @@ model Task {
      * what the machine keeps now. It is there whenever runtime is, for every runtime: a standard task
      * that no security label confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is
      * never read as lacking none.
+     * gate is named where the task has work to hand on and no gate holds it. A task with none to hand on, as workspace
+     * says (none, readOnly, allRepositories), does not name it.
      */
     lacks?: Protection[];
+    /**
+     * Whether this task runs with less protection than Porelo's own. True when its runtime or what it lacks is not
+     * known, or when it lacks egress_enforced, credentials_outside or gate; false otherwise, also where only
+     * security_label is missing. The daemon says it, and a client keeps no rule of its own. Absent, it reads as true.
+     */
+    @extension("x-porelo-absent", "default")
+    weaker?: boolean = true;
     /**
      * "done" when activity is DONE; otherwise the container runtime's own words, such as
      * "Up 4 minutes" or "Exited (143) 2 seconds ago". Use activity for the work and running for the
@@ -1733,6 +1742,13 @@ model StartRequest {
     @extension("x-porelo-task", "false only the person accepts the reminder")
     @extension("x-porelo-function", "HostDirectory")
     hostDirectoryAccepted?: boolean;
+    /**
+     * The id of the CanStartAnswer.runtimeNotice the person was shown. A start that goes ahead records that notice as
+     * said; an id that is not the one of this start's own notice records nothing and refuses nothing. Omitted, the
+     * start goes ahead too, and the notice is left to be said.
+     */
+    @extension("x-porelo-task", "false a task could mark as said what the person was never shown")
+    runtimeNoticeShown?: string;
 }
 
 /** The answer of Start. */
@@ -2698,6 +2714,16 @@ model CanStartRequest {
     checkout?: NewCheckout;
 }
 
+/** What a person is told once before the first task that lacks these protections under this runtime. */
+model RuntimeNotice {
+    /** As Task.runtime, for the task this start would make. */
+    runtime: TaskRuntime;
+    /** As Task.lacks, for the task this start would make. */
+    lacks: Protection[];
+    /** What StartRequest.runtimeNoticeShown takes. Given by the daemon, never made by a client. */
+    id: string;
+}
+
 /** The answer of CanStart. */
 model CanStartAnswer {
     /**
@@ -2795,6 +2821,14 @@ model CanStartAnswer {
     missingForgeCredential?: MissingForgeCredential;
     /** With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise. */
     addKeyCommand: string[];
+    /**
+     * There only for a start whose task would count as weaker, while this account was not yet told what a task of this
+     * runtime lacks. The daemon that runs the tasks keeps what was said, for each runtime with the set of protections it
+     * lacks; another set is said again. A client shows it and passes its id with the start, and a start that goes ahead
+     * records it. A start without it goes ahead too and leaves the notice to be said. The command line gives the notice
+     * itself.
+     */
+    runtimeNotice?: RuntimeNotice;
 }
 
 /**

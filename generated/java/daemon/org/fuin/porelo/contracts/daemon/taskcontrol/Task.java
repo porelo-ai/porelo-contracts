@@ -42,13 +42,18 @@ import org.jspecify.annotations.Nullable;
  *     moves on. "What was this task actually running under" is asked after something went wrong, so
  *     it is kept with the task rather than read back out of the project.
  * @param securityClass offline, guarded or online - or "" when nothing recorded it.
- * @param runtime The runtime its container runs under. Absent for a task started before this was
- *     recorded, or from a daemon before this member: it reads as standard, and nothing is known of
- *     what the task lacks.
+ * @param runtime The runtime its container runs under. Absent, nothing recorded it: the runtime is
+ *     not known, and the task counts as weaker.
  * @param lacks The protections this task does not have, in the words Describe explains, as its last
  *     start recorded them: not what the machine keeps now. It is there whenever runtime is, for
  *     every runtime: a standard task that no security label confines names security_label. Empty,
- *     the task lacks none. Absent, nothing is known, which is never read as lacking none.
+ *     the task lacks none. Absent, nothing is known, which is never read as lacking none. gate is
+ *     named where the task has work to hand on and no gate holds it. A task with none to hand on,
+ *     as workspace says (none, readOnly, allRepositories), does not name it.
+ * @param weaker Whether this task runs with less protection than Porelo's own. True when its
+ *     runtime or what it lacks is not known, or when it lacks egress_enforced, credentials_outside
+ *     or gate; false otherwise, also where only security_label is missing. The daemon says it, and
+ *     a client keeps no rule of its own. Absent, it reads as true.
  * @param state "done" when activity is DONE; otherwise the container runtime's own words, such as
  *     "Up 4 minutes" or "Exited (143) 2 seconds ago". Use activity for the work and running for the
  *     container; a running container can hold completed work. Other free text is not parsed.
@@ -320,6 +325,7 @@ public record Task(
         String securityClass,
         @Nullable String runtime,
         @Nullable List<String> lacks,
+        boolean weaker,
         String state,
         boolean running,
         long helpers,
@@ -414,6 +420,9 @@ public record Task(
                         final String runtime = members_.optional("runtime", Shapes.TEXT);
                         final List<String> lacks =
                                 members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker =
+                                Objects.requireNonNullElse(
+                                        members_.optional("weaker", Shapes.TRUTH), true);
                         final String state = members_.required("state", Shapes.TEXT);
                         final Boolean running = members_.required("running", Shapes.TRUTH);
                         final Long helpers = members_.required("helpers", Shapes.WHOLE);
@@ -592,6 +601,7 @@ public record Task(
                                 securityClass,
                                 runtime,
                                 lacks,
+                                weaker,
                                 state,
                                 running,
                                 helpers,
@@ -753,6 +763,7 @@ public record Task(
         if (this.lacks != null) {
             document.put("lacks", this.lacks);
         }
+        document.put("weaker", this.weaker);
         document.put("state", this.state);
         document.put("running", this.running);
         document.put("helpers", this.helpers);
@@ -899,6 +910,7 @@ public record Task(
                 .securityClass(this.securityClass)
                 .runtime(this.runtime)
                 .lacks(this.lacks)
+                .weaker(this.weaker)
                 .state(this.state)
                 .running(this.running)
                 .helpers(this.helpers)
@@ -983,19 +995,19 @@ public record Task(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Task[name, project, repository, commit, securityClass, runtime, lacks, state,"
-                   + " running, helpers, agent, provider, model, modelLabel, modelFrom, effort,"
-                   + " conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed,"
-                   + " certified, certifiedUntil, certificateMeantToEnd, verified, since, activity,"
-                   + " lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result,"
-                   + " reports, workspace, waitingFor, clearance, label, callerKey, afterRestart,"
-                   + " afterRestartWhy, recordUpdatedAt, waiting, task, short_, named, display,"
-                   + " startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven,"
-                   + " lastMessage, asked, askedFrom, session, sessionContinued, credentials,"
-                   + " grants, parameters, run, handInLimit, takeOutLimit, hostDirectory, files,"
-                   + " builds, buildReader, buildProblem, buildsCredential, rights, toolGrants,"
-                   + " readLanded, projectServices, place, pullRequestNumber, held, heldRevision,"
-                   + " sources, built, checkoutMade, view]";
+        return "Task[name, project, repository, commit, securityClass, runtime, lacks, weaker,"
+                   + " state, running, helpers, agent, provider, model, modelLabel, modelFrom,"
+                   + " effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes,"
+                   + " landed, certified, certifiedUntil, certificateMeantToEnd, verified, since,"
+                   + " activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended,"
+                   + " result, reports, workspace, waitingFor, clearance, label, callerKey,"
+                   + " afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short_,"
+                   + " named, display, startAction, startDetail, phase, screen, screenWaitingFor,"
+                   + " screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued,"
+                   + " credentials, grants, parameters, run, handInLimit, takeOutLimit,"
+                   + " hostDirectory, files, builds, buildReader, buildProblem, buildsCredential,"
+                   + " rights, toolGrants, readLanded, projectServices, place, pullRequestNumber,"
+                   + " held, heldRevision, sources, built, checkoutMade, view]";
     }
 
     /** Builds the record. */
@@ -1007,6 +1019,7 @@ public record Task(
         private @Nullable String securityClass;
         private @Nullable String runtime;
         private @Nullable List<String> lacks;
+        private boolean weaker = true;
         private @Nullable String state;
         private @Nullable Boolean running;
         private @Nullable Long helpers;
@@ -1163,6 +1176,17 @@ public record Task(
          */
         public Builder lacks(final @Nullable List<String> value) {
             this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder weaker(final boolean value) {
+            this.weaker = value;
             return this;
         }
 
@@ -2050,6 +2074,7 @@ public record Task(
                     Objects.requireNonNull(this.securityClass, "securityClass"),
                     this.runtime,
                     this.lacks,
+                    this.weaker,
                     Objects.requireNonNull(this.state, "state"),
                     Objects.requireNonNull(this.running, "running"),
                     Objects.requireNonNull(this.helpers, "helpers"),

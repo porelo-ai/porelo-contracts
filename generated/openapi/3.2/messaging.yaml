@@ -1,7 +1,7 @@
 openapi: 3.2.0
 info:
   title: Messaging
-  version: '1.2'
+  version: '1.3'
   description: The conversations of a project, and the messages held for a person.
 tags: []
 paths:
@@ -1709,6 +1709,24 @@ components:
             Shown with the release action; never read from the message. Absent from a daemon before this field.
             An open set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as
             trusted.
+        runtime:
+          type: string
+          description: |-
+            As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,
+            as it stood when this host first recorded the message. Absent for a sender that is no task of this machine, and where nothing was recorded.
+        lacks:
+          type: array
+          items:
+            type: string
+          description: |-
+            As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+            here.
+        weaker:
+          type: boolean
+          description: |-
+            Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood when this host first recorded the message.
+            True where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+            machine: not known here.
       description: One message a person may be asked to decide about.
     HeldRequest:
       type: object
@@ -2796,6 +2814,24 @@ components:
             Absent from a daemon before this field.
             An open set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as
             trusted.
+        runtime:
+          type: string
+          description: |-
+            As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,
+            as it stood at this event. Absent for a sender that is no task of this machine, and where nothing was recorded.
+        lacks:
+          type: array
+          items:
+            type: string
+          description: |-
+            As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+            here.
+        weaker:
+          type: boolean
+          description: |-
+            Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood at this event.
+            True where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+            machine: not known here.
       description: The answer of Talk.
     TalkEvent:
       type: object
@@ -2842,6 +2878,24 @@ components:
             Absent from a daemon before this field.
             An open set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given, never as
             trusted.
+        runtime:
+          type: string
+          description: |-
+            As Task.runtime of TaskControl, for the sending task, from this machine's own record of it, never from the message,
+            as it stood at this event. Absent for a sender that is no task of this machine, and where nothing was recorded.
+        lacks:
+          type: array
+          items:
+            type: string
+          description: |-
+            As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked none; absent, nothing is known
+            here.
+        weaker:
+          type: boolean
+          description: |-
+            Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from the same record, as it stood at this event.
+            True where that record does not say its runtime or what it lacks. Absent for a sender that is no task of this
+            machine: not known here.
       description: What happened to one message of a task's mailbox.
     TalkEvents:
       anyOf:

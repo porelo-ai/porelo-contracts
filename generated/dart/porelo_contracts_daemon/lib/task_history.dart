@@ -1,4 +1,4 @@
-/// The contract TaskHistory 1.2.
+/// The contract TaskHistory 1.3.
 ///
 /// What a task wrote and used: its logs, its usage and its work records.
 library;
@@ -45,7 +45,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskHistoryContract {
   static const name = 'TaskHistory';
-  static const major = 1, minor = 2;
+  static const major = 1, minor = 3;
 
   static const calls = [
     ContractCall('LogArchive', '/TaskHistory/LogArchive'),
@@ -652,6 +652,9 @@ final class TaskRecord {
     this.sources,
     this.built,
     this.checkoutMade,
+    this.runtime,
+    this.lacks,
+    this.weaker = true,
   });
 
   factory TaskRecord.fromJson(Object? document, [String place = '']) {
@@ -694,6 +697,9 @@ final class TaskRecord {
       sources: members.optional('sources', Members.listOf(TaskSource.fromJson)),
       built: members.optional('built', Members.text),
       checkoutMade: members.optional('checkoutMade', MadeCheckout.fromJson),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag) ?? true,
     );
   }
 
@@ -811,6 +817,18 @@ final class TaskRecord {
 
   final MadeCheckout? checkoutMade;
 
+  /// As Task.runtime of TaskControl, for the record's last start, kept after the task's removal. Absent, it is not
+  /// known.
+  final String? runtime;
+
+  /// As Task.lacks of TaskControl, for the record's last start, kept after the task's removal. Empty, it lacked none;
+  /// absent, nothing is known.
+  final List<String>? lacks;
+
+  /// As Task.weaker of TaskControl, for the record's last start, kept after the task's removal. Absent, it reads as
+  /// true.
+  final bool weaker;
+
   Map<String, Object?> toJson() => {
     'task': task,
     'name': name,
@@ -849,11 +867,14 @@ final class TaskRecord {
     if (sources case final v1?) 'sources': [for (final e2 in v1) e2.toJson()],
     'built': ?built,
     'checkoutMade': ?checkoutMade?.toJson(),
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+    'weaker': weaker,
   };
 
   @override
   String toString() =>
-      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade)';
+      'TaskRecord(task, name, project, repository, noAgent, parameters, agent, model, modelFrom, effort, startedAt, updatedAt, callerKey, afterRestart, afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals, toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, sources, built, checkoutMade, runtime, lacks, weaker)';
 }
 
 /// One tool call of a task's unattended run, in Porelo's own format: each agent maps its stream into it, and porelod

@@ -1,6 +1,7 @@
 package org.fuin.porelo.contracts.daemon.messaging;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.fuin.porelo.contracts.base.Reading;
@@ -28,6 +29,14 @@ import org.jspecify.annotations.Nullable;
  *     leaves a mark out is not certified by that. Absent from a daemon before this field. An open
  *     set: today "unsigned", "unverified" or "". A reader shows a value it does not know as given,
  *     never as trusted.
+ * @param runtime As Task.runtime of TaskControl, for the sending task, from this machine's own
+ *     record of it, never from the message, as it stood at this event. Absent for a sender that is
+ *     no task of this machine, and where nothing was recorded.
+ * @param lacks As Task.lacks of TaskControl, for the sending task, as runtime. Empty, it lacked
+ *     none; absent, nothing is known here.
+ * @param weaker Whether the sending task counts as weaker, as Task.weaker of TaskControl says, from
+ *     the same record, as it stood at this event. True where that record does not say its runtime
+ *     or what it lacks. Absent for a sender that is no task of this machine: not known here.
  */
 public record TalkAnswer(
         String task,
@@ -37,7 +46,10 @@ public record TalkAnswer(
         String id,
         String peer,
         String detail,
-        @Nullable String mark)
+        @Nullable String mark,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        @Nullable Boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -52,6 +64,10 @@ public record TalkAnswer(
                         final String peer = members_.required("peer", Shapes.TEXT);
                         final String detail = members_.required("detail", Shapes.TEXT);
                         final String mark = members_.optional("mark", Shapes.TEXT);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
                         if (!members_.sound()
                                 || task == null
                                 || at == null
@@ -62,7 +78,9 @@ public record TalkAnswer(
                                 || detail == null) {
                             return null;
                         }
-                        return new TalkAnswer(task, at, event, message, id, peer, detail, mark);
+                        return new TalkAnswer(
+                                task, at, event, message, id, peer, detail, mark, runtime, lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -74,6 +92,7 @@ public record TalkAnswer(
         Objects.requireNonNull(id, "id");
         Objects.requireNonNull(peer, "peer");
         Objects.requireNonNull(detail, "detail");
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -98,6 +117,15 @@ public record TalkAnswer(
         document.put("detail", this.detail);
         if (this.mark != null) {
             document.put("mark", this.mark);
+        }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
         }
         return document;
     }
@@ -125,13 +153,17 @@ public record TalkAnswer(
                 .id(this.id)
                 .peer(this.peer)
                 .detail(this.detail)
-                .mark(this.mark);
+                .mark(this.mark)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "TalkAnswer[task, at, event, message, id, peer, detail, mark]";
+        return "TalkAnswer[task, at, event, message, id, peer, detail, mark, runtime, lacks,"
+                   + " weaker]";
     }
 
     /** Builds the record. */
@@ -144,6 +176,9 @@ public record TalkAnswer(
         private @Nullable String peer;
         private @Nullable String detail;
         private @Nullable String mark;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private @Nullable Boolean weaker;
 
         private Builder() {}
 
@@ -236,6 +271,39 @@ public record TalkAnswer(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -250,7 +318,10 @@ public record TalkAnswer(
                     Objects.requireNonNull(this.id, "id"),
                     Objects.requireNonNull(this.peer, "peer"),
                     Objects.requireNonNull(this.detail, "detail"),
-                    this.mark);
+                    this.mark,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

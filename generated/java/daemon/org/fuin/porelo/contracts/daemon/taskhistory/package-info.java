@@ -1,4 +1,4 @@
-/** Generated from the contract TaskHistory 1.2. */
+/** Generated from the contract TaskHistory 1.3. */
 @NullMarked
 package org.fuin.porelo.contracts.daemon.taskhistory;
 

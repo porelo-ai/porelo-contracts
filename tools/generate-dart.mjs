@@ -257,7 +257,12 @@ class Contract {
             // Null that means left out needs no form of its own: the reader takes it as absent.
             const type = property["x-porelo-null"] === "left-out" ? { ...told, nullable: false } : told;
             const leaveOut = this.leavesOut(property) || type.leaveOut === true;
-            const form = leaveOut && !(required.has(wire) && type.kind === "list")
+            const absence = property["x-porelo-absent"];
+            const filled = absence !== undefined;
+            if (filled && (absence !== "default" || required.has(wire) || type.kind !== "flag" || type.nullable || leaveOut || typeof property.default !== "boolean")) {
+                fail(at, `x-porelo-absent is ${absence}, for an optional member that is true or false and has a default`);
+            }
+            const form = filled ? "filled" : leaveOut && !(required.has(wire) && type.kind === "list")
                 ? "readable"
                 : required.has(wire)
                   ? type.nullable
@@ -267,7 +272,7 @@ class Contract {
                     ? "given"
                     : "optional";
             const wanted = property["x-porelo-function"];
-            return { wire, name, type, form, leaveOut, description: property.description, ...(wanted && { wanted }) };
+            return { wire, name, type, form, leaveOut, ...(filled && { fallback: property.default }), description: property.description, ...(wanted && { wanted }) };
         });
         if (names.has("functions") && members.some((each) => each.wanted)) fail(place, "a member functions beside marked ones");
         library.models.delete(dart);
@@ -443,13 +448,13 @@ function written(type, value, depth = 1) {
 
 function memberType({ form, type }) {
     if (form === "given") return `Given<${bare(type)}>?`;
-    if (form === "required") return dartType(type);
+    if (form === "required" || form === "filled") return dartType(type);
     return orNull(bare(type));
 }
 
 function memberWritten({ form, type, name, wire }) {
     const key = quoted(wire);
-    if (form === "required" || form === "nullable") {
+    if (form === "required" || form === "nullable" || form === "filled") {
         return `${key}: ${written({ ...type, nullable: form === "nullable" }, name)},`;
     }
     if (form === "given") return `if (${name} case final v1?) ${key}: ${written({ ...type, nullable: true }, "v1.value", 2)},`;
@@ -465,12 +470,13 @@ function words(type) {
 
 function modelText(name, { description, members }, implemented) {
     const base = implemented.length > 0 ? ` implements ${implemented.join(", ")}` : "";
-    const parameters = members.map(({ form, name: each }) =>
-        form === "required" || form === "nullable" ? `required this.${each}` : `this.${each}`,
+    const parameters = members.map(({ form, name: each, fallback }) =>
+        form === "required" || form === "nullable" ? `required this.${each}` : form === "filled" ? `this.${each} = ${fallback}` : `this.${each}`,
     );
     const reads = members.map(
-        ({ form, name: each, wire, type, leaveOut }) =>
-            `${each}: members.${form}(${quoted(wire)}, ${reader(type, leaveOut)}),`,
+        ({ form, name: each, wire, type, leaveOut, fallback }) => form === "filled"
+            ? `${each}: members.optional(${quoted(wire)}, ${reader(type)}) ?? ${fallback},`
+            : `${each}: members.${form}(${quoted(wire)}, ${reader(type, leaveOut)}),`,
     );
     const fields = members.map((each) => {
         const known = words(each.type);

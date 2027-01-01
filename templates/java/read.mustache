@@ -1,4 +1,4 @@
-{{#members}}                        final {{{local}}} {{{name}}} = members_.{{{how}}}({{{wire}}}, {{{shape}}});
+{{#members}}                        final {{{local}}} {{{name}}} = {{#filled}}Objects.requireNonNullElse({{/filled}}members_.{{{how}}}({{{wire}}}, {{{shape}}}){{#filled}}, {{{fallback}}}){{/filled}};
 {{/members}}                        if (!members_.sound(){{#members}}{{#must}}
                                 || {{{name}}} == null{{/must}}{{/members}}) {
                             return null;

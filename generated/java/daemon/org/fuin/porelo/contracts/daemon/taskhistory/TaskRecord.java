@@ -80,6 +80,12 @@ import org.jspecify.annotations.Nullable;
  * @param built Whether a task's work counts as built. One of `pending`, `success`, `failure`.
  * @param checkoutMade A checkout Porelo made: its path on the machine, and the project and
  *     repository a start names to run there again.
+ * @param runtime As Task.runtime of TaskControl, for the record's last start, kept after the task's
+ *     removal. Absent, it is not known.
+ * @param lacks As Task.lacks of TaskControl, for the record's last start, kept after the task's
+ *     removal. Empty, it lacked none; absent, nothing is known.
+ * @param weaker As Task.weaker of TaskControl, for the record's last start, kept after the task's
+ *     removal. Absent, it reads as true.
  */
 public record TaskRecord(
         String task,
@@ -118,7 +124,10 @@ public record TaskRecord(
         @Nullable Long held,
         @Nullable List<TaskSource> sources,
         @Nullable String built,
-        @Nullable MadeCheckout checkoutMade)
+        @Nullable MadeCheckout checkoutMade,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -175,6 +184,12 @@ public record TaskRecord(
                         final String built = members_.optional("built", Shapes.TEXT);
                         final MadeCheckout checkoutMade =
                                 members_.optional("checkoutMade", MadeCheckout.SHAPE);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker =
+                                Objects.requireNonNullElse(
+                                        members_.optional("weaker", Shapes.TRUTH), true);
                         if (!members_.sound()
                                 || task == null
                                 || name == null
@@ -228,7 +243,10 @@ public record TaskRecord(
                                 held,
                                 sources,
                                 built,
-                                checkoutMade);
+                                checkoutMade,
+                                runtime,
+                                lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -248,6 +266,7 @@ public record TaskRecord(
         toolGrants = List.copyOf(toolGrants);
         readLanded = List.copyOf(readLanded);
         sources = sources == null ? null : List.copyOf(sources);
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -349,6 +368,13 @@ public record TaskRecord(
         if (this.checkoutMade != null) {
             document.put("checkoutMade", this.checkoutMade.toDocument());
         }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        document.put("weaker", this.weaker);
         return document;
     }
 
@@ -404,7 +430,10 @@ public record TaskRecord(
                 .held(this.held)
                 .sources(this.sources)
                 .built(this.built)
-                .checkoutMade(this.checkoutMade);
+                .checkoutMade(this.checkoutMade)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
@@ -415,7 +444,7 @@ public record TaskRecord(
                    + " afterRestartWhy, resumedAt, agentEnded, ended, landed, endedAt, end, totals,"
                    + " toolCallsAsked, toolCalls, toolCallsNext, runs, workspace, rights,"
                    + " toolGrants, readLanded, projectServices, place, pullRequestNumber, held,"
-                   + " sources, built, checkoutMade]";
+                   + " sources, built, checkoutMade, runtime, lacks, weaker]";
     }
 
     /** Builds the record. */
@@ -457,6 +486,9 @@ public record TaskRecord(
         private @Nullable List<TaskSource> sources;
         private @Nullable String built;
         private @Nullable MadeCheckout checkoutMade;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private boolean weaker = true;
 
         private Builder() {}
 
@@ -868,6 +900,39 @@ public record TaskRecord(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder weaker(final boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -911,7 +976,10 @@ public record TaskRecord(
                     this.held,
                     this.sources,
                     this.built,
-                    this.checkoutMade);
+                    this.checkoutMade,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

@@ -22,7 +22,10 @@ import org.jspecify.annotations.Nullable;
  *     host's forge into Porelo's own store, never from the forge's user fields. Author, committer
  *     and each trailer are shown text cut to 1000 code points.
  * @param committer The member committer.
- * @param trailers At most 50 Assisted-by and Co-Authored-By trailers, unfolded by git.
+ * @param trailers At most 50 Assisted-by, Co-Authored-By and Porelo-Gate trailers, unfolded by git.
+ *     `Porelo-Gate: none` is on each commit made in a task without a gate, written by the commit
+ *     hook of the program that runs the task. It is a notice, not proof: whoever takes the work out
+ *     can remove it.
  * @param state open, merged or closed. These are observations, not signature or approval judgments.
  */
 public record HostPullRequest(

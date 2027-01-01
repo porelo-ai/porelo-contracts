@@ -364,6 +364,10 @@ import org.jspecify.annotations.Nullable;
  *     they use it, and Porelo changes the directory's access list. Left out or false beside
  *     hostDirectory, the start is HostDirectoryRefused with NOT_ACCEPTED. Without hostDirectory it
  *     changes nothing. Never set by a client on its own. Not offered through a task's MCP start.
+ * @param runtimeNoticeShown The id of the CanStartAnswer.runtimeNotice the person was shown. A
+ *     start that goes ahead records that notice as said; an id that is not the one of this start's
+ *     own notice records nothing and refuses nothing. Omitted, the start goes ahead too, and the
+ *     notice is left to be said.
  */
 public record StartRequest(
         @Nullable String task,
@@ -419,7 +423,8 @@ public record StartRequest(
         @Nullable List<ChosenSource> sources,
         @Nullable NewCheckout checkout,
         @Nullable String hostDirectory,
-        @Nullable Boolean hostDirectoryAccepted)
+        @Nullable Boolean hostDirectoryAccepted,
+        @Nullable String runtimeNoticeShown)
         implements WireRecord {
 
     /** How it is read. */
@@ -498,6 +503,8 @@ public record StartRequest(
                                 members_.optional("hostDirectory", Shapes.TEXT);
                         final Boolean hostDirectoryAccepted =
                                 members_.optional("hostDirectoryAccepted", Shapes.TRUTH);
+                        final String runtimeNoticeShown =
+                                members_.optional("runtimeNoticeShown", Shapes.TEXT);
                         if (!members_.sound()) {
                             return null;
                         }
@@ -555,7 +562,8 @@ public record StartRequest(
                                 sources,
                                 checkout,
                                 hostDirectory,
-                                hostDirectoryAccepted);
+                                hostDirectoryAccepted,
+                                runtimeNoticeShown);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -745,6 +753,9 @@ public record StartRequest(
         if (this.hostDirectoryAccepted != null) {
             document.put("hostDirectoryAccepted", this.hostDirectoryAccepted);
         }
+        if (this.runtimeNoticeShown != null) {
+            document.put("runtimeNoticeShown", this.runtimeNoticeShown);
+        }
         return document;
     }
 
@@ -817,7 +828,8 @@ public record StartRequest(
                 .sources(this.sources)
                 .checkout(this.checkout)
                 .hostDirectory(this.hostDirectory)
-                .hostDirectoryAccepted(this.hostDirectoryAccepted);
+                .hostDirectoryAccepted(this.hostDirectoryAccepted)
+                .runtimeNoticeShown(this.runtimeNoticeShown);
     }
 
     /** Names the members, never a value. */
@@ -831,7 +843,7 @@ public record StartRequest(
                    + " subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd,"
                    + " conversation, certify, steps, rights, toolGrants, readLanded,"
                    + " projectServices, place, sources, checkout, hostDirectory,"
-                   + " hostDirectoryAccepted]";
+                   + " hostDirectoryAccepted, runtimeNoticeShown]";
     }
 
     /** Builds the record. */
@@ -890,6 +902,7 @@ public record StartRequest(
         private @Nullable NewCheckout checkout;
         private @Nullable String hostDirectory;
         private @Nullable Boolean hostDirectoryAccepted;
+        private @Nullable String runtimeNoticeShown;
 
         private Builder() {}
 
@@ -1488,6 +1501,17 @@ public record StartRequest(
         }
 
         /**
+         * Sets runtimeNoticeShown.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtimeNoticeShown(final @Nullable String value) {
+            this.runtimeNoticeShown = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -1548,7 +1572,8 @@ public record StartRequest(
                     this.sources,
                     this.checkout,
                     this.hostDirectory,
-                    this.hostDirectoryAccepted);
+                    this.hostDirectoryAccepted,
+                    this.runtimeNoticeShown);
         }
     }
 }

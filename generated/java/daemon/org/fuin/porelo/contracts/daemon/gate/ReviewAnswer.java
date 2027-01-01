@@ -58,6 +58,12 @@ import org.jspecify.annotations.Nullable;
  *     naming its commit. Absent when there is none to say.
  * @param outsideSources In a checkout Porelo made, the changed files that lie in no source's
  *     directory, which no repository gets. Absent when there are none.
+ * @param runtime As Task.runtime of TaskControl, as it stood when this push arrived. Absent, it is
+ *     not known.
+ * @param lacks As Task.lacks of TaskControl, as it stood when this push arrived. Empty, it lacked
+ *     none; absent, nothing is known.
+ * @param weaker As Task.weaker of TaskControl, as it stood when this push arrived. Absent, it reads
+ *     as true.
  */
 public record ReviewAnswer(
         @Nullable String commit,
@@ -72,7 +78,10 @@ public record ReviewAnswer(
         @Nullable ReviewCut cut,
         @Nullable ReviewPaged paged,
         @Nullable List<String> warnings,
-        @Nullable List<String> outsideSources)
+        @Nullable List<String> outsideSources,
+        @Nullable String runtime,
+        @Nullable List<String> lacks,
+        boolean weaker)
         implements WireRecord {
 
     /** How it is read. */
@@ -96,6 +105,12 @@ public record ReviewAnswer(
                                 members_.optional("warnings", Shapes.list(Shapes.TEXT));
                         final List<String> outsideSources =
                                 members_.optional("outsideSources", Shapes.list(Shapes.TEXT));
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
+                        final Boolean weaker =
+                                Objects.requireNonNullElse(
+                                        members_.optional("weaker", Shapes.TRUTH), true);
                         if (!members_.sound()
                                 || base == null
                                 || diff == null
@@ -116,7 +131,10 @@ public record ReviewAnswer(
                                 cut,
                                 paged,
                                 warnings,
-                                outsideSources);
+                                outsideSources,
+                                runtime,
+                                lacks,
+                                weaker);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -128,6 +146,7 @@ public record ReviewAnswer(
         files = List.copyOf(files);
         warnings = warnings == null ? null : List.copyOf(warnings);
         outsideSources = outsideSources == null ? null : List.copyOf(outsideSources);
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -174,6 +193,13 @@ public record ReviewAnswer(
         if (this.outsideSources != null) {
             document.put("outsideSources", this.outsideSources);
         }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
+        document.put("weaker", this.weaker);
         return document;
     }
 
@@ -205,14 +231,17 @@ public record ReviewAnswer(
                 .cut(this.cut)
                 .paged(this.paged)
                 .warnings(this.warnings)
-                .outsideSources(this.outsideSources);
+                .outsideSources(this.outsideSources)
+                .runtime(this.runtime)
+                .lacks(this.lacks)
+                .weaker(this.weaker);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "ReviewAnswer[commit, base, baseBranch, diff, log, commits, files, asked, arrival,"
-                   + " cut, paged, warnings, outsideSources]";
+                   + " cut, paged, warnings, outsideSources, runtime, lacks, weaker]";
     }
 
     /** Builds the record. */
@@ -230,6 +259,9 @@ public record ReviewAnswer(
         private @Nullable ReviewPaged paged;
         private @Nullable List<String> warnings;
         private @Nullable List<String> outsideSources;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
+        private boolean weaker = true;
 
         private Builder() {}
 
@@ -377,6 +409,39 @@ public record ReviewAnswer(
         }
 
         /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
+         * Sets weaker.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder weaker(final boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -396,7 +461,10 @@ public record ReviewAnswer(
                     this.cut,
                     this.paged,
                     this.warnings,
-                    this.outsideSources);
+                    this.outsideSources,
+                    this.runtime,
+                    this.lacks,
+                    this.weaker);
         }
     }
 }

@@ -74,8 +74,11 @@ is answered with
 - **`runtime` and `lacks` say what one task runs under and which protections it is without.** `Describe` speaks for the
   machine and its standard runtime; a task's own row is what its last start recorded.
     - `lacks` empty: the task lacks none.
-    - Both absent: the task or the daemon is from before. Read the runtime as `standard`, and say that nothing is known of
-      the protections, never that none is missing.
+    - Both absent: the runtime and the protections are not known. Say so, never that none is missing.
+- **`weaker` says whether the task counts as weaker**, and absent it reads as true. Keep no rule of your own for it. The
+  task's record, its waiting work and its messages say the same in the other contracts.
+- **Show `runtimeNotice` of `CanStart` before the start, and pass its `id` as `runtimeNoticeShown`**, so that the person is
+  told once. A start without it goes ahead too.
 - **`heldRevision` of a task says when to read `HeldItems` of [Gate](gate.md) again**: whenever it differs from the last
   one seen. `held` can be the same although the list changed.
 - **`view` of a task says whether it has a virtual screen to view, and `open` whether a view is open now**, whoever opened

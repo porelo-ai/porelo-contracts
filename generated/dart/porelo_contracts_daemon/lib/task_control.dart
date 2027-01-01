@@ -1,4 +1,4 @@
-/// The contract TaskControl 1.17.
+/// The contract TaskControl 1.18.
 ///
 /// What tasks there are, how one starts, runs and ends, and what this daemon is.
 ///
@@ -116,7 +116,7 @@ export 'common.dart'
 /// The contract's name, version, calls and errors.
 abstract final class TaskControlContract {
   static const name = 'TaskControl';
-  static const major = 1, minor = 17;
+  static const major = 1, minor = 18;
 
   static const calls = [
     ContractCall('Agents', '/TaskControl/Agents'),
@@ -766,6 +766,7 @@ final class CanStartAnswer {
     this.target,
     this.missingForgeCredential,
     required this.addKeyCommand,
+    this.runtimeNotice,
   });
 
   factory CanStartAnswer.fromJson(Object? document, [String place = '']) {
@@ -795,6 +796,7 @@ final class CanStartAnswer {
       target: members.optional('target', WorkTarget.fromJson),
       missingForgeCredential: members.optional('missingForgeCredential', MissingForgeCredential.fromJson),
       addKeyCommand: members.required('addKeyCommand', Members.listOf(Members.text)),
+      runtimeNotice: members.optional('runtimeNotice', RuntimeNotice.fromJson),
     );
   }
 
@@ -891,6 +893,13 @@ final class CanStartAnswer {
   /// With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as arguments. Empty otherwise.
   final List<String> addKeyCommand;
 
+  /// There only for a start whose task would count as weaker, while this account was not yet told what a task of this
+  /// runtime lacks. The daemon that runs the tasks keeps what was said, for each runtime with the set of protections it
+  /// lacks; another set is said again. A client shows it and passes its id with the start, and a start that goes ahead
+  /// records it. A start without it goes ahead too and leaves the notice to be said. The command line gives the notice
+  /// itself.
+  final RuntimeNotice? runtimeNotice;
+
   Map<String, Object?> toJson() => {
     'ready': ready,
     'missing': [for (final e1 in missing) e1.toJson()],
@@ -916,11 +925,12 @@ final class CanStartAnswer {
     'target': ?target?.toJson(),
     'missingForgeCredential': ?missingForgeCredential?.toJson(),
     'addKeyCommand': addKeyCommand,
+    'runtimeNotice': ?runtimeNotice?.toJson(),
   };
 
   @override
   String toString() =>
-      'CanStartAnswer(ready, missing, outcome, agent, provider, credential, storeCommand, importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail, host, hostKeys, settingsToAllow, settingsHash, file, commit, sources, checkoutReason, target, missingForgeCredential, addKeyCommand)';
+      'CanStartAnswer(ready, missing, outcome, agent, provider, credential, storeCommand, importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail, host, hostKeys, settingsToAllow, settingsHash, file, commit, sources, checkoutReason, target, missingForgeCredential, addKeyCommand, runtimeNotice)';
 }
 
 /// The request of CanStart.
@@ -2276,6 +2286,38 @@ abstract final class RunningStartState {
   static const values = [starting, failed];
 }
 
+/// What a person is told once before the first task that lacks these protections under this runtime.
+final class RuntimeNotice {
+  const RuntimeNotice({required this.runtime, required this.lacks, required this.id});
+
+  factory RuntimeNotice.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return RuntimeNotice(
+      runtime: members.required('runtime', Members.text),
+      lacks: members.required('lacks', Members.listOf(Members.text)),
+      id: members.required('id', Members.text),
+    );
+  }
+
+  /// As Task.runtime, for the task this start would make.
+  ///
+  /// One of [TaskRuntime], or a word this code does not know.
+  final String runtime;
+
+  /// As Task.lacks, for the task this start would make.
+  ///
+  /// One of [Protection], or a word this code does not know.
+  final List<String> lacks;
+
+  /// What StartRequest.runtimeNoticeShown takes. Given by the daemon, never made by a client.
+  final String id;
+
+  Map<String, Object?> toJson() => {'runtime': runtime, 'lacks': lacks, 'id': id};
+
+  @override
+  String toString() => 'RuntimeNotice(runtime, lacks, id)';
+}
+
 /// The answer of Screen.
 final class ScreenAnswer {
   const ScreenAnswer({required this.lines, required this.live, this.end, required this.of});
@@ -3012,6 +3054,7 @@ final class StartRequest {
     this.checkout,
     this.hostDirectory,
     this.hostDirectoryAccepted,
+    this.runtimeNoticeShown,
   });
 
   factory StartRequest.fromJson(Object? document, [String place = '']) {
@@ -3071,6 +3114,7 @@ final class StartRequest {
       checkout: members.optional('checkout', NewCheckout.fromJson),
       hostDirectory: members.optional('hostDirectory', Members.text),
       hostDirectoryAccepted: members.optional('hostDirectoryAccepted', Members.flag),
+      runtimeNoticeShown: members.optional('runtimeNoticeShown', Members.text),
     );
   }
 
@@ -3502,6 +3546,11 @@ final class StartRequest {
   /// Never set by a client on its own. Not offered through a task's MCP start.
   final bool? hostDirectoryAccepted;
 
+  /// The id of the CanStartAnswer.runtimeNotice the person was shown. A start that goes ahead records that notice as
+  /// said; an id that is not the one of this start's own notice records nothing and refuses nothing. Omitted, the start
+  /// goes ahead too, and the notice is left to be said.
+  final String? runtimeNoticeShown;
+
   Map<String, Object?> toJson() => {
     'task': ?task,
     'short': ?short,
@@ -3557,11 +3606,12 @@ final class StartRequest {
     'checkout': ?checkout?.toJson(),
     'hostDirectory': ?hostDirectory,
     'hostDirectoryAccepted': ?hostDirectoryAccepted,
+    'runtimeNoticeShown': ?runtimeNoticeShown,
   };
 
   @override
   String toString() =>
-      'StartRequest(task, short, display, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout, hostDirectory, hostDirectoryAccepted)';
+      'StartRequest(task, short, display, project, agent, provider, credentialType, waitForSignIn, stopOnExit, endWithAgent, tokenHours, upstream, repository, credentials, parameters, branch, online, from, fromLanded, goesOnIn, noGate, allRepositories, readOnly, result, given, screenGiven, dryRun, clearance, rm, now, mode, noAgent, prompt, openSession, model, effort, maxTurns, subagents, minutes, callerKey, certifiedAhead, certificateMeantToEnd, conversation, certify, steps, rights, toolGrants, readLanded, projectServices, place, sources, checkout, hostDirectory, hostDirectoryAccepted, runtimeNoticeShown)';
 }
 
 /// The answer of StartReview.
@@ -3886,6 +3936,7 @@ final class Task {
     required this.securityClass,
     this.runtime,
     this.lacks,
+    this.weaker = true,
     required this.state,
     required this.running,
     required this.helpers,
@@ -3977,6 +4028,7 @@ final class Task {
       securityClass: members.required('securityClass', Members.text),
       runtime: members.optional('runtime', Members.text),
       lacks: members.optional('lacks', Members.listOf(Members.text)),
+      weaker: members.optional('weaker', Members.flag) ?? true,
       state: members.required('state', Members.text),
       running: members.required('running', Members.flag),
       helpers: members.required('helpers', Members.whole),
@@ -4084,8 +4136,8 @@ final class Task {
   /// offline, guarded or online - or "" when nothing recorded it.
   final String securityClass;
 
-  /// The runtime its container runs under. Absent for a task started before this was recorded, or from a daemon before
-  /// this member: it reads as standard, and nothing is known of what the task lacks.
+  /// The runtime its container runs under. Absent, nothing recorded it: the runtime is not known, and the task counts
+  /// as weaker.
   ///
   /// One of [TaskRuntime], or a word this code does not know.
   final String? runtime;
@@ -4093,10 +4145,16 @@ final class Task {
   /// The protections this task does not have, in the words Describe explains, as its last start recorded them: not what
   /// the machine keeps now. It is there whenever runtime is, for every runtime: a standard task that no security label
   /// confines names security_label. Empty, the task lacks none. Absent, nothing is known, which is never read as
-  /// lacking none.
+  /// lacking none. gate is named where the task has work to hand on and no gate holds it. A task with none to hand on,
+  /// as workspace says (none, readOnly, allRepositories), does not name it.
   ///
   /// One of [Protection], or a word this code does not know.
   final List<String>? lacks;
+
+  /// Whether this task runs with less protection than Porelo's own. True when its runtime or what it lacks is not
+  /// known, or when it lacks egress_enforced, credentials_outside or gate; false otherwise, also where only
+  /// security_label is missing. The daemon says it, and a client keeps no rule of its own. Absent, it reads as true.
+  final bool weaker;
 
   /// "done" when activity is DONE; otherwise the container runtime's own words, such as "Up 4 minutes" or "Exited (143)
   /// 2 seconds ago". Use activity for the work and running for the container; a running container can hold completed
@@ -4503,6 +4561,7 @@ final class Task {
     'securityClass': securityClass,
     'runtime': ?runtime,
     'lacks': ?lacks,
+    'weaker': weaker,
     'state': state,
     'running': running,
     'helpers': helpers,
@@ -4586,7 +4645,7 @@ final class Task {
 
   @override
   String toString() =>
-      'Task(name, project, repository, commit, securityClass, runtime, lacks, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, certificateMeantToEnd, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, takeOutLimit, hostDirectory, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
+      'Task(name, project, repository, commit, securityClass, runtime, lacks, weaker, state, running, helpers, agent, provider, model, modelLabel, modelFrom, effort, conversation, mode, noAgent, prompt, branch, forgeBranch, minutes, landed, certified, certifiedUntil, certificateMeantToEnd, verified, since, activity, lastWrote, inboxWaiting, agentEnded, endedBy, helpersEnded, ended, result, reports, workspace, waitingFor, clearance, label, callerKey, afterRestart, afterRestartWhy, recordUpdatedAt, waiting, task, short, named, display, startAction, startDetail, phase, screen, screenWaitingFor, screenUnproven, lastMessage, asked, askedFrom, session, sessionContinued, credentials, grants, parameters, run, handInLimit, takeOutLimit, hostDirectory, files, builds, buildReader, buildProblem, buildsCredential, rights, toolGrants, readLanded, projectServices, place, pullRequestNumber, held, heldRevision, sources, built, checkoutMade, view)';
 }
 
 /// The known words; a later version may add one.

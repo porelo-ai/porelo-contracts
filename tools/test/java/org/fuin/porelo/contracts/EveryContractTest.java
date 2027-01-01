@@ -2,6 +2,7 @@ package org.fuin.porelo.contracts;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.fuin.porelo.contracts.Contracts.SECRET;
+import static org.fuin.porelo.contracts.Contracts.filled;
 import static org.fuin.porelo.contracts.Contracts.nullable;
 import static org.fuin.porelo.contracts.Contracts.object;
 import static org.fuin.porelo.contracts.Contracts.required;
@@ -231,7 +232,7 @@ class EveryContractTest {
                     } else {
                         assertThat(written(reading))
                                 .as("%s.%s left out", name, member)
-                                .isEqualTo(Json.write(without(sent, member)));
+                                .isEqualTo(Json.write(absent(sent, member, schema)));
                     }
                 });
     }
@@ -259,7 +260,7 @@ class EveryContractTest {
                     } else {
                         assertThat(written(reading))
                                 .as("%s: null is left out", place)
-                                .isEqualTo(Json.write(without(sent, member)));
+                                .isEqualTo(Json.write(absent(sent, member, schema)));
                         assertThat(reading.nulls())
                                 .as("%s: and named", place)
                                 .containsExactly(member);
@@ -452,6 +453,14 @@ class EveryContractTest {
         final Map<String, Object> changed = new LinkedHashMap<>(sent);
         changed.put(member, value);
         return changed;
+    }
+
+    /** What is written of a member left out: nothing, or the default a reader takes for it. */
+    private static Map<String, Object> absent(
+            final Map<String, Object> sent, final String member, final Map<String, Object> schema) {
+        return filled(schema)
+                ? with(sent, member, schema.get("default"))
+                : without(sent, member);
     }
 
     private static Map<String, Object> without(

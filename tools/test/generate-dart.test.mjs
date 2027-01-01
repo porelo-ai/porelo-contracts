@@ -87,6 +87,14 @@ const refused = {
         (_, schemas) => (schemas.Fault.properties.place = { prefixItems: [] }),
         /Fault\.place/,
     ],
+    "a default asked of a member that is a text": [
+        (_, schemas) => (schemas.Fault.properties.place = { type: "string", default: "a", "x-porelo-absent": "default" }),
+        /Fault\.place/,
+    ],
+    "a default asked of a member that has none": [
+        (_, schemas) => (schemas.Fault.properties.place = { type: "boolean", "x-porelo-absent": "default" }),
+        /Fault\.place/,
+    ],
     "two members of one name in Dart": [
         (_, schemas) => (schemas.Every.properties.withHyphen = { type: "string" }),
         /Every\..*withHyphen/,

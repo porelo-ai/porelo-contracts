@@ -196,6 +196,12 @@ import org.jspecify.annotations.Nullable;
  * @param missingForgeCredential With FORGE_CREDENTIAL_MISSING.
  * @param addKeyCommand With SIGNING_KEY_MISSING: what to run ON THAT MACHINE to add a key, as
  *     arguments. Empty otherwise.
+ * @param runtimeNotice There only for a start whose task would count as weaker, while this account
+ *     was not yet told what a task of this runtime lacks. The daemon that runs the tasks keeps what
+ *     was said, for each runtime with the set of protections it lacks; another set is said again. A
+ *     client shows it and passes its id with the start, and a start that goes ahead records it. A
+ *     start without it goes ahead too and leaves the notice to be said. The command line gives the
+ *     notice itself.
  */
 public record CanStartAnswer(
         boolean ready,
@@ -221,7 +227,8 @@ public record CanStartAnswer(
         @Nullable String checkoutReason,
         @Nullable WorkTarget target,
         @Nullable MissingForgeCredential missingForgeCredential,
-        List<String> addKeyCommand)
+        List<String> addKeyCommand,
+        @Nullable RuntimeNotice runtimeNotice)
         implements WireRecord {
 
     /** How it is read. */
@@ -265,6 +272,8 @@ public record CanStartAnswer(
                                         "missingForgeCredential", MissingForgeCredential.SHAPE);
                         final List<String> addKeyCommand =
                                 members_.required("addKeyCommand", Shapes.list(Shapes.TEXT));
+                        final RuntimeNotice runtimeNotice =
+                                members_.optional("runtimeNotice", RuntimeNotice.SHAPE);
                         if (!members_.sound()
                                 || ready == null
                                 || missing == null
@@ -313,7 +322,8 @@ public record CanStartAnswer(
                                 checkoutReason,
                                 target,
                                 missingForgeCredential,
-                                addKeyCommand);
+                                addKeyCommand,
+                                runtimeNotice);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -384,6 +394,9 @@ public record CanStartAnswer(
             document.put("missingForgeCredential", this.missingForgeCredential.toDocument());
         }
         document.put("addKeyCommand", this.addKeyCommand);
+        if (this.runtimeNotice != null) {
+            document.put("runtimeNotice", this.runtimeNotice.toDocument());
+        }
         return document;
     }
 
@@ -426,7 +439,8 @@ public record CanStartAnswer(
                 .checkoutReason(this.checkoutReason)
                 .target(this.target)
                 .missingForgeCredential(this.missingForgeCredential)
-                .addKeyCommand(this.addKeyCommand);
+                .addKeyCommand(this.addKeyCommand)
+                .runtimeNotice(this.runtimeNotice);
     }
 
     /** Names the members, never a value. */
@@ -435,7 +449,8 @@ public record CanStartAnswer(
         return "CanStartAnswer[ready, missing, outcome, agent, provider, credential, storeCommand,"
                    + " importCommand, agentSource, agentFoundIn, signedIn, loginCommand, detail,"
                    + " host, hostKeys, settingsToAllow, settingsHash, file, commit, sources,"
-                   + " checkoutReason, target, missingForgeCredential, addKeyCommand]";
+                   + " checkoutReason, target, missingForgeCredential, addKeyCommand,"
+                   + " runtimeNotice]";
     }
 
     /** Builds the record. */
@@ -464,6 +479,7 @@ public record CanStartAnswer(
         private @Nullable WorkTarget target;
         private @Nullable MissingForgeCredential missingForgeCredential;
         private @Nullable List<String> addKeyCommand;
+        private @Nullable RuntimeNotice runtimeNotice;
 
         private Builder() {}
 
@@ -732,6 +748,17 @@ public record CanStartAnswer(
         }
 
         /**
+         * Sets runtimeNotice.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtimeNotice(final @Nullable RuntimeNotice value) {
+            this.runtimeNotice = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -762,7 +789,8 @@ public record CanStartAnswer(
                     this.checkoutReason,
                     this.target,
                     this.missingForgeCredential,
-                    Objects.requireNonNull(this.addKeyCommand, "addKeyCommand"));
+                    Objects.requireNonNull(this.addKeyCommand, "addKeyCommand"),
+                    this.runtimeNotice);
         }
     }
 }
