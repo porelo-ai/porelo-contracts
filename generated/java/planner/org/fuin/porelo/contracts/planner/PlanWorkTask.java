@@ -41,6 +41,13 @@ import org.jspecify.annotations.Nullable;
  *     record of the task was read, or Porelo's record gives no count because the task's hold
  *     journal cannot be read or the record predates the count. Absent is shown as unknown, never as
  *     0; the number is shown as served and nothing is judged from it.
+ * @param weaker Whether the task runs or ran with less protection than Porelo's own, as Porelo's
+ *     record of it says. The planner keeps no rule of its own. Absent, it reads as true.
+ * @param runtime The runtime the task's container runs or ran under, in the word of Porelo's
+ *     record, one not known here too. Absent, it is not known.
+ * @param lacks The protections the task does not have, in the words of Porelo's record, those not
+ *     known here too. Empty, it lacks none; absent, nothing is known, which is never read as
+ *     lacking none.
  */
 public record PlanWorkTask(
         String task,
@@ -60,7 +67,10 @@ public record PlanWorkTask(
         boolean atWork,
         @Nullable TaskEnded ended,
         @Nullable RunPlace place,
-        @Nullable Long held)
+        @Nullable Long held,
+        @Nullable Boolean weaker,
+        @Nullable String runtime,
+        @Nullable List<String> lacks)
         implements WireRecord {
 
     /** How it is read. */
@@ -87,6 +97,10 @@ public record PlanWorkTask(
                         final TaskEnded ended = members_.nullable("ended", TaskEnded.SHAPE);
                         final RunPlace place = members_.optional("place", RunPlace.SHAPE);
                         final Long held = members_.optional("held", Shapes.WHOLE);
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || task == null
                                 || containerId == null
@@ -121,7 +135,10 @@ public record PlanWorkTask(
                                 atWork,
                                 ended,
                                 place,
-                                held);
+                                held,
+                                weaker,
+                                runtime,
+                                lacks);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -138,6 +155,7 @@ public record PlanWorkTask(
         Objects.requireNonNull(role, "role");
         readLanded = List.copyOf(readLanded);
         Objects.requireNonNull(since, "since");
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -175,6 +193,15 @@ public record PlanWorkTask(
         if (this.held != null) {
             document.put("held", this.held);
         }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
+        }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
         return document;
     }
 
@@ -211,14 +238,18 @@ public record PlanWorkTask(
                 .atWork(this.atWork)
                 .ended(this.ended)
                 .place(this.place)
-                .held(this.held);
+                .held(this.held)
+                .weaker(this.weaker)
+                .runtime(this.runtime)
+                .lacks(this.lacks);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "PlanWorkTask[task, containerId, machine, repository, issues, state, done, mode,"
-                   + " agent, model, effort, role, readLanded, since, atWork, ended, place, held]";
+                   + " agent, model, effort, role, readLanded, since, atWork, ended, place, held,"
+                   + " weaker, runtime, lacks]";
     }
 
     /** Builds the record. */
@@ -241,6 +272,9 @@ public record PlanWorkTask(
         private @Nullable TaskEnded ended;
         private @Nullable RunPlace place;
         private @Nullable Long held;
+        private @Nullable Boolean weaker;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
 
         private Builder() {}
 
@@ -443,6 +477,39 @@ public record PlanWorkTask(
         }
 
         /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -467,7 +534,10 @@ public record PlanWorkTask(
                     Objects.requireNonNull(this.atWork, "atWork"),
                     this.ended,
                     this.place,
-                    this.held);
+                    this.held,
+                    this.weaker,
+                    this.runtime,
+                    this.lacks);
         }
     }
 }

@@ -1,4 +1,4 @@
-/// The contract Planner 8.3.
+/// The contract Planner 8.4.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 8, minor = 3;
+  static const major = 8, minor = 4;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -2468,6 +2468,9 @@ final class AnalysisAgent {
     required this.resultRevision,
     required this.refused,
     this.found,
+    this.weaker,
+    this.runtime,
+    this.lacks,
   });
 
   factory AnalysisAgent.fromJson(Object? document, [String place = '']) {
@@ -2485,6 +2488,9 @@ final class AnalysisAgent {
       resultRevision: members.required('resultRevision', Members.whole),
       refused: members.required('refused', Members.listOf(Members.text)),
       found: members.optional('found', Members.text),
+      weaker: members.optional('weaker', Members.flag),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
     );
   }
 
@@ -2504,6 +2510,8 @@ final class AnalysisAgent {
 
   final String model;
 
+  /// Absent before its start. Then `weaker`, `runtime` and `lacks` are absent too and say nothing: an absent `weaker`
+  /// reads as true only where the task is there.
   final AnalysisTask? task;
 
   /// WAITING before its start; RUNNING while it works or answers another agent, also with a result to the current
@@ -2530,6 +2538,18 @@ final class AnalysisAgent {
   /// One of [AnalysisAgentFound], or a word this code does not know.
   final String? found;
 
+  /// Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner
+  /// keeps no rule of its own. Absent, it reads as true.
+  final bool? weaker;
+
+  /// The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too.
+  /// Absent, it is not known.
+  final String? runtime;
+
+  /// The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks
+  /// none; absent, nothing is known, which is never read as lacking none.
+  final List<String>? lacks;
+
   Map<String, Object?> toJson() => {
     'name': name,
     'kind': kind,
@@ -2543,11 +2563,14 @@ final class AnalysisAgent {
     'resultRevision': resultRevision,
     'refused': refused,
     'found': ?found,
+    'weaker': ?weaker,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
   };
 
   @override
   String toString() =>
-      'AnalysisAgent(name, kind, repositories, wholeProject, role, model, task, live, results, resultRevision, refused, found)';
+      'AnalysisAgent(name, kind, repositories, wholeProject, role, model, task, live, results, resultRevision, refused, found, weaker, runtime, lacks)';
 }
 
 /// The known words; a later version may add one.
@@ -8667,13 +8690,16 @@ final class PlanDeputyAct {
 
 /// One time a plan's deputy ran.
 final class PlanDeputyRun {
-  const PlanDeputyRun({required this.since, this.until});
+  const PlanDeputyRun({required this.since, this.until, this.weaker, this.runtime, this.lacks});
 
   factory PlanDeputyRun.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return PlanDeputyRun(
       since: members.required('since', Members.text),
       until: members.optional('until', Members.text),
+      weaker: members.optional('weaker', Members.flag),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
     );
   }
 
@@ -8682,10 +8708,28 @@ final class PlanDeputyRun {
   /// Absent while it runs.
   final String? until;
 
-  Map<String, Object?> toJson() => {'since': since, 'until': ?until};
+  /// Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner
+  /// keeps no rule of its own. Absent, it reads as true.
+  final bool? weaker;
+
+  /// The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too.
+  /// Absent, it is not known.
+  final String? runtime;
+
+  /// The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks
+  /// none; absent, nothing is known, which is never read as lacking none.
+  final List<String>? lacks;
+
+  Map<String, Object?> toJson() => {
+    'since': since,
+    'until': ?until,
+    'weaker': ?weaker,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
+  };
 
   @override
-  String toString() => 'PlanDeputyRun(since, until)';
+  String toString() => 'PlanDeputyRun(since, until, weaker, runtime, lacks)';
 }
 
 /// A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it
@@ -9785,6 +9829,7 @@ final class PlanPlacement {
     this.startsNow,
     this.start,
     this.end,
+    this.tasks,
   });
 
   factory PlanPlacement.fromJson(Object? document, [String place = '']) {
@@ -9811,6 +9856,7 @@ final class PlanPlacement {
       startsNow: members.optional('startsNow', Members.flag),
       start: members.optional('start', Members.text),
       end: members.optional('end', Members.text),
+      tasks: members.optional('tasks', Members.listOf(PlanPlacementTask.fromJson)),
     );
   }
 
@@ -9904,6 +9950,10 @@ final class PlanPlacement {
   /// When the forecast ends the group; absent for a group at its gate or one without a time.
   final String? end;
 
+  /// Each task of the group at work or ended that the plan's runs started. The three members are absent for one no
+  /// record of Porelo's was read for, which reads as weaker. Absent where the planner knows no task of the group.
+  final List<PlanPlacementTask>? tasks;
+
   Map<String, Object?> toJson() => {
     'group': group,
     'issue': issue,
@@ -9926,11 +9976,12 @@ final class PlanPlacement {
     'startsNow': ?startsNow,
     'start': ?start,
     'end': ?end,
+    if (tasks case final v1?) 'tasks': [for (final e2 in v1) e2.toJson()],
   };
 
   @override
   String toString() =>
-      'PlanPlacement(group, issue, shortName, lane, subLane, repository, kind, needs, critical, unestimated, title, size, priority, link, parent, step, order, reason, startsNow, start, end)';
+      'PlanPlacement(group, issue, shortName, lane, subLane, repository, kind, needs, critical, unestimated, title, size, priority, link, parent, step, order, reason, startsNow, start, end, tasks)';
 }
 
 /// The known words; a later version may add one.
@@ -9953,6 +10004,40 @@ abstract final class PlanPlacementSize {
   static const xl = 'XL';
 
   static const values = [xs, s, m, l, xl];
+}
+
+/// One task of a placement's group.
+final class PlanPlacementTask {
+  const PlanPlacementTask({required this.task, this.weaker, this.runtime, this.lacks});
+
+  factory PlanPlacementTask.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanPlacementTask(
+      task: members.required('task', Members.text),
+      weaker: members.optional('weaker', Members.flag),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
+    );
+  }
+
+  final String task;
+
+  /// Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner
+  /// keeps no rule of its own. Absent, it reads as true.
+  final bool? weaker;
+
+  /// The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too.
+  /// Absent, it is not known.
+  final String? runtime;
+
+  /// The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks
+  /// none; absent, nothing is known, which is never read as lacking none.
+  final List<String>? lacks;
+
+  Map<String, Object?> toJson() => {'task': task, 'weaker': ?weaker, 'runtime': ?runtime, 'lacks': ?lacks};
+
+  @override
+  String toString() => 'PlanPlacementTask(task, weaker, runtime, lacks)';
 }
 
 /// The placements the plan's inputs give, at the plan's revision.
@@ -12306,6 +12391,9 @@ final class PlanWorkTask {
     required this.ended,
     this.place,
     this.held,
+    this.weaker,
+    this.runtime,
+    this.lacks,
   });
 
   factory PlanWorkTask.fromJson(Object? document, [String place = '']) {
@@ -12329,6 +12417,9 @@ final class PlanWorkTask {
       ended: members.nullable('ended', TaskEnded.fromJson),
       place: members.optional('place', RunPlace.fromJson),
       held: members.optional('held', Members.whole),
+      weaker: members.optional('weaker', Members.flag),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
     );
   }
 
@@ -12381,6 +12472,18 @@ final class PlanWorkTask {
   /// unknown, never as 0; the number is shown as served and nothing is judged from it.
   final int? held;
 
+  /// Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner
+  /// keeps no rule of its own. Absent, it reads as true.
+  final bool? weaker;
+
+  /// The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too.
+  /// Absent, it is not known.
+  final String? runtime;
+
+  /// The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks
+  /// none; absent, nothing is known, which is never read as lacking none.
+  final List<String>? lacks;
+
   Map<String, Object?> toJson() => {
     'task': task,
     'containerId': containerId,
@@ -12400,11 +12503,14 @@ final class PlanWorkTask {
     'ended': ended?.toJson(),
     'place': ?place?.toJson(),
     'held': ?held,
+    'weaker': ?weaker,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
   };
 
   @override
   String toString() =>
-      'PlanWorkTask(task, containerId, machine, repository, issues, state, done, mode, agent, model, effort, role, readLanded, since, atWork, ended, place, held)';
+      'PlanWorkTask(task, containerId, machine, repository, issues, state, done, mode, agent, model, effort, role, readLanded, since, atWork, ended, place, held, weaker, runtime, lacks)';
 }
 
 final class PlanWorker {
@@ -13200,6 +13306,9 @@ final class ProjectWorkTask {
     this.lastReport,
     this.place,
     this.threads,
+    this.weaker,
+    this.runtime,
+    this.lacks,
   });
 
   factory ProjectWorkTask.fromJson(Object? document, [String place = '']) {
@@ -13215,6 +13324,9 @@ final class ProjectWorkTask {
       lastReport: members.optional('lastReport', Members.text),
       place: members.optional('place', RunPlace.fromJson),
       threads: members.optional('threads', Members.whole),
+      weaker: members.optional('weaker', Members.flag),
+      runtime: members.optional('runtime', Members.text),
+      lacks: members.optional('lacks', Members.listOf(Members.text)),
     );
   }
 
@@ -13248,6 +13360,18 @@ final class ProjectWorkTask {
   /// `held` does; absent when it is unknown, never 0.
   final int? threads;
 
+  /// Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner
+  /// keeps no rule of its own. Absent, it reads as true.
+  final bool? weaker;
+
+  /// The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too.
+  /// Absent, it is not known.
+  final String? runtime;
+
+  /// The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks
+  /// none; absent, nothing is known, which is never read as lacking none.
+  final List<String>? lacks;
+
   Map<String, Object?> toJson() => {
     'key': key,
     'task': task,
@@ -13259,10 +13383,14 @@ final class ProjectWorkTask {
     'lastReport': ?lastReport,
     'place': ?place?.toJson(),
     'threads': ?threads,
+    'weaker': ?weaker,
+    'runtime': ?runtime,
+    'lacks': ?lacks,
   };
 
   @override
-  String toString() => 'ProjectWorkTask(key, task, issues, role, state, since, atWork, lastReport, place, threads)';
+  String toString() =>
+      'ProjectWorkTask(key, task, issues, role, state, since, atWork, lastReport, place, threads, weaker, runtime, lacks)';
 }
 
 /// The analysis a Start would make, with the work rules' values, which hold unless the order's `analysis` chooses

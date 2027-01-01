@@ -8,7 +8,7 @@ using OpenAPI;
 
 /** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "8.3" })
+@info(#{ version: "8.4" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -2687,6 +2687,18 @@ model ProjectWorkRun {
   held?: HeldGroup[];
 }
 
+// Spread, never a schema of its own.
+alias TaskRuntimeFacts = {
+  /** Whether the task runs or ran with less protection than Porelo's own, as Porelo's record of it says. The planner keeps no rule of its own. Absent, it reads as true. */
+  weaker?: boolean;
+
+  /** The runtime the task's container runs or ran under, in the word of Porelo's record, one not known here too. Absent, it is not known. */
+  runtime?: string;
+
+  /** The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks none; absent, nothing is known, which is never read as lacking none. */
+  lacks?: string[];
+};
+
 model ProjectWorkTask {
   /** The key the task's offer was started by, which Porelo records as the caller's key. */
   key: string;
@@ -2714,6 +2726,8 @@ model ProjectWorkTask {
 
   /** How many held items that wait for the owner account Porelo's newest record of the task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0. */
   @minValue(0) @maxValue(2147483647) threads?: int64;
+
+  ...TaskRuntimeFacts;
 }
 
 /** One item that asks the person: an issue, with `issue`, `story` and `reason`, or an analysis, with `analysis` alone. Exactly one of the two stands, and `since` always. */
@@ -2864,6 +2878,8 @@ model PlanWorkTask {
 
   /** How many held items that wait for the owner account Porelo's newest record of this task gives, as that record was read since the planner started. Absent when it is unknown: no record of the task was read, or Porelo's record gives no count because the task's hold journal cannot be read or the record predates the count. Absent is shown as unknown, never as 0; the number is shown as served and nothing is judged from it. */
   @minValue(0) @maxValue(2147483647) held?: int64;
+
+  ...TaskRuntimeFacts;
 }
 
 model PlanWorkIssue {
@@ -3155,6 +3171,8 @@ model AnalysisAgent {
 
   role: string;
   `model`: string;
+
+  /** Absent before its start. Then `weaker`, `runtime` and `lacks` are absent too and say nothing: an absent `weaker` reads as true only where the task is there. */
   task?: AnalysisTask;
 
   /** WAITING before its start; RUNNING while it works or answers another agent, also with a result to the current revision that is not finished; ASKING while it waits for the person; RESULT_GIVEN with a finished result to the current revision, one that analyzes every issue it was to and leaves no question open; REVISING with its newest result to an older revision; ENDED once its task was stopped by a bound, by the acceptance or by the end of the analysis, and before that once its task ended without a finished result to the current revision. An agent whose task ends by itself after its finished result stays RESULT_GIVEN. */
@@ -3176,6 +3194,8 @@ model AnalysisAgent {
   /** What Porelo's latest take of its result file found where it found no usable file; absent else. */
   @extension("x-porelo-words", #["missing", "too-large", "unreadable"])
   found?: string;
+
+  ...TaskRuntimeFacts;
 }
 
 /** An agent's Porelo task, absent before its start: its machine, its project on Porelo and its name, which together open its terminal. */
@@ -4196,6 +4216,13 @@ model PlanStory {
   milestones: PlanMilestone[];
 }
 
+/** One task of a placement's group. */
+model PlanPlacementTask {
+  task: TaskLabel;
+
+  ...TaskRuntimeFacts;
+}
+
 /** Where a group is placed: a group is one issue of a story or one issue of no story, one of its sub-issues as a step of it, or a step the issue takes beside its build, placed on the lane of the agent that works it and, when one of the agent's sub-agents works it, on that sub-agent's sub-lane. A reader ignores a placement whose kind it does not know. */
 model PlanPlacement {
   @doc("The group, which it keeps over the plan's life: `<story>:<issue>` for an issue of a story, `<issue>` for an issue of no story, `<story>:<issue>:<sub-issue>` or `<issue>:<sub-issue>` for a sub-issue placed as a step of its issue, and `<story>:<issue>@<kind>` or `<issue>@<kind>` for a step beside the issue's build.")
@@ -4261,6 +4288,9 @@ model PlanPlacement {
 
   /** When the forecast ends the group; absent for a group at its gate or one without a time. */
   @format("date-time") end?: string;
+
+  /** Each task of the group at work or ended that the plan's runs started. The three members are absent for one no record of Porelo's was read for, which reads as weaker. Absent where the planner knows no task of the group. */
+  tasks?: PlanPlacementTask[];
 }
 
 /** A project's plans, in the order they started, the oldest first. */
@@ -4446,6 +4476,8 @@ model PlanDeputyRun {
 
   /** Absent while it runs. */
   @format("date-time") until?: string;
+
+  ...TaskRuntimeFacts;
 }
 
 /** One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`. */

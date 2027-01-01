@@ -19,8 +19,8 @@ import org.jspecify.annotations.Nullable;
  * @param wholeProject Whether its task reads all repositories of the project, read only.
  * @param role The member role.
  * @param model The member model.
- * @param task An agent's Porelo task, absent before its start: its machine, its project on Porelo
- *     and its name, which together open its terminal.
+ * @param task Absent before its start. Then `weaker`, `runtime` and `lacks` are absent too and say
+ *     nothing: an absent `weaker` reads as true only where the task is there.
  * @param live WAITING before its start; RUNNING while it works or answers another agent, also with
  *     a result to the current revision that is not finished; ASKING while it waits for the person;
  *     RESULT_GIVEN with a finished result to the current revision, one that analyzes every issue it
@@ -34,6 +34,13 @@ import org.jspecify.annotations.Nullable;
  *     else empty.
  * @param found What Porelo's latest take of its result file found where it found no usable file;
  *     absent else.
+ * @param weaker Whether the task runs or ran with less protection than Porelo's own, as Porelo's
+ *     record of it says. The planner keeps no rule of its own. Absent, it reads as true.
+ * @param runtime The runtime the task's container runs or ran under, in the word of Porelo's
+ *     record, one not known here too. Absent, it is not known.
+ * @param lacks The protections the task does not have, in the words of Porelo's record, those not
+ *     known here too. Empty, it lacks none; absent, nothing is known, which is never read as
+ *     lacking none.
  */
 public record AnalysisAgent(
         String name,
@@ -47,7 +54,10 @@ public record AnalysisAgent(
         long results,
         long resultRevision,
         List<String> refused,
-        @Nullable String found)
+        @Nullable String found,
+        @Nullable Boolean weaker,
+        @Nullable String runtime,
+        @Nullable List<String> lacks)
         implements WireRecord {
 
     /** How it is read. */
@@ -70,6 +80,10 @@ public record AnalysisAgent(
                         final List<String> refused =
                                 members_.required("refused", Shapes.list(Shapes.TEXT));
                         final String found = members_.optional("found", Shapes.TEXT);
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || name == null
                                 || kind == null
@@ -95,7 +109,10 @@ public record AnalysisAgent(
                                 results,
                                 resultRevision,
                                 refused,
-                                found);
+                                found,
+                                weaker,
+                                runtime,
+                                lacks);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -107,6 +124,7 @@ public record AnalysisAgent(
         Objects.requireNonNull(model, "model");
         Objects.requireNonNull(live, "live");
         refused = List.copyOf(refused);
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -138,6 +156,15 @@ public record AnalysisAgent(
         if (this.found != null) {
             document.put("found", this.found);
         }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
+        }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
         return document;
     }
 
@@ -168,14 +195,17 @@ public record AnalysisAgent(
                 .results(this.results)
                 .resultRevision(this.resultRevision)
                 .refused(this.refused)
-                .found(this.found);
+                .found(this.found)
+                .weaker(this.weaker)
+                .runtime(this.runtime)
+                .lacks(this.lacks);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "AnalysisAgent[name, kind, repositories, wholeProject, role, model, task, live,"
-                   + " results, resultRevision, refused, found]";
+                   + " results, resultRevision, refused, found, weaker, runtime, lacks]";
     }
 
     /** The words {@code kind} has today; a reader passes over one it does not know. */
@@ -246,6 +276,9 @@ public record AnalysisAgent(
         private @Nullable Long resultRevision;
         private @Nullable List<String> refused;
         private @Nullable String found;
+        private @Nullable Boolean weaker;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
 
         private Builder() {}
 
@@ -382,6 +415,39 @@ public record AnalysisAgent(
         }
 
         /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -400,7 +466,10 @@ public record AnalysisAgent(
                     Objects.requireNonNull(this.results, "results"),
                     Objects.requireNonNull(this.resultRevision, "resultRevision"),
                     Objects.requireNonNull(this.refused, "refused"),
-                    this.found);
+                    this.found,
+                    this.weaker,
+                    this.runtime,
+                    this.lacks);
         }
     }
 }

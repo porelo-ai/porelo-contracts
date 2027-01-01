@@ -27,6 +27,13 @@ import org.jspecify.annotations.Nullable;
  *     push.
  * @param threads How many held items that wait for the owner account Porelo's newest record of the
  *     task gives, as PlanWorkTask's `held` does; absent when it is unknown, never 0.
+ * @param weaker Whether the task runs or ran with less protection than Porelo's own, as Porelo's
+ *     record of it says. The planner keeps no rule of its own. Absent, it reads as true.
+ * @param runtime The runtime the task's container runs or ran under, in the word of Porelo's
+ *     record, one not known here too. Absent, it is not known.
+ * @param lacks The protections the task does not have, in the words of Porelo's record, those not
+ *     known here too. Empty, it lacks none; absent, nothing is known, which is never read as
+ *     lacking none.
  */
 public record ProjectWorkTask(
         String key,
@@ -38,7 +45,10 @@ public record ProjectWorkTask(
         boolean atWork,
         @Nullable String lastReport,
         @Nullable RunPlace place,
-        @Nullable Long threads)
+        @Nullable Long threads,
+        @Nullable Boolean weaker,
+        @Nullable String runtime,
+        @Nullable List<String> lacks)
         implements WireRecord {
 
     /** How it is read. */
@@ -56,6 +66,10 @@ public record ProjectWorkTask(
                         final String lastReport = members_.optional("lastReport", Shapes.TEXT);
                         final RunPlace place = members_.optional("place", RunPlace.SHAPE);
                         final Long threads = members_.optional("threads", Shapes.WHOLE);
+                        final Boolean weaker = members_.optional("weaker", Shapes.TRUTH);
+                        final String runtime = members_.optional("runtime", Shapes.TEXT);
+                        final List<String> lacks =
+                                members_.optional("lacks", Shapes.list(Shapes.TEXT));
                         if (!members_.sound()
                                 || key == null
                                 || task == null
@@ -76,7 +90,10 @@ public record ProjectWorkTask(
                                 atWork,
                                 lastReport,
                                 place,
-                                threads);
+                                threads,
+                                weaker,
+                                runtime,
+                                lacks);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -87,6 +104,7 @@ public record ProjectWorkTask(
         Objects.requireNonNull(role, "role");
         Objects.requireNonNull(state, "state");
         Objects.requireNonNull(since, "since");
+        lacks = lacks == null ? null : List.copyOf(lacks);
     }
 
     /**
@@ -118,6 +136,15 @@ public record ProjectWorkTask(
         if (this.threads != null) {
             document.put("threads", this.threads);
         }
+        if (this.weaker != null) {
+            document.put("weaker", this.weaker);
+        }
+        if (this.runtime != null) {
+            document.put("runtime", this.runtime);
+        }
+        if (this.lacks != null) {
+            document.put("lacks", this.lacks);
+        }
         return document;
     }
 
@@ -146,14 +173,17 @@ public record ProjectWorkTask(
                 .atWork(this.atWork)
                 .lastReport(this.lastReport)
                 .place(this.place)
-                .threads(this.threads);
+                .threads(this.threads)
+                .weaker(this.weaker)
+                .runtime(this.runtime)
+                .lacks(this.lacks);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
         return "ProjectWorkTask[key, task, issues, role, state, since, atWork, lastReport, place,"
-                   + " threads]";
+                   + " threads, weaker, runtime, lacks]";
     }
 
     /** Builds the record. */
@@ -168,6 +198,9 @@ public record ProjectWorkTask(
         private @Nullable String lastReport;
         private @Nullable RunPlace place;
         private @Nullable Long threads;
+        private @Nullable Boolean weaker;
+        private @Nullable String runtime;
+        private @Nullable List<String> lacks;
 
         private Builder() {}
 
@@ -282,6 +315,39 @@ public record ProjectWorkTask(
         }
 
         /**
+         * Sets weaker.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder weaker(final @Nullable Boolean value) {
+            this.weaker = value;
+            return this;
+        }
+
+        /**
+         * Sets runtime.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder runtime(final @Nullable String value) {
+            this.runtime = value;
+            return this;
+        }
+
+        /**
+         * Sets lacks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder lacks(final @Nullable List<String> value) {
+            this.lacks = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -298,7 +364,10 @@ public record ProjectWorkTask(
                     Objects.requireNonNull(this.atWork, "atWork"),
                     this.lastReport,
                     this.place,
-                    this.threads);
+                    this.threads,
+                    this.weaker,
+                    this.runtime,
+                    this.lacks);
         }
     }
 }

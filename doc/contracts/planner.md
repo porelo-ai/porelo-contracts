@@ -76,6 +76,9 @@ While it is `HELD`, `ending` says what to do:
 
 ## What to know
 
+- **`weaker`, `runtime` and `lacks` of a task are the words of Porelo's record.** An absent `weaker` reads as true, and an
+  absent `runtime` or `lacks` as not known, never as protected. An agent of an analysis without a `task` has not started,
+  and its absent members say nothing.
 - **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
   the answer is `ItemChanged`; read again and ask the person.
 - **An id has the form its tracker gives it**, such as `web#12` or `NOMBA-123456`. Compare it as a whole and take

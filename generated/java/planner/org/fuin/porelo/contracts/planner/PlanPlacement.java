@@ -74,6 +74,9 @@ import org.jspecify.annotations.Nullable;
  *     while only time passes.
  * @param end When the forecast ends the group; absent for a group at its gate or one without a
  *     time.
+ * @param tasks Each task of the group at work or ended that the plan's runs started. The three
+ *     members are absent for one no record of Porelo's was read for, which reads as weaker. Absent
+ *     where the planner knows no task of the group.
  */
 public record PlanPlacement(
         String group,
@@ -96,7 +99,8 @@ public record PlanPlacement(
         PlanReason reason,
         @Nullable Boolean startsNow,
         @Nullable String start,
-        @Nullable String end)
+        @Nullable String end,
+        @Nullable List<PlanPlacementTask> tasks)
         implements WireRecord {
 
     /** How it is read. */
@@ -125,6 +129,8 @@ public record PlanPlacement(
                         final Boolean startsNow = members_.optional("startsNow", Shapes.TRUTH);
                         final String start = members_.optional("start", Shapes.TEXT);
                         final String end = members_.optional("end", Shapes.TEXT);
+                        final List<PlanPlacementTask> tasks =
+                                members_.optional("tasks", Shapes.list(PlanPlacementTask.SHAPE));
                         if (!members_.sound()
                                 || group == null
                                 || issue == null
@@ -155,7 +161,8 @@ public record PlanPlacement(
                                 reason,
                                 startsNow,
                                 start,
-                                end);
+                                end,
+                                tasks);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -166,6 +173,7 @@ public record PlanPlacement(
         Objects.requireNonNull(kind, "kind");
         needs = needs == null ? null : List.copyOf(needs);
         Objects.requireNonNull(reason, "reason");
+        tasks = tasks == null ? null : List.copyOf(tasks);
     }
 
     /**
@@ -232,6 +240,9 @@ public record PlanPlacement(
         if (this.end != null) {
             document.put("end", this.end);
         }
+        if (this.tasks != null) {
+            document.put("tasks", Shapes.each(this.tasks, each1 -> each1.toDocument()));
+        }
         return document;
     }
 
@@ -271,7 +282,8 @@ public record PlanPlacement(
                 .reason(this.reason)
                 .startsNow(this.startsNow)
                 .start(this.start)
-                .end(this.end);
+                .end(this.end)
+                .tasks(this.tasks);
     }
 
     /** Names the members, never a value. */
@@ -279,7 +291,7 @@ public record PlanPlacement(
     public String toString() {
         return "PlanPlacement[group, issue, shortName, lane, subLane, repository, kind, needs,"
                    + " critical, unestimated, title, size, priority, link, parent, step, order,"
-                   + " reason, startsNow, start, end]";
+                   + " reason, startsNow, start, end, tasks]";
     }
 
     /** The words {@code size} has today; a reader passes over one it does not know. */
@@ -349,6 +361,7 @@ public record PlanPlacement(
         private @Nullable Boolean startsNow;
         private @Nullable String start;
         private @Nullable String end;
+        private @Nullable List<PlanPlacementTask> tasks;
 
         private Builder() {}
 
@@ -584,6 +597,17 @@ public record PlanPlacement(
         }
 
         /**
+         * Sets tasks.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder tasks(final @Nullable List<PlanPlacementTask> value) {
+            this.tasks = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -611,7 +635,8 @@ public record PlanPlacement(
                     Objects.requireNonNull(this.reason, "reason"),
                     this.startsNow,
                     this.start,
-                    this.end);
+                    this.end,
+                    this.tasks);
         }
     }
 }
