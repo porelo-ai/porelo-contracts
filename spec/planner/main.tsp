@@ -1432,7 +1432,7 @@ model Issue {
 
   labels: Labels;
 
-  /** For an issue left to build, the minutes expected of it less those its work took so far, never below zero; what it took is its Minutes field as the store holds it. Expected is its estimate; without one, the median minutes of the finished issues of its size in its repository; without those, that median over every repository. Null when it is not left to build or nothing gives an expectation. */
+  /** For an issue left to build, the minutes expected of it less those its work took so far, never below zero; what it took is its Minutes field as the store holds it. Expected is its estimate; without one, the median minutes of the finished issues of its size in its repository, from at least five of them; with fewer, that median over every repository, from at least five; with fewer still, the project's starting figure for the size. Null when it is not left to build or nothing gives an expectation. */
   @minValue(0) minutesLeft: float64 | null;
 
   /** The issues of the board blocking it. */
@@ -1629,7 +1629,7 @@ model IssueDetail {
 
   labels: Labels;
 
-  /** For an issue left to build, the minutes expected of it less those its work took so far, never below zero; what it took is its Minutes field as the store holds it. Expected is its estimate; without one, the median minutes of the finished issues of its size in its repository; without those, that median over every repository. Null when it is not left to build or nothing gives an expectation. */
+  /** For an issue left to build, the minutes expected of it less those its work took so far, never below zero; what it took is its Minutes field as the store holds it. Expected is its estimate; without one, the median minutes of the finished issues of its size in its repository, from at least five of them; with fewer, that median over every repository, from at least five; with fewer still, the project's starting figure for the size. Null when it is not left to build or nothing gives an expectation. */
   @minValue(0) minutesLeft: float64 | null;
 
   /** The issues of the board blocking it. */
@@ -6779,7 +6779,7 @@ op queryTracker(...Parameters.Project, @body body: QueryRequest):
   | Responses.TrackerUnavailable
   | Responses.Unreachable;
 
-/** Answers a question in the language of queryTracker, with the same limits, pages and refusals, over views the planner computes from its plans, its runs and Porelo's records of the project's tasks: runs, runIssues, offers, plan, placements, planEvents and durations. `SHOW VIEWS` lists these views alone, and a view of queryTracker is refused UnknownView. A cursor is tied to the board's revision and the work record's generation and is answered PageChanged once either moved. The views show the caller what the caller may see, decided before the text runs. The view durations reads Porelo's records of the project's tasks, asked of porelod, and answers no rows in the mock mode. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
+/** Answers a question in the language of queryTracker, with the same limits, pages and refusals, over views the planner computes from its plans, its runs and the board: runs, runIssues, offers, plan, placements, planEvents and durations. `SHOW VIEWS` lists these views alone, and a view of queryTracker is refused UnknownView. A cursor is tied to the board's revision and the work record's generation and is answered PageChanged once either moved. The views show the caller what the caller may see, decided before the text runs. The view durations reads the minutes the board's finished issues hold in their Minutes field, never Porelo's records, so it answers also once the computer that ran the tasks is gone; it answers no rows in the mock mode. While the planner reads the board whole and holds none to answer from, it answers BoardLoading (503) with the read's progress and a Retry-After header: ask again after those seconds. */
 @tag("plan")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "read")
@@ -7926,7 +7926,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as durations when Porelo does not answer. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves. */
+  /** Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as plan when the plan's record cannot be read. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves. */
   model RecordUnavailable {
     @statusCode statusCode: 503;
 

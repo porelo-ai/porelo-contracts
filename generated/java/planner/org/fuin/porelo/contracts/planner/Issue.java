@@ -48,8 +48,9 @@ import org.jspecify.annotations.Nullable;
  * @param minutesLeft For an issue left to build, the minutes expected of it less those its work
  *     took so far, never below zero; what it took is its Minutes field as the store holds it.
  *     Expected is its estimate; without one, the median minutes of the finished issues of its size
- *     in its repository; without those, that median over every repository. Null when it is not left
- *     to build or nothing gives an expectation.
+ *     in its repository, from at least five of them; with fewer, that median over every repository,
+ *     from at least five; with fewer still, the project's starting figure for the size. Null when
+ *     it is not left to build or nothing gives an expectation.
  * @param blockedBy The issues of the board blocking it.
  * @param waitsOn The issues blocking it that the board does not hold, such as those of a repository
  *     outside the project. No building work is offered for it while any of them, or any of its
