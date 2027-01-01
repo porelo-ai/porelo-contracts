@@ -61,7 +61,7 @@ record that porelo and porelo-host write.
 
 | Contract | Version | What it is | Served by | Called by |
 |---|---|---|---|---|
-| [`Planner`](contracts/planner.md) | 8.1 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
+| [`Planner`](contracts/planner.md) | 8.2 | The planning board of a project and the work on it | porelo-planner | the planner's screen in the window, porelo-mcp |
 
 It alone keeps paths, methods and errors in the way of a resource; every other call is `POST /<Contract>/<Method>`, but
 for `GET /openapi`, by which the daemon answers its own description.

@@ -1,0 +1,2 @@
+title: The contract Planner 8.2 lets `createStory` make a story without an issue; the idea's `issues` is then an empty list.
+type: added

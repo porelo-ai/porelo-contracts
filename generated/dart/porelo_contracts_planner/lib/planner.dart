@@ -1,4 +1,4 @@
-/// The contract Planner 8.1.
+/// The contract Planner 8.2.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -75,7 +75,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 8, minor = 1;
+  static const major = 8, minor = 2;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -1763,28 +1763,28 @@ final class PlannerClient {
 
   /// Makes a story in the project's own repository in one of two ways, told apart by the body's members. A StoryRequest
   /// saves an idea a person, or an agent acting for them, wrote: one story in the workflow's first state and an issue
-  /// in that state in each repository the idea names, in one save; it changes no item that stands, so its `seen` may be
-  /// empty and is not checked. The idea is checked against the idea format before anything is saved, and a malformed
-  /// idea makes nothing (IdeaRefused). A save that stops after a part of it stands answers PartlySaved, naming the
-  /// repositories that hold their part. A StoryFromIssuesRequest makes a story over issues that stand on the board:
-  /// each must be an open issue of the workflow and no sub-issue of another issue, and is refused otherwise, each
-  /// refused id named in the IdeaRefused answer; a story priority below the highest priority of those open issues is
-  /// refused the same way, as a fault on `story.priority` naming the issue. An issue another story holds leaves that
-  /// story in the same save, as setStoryIssues moves it, and the story it leaves stays, if need be without issues,
-  /// while an issue another story holds only under Also needs in its body is refused, since this call never changes
-  /// that body; work at the issue refuses nothing, as setStoryIssues says. The issues become the story's issues in the
-  /// order named and keep their own fields, and the story's state follows theirs. Every issue named is a target: it is
-  /// checked against the version `seen` holds for it, read again from the tracker where the store keeps one, before
-  /// anything is written; an issue changed since is ItemChanged, one without a version BasisIncomplete, and one hung
-  /// under another parent there is IssueInStory, with nothing made. The story's body ends in a hidden HTML comment
-  /// marking the request, a digest of its title, gain, test and the issues named. A save that stops after the story was
-  /// made answers PartlySaved; after reading the board again, the same story and issues sent with the versions the new
-  /// board shows, the story the earlier attempt made among them, finish it: the story carrying that request's mark,
-  /// made by the same person within a day and holding no issue but those named, is taken, never made twice, an issue it
-  /// already holds is not linked again, and it keeps the priority it holds. A story a person made, or one another
-  /// request made, is never taken. A store that makes no story from issues that stand answers NotOffered before the
-  /// body is checked. The JSON body is at most 1056672 bytes. The changes stream announces the new board as it does
-  /// after any save.
+  /// in that state in each repository the idea names, or the story alone when it names none, in one save; it changes no
+  /// item that stands, so its `seen` may be empty and is not checked. The idea is checked against the idea format
+  /// before anything is saved, and a malformed idea makes nothing (IdeaRefused). A save that stops after a part of it
+  /// stands answers PartlySaved, naming the repositories that hold their part. A StoryFromIssuesRequest makes a story
+  /// over issues that stand on the board: each must be an open issue of the workflow and no sub-issue of another issue,
+  /// and is refused otherwise, each refused id named in the IdeaRefused answer; a story priority below the highest
+  /// priority of those open issues is refused the same way, as a fault on `story.priority` naming the issue. An issue
+  /// another story holds leaves that story in the same save, as setStoryIssues moves it, and the story it leaves stays,
+  /// if need be without issues, while an issue another story holds only under Also needs in its body is refused, since
+  /// this call never changes that body; work at the issue refuses nothing, as setStoryIssues says. The issues become
+  /// the story's issues in the order named and keep their own fields, and the story's state follows theirs. Every issue
+  /// named is a target: it is checked against the version `seen` holds for it, read again from the tracker where the
+  /// store keeps one, before anything is written; an issue changed since is ItemChanged, one without a version
+  /// BasisIncomplete, and one hung under another parent there is IssueInStory, with nothing made. The story's body ends
+  /// in a hidden HTML comment marking the request, a digest of its title, gain, test and the issues named. A save that
+  /// stops after the story was made answers PartlySaved; after reading the board again, the same story and issues sent
+  /// with the versions the new board shows, the story the earlier attempt made among them, finish it: the story
+  /// carrying that request's mark, made by the same person within a day and holding no issue but those named, is taken,
+  /// never made twice, an issue it already holds is not linked again, and it keeps the priority it holds. A story a
+  /// person made, or one another request made, is never taken. A store that makes no story from issues that stand
+  /// answers NotOffered before the body is checked. The JSON body is at most 1056672 bytes. The changes stream
+  /// announces the new board as it does after any save.
   Future<StoryAdded> createStory(String project, CreateStoryRequest request) => _caller.json(
     'createStory',
     'POST',
@@ -5497,8 +5497,8 @@ abstract final class HeldTryResult {
 }
 
 /// The idea format, as a new story carries it: one story and an issue in each repository it concerns, each repository
-/// named once. One line means no control character or line break (U+0000 to U+001F, U+007F to U+009F, U+2028, U+2029);
-/// the spaces around a title, gain or test are dropped, and lengths count code points.
+/// named once, or the story alone. One line means no control character or line break (U+0000 to U+001F, U+007F to
+/// U+009F, U+2028, U+2029); the spaces around a title, gain or test are dropped, and lengths count code points.
 final class Idea {
   const Idea({required this.story, required this.issues});
 
@@ -5512,6 +5512,7 @@ final class Idea {
 
   final IdeaStory story;
 
+  /// The story's new issues, in its order; empty for a story made without an issue, and never left out.
   final List<IdeaIssue> issues;
 
   Map<String, Object?> toJson() => {
@@ -14899,7 +14900,8 @@ final class StoryReply {
   String toString() => 'StoryReply(revision, story)';
 }
 
-/// A new story with its issues, in the idea format, with the versions seen; it has no target. No other member is taken.
+/// A new story with its issues, or without any, in the idea format, with the versions seen; it has no target. No other
+/// member is taken.
 final class StoryRequest implements CreateStoryRequest {
   const StoryRequest({this.requestKey, required this.idea, required this.seen, this.confirm});
 
