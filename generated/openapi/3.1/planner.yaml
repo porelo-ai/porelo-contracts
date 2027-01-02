@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Porelo Planner
-  version: '8.4'
-  description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
+  version: '9.0'
+  description: "Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right, and to a deputy the person switched off, for every `write` but answerNeedsYou and reportTask, which answer it NotThisPlan (404). GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause."
 tags:
   - name: tracker
     description: "The project's board as its tracker holds it: its workflow, stories and issues, their saves and the questions about them. No answer of this group tells of a plan, a run or a task but where an operation says so."
@@ -1399,7 +1399,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1480,7 +1480,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1579,7 +1579,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1678,7 +1678,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1863,7 +1863,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -1972,7 +1972,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2158,7 +2158,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2240,7 +2240,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2336,7 +2336,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2436,7 +2436,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2536,7 +2536,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2717,7 +2717,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2817,7 +2817,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2899,7 +2899,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -2998,7 +2998,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -3245,7 +3245,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -3340,7 +3340,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -3434,7 +3434,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -3704,7 +3704,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -3947,7 +3947,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -3978,7 +3978,7 @@ paths:
     get:
       operationId: getPlan
       summary: Read one plan of the project
-      description: "Answers the plan the path names, running or ended, as getProjectPlans lists it. It names the plan's id, state and revision, its bounds (an end and a usage in tokens, from the work rules' `plan` or else the planner's defaults of 12 hours and 600,000,000 tokens, cache reads included), the reasons it is held, and for each story of its scope the baseline frozen when the story joined, the end its estimates give, the end with every issue at its 80th percentile where that is measured, and the milestones reached. Ends use throughput measured in earlier ordinary plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of no story also names its first planned end, first reached review time and offBy in minutes, positive when late, null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason, whether it starts now, and its forecast start and end where it has a time; a reader ignores a placement kind it does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did."
+      description: "Answers the plan the path names, running or ended, as getProjectPlans lists it. It names the plan's id, state and revision, its bounds (an end and a usage in tokens, from the work rules' `plan` or else the planner's defaults of 12 hours and 600,000,000 tokens, cache reads included), the reasons it is held, and for each story of its scope the baseline frozen when the story joined, the end its estimates give, the end with every issue at its 80th percentile where that is measured, and the milestones reached. Ends use throughput measured in earlier ordinary plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of no story also names its first planned end, first reached review time and offBy in minutes, positive when late, null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason, whether it starts now, and its forecast start and end where it has a time, for a running plan the work that is done in `done`, and the agents responsible in the plan in `agents`; a reader ignores a placement kind it does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Plan'
@@ -4023,7 +4023,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4045,6 +4045,75 @@ paths:
         - plan
       x-mcp-access: read
       x-mcp: true
+  /projects/{project}/plans/{plan}/deputy:
+    put:
+      operationId: switchDeputy
+      summary: Switch a running plan's deputy on or off
+      description: Switches the deputy of the plan the path names on or off, while the plan runs, also while it is held. The plan goes on either way and never waits for its deputy. Switched on, a deputy starts by itself once it can, and until then `deputy` of the plan says why it does not run. Switched off, its key names no task of the plan from that write on, so each later answer and report of it, and its read of the plan's work and watch, is refused as NotThisPlan (404), and each other write of it, on the board too, as OperationNotGranted (403); none of them changes anything. What was taken before stands, and its task is stopped; until it is gone, the other reads its grant allows go on. The switch keeps its value while the work rules name no role of a deputy, when none runs, and holds again once they name one. The change is one DEPUTY_SWITCHED_ON or DEPUTY_SWITCHED_OFF event of the person's in the plan's log, its subject the plan's id and its change empty. The value the plan has already changes nothing and writes no event, so a call whose answer was lost may be sent again. Answers the plan, without its placements. Answers NoPlan (404) for a plan the project does not hold, a draft or one that no longer runs, judged first, and InvalidSettings (400) for either value where the work rules name no role of a deputy. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read.
+      parameters:
+        - $ref: '#/components/parameters/Parameters.Project'
+        - $ref: '#/components/parameters/Parameters.Plan'
+      responses:
+        '200':
+          description: The plan with its deputy as switched.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Plan'
+        '400':
+          description: InvalidName for an invalid path id (only a checked project may be echoed); InvalidSettings for malformed JSON, an oversized body, path/body disagreement or an unknown target state, with a fixed detail; WorkNotAllowed for a missing or unsound rule, disallowed from or mode, altered proposal facts, invalid choices or limits, or bounds; NoAssistant for the person's assistant when no sound rule offers an agent for it, or its brief is too long, with reason; ProjectFileLacks(project,projectFileLines) when the project's file does not release its tools, naming the lines it lacks. WorkNotAllowed parameters are from, to and reason; to is always a known workflow state. InvalidSettings parameters contain detail. ReasonMissing(maker) when a deputy makes a write on the board that names no reason code; `maker` is the maker's kind.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '401':
+          description: A call over tasks.sock carries no one valid task's signature, carries an Authorization header or a Host other than localhost, or a call over either socket has a body larger than 1056672 bytes, but attachFile's, which answers AttachmentTooLarge; the body is empty. A task's signature that is well formed and in time, but whose key is no user certificate with one principal `task:<project>:<task>` of the project in the path (for GET /openapi, of any project), that Porelo does not certify for that project, or that Porelo cannot judge, answers the problem NotCertified instead, its reason Porelo's own on one line, or the planner's own words for why.
+          headers:
+            WWW-Authenticate:
+              required: false
+              description: Names the form of signature the planner expects, the task form.
+              schema:
+                type: string
+                enum:
+                  - porelo-service-planner-task-request-1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+        '403':
+          description: "PlansNeedHomeserver(project): the Matrix homeserver, which plans need, is not installed on this computer, or not completely; listPlans, which reads every project, names no project. A task's call of an operation only the person calls answers NotForAgents instead, as that response says. A task's call its grant does not allow answers OperationNotGranted(operation) instead, as that response says."
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '404':
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/PlanProblem'
+        '503':
+          description: "Busy(repository), WorkRecordUnavailable(project,reason) or ViewUnavailable(view,reason), for a view the planner cannot build now, as plan when the plan's record cannot be read. The record reason says why in words: fixed words and, where a directory or file was refused, that path named relative to the home directory (~/...) or to the state directory ($XDG_STATE_HOME/...), never as an absolute path, and never the record's content. A call that saves to the tracker may answer SavesUnavailable(project,reason, nothingSaved), as the response TrackerUnavailable says. A task's call may answer VerifierBusy instead, as that response says. While the Porelo-Vault the planner takes the forge token from is locked, a call that needs the tracker answers VaultLocked(project,retryAfter) instead, with the same seconds in its Retry-After header and in `parameters.retryAfter`; a read the board held in memory can answer is answered from it. While this computer's installation cannot be read, a plan route, and a call that would start a story's work run, answers InstallationUnreadable(reason) instead, naming why; the board still reads and moves."
+          headers:
+            Retry-After:
+              required: false
+              description: The seconds to wait before asking again, sent with VaultLocked.
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/TrackerProblem'
+      tags:
+        - plan
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanDeputyRequest'
+      x-mcp: false a plan's deputy is the person's to switch
   /projects/{project}/plans/{plan}/draft:
     delete:
       operationId: deleteDraft
@@ -4091,7 +4160,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4166,7 +4235,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4229,7 +4298,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4304,7 +4373,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4387,7 +4456,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4457,7 +4526,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4702,7 +4771,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4784,7 +4853,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4822,7 +4891,7 @@ paths:
     post:
       operationId: releasePlan
       summary: Release a draft as a running plan of its own
-      description: "Releases the draft the path names, at the revision `seen` names, with the `end` and `tokens` the person read, which the plan keeps in place of the work rules' values, while none of its checks is open: one PLAN_STARTED event of the person's with the reason RELEASED starts it as a running plan of its own beside the project's other plans, under its own id, with exactly the draft's issues and its name; it never joins another plan, nor does a later run of its stories join one. Then each story of it is ordered into it by itself, toward the state its backlog leads to, in the mode the draft chose for it, else in the mode UNATTENDED where its work rule offers it, else in the rule's first mode, with the story's chosen issues alone; each order is one event RUN_ORDERED of the plan written with its run, and its offers start as every offer does, an attended one when the person presses it. An issue whose open blockers all go into one task of its own story and repository goes into that task too, whose `issues` are in the order of their blockers and whose `prompt` says which comes after which. Any other issue of the plan that only a blocker or a wait not done holds back refuses nothing: it waits in its story's run, which is made with no offer where all its issues wait, and the planner offers it there by itself once each blocker stands in review or closed. A story refused at its order is named in the answer with its refusal, written as one event RUN_ORDERED with the reason ORDER_REFUSED, and the others run. A story's issue a person works is left out of its order and stays in the plan, and the story's other issues start; a story a person works whole is refused. An issue of no story is ordered the same way, as a story of that one issue under the issue's own id, so its order's `run` is the issue; one whose id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its work rule no longer offers, as InvalidSettings (400) before anything is written, a wrong end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became, they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read in a way that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text, or naming the field Plan when the project's board has none, or the project is kept in a local directory, which keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A release refused after its marks were written still tells the project's windows of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and answers NoPlan (404)."
+      description: "Releases the draft the path names, at the revision `seen` names, with the `end` and `tokens` the person read, which the plan keeps in place of the work rules' values, while none of its checks is open: one PLAN_STARTED event of the person's with the reason RELEASED starts it as a running plan of its own beside the project's other plans, under its own id, with exactly the draft's issues and its name; with `deputy` true, one DEPUTY_SWITCHED_ON event of the person's right after it, in the same write, switches its deputy on, which starts by itself once it can, and the plan does not wait for it; it never joins another plan, nor does a later run of its stories join one. Then each story of it is ordered into it by itself, toward the state its backlog leads to, in the mode the draft chose for it, else in the mode UNATTENDED where its work rule offers it, else in the rule's first mode, with the story's chosen issues alone; each order is one event RUN_ORDERED of the plan written with its run, and its offers start as every offer does, an attended one when the person presses it. An issue whose open blockers all go into one task of its own story and repository goes into that task too, whose `issues` are in the order of their blockers and whose `prompt` says which comes after which. Any other issue of the plan that only a blocker or a wait not done holds back refuses nothing: it waits in its story's run, which is made with no offer where all its issues wait, and the planner offers it there by itself once each blocker stands in review or closed. A story refused at its order is named in the answer with its refusal, written as one event RUN_ORDERED with the reason ORDER_REFUSED, and the others run. A story's issue a person works is left out of its order and stays in the plan, and the story's other issues start; a story a person works whole is refused. An issue of no story is ordered the same way, as a story of that one issue under the issue's own id, so its order's `run` is the issue; one whose id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its work rule no longer offers, or `deputy` true where the work rules name no role of a deputy, as InvalidSettings (400) before anything is written, a wrong end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became, they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read in a way that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text, or naming the field Plan when the project's board has none, or the project is kept in a local directory, which keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A release refused after its marks were written still tells the project's windows of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and answers NoPlan (404)."
       parameters:
         - $ref: '#/components/parameters/Parameters.Project'
         - $ref: '#/components/parameters/Parameters.Plan'
@@ -4860,7 +4929,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -4961,7 +5030,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -5031,7 +5100,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -5273,7 +5342,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -5336,7 +5405,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PlanProblem'
         '404':
-          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
+          description: 'The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft.'
           content:
             application/problem+json:
               schema:
@@ -5678,7 +5747,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5771,7 +5840,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -5864,7 +5933,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6072,7 +6141,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6226,7 +6295,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6313,7 +6382,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6393,7 +6462,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6479,7 +6548,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6590,7 +6659,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6659,7 +6728,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6741,7 +6810,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6822,7 +6891,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -6922,7 +6991,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -7022,7 +7091,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -7110,7 +7179,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -7210,7 +7279,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -7771,7 +7840,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -7926,7 +7995,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -8001,7 +8070,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackerProblem'
         '403':
-          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
+          description: "OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it."
           content:
             application/problem+json:
               schema:
@@ -11927,12 +11996,23 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/PlanStory'
-          description: Each story of the plan's scope, then each issue of no story it holds, in the order they joined.
+          description: "Each story of the plan's scope and each issue of no story it holds, in the plan's order: as the person's last order has them, those it does not name last; while the person set none, the stories first, then the issues of no story, each in the order they joined."
         placements:
           type: array
           items:
             $ref: '#/components/schemas/PlanPlacement'
           description: The groups' placements in order, only when asked for with `placements=true`.
+        done:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanDone'
+          description: The work of a running plan that is done, each as it was built, ordered by start; only when asked for with `placements=true`, absent for a draft and an ended plan.
+        agents:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanAgentName'
+          minItems: 1
+          description: The agents the plan's work rules made responsible for repositories when it started, for a draft when it was drafted, each name once, in the order the rules name them. A placement's lane has one of these names, or that of a repository the rules name no agent for. The list does not change while the plan runs, whether or not an agent has work in it now, so the window gives each agent a color that stays. Only when asked for with `placements=true`, for a draft and an ended plan too; absent where the work rules name no agent.
         lanes:
           type: array
           items:
@@ -11952,11 +12032,16 @@ components:
           description: The name of the plan's chat within its project, `plan-<plan id>`, which the window opens in the person's own client; in every answer of a plan but a draft's, which has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor is a rework that goes on in an open pull request as a new task.
         deputy:
           $ref: '#/components/schemas/PlanDeputy'
-          description: "The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where several plans are listed."
+          description: "The plan's deputy: whether the person has it switched on, whether it runs, when it ran and what it did. A plan never waits for it. Absent where the work rules name no role of a deputy, and where several plans are listed."
         inputs:
           $ref: '#/components/schemas/PlanInputsInForce'
           description: What the plan is placed by now beside the board, whoever set it; absent for a draft and an ended plan, and where several plans are listed.
       description: A project's plan as last computed.
+    PlanAgentName:
+      type: string
+      minLength: 1
+      maxLength: 255
+      description: The name of an agent the work rules make responsible for repositories, such as `Planner`, written as a placement's `lane` names it.
     PlanBaseline:
       type: object
       required:
@@ -12130,9 +12215,27 @@ components:
     PlanDeputy:
       type: object
       required:
+        - state
+        - switches
         - ran
         - acts
       properties:
+        state:
+          type: string
+          description: 'OFF: switched off, or the plan is a draft or ended, whatever was switched last, so none is started and no answer or report of one is taken. STARTING: switched on, and its task has not called yet. RUNNING: switched on, and its task is live. NOT_RUNNING: switched on, and none is live for the reason `why` names, one that fell silent included; one starts by itself once the reason is gone, and the plan goes on meanwhile. Whatever the state but RUNNING, the last of `ran` without `until` may be a task that is stopped and not gone yet, which takes no part any more.'
+          x-porelo-words:
+            - 'OFF'
+            - STARTING
+            - RUNNING
+            - NOT_RUNNING
+        why:
+          type: string
+          description: Why it does not run, in plain words for the person, never empty, Porelo's own words at its end where Porelo refused the start; the planner adds no name, no account and no path of its own. Present exactly with NOT_RUNNING.
+        switches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlanDeputySwitch'
+          description: Each time the person switched it on or off, in their order; the plan's end is none of them. Of a long history the oldest entries may be dropped, as of `ran` and `acts`, so `state` alone says what holds now.
         ran:
           type: array
           items:
@@ -12143,7 +12246,7 @@ components:
           items:
             $ref: '#/components/schemas/PlanDeputyAct'
           description: Each answer and each report, in their order; a report of a task with several issues is one act for each.
-      description: What a plan's deputy did; both lists are empty before its first start.
+      description: A plan's deputy, which runs only while the person has it switched on; a draft's says OFF with empty lists.
     PlanDeputyAct:
       type: object
       required:
@@ -12162,6 +12265,18 @@ components:
         outcome:
           $ref: '#/components/schemas/ReportOutcome'
       description: "One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`."
+    PlanDeputyRequest:
+      type: object
+      required:
+        - 'on'
+      properties:
+        'on':
+          type: boolean
+          description: True switches it on, false off.
+      unevaluatedProperties:
+        not: {}
+      description: Whether the plan's deputy is to be switched on. It carries no revision, since it sets one value whole and the plan's revision moves on by itself.
+      x-porelo-request: true
     PlanDeputyRun:
       type: object
       required:
@@ -12186,6 +12301,75 @@ components:
             type: string
           description: The protections the task does not have, in the words of Porelo's record, those not known here too. Empty, it lacks none; absent, nothing is known, which is never read as lacking none.
       description: One time a plan's deputy ran.
+    PlanDeputySwitch:
+      type: object
+      required:
+        - at
+        - 'on'
+      properties:
+        at:
+          type: string
+          format: date-time
+        'on':
+          type: boolean
+          description: True for on, false for off.
+      description: One time the person switched a plan's deputy.
+    PlanDone:
+      type: object
+      required:
+        - group
+        - issue
+        - lane
+        - start
+        - end
+      properties:
+        group:
+          type: string
+          description: The group the issue has among the placements.
+        issue:
+          $ref: '#/components/schemas/IssueId'
+        shortName:
+          $ref: '#/components/schemas/ShortName'
+          description: The issue's short name; absent where the board does not hold it.
+        title:
+          type: string
+          maxLength: 300
+          description: The issue's title as the tracker holds it; absent where the planner does not hold it.
+        size:
+          type: string
+          description: The issue's size; absent where it has none.
+          x-porelo-words:
+            - XS
+            - S
+            - M
+            - L
+            - XL
+        link:
+          type: string
+          format: uri
+          description: The issue on the tracker; absent where the planner does not hold it.
+        lane:
+          type: string
+          description: The lane its task worked on, named as a placement's.
+        subLane:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The sub-lane it stands on, named as a placement's; absent on the agent's own row. No two of the plan's done work stand on one sub-lane at once.
+        repository:
+          type: string
+          minLength: 1
+          maxLength: 255
+          description: The repository whose task worked it, by its name; absent where the planner names none.
+        start:
+          type: string
+          format: date-time
+          description: When its task started.
+        end:
+          type: string
+          format: date-time
+          description: When its task ended; the work is done since it landed, which may be later.
+      description: One issue's work that landed, over the one task of the plan that built or reworked it. An issue built and then reworked has one each. A reading has none, nor has an issue done without a task of this plan.
     PlanDraft:
       type: object
       required:
@@ -12354,6 +12538,8 @@ components:
         - firstTasks
         - heldBack
         - laterTasks
+        - deputyStarts
+        - assistantStarts
         - byPerson
       properties:
         firstTasks:
@@ -12361,7 +12547,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy and of its assistant, each where the work rules name one.
+          description: The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once.
         heldBack:
           type: integer
           format: int64
@@ -12373,7 +12559,19 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: "Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one."
+          description: "Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round."
+        deputyStarts:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 2147483647
+          description: The starts of the plan's deputy over the time the plan is to run, also while it is switched off; 0 where the work rules name no deputy. They stand in no other count.
+        assistantStarts:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 2147483647
+          description: The starts of the plan's assistant over the time the plan is to run; 0 where the work rules name none. They stand in no other count.
         releaseRepositories:
           type: array
           items:
@@ -12389,7 +12587,7 @@ components:
           description: "Its issues a person works, in the draft's order: no order names them and nothing counts them, and the other issues of their stories start; each stays in the plan."
       unevaluatedProperties:
         not: {}
-      description: 'What a release of the draft has to name, as its orders would make them on the board as last read, counted by the rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack` and `laterTasks` together. A story whose order would be refused counts nothing.'
+      description: 'What a release of the draft has to name, as its orders would make them on the board as last read, counted by the rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack`, `laterTasks`, `deputyStarts` and `assistantStarts` together. A story whose order would be refused counts nothing.'
     PlanDraftRequest:
       type: object
       required:
@@ -12457,6 +12655,8 @@ components:
             - BOUND_CHANGED
             - INPUT_CHANGED
             - PLAN_RENAMED
+            - DEPUTY_SWITCHED_ON
+            - DEPUTY_SWITCHED_OFF
             - DRAFT_CHANGED
             - RUN_ORDERED
             - PLACED
@@ -12515,12 +12715,11 @@ components:
       properties:
         code:
           type: string
-          description: "STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's starts, which start by themselves once the person signed it in. Each such agent is a reason of its own."
+          description: "STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's starts, which start by themselves once the person signed it in. Each such agent is a reason of its own."
           x-porelo-words:
             - STARTS_HELD
             - VAULT_LOCKED
             - USAGE_REACHED
-            - NO_DEPUTY
             - RECORDS_UNREAD
             - CONVERSATION_UNREACHABLE
             - FUNCTION_NOT_OFFERED
@@ -13380,6 +13579,7 @@ components:
         - seen
         - end
         - tokens
+        - deputy
       properties:
         seen:
           $ref: '#/components/schemas/PlanSeen'
@@ -13393,9 +13593,12 @@ components:
           minimum: 1000000
           maximum: 100000000000
           description: "The most tokens the plan's tasks may use, cache reads included, in place of the work rules' bound: once they are used it starts nothing more, and tasks at work go on."
+        deputy:
+          type: boolean
+          description: Whether the plan starts with its deputy switched on, false where the person did not ask for one; true is refused as InvalidSettings where the work rules name no role of a deputy.
       unevaluatedProperties:
         not: {}
-      description: Releases the draft the person saw, with the end and the bound on tokens the person read.
+      description: Releases the draft the person saw, with the end and the bound on tokens the person read, and with the deputy switched on or off.
       x-porelo-request: true
     PlanReleased:
       type: object
@@ -13716,7 +13919,7 @@ components:
           format: int64
           minimum: 0
           maximum: 2147483647
-          description: How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on.
+          description: How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy, also while it is switched off, and its assistant may still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on.
         keysLeft:
           type: integer
           format: int64
@@ -13731,7 +13934,7 @@ components:
         wholeProject:
           type: boolean
           description: Whether a task that waits for a key of the stock reads every repository of the project; present with `releaseRepositories`.
-      description: "The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the stock has left."
+      description: "The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the deputy or the assistant the plan goes on without it. Issues a split makes take only keys the stock has left."
     PlanStory:
       type: object
       required:

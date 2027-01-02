@@ -24,9 +24,18 @@ import org.jspecify.annotations.Nullable;
  * @param ended Why the plan ended, for an ended plan alone: ENDED_BY_PERSON, the person ended it;
  *     ENDED_REVIEWED, every issue of it stands in review or is closed; ENDED_TIME, its end time
  *     passed.
- * @param stories Each story of the plan's scope, then each issue of no story it holds, in the order
- *     they joined.
+ * @param stories Each story of the plan's scope and each issue of no story it holds, in the plan's
+ *     order: as the person's last order has them, those it does not name last; while the person set
+ *     none, the stories first, then the issues of no story, each in the order they joined.
  * @param placements The groups' placements in order, only when asked for with `placements=true`.
+ * @param done The work of a running plan that is done, each as it was built, ordered by start; only
+ *     when asked for with `placements=true`, absent for a draft and an ended plan.
+ * @param agents The agents the plan's work rules made responsible for repositories when it started,
+ *     for a draft when it was drafted, each name once, in the order the rules name them. A
+ *     placement's lane has one of these names, or that of a repository the rules name no agent for.
+ *     The list does not change while the plan runs, whether or not an agent has work in it now, so
+ *     the window gives each agent a color that stays. Only when asked for with `placements=true`,
+ *     for a draft and an ended plan too; absent where the work rules name no agent.
  * @param lanes Each lane's agent's answer from the plan's last analysis: the most sub-agents that
  *     make sense for its work. Absent before a first analysis.
  * @param tokensUsed The tokens the plan's tasks used, cache reads included, from Porelo's task
@@ -38,8 +47,9 @@ import org.jspecify.annotations.Nullable;
  *     has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in
  *     it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor
  *     is a rework that goes on in an open pull request as a new task.
- * @param deputy The plan's deputy: when it ran and what it did. Absent where the work rules name no
- *     role of a deputy, and where several plans are listed.
+ * @param deputy The plan's deputy: whether the person has it switched on, whether it runs, when it
+ *     ran and what it did. A plan never waits for it. Absent where the work rules name no role of a
+ *     deputy, and where several plans are listed.
  * @param inputs What the plan is placed by now beside the board, whoever set it; absent for a draft
  *     and an ended plan, and where several plans are listed.
  */
@@ -53,6 +63,8 @@ public record Plan(
         @Nullable PlanReason ended,
         List<PlanStory> stories,
         @Nullable List<PlanPlacement> placements,
+        @Nullable List<PlanDone> done,
+        @Nullable List<String> agents,
         @Nullable List<PlanLane> lanes,
         @Nullable Long tokensUsed,
         PlanCalibration calibration,
@@ -77,6 +89,10 @@ public record Plan(
                                 members_.required("stories", Shapes.list(PlanStory.SHAPE));
                         final List<PlanPlacement> placements =
                                 members_.optional("placements", Shapes.list(PlanPlacement.SHAPE));
+                        final List<PlanDone> done =
+                                members_.optional("done", Shapes.list(PlanDone.SHAPE));
+                        final List<String> agents =
+                                members_.optional("agents", Shapes.list(Shapes.TEXT));
                         final List<PlanLane> lanes =
                                 members_.optional("lanes", Shapes.list(PlanLane.SHAPE));
                         final Long tokensUsed = members_.optional("tokensUsed", Shapes.WHOLE);
@@ -106,6 +122,8 @@ public record Plan(
                                 ended,
                                 stories,
                                 placements,
+                                done,
+                                agents,
                                 lanes,
                                 tokensUsed,
                                 calibration,
@@ -122,6 +140,8 @@ public record Plan(
         held = List.copyOf(held);
         stories = List.copyOf(stories);
         placements = placements == null ? null : List.copyOf(placements);
+        done = done == null ? null : List.copyOf(done);
+        agents = agents == null ? null : List.copyOf(agents);
         lanes = lanes == null ? null : List.copyOf(lanes);
         Objects.requireNonNull(calibration, "calibration");
     }
@@ -153,6 +173,12 @@ public record Plan(
         document.put("stories", Shapes.each(this.stories, each1 -> each1.toDocument()));
         if (this.placements != null) {
             document.put("placements", Shapes.each(this.placements, each1 -> each1.toDocument()));
+        }
+        if (this.done != null) {
+            document.put("done", Shapes.each(this.done, each1 -> each1.toDocument()));
+        }
+        if (this.agents != null) {
+            document.put("agents", this.agents);
         }
         if (this.lanes != null) {
             document.put("lanes", Shapes.each(this.lanes, each1 -> each1.toDocument()));
@@ -198,6 +224,8 @@ public record Plan(
                 .ended(this.ended)
                 .stories(this.stories)
                 .placements(this.placements)
+                .done(this.done)
+                .agents(this.agents)
                 .lanes(this.lanes)
                 .tokensUsed(this.tokensUsed)
                 .calibration(this.calibration)
@@ -209,8 +237,8 @@ public record Plan(
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "Plan[id, name, state, revision, bounds, held, ended, stories, placements, lanes,"
-                   + " tokensUsed, calibration, conversation, deputy, inputs]";
+        return "Plan[id, name, state, revision, bounds, held, ended, stories, placements, done,"
+                   + " agents, lanes, tokensUsed, calibration, conversation, deputy, inputs]";
     }
 
     /** The words {@code state} has today; a reader passes over one it does not know. */
@@ -240,6 +268,8 @@ public record Plan(
         private @Nullable PlanReason ended;
         private @Nullable List<PlanStory> stories;
         private @Nullable List<PlanPlacement> placements;
+        private @Nullable List<PlanDone> done;
+        private @Nullable List<String> agents;
         private @Nullable List<PlanLane> lanes;
         private @Nullable Long tokensUsed;
         private @Nullable PlanCalibration calibration;
@@ -349,6 +379,28 @@ public record Plan(
         }
 
         /**
+         * Sets done.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder done(final @Nullable List<PlanDone> value) {
+            this.done = value;
+            return this;
+        }
+
+        /**
+         * Sets agents.
+         *
+         * @param value The value, or {@code null} for none.
+         * @return This builder.
+         */
+        public Builder agents(final @Nullable List<String> value) {
+            this.agents = value;
+            return this;
+        }
+
+        /**
          * Sets lanes.
          *
          * @param value The value, or {@code null} for none.
@@ -431,6 +483,8 @@ public record Plan(
                     this.ended,
                     Objects.requireNonNull(this.stories, "stories"),
                     this.placements,
+                    this.done,
+                    this.agents,
                     this.lanes,
                     this.tokensUsed,
                     Objects.requireNonNull(this.calibration, "calibration"),

@@ -112,6 +112,11 @@ void main() {
 
   test('a plan tells no deputy from one not started and one that acted', () {
     const acted = {
+      'state': 'OFF',
+      'switches': [
+        {'at': '2026-05-04T08:59:00Z', 'on': true},
+        {'at': '2026-05-04T10:31:00Z', 'on': false},
+      ],
       'ran': [
         {'since': '2026-05-04T09:00:00Z', 'until': '2026-05-04T10:00:00Z'},
         {'since': '2026-05-04T10:10:00Z'},
@@ -123,7 +128,16 @@ void main() {
     };
     for (final deputy in <Map<String, Object?>?>[
       null,
-      {'ran': <Object?>[], 'acts': <Object?>[]},
+      {'state': 'OFF', 'switches': <Object?>[], 'ran': <Object?>[], 'acts': <Object?>[]},
+      {
+        'state': 'NOT_RUNNING',
+        'why': 'w',
+        'switches': [
+          {'at': '2026-05-04T08:59:00Z', 'on': true},
+        ],
+        'ran': <Object?>[],
+        'acts': <Object?>[],
+      },
       acted,
     ]) {
       final plan = {
@@ -134,9 +148,66 @@ void main() {
         'held': <Object?>[],
         'stories': <Object?>[],
         'calibration': {'factor': 1.0, 'source': 'NONE', 'stories': 0, 'plans': 0},
+        if (deputy != null) 'agents': ['Web', 'Planner'],
         if (deputy != null) 'deputy': deputy,
       };
       expect(Plan.fromJson(plan).toJson(), plan);
+    }
+  });
+
+  test('a deputy is switched at its plan, a release says whether it is on, and the events say so', () async {
+    final transport = _Transport(200, '{}');
+    await expectLater(
+      PlannerClient(transport).switchDeputy('porelo', 'p1', const PlanDeputyRequest(on: false)),
+      throwsA(isA<BrokenAnswer>()),
+    );
+    final sent = transport.sent!;
+    expect((sent.method, sent.target), ('PUT', '/projects/porelo/plans/p1/deputy'));
+    expect(jsonDecode(utf8.decode(sent.body!)), {'on': false});
+    const release = {
+      'seen': {'revision': 3},
+      'end': '2026-05-04T20:00:00Z',
+      'tokens': 5000000,
+      'deputy': true,
+    };
+    expect(PlanReleaseRequest.fromJson(release).toJson(), release);
+    const counts = {
+      'firstTasks': 2,
+      'heldBack': 1,
+      'laterTasks': 4,
+      'deputyStarts': 2,
+      'assistantStarts': 1,
+      'byPerson': <Object?>[],
+    };
+    expect(PlanDraftRelease.fromJson(counts).toJson(), counts);
+    for (final kind in ['DEPUTY_SWITCHED_ON', 'DEPUTY_SWITCHED_OFF']) {
+      final event = {
+        'revision': 4,
+        'at': '2026-05-04T08:59:00Z',
+        'kind': kind,
+        'maker': {'kind': 'PERSON'},
+        'reason': {'code': kind, 'text': 't'},
+        'subject': 'p1',
+        'change': <String, Object?>{},
+      };
+      expect(PlanEvent.fromJson(event).toJson(), event);
+    }
+  });
+
+  test('the done work of a plan is read and written as sent', () {
+    for (final more in <Map<String, Object?>>[
+      {},
+      {'shortName': 'web#1', 'title': 't', 'size': 'S', 'link': 'https://forge.example/1', 'repository': 'web'},
+    ]) {
+      final done = {
+        'group': 'web#9:web#1',
+        'issue': 'web#1',
+        'lane': 'Web',
+        'start': '2026-05-04T09:00:00Z',
+        'end': '2026-05-04T09:30:00Z',
+        ...more,
+      };
+      expect(PlanDone.fromJson(done).toJson(), done);
     }
   });
 

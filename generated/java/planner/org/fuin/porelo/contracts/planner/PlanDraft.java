@@ -38,8 +38,8 @@ import org.jspecify.annotations.Nullable;
  *     work rules at this answer, else 12 hours and 600,000,000 tokens.
  * @param release What a release of the draft has to name, as its orders would make them on the
  *     board as last read, counted by the rules the orders follow and written nowhere: the tasks
- *     proposed are `firstTasks`, `heldBack` and `laterTasks` together. A story whose order would be
- *     refused counts nothing.
+ *     proposed are `firstTasks`, `heldBack`, `laterTasks`, `deputyStarts` and `assistantStarts`
+ *     together. A story whose order would be refused counts nothing.
  */
 public record PlanDraft(
         String id,

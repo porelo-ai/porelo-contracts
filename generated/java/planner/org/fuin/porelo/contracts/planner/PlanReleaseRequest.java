@@ -11,15 +11,20 @@ import org.fuin.porelo.contracts.base.WireRecord;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Releases the draft the person saw, with the end and the bound on tokens the person read.
+ * Releases the draft the person saw, with the end and the bound on tokens the person read, and with
+ * the deputy switched on or off.
  *
  * @param seen The plan's revision the person saw.
  * @param end When the plan ends, later than now and at most 168 hours after now, else
  *     InvalidSettings; it is the plan's end in place of the work rules' hours.
  * @param tokens The most tokens the plan's tasks may use, cache reads included, in place of the
  *     work rules' bound: once they are used it starts nothing more, and tasks at work go on.
+ * @param deputy Whether the plan starts with its deputy switched on, false where the person did not
+ *     ask for one; true is refused as InvalidSettings where the work rules name no role of a
+ *     deputy.
  */
-public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) implements WireRecord {
+public record PlanReleaseRequest(PlanSeen seen, String end, long tokens, boolean deputy)
+        implements WireRecord {
 
     /** How it is read. */
     public static final Shape<PlanReleaseRequest> SHAPE =
@@ -28,10 +33,15 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
                         final PlanSeen seen = members_.required("seen", PlanSeen.SHAPE);
                         final String end = members_.required("end", Shapes.TEXT);
                         final Long tokens = members_.required("tokens", Shapes.WHOLE);
-                        if (!members_.sound() || seen == null || end == null || tokens == null) {
+                        final Boolean deputy = members_.required("deputy", Shapes.TRUTH);
+                        if (!members_.sound()
+                                || seen == null
+                                || end == null
+                                || tokens == null
+                                || deputy == null) {
                             return null;
                         }
-                        return new PlanReleaseRequest(seen, end, tokens);
+                        return new PlanReleaseRequest(seen, end, tokens, deputy);
                     });
 
     /** Refuses a missing member and copies the lists. */
@@ -66,6 +76,7 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
         document.put("seen", this.seen.toDocument());
         document.put("end", this.end);
         document.put("tokens", this.tokens);
+        document.put("deputy", this.deputy);
         return document;
     }
 
@@ -84,13 +95,13 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
      * @return The builder.
      */
     public Builder toBuilder() {
-        return new Builder().seen(this.seen).end(this.end).tokens(this.tokens);
+        return new Builder().seen(this.seen).end(this.end).tokens(this.tokens).deputy(this.deputy);
     }
 
     /** Names the members, never a value. */
     @Override
     public String toString() {
-        return "PlanReleaseRequest[seen, end, tokens]";
+        return "PlanReleaseRequest[seen, end, tokens, deputy]";
     }
 
     /**
@@ -100,9 +111,13 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
      * @param seen As {@link PlanReleaseRequest#seen}.
      * @param end As {@link PlanReleaseRequest#end}.
      * @param tokens As {@link PlanReleaseRequest#tokens}.
+     * @param deputy As {@link PlanReleaseRequest#deputy}.
      */
     public record Draft(
-            PlanSeen.@Nullable Draft seen, @Nullable String end, @Nullable Long tokens) {
+            PlanSeen.@Nullable Draft seen,
+            @Nullable String end,
+            @Nullable Long tokens,
+            @Nullable Boolean deputy) {
 
         /** How it is read. */
         public static final Shape<Draft> SHAPE =
@@ -111,15 +126,16 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
                                 new Draft(
                                         members_.required("seen", PlanSeen.Draft.SHAPE),
                                         members_.required("end", Shapes.TEXT),
-                                        members_.required("tokens", Shapes.WHOLE)));
+                                        members_.required("tokens", Shapes.WHOLE),
+                                        members_.required("deputy", Shapes.TRUTH)));
 
         /** The draft with nothing in it. */
-        public static final Draft EMPTY = new Draft(null, null, null);
+        public static final Draft EMPTY = new Draft(null, null, null, null);
 
         /** Names the members, never a value. */
         @Override
         public String toString() {
-            return "PlanReleaseRequest.Draft[seen, end, tokens]";
+            return "PlanReleaseRequest.Draft[seen, end, tokens, deputy]";
         }
     }
 
@@ -128,6 +144,7 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
         private @Nullable PlanSeen seen;
         private @Nullable String end;
         private @Nullable Long tokens;
+        private @Nullable Boolean deputy;
 
         private Builder() {}
 
@@ -165,6 +182,17 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
         }
 
         /**
+         * Sets deputy.
+         *
+         * @param value The value.
+         * @return This builder.
+         */
+        public Builder deputy(final boolean value) {
+            this.deputy = value;
+            return this;
+        }
+
+        /**
          * Builds the record.
          *
          * @return The record.
@@ -174,7 +202,8 @@ public record PlanReleaseRequest(PlanSeen seen, String end, long tokens) impleme
             return new PlanReleaseRequest(
                     Objects.requireNonNull(this.seen, "seen"),
                     Objects.requireNonNull(this.end, "end"),
-                    Objects.requireNonNull(this.tokens, "tokens"));
+                    Objects.requireNonNull(this.tokens, "tokens"),
+                    Objects.requireNonNull(this.deputy, "deputy"));
         }
     }
 }

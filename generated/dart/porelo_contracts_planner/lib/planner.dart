@@ -1,4 +1,4 @@
-/// The contract Planner 8.4.
+/// The contract Planner 9.0.
 ///
 /// Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to
 /// the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in
@@ -40,30 +40,31 @@
 /// `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the
 /// planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call,
 /// and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role
-/// holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense
-/// and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at
-/// once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the
-/// workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state,
-/// the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and
-/// those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work
-/// rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged -
-/// in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as
-/// the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a
-/// story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a
-/// new issue into an open state behind a reading state, while the work rules are read. Never into the first closed
-/// state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue
-/// in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of
-/// tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task
-/// the list does not name are bound as every other, and while the list cannot be read such a call answers
-/// TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its
-/// move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers
-/// no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line
-/// in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon
-/// as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the
-/// state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes
-/// itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other
-/// name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault;
-/// the planner's log names the cause.
+/// holds the right `plan`, for every `write` that does not need that right, and to a deputy the person switched off,
+/// for every `write` but answerNeedsYou and reportTask, which answer it NotThisPlan (404). GET /openapi is no operation
+/// in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503
+/// VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a
+/// closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the
+/// first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call
+/// names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that
+/// stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403
+/// PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other
+/// items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which
+/// startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first,
+/// which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules
+/// are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it
+/// closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it
+/// under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a
+/// like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list
+/// cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is
+/// written also after the task ended. Its move has the effects of the person's own, so work of a released plan that
+/// waited for the item may start; it answers no reading and approves no push. What a task's call writes names its
+/// caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write
+/// on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and
+/// naming the caller and what changed, a move from the state the item stood in right before it (a move into that same
+/// state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call
+/// that fails on a fault the planner answers by no other name answers 500 with the problem
+/// `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause.
 library;
 
 import 'dart:typed_data';
@@ -75,7 +76,7 @@ export 'package:porelo_contracts_wire/wire.dart';
 /// The contract's name, version, calls.
 abstract final class PlannerContract {
   static const name = 'Planner';
-  static const major = 8, minor = 4;
+  static const major = 9, minor = 0;
 
   static const calls = [
     ContractCall('getHealth', '/health', method: 'GET'),
@@ -129,6 +130,7 @@ abstract final class PlannerContract {
     ContractCall('getProjectPlans', '/projects/{project}/plans', method: 'GET'),
     ContractCall('createDraft', '/projects/{project}/plans'),
     ContractCall('getPlan', '/projects/{project}/plans/{plan}', method: 'GET'),
+    ContractCall('switchDeputy', '/projects/{project}/plans/{plan}/deputy', method: 'PUT'),
     ContractCall('getDraft', '/projects/{project}/plans/{plan}/draft', method: 'GET'),
     ContractCall('putDraft', '/projects/{project}/plans/{plan}/draft', method: 'PUT'),
     ContractCall('deleteDraft', '/projects/{project}/plans/{plan}/draft', method: 'DELETE'),
@@ -1134,21 +1136,44 @@ final class PlannerClient {
   /// plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of
   /// no story also names its first planned end, first reached review time and offBy in minutes, positive when late,
   /// null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason,
-  /// whether it starts now, and its forecast start and end where it has a time; a reader ignores a placement kind it
-  /// does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none.
-  /// It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or
-  /// later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it
-  /// starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The
-  /// plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id
-  /// of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a
-  /// fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix
-  /// homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be
-  /// read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did.
+  /// whether it starts now, and its forecast start and end where it has a time, for a running plan the work that is
+  /// done in `done`, and the agents responsible in the plan in `agents`; a reader ignores a placement kind it does not
+  /// know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends
+  /// when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or
+  /// closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and
+  /// it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no
+  /// person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form
+  /// answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of
+  /// agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers
+  /// PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read; the mock mode answers as it always did.
   Future<Plan> getPlan(String project, String plan, {bool? placements}) => _caller.json(
     'getPlan',
     'GET',
     PlannerCaller.target(['projects', project, 'plans', plan], {'placements': placements}),
     Plan.fromJson,
+  );
+
+  /// Switches the deputy of the plan the path names on or off, while the plan runs, also while it is held. The plan
+  /// goes on either way and never waits for its deputy. Switched on, a deputy starts by itself once it can, and until
+  /// then `deputy` of the plan says why it does not run. Switched off, its key names no task of the plan from that
+  /// write on, so each later answer and report of it, and its read of the plan's work and watch, is refused as
+  /// NotThisPlan (404), and each other write of it, on the board too, as OperationNotGranted (403); none of them
+  /// changes anything. What was taken before stands, and its task is stopped; until it is gone, the other reads its
+  /// grant allows go on. The switch keeps its value while the work rules name no role of a deputy, when none runs, and
+  /// holds again once they name one. The change is one DEPUTY_SWITCHED_ON or DEPUTY_SWITCHED_OFF event of the person's
+  /// in the plan's log, its subject the plan's id and its change empty. The value the plan has already changes nothing
+  /// and writes no event, so a call whose answer was lost may be sent again. Answers the plan, without its placements.
+  /// Answers NoPlan (404) for a plan the project does not hold, a draft or one that no longer runs, judged first, and
+  /// InvalidSettings (400) for either value where the work rules name no role of a deputy. Without the Matrix
+  /// homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read
+  /// InstallationUnreadable (503), before its request is read.
+  Future<Plan> switchDeputy(String project, String plan, PlanDeputyRequest request) => _caller.json(
+    'switchDeputy',
+    'PUT',
+    PlannerCaller.target(['projects', project, 'plans', plan, 'deputy']),
+    Plan.fromJson,
+    body: request.toJson(),
   );
 
   /// Answers the draft the path names: its id, its name where the person gave one, its revision, its issues in the
@@ -1376,58 +1401,60 @@ final class PlannerClient {
   /// Releases the draft the path names, at the revision `seen` names, with the `end` and `tokens` the person read,
   /// which the plan keeps in place of the work rules' values, while none of its checks is open: one PLAN_STARTED event
   /// of the person's with the reason RELEASED starts it as a running plan of its own beside the project's other plans,
-  /// under its own id, with exactly the draft's issues and its name; it never joins another plan, nor does a later run
-  /// of its stories join one. Then each story of it is ordered into it by itself, toward the state its backlog leads
-  /// to, in the mode the draft chose for it, else in the mode UNATTENDED where its work rule offers it, else in the
-  /// rule's first mode, with the story's chosen issues alone; each order is one event RUN_ORDERED of the plan written
-  /// with its run, and its offers start as every offer does, an attended one when the person presses it. An issue whose
-  /// open blockers all go into one task of its own story and repository goes into that task too, whose `issues` are in
-  /// the order of their blockers and whose `prompt` says which comes after which. Any other issue of the plan that only
-  /// a blocker or a wait not done holds back refuses nothing: it waits in its story's run, which is made with no offer
-  /// where all its issues wait, and the planner offers it there by itself once each blocker stands in review or closed.
-  /// A story refused at its order is named in the answer with its refusal, written as one event RUN_ORDERED with the
-  /// reason ORDER_REFUSED, and the others run. A story's issue a person works is left out of its order and stays in the
-  /// plan, and the story's other issues start; a story a person works whole is refused. An issue of no story is ordered
-  /// the same way, as a story of that one issue under the issue's own id, so its order's `run` is the issue; one whose
-  /// id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as
-  /// IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the
-  /// project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an
-  /// end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode
-  /// the draft chose that its work rule no longer offers, as InvalidSettings (400) before anything is written, a wrong
-  /// end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check
-  /// in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the
-  /// release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is
-  /// refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in
-  /// `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that
-  /// check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release
-  /// first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is
-  /// ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The
-  /// blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board
-  /// and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and
-  /// releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each
-  /// issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile
-  /// stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became,
-  /// they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where
-  /// the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as
-  /// DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds
-  /// it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host
-  /// id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board
-  /// the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or
-  /// starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves
-  /// the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue
-  /// changed on the tracker since that read in a way that opens a check, such as another planner's mark set first,
-  /// which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and
-  /// no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text,
-  /// or naming the field Plan when the project's board has none, or the project is kept in a local directory, which
-  /// keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the
-  /// owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read
-  /// the draft again and release anew. A release refused after its marks were written still tells the project's windows
-  /// of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a
-  /// deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked
-  /// for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no
-  /// order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the
-  /// installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and
-  /// answers NoPlan (404).
+  /// under its own id, with exactly the draft's issues and its name; with `deputy` true, one DEPUTY_SWITCHED_ON event
+  /// of the person's right after it, in the same write, switches its deputy on, which starts by itself once it can, and
+  /// the plan does not wait for it; it never joins another plan, nor does a later run of its stories join one. Then
+  /// each story of it is ordered into it by itself, toward the state its backlog leads to, in the mode the draft chose
+  /// for it, else in the mode UNATTENDED where its work rule offers it, else in the rule's first mode, with the story's
+  /// chosen issues alone; each order is one event RUN_ORDERED of the plan written with its run, and its offers start as
+  /// every offer does, an attended one when the person presses it. An issue whose open blockers all go into one task of
+  /// its own story and repository goes into that task too, whose `issues` are in the order of their blockers and whose
+  /// `prompt` says which comes after which. Any other issue of the plan that only a blocker or a wait not done holds
+  /// back refuses nothing: it waits in its story's run, which is made with no offer where all its issues wait, and the
+  /// planner offers it there by itself once each blocker stands in review or closed. A story refused at its order is
+  /// named in the answer with its refusal, written as one event RUN_ORDERED with the reason ORDER_REFUSED, and the
+  /// others run. A story's issue a person works is left out of its order and stays in the plan, and the story's other
+  /// issues start; a story a person works whole is refused. An issue of no story is ordered the same way, as a story of
+  /// that one issue under the issue's own id, so its order's `run` is the issue; one whose id cannot stand as a
+  /// story's, as a local directory's issue id cannot, is held by the plan and named as IssueOfNoStory. After a stop of
+  /// the planner between the release and an order, the planner's next opening of the project orders each story the
+  /// release left, once. A revision other than `seen` is refused as PlanChanged (409); an end not later than now or
+  /// more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its
+  /// work rule no longer offers, or `deputy` true where the work rules name no role of a deputy, as InvalidSettings
+  /// (400) before anything is written, a wrong end also for a plan the project does not hold; a draft with an open
+  /// check as DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty
+  /// (409); none of them changes anything, but that the release may have made the draft's missing analysis. A draft
+  /// whose only open check is ANALYSIS_NOT_ACCEPTED is refused as DraftAnalysisNotAccepted (409) naming the analysis in
+  /// `parameters.analysis`, and that one check in `parameters.checks` as DraftNotReady names its checks; with other
+  /// checks open it is DraftNotReady naming that check among them. Where the work rules ask for an analysis, the draft
+  /// holds a story and none stands, the release first tries once more to make it; the one made has then to be accepted,
+  /// and where none could be made, the check is ANALYSIS_NOT_MADE with the reason, refused the same way as
+  /// ANALYSIS_NOT_ACCEPTED, the detail saying why. The blockers the draft's analysis set between its issues are written
+  /// to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan
+  /// starts; a refused write is refused as a mark is and releases nothing. A release refused at that write, also
+  /// part-way, or after it takes the blockers it added off each issue again, beside clearing its marks: each issue's
+  /// blockers stand as before, and one the person added meanwhile stays, unless the release added the same one, which
+  /// is taken off. Where it is not known yet what a write became, they are taken off once that is settled, also after a
+  /// restart of the planner. STORY_HELD is judged once more where the plan's start is recorded, so of two releases over
+  /// one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is cleared again. A
+  /// story's order refused because another running plan holds it is named with PlanRunning, its `story` and that
+  /// `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the text field Plan of
+  /// each of its issues that lacks it, checked against the board the draft was judged on; the plan starts only once
+  /// every one of its issues holds it, so no other planner drafts or starts them, and the plan starts only an issue
+  /// whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it wrote is
+  /// cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read in a way
+  /// that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan; ItemChanged
+  /// (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422) naming the
+  /// issue when its field names another plan or holds another text, or naming the field Plan when the project's board
+  /// has none, or the project is kept in a local directory, which keeps no such field; PartlySaved (502) when a part of
+  /// the marks stands and the rest may stand or is held for the owner account; Busy (503) when the project stayed busy;
+  /// Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A release refused after
+  /// its marks were written still tells the project's windows of the board it changed. Answers NoPlan (404) for a plan
+  /// the project does not hold, one that is no draft, and a deleted draft. While the Matrix homeserver is being removed
+  /// from this computer, as Porelo answers it when asked for this release, it answers HomeserverBeingRemoved (409): the
+  /// draft stays a draft, no issue is marked and no order is made. Without the homeserver it answers
+  /// PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503),
+  /// changing nothing. The mock mode keeps no draft and answers NoPlan (404).
   Future<PlanReleased> releasePlan(String project, String plan, PlanReleaseRequest request) => _caller.json(
     'releasePlan',
     'POST',
@@ -8241,6 +8268,8 @@ final class Plan {
     this.ended,
     required this.stories,
     this.placements,
+    this.done,
+    this.agents,
     this.lanes,
     this.tokensUsed,
     required this.calibration,
@@ -8261,6 +8290,8 @@ final class Plan {
       ended: members.optional('ended', PlanReason.fromJson),
       stories: members.required('stories', Members.listOf(PlanStory.fromJson)),
       placements: members.optional('placements', Members.listOf(PlanPlacement.fromJson)),
+      done: members.optional('done', Members.listOf(PlanDone.fromJson)),
+      agents: members.optional('agents', Members.listOf(Members.text)),
       lanes: members.optional('lanes', Members.listOf(PlanLane.fromJson)),
       tokensUsed: members.optional('tokensUsed', Members.whole),
       calibration: members.required('calibration', PlanCalibration.fromJson),
@@ -8291,11 +8322,24 @@ final class Plan {
   /// it stands in review or is closed; ENDED_TIME, its end time passed.
   final PlanReason? ended;
 
-  /// Each story of the plan's scope, then each issue of no story it holds, in the order they joined.
+  /// Each story of the plan's scope and each issue of no story it holds, in the plan's order: as the person's last
+  /// order has them, those it does not name last; while the person set none, the stories first, then the issues of no
+  /// story, each in the order they joined.
   final List<PlanStory> stories;
 
   /// The groups' placements in order, only when asked for with `placements=true`.
   final List<PlanPlacement>? placements;
+
+  /// The work of a running plan that is done, each as it was built, ordered by start; only when asked for with
+  /// `placements=true`, absent for a draft and an ended plan.
+  final List<PlanDone>? done;
+
+  /// The agents the plan's work rules made responsible for repositories when it started, for a draft when it was
+  /// drafted, each name once, in the order the rules name them. A placement's lane has one of these names, or that of a
+  /// repository the rules name no agent for. The list does not change while the plan runs, whether or not an agent has
+  /// work in it now, so the window gives each agent a color that stays. Only when asked for with `placements=true`, for
+  /// a draft and an ended plan too; absent where the work rules name no agent.
+  final List<String>? agents;
 
   /// Each lane's agent's answer from the plan's last analysis: the most sub-agents that make sense for its work. Absent
   /// before a first analysis.
@@ -8314,8 +8358,8 @@ final class Plan {
   /// reviewed is not, nor is a rework that goes on in an open pull request as a new task.
   final String? conversation;
 
-  /// The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where
-  /// several plans are listed.
+  /// The plan's deputy: whether the person has it switched on, whether it runs, when it ran and what it did. A plan
+  /// never waits for it. Absent where the work rules name no role of a deputy, and where several plans are listed.
   final PlanDeputy? deputy;
 
   /// What the plan is placed by now beside the board, whoever set it; absent for a draft and an ended plan, and where
@@ -8332,6 +8376,8 @@ final class Plan {
     'ended': ?ended?.toJson(),
     'stories': [for (final e1 in stories) e1.toJson()],
     if (placements case final v1?) 'placements': [for (final e2 in v1) e2.toJson()],
+    if (done case final v1?) 'done': [for (final e2 in v1) e2.toJson()],
+    'agents': ?agents,
     if (lanes case final v1?) 'lanes': [for (final e2 in v1) e2.toJson()],
     'tokensUsed': ?tokensUsed,
     'calibration': calibration.toJson(),
@@ -8342,7 +8388,7 @@ final class Plan {
 
   @override
   String toString() =>
-      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, lanes, tokensUsed, calibration, conversation, deputy, inputs)';
+      'Plan(id, name, state, revision, bounds, held, ended, stories, placements, done, agents, lanes, tokensUsed, calibration, conversation, deputy, inputs)';
 }
 
 /// What the plan promised a story when it joined the running plan, frozen then.
@@ -8621,17 +8667,38 @@ final class PlanCandidates {
   String toString() => 'PlanCandidates(revision, planField, candidates)';
 }
 
-/// What a plan's deputy did; both lists are empty before its first start.
+/// A plan's deputy, which runs only while the person has it switched on; a draft's says OFF with empty lists.
 final class PlanDeputy {
-  const PlanDeputy({required this.ran, required this.acts});
+  const PlanDeputy({required this.state, this.why, required this.switches, required this.ran, required this.acts});
 
   factory PlanDeputy.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
     return PlanDeputy(
+      state: members.required('state', Members.text),
+      why: members.optional('why', Members.text),
+      switches: members.required('switches', Members.listOf(PlanDeputySwitch.fromJson)),
       ran: members.required('ran', Members.listOf(PlanDeputyRun.fromJson)),
       acts: members.required('acts', Members.listOf(PlanDeputyAct.fromJson)),
     );
   }
+
+  /// OFF: switched off, or the plan is a draft or ended, whatever was switched last, so none is started and no answer
+  /// or report of one is taken. STARTING: switched on, and its task has not called yet. RUNNING: switched on, and its
+  /// task is live. NOT_RUNNING: switched on, and none is live for the reason `why` names, one that fell silent
+  /// included; one starts by itself once the reason is gone, and the plan goes on meanwhile. Whatever the state but
+  /// RUNNING, the last of `ran` without `until` may be a task that is stopped and not gone yet, which takes no part any
+  /// more.
+  ///
+  /// One of [PlanDeputyState], or a word this code does not know.
+  final String state;
+
+  /// Why it does not run, in plain words for the person, never empty, Porelo's own words at its end where Porelo
+  /// refused the start; the planner adds no name, no account and no path of its own. Present exactly with NOT_RUNNING.
+  final String? why;
+
+  /// Each time the person switched it on or off, in their order; the plan's end is none of them. Of a long history the
+  /// oldest entries may be dropped, as of `ran` and `acts`, so `state` alone says what holds now.
+  final List<PlanDeputySwitch> switches;
 
   /// Each time it ran, in their order.
   final List<PlanDeputyRun> ran;
@@ -8640,12 +8707,15 @@ final class PlanDeputy {
   final List<PlanDeputyAct> acts;
 
   Map<String, Object?> toJson() => {
+    'state': state,
+    'why': ?why,
+    'switches': [for (final e1 in switches) e1.toJson()],
     'ran': [for (final e1 in ran) e1.toJson()],
     'acts': [for (final e1 in acts) e1.toJson()],
   };
 
   @override
-  String toString() => 'PlanDeputy(ran, acts)';
+  String toString() => 'PlanDeputy(state, why, switches, ran, acts)';
 }
 
 /// One act of a plan's deputy: an answer, with `answer` alone, or a report, with `finding` and `outcome`.
@@ -8686,6 +8756,25 @@ final class PlanDeputyAct {
 
   @override
   String toString() => 'PlanDeputyAct(at, issue, answer, finding, outcome)';
+}
+
+/// Whether the plan's deputy is to be switched on. It carries no revision, since it sets one value whole and the plan's
+/// revision moves on by itself.
+final class PlanDeputyRequest {
+  const PlanDeputyRequest({required this.on});
+
+  factory PlanDeputyRequest.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDeputyRequest(on: members.required('on', Members.flag));
+  }
+
+  /// True switches it on, false off.
+  final bool on;
+
+  Map<String, Object?> toJson() => {'on': on};
+
+  @override
+  String toString() => 'PlanDeputyRequest(on)';
 }
 
 /// One time a plan's deputy ran.
@@ -8730,6 +8819,134 @@ final class PlanDeputyRun {
 
   @override
   String toString() => 'PlanDeputyRun(since, until, weaker, runtime, lacks)';
+}
+
+/// The known words; a later version may add one.
+abstract final class PlanDeputyState {
+  static const off = 'OFF';
+  static const starting = 'STARTING';
+  static const running = 'RUNNING';
+  static const notRunning = 'NOT_RUNNING';
+
+  static const values = [off, starting, running, notRunning];
+}
+
+/// One time the person switched a plan's deputy.
+final class PlanDeputySwitch {
+  const PlanDeputySwitch({required this.at, required this.on});
+
+  factory PlanDeputySwitch.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDeputySwitch(at: members.required('at', Members.text), on: members.required('on', Members.flag));
+  }
+
+  final String at;
+
+  /// True for on, false for off.
+  final bool on;
+
+  Map<String, Object?> toJson() => {'at': at, 'on': on};
+
+  @override
+  String toString() => 'PlanDeputySwitch(at, on)';
+}
+
+/// One issue's work that landed, over the one task of the plan that built or reworked it. An issue built and then
+/// reworked has one each. A reading has none, nor has an issue done without a task of this plan.
+final class PlanDone {
+  const PlanDone({
+    required this.group,
+    required this.issue,
+    this.shortName,
+    this.title,
+    this.size,
+    this.link,
+    required this.lane,
+    this.subLane,
+    this.repository,
+    required this.start,
+    required this.end,
+  });
+
+  factory PlanDone.fromJson(Object? document, [String place = '']) {
+    final members = Members.of(document, place);
+    return PlanDone(
+      group: members.required('group', Members.text),
+      issue: members.required('issue', Members.text),
+      shortName: members.optional('shortName', Members.text),
+      title: members.optional('title', Members.text),
+      size: members.optional('size', Members.text),
+      link: members.optional('link', Members.text),
+      lane: members.required('lane', Members.text),
+      subLane: members.optional('subLane', Members.text),
+      repository: members.optional('repository', Members.text),
+      start: members.required('start', Members.text),
+      end: members.required('end', Members.text),
+    );
+  }
+
+  /// The group the issue has among the placements.
+  final String group;
+
+  final String issue;
+
+  /// The issue's short name; absent where the board does not hold it.
+  final String? shortName;
+
+  /// The issue's title as the tracker holds it; absent where the planner does not hold it.
+  final String? title;
+
+  /// The issue's size; absent where it has none.
+  ///
+  /// One of [PlanDoneSize], or a word this code does not know.
+  final String? size;
+
+  /// The issue on the tracker; absent where the planner does not hold it.
+  final String? link;
+
+  /// The lane its task worked on, named as a placement's.
+  final String lane;
+
+  /// The sub-lane it stands on, named as a placement's; absent on the agent's own row. No two of the plan's done work
+  /// stand on one sub-lane at once.
+  final String? subLane;
+
+  /// The repository whose task worked it, by its name; absent where the planner names none.
+  final String? repository;
+
+  /// When its task started.
+  final String start;
+
+  /// When its task ended; the work is done since it landed, which may be later.
+  final String end;
+
+  Map<String, Object?> toJson() => {
+    'group': group,
+    'issue': issue,
+    'shortName': ?shortName,
+    'title': ?title,
+    'size': ?size,
+    'link': ?link,
+    'lane': lane,
+    'subLane': ?subLane,
+    'repository': ?repository,
+    'start': start,
+    'end': end,
+  };
+
+  @override
+  String toString() => 'PlanDone(group, issue, shortName, title, size, link, lane, subLane, repository, start, end)';
+}
+
+/// The known words; a later version may add one.
+abstract final class PlanDoneSize {
+  static const xs = 'XS';
+  static const s = 'S';
+  static const m = 'M';
+  static const l = 'L';
+  static const xl = 'XL';
+
+  static const values = [xs, s, m, l, xl];
 }
 
 /// A plan's draft with its open checks on the board as last read, and its plan placed on that board. Nothing of it
@@ -8988,13 +9205,15 @@ final class PlanDraftModes {
 }
 
 /// What a release of the draft has to name, as its orders would make them on the board as last read, counted by the
-/// rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack` and `laterTasks`
-/// together. A story whose order would be refused counts nothing.
+/// rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack`, `laterTasks`,
+/// `deputyStarts` and `assistantStarts` together. A story whose order would be refused counts nothing.
 final class PlanDraftRelease {
   const PlanDraftRelease({
     required this.firstTasks,
     required this.heldBack,
     required this.laterTasks,
+    required this.deputyStarts,
+    required this.assistantStarts,
     this.releaseRepositories,
     this.wholeProject,
     required this.byPerson,
@@ -9006,6 +9225,8 @@ final class PlanDraftRelease {
       firstTasks: members.required('firstTasks', Members.whole),
       heldBack: members.required('heldBack', Members.whole),
       laterTasks: members.required('laterTasks', Members.whole),
+      deputyStarts: members.required('deputyStarts', Members.whole),
+      assistantStarts: members.required('assistantStarts', Members.whole),
       releaseRepositories: members.optional('releaseRepositories', Members.listOf(ReleaseRepository.fromJson)),
       wholeProject: members.optional('wholeProject', Members.flag),
       byPerson: members.required('byPerson', Members.listOf(Members.text)),
@@ -9013,8 +9234,7 @@ final class PlanDraftRelease {
   }
 
   /// The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one
-  /// task working an issue with its blockers counted once, and the first start of the plan's deputy and of its
-  /// assistant, each where the work rules name one.
+  /// task working an issue with its blockers counted once.
   final int firstTasks;
 
   /// The first tasks of its issues a blocker or a wait holds back until it is done.
@@ -9022,8 +9242,16 @@ final class PlanDraftRelease {
 
   /// Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow
   /// each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further
-  /// round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one.
+  /// round.
   final int laterTasks;
+
+  /// The starts of the plan's deputy over the time the plan is to run, also while it is switched off; 0 where the work
+  /// rules name no deputy. They stand in no other count.
+  final int deputyStarts;
+
+  /// The starts of the plan's assistant over the time the plan is to run; 0 where the work rules name none. They stand
+  /// in no other count.
+  final int assistantStarts;
 
   /// The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs;
   /// absent where a task's repository cannot be told.
@@ -9040,6 +9268,8 @@ final class PlanDraftRelease {
     'firstTasks': firstTasks,
     'heldBack': heldBack,
     'laterTasks': laterTasks,
+    'deputyStarts': deputyStarts,
+    'assistantStarts': assistantStarts,
     if (releaseRepositories case final v1?) 'releaseRepositories': [for (final e2 in v1) e2.toJson()],
     'wholeProject': ?wholeProject,
     'byPerson': byPerson,
@@ -9047,7 +9277,7 @@ final class PlanDraftRelease {
 
   @override
   String toString() =>
-      'PlanDraftRelease(firstTasks, heldBack, laterTasks, releaseRepositories, wholeProject, byPerson)';
+      'PlanDraftRelease(firstTasks, heldBack, laterTasks, deputyStarts, assistantStarts, releaseRepositories, wholeProject, byPerson)';
 }
 
 /// A draft's issues, in the person's order, the work modes the person chose, and the draft's revision the person saw.
@@ -9178,6 +9408,8 @@ abstract final class PlanEventKind {
   static const boundChanged = 'BOUND_CHANGED';
   static const inputChanged = 'INPUT_CHANGED';
   static const planRenamed = 'PLAN_RENAMED';
+  static const deputySwitchedOn = 'DEPUTY_SWITCHED_ON';
+  static const deputySwitchedOff = 'DEPUTY_SWITCHED_OFF';
   static const draftChanged = 'DRAFT_CHANGED';
   static const runOrdered = 'RUN_ORDERED';
   static const placed = 'PLACED';
@@ -9204,6 +9436,8 @@ abstract final class PlanEventKind {
     boundChanged,
     inputChanged,
     planRenamed,
+    deputySwitchedOn,
+    deputySwitchedOff,
     draftChanged,
     runOrdered,
     placed,
@@ -9269,15 +9503,15 @@ final class PlanHeldReason {
 
   /// STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which
   /// is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read
-  /// (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live.
-  /// RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached
-  /// now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself.
-  /// FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it
-  /// passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free;
-  /// `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts
-  /// Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because
-  /// the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's
-  /// starts, which start by themselves once the person signed it in. Each such agent is a reason of its own.
+  /// (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. RECORDS_UNREAD: Porelo's task records are not
+  /// read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that
+  /// plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not
+  /// offer a function the plans' work needs, `text` names each; it passes by itself once they are offered.
+  /// MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person
+  /// may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and
+  /// passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no sign-in on this
+  /// machine for the provider of its model; it keeps only that agent's starts, which start by themselves once the
+  /// person signed it in. Each such agent is a reason of its own.
   ///
   /// One of [PlanHeldReasonCode], or a word this code does not know.
   final String code;
@@ -9307,7 +9541,6 @@ abstract final class PlanHeldReasonCode {
   static const startsHeld = 'STARTS_HELD';
   static const vaultLocked = 'VAULT_LOCKED';
   static const usageReached = 'USAGE_REACHED';
-  static const noDeputy = 'NO_DEPUTY';
   static const recordsUnread = 'RECORDS_UNREAD';
   static const conversationUnreachable = 'CONVERSATION_UNREACHABLE';
   static const functionNotOffered = 'FUNCTION_NOT_OFFERED';
@@ -9318,7 +9551,6 @@ abstract final class PlanHeldReasonCode {
     startsHeld,
     vaultLocked,
     usageReached,
-    noDeputy,
     recordsUnread,
     conversationUnreachable,
     functionNotOffered,
@@ -10743,9 +10975,10 @@ final class PlanReason {
   String toString() => 'PlanReason(code, text)';
 }
 
-/// Releases the draft the person saw, with the end and the bound on tokens the person read.
+/// Releases the draft the person saw, with the end and the bound on tokens the person read, and with the deputy
+/// switched on or off.
 final class PlanReleaseRequest {
-  const PlanReleaseRequest({required this.seen, required this.end, required this.tokens});
+  const PlanReleaseRequest({required this.seen, required this.end, required this.tokens, required this.deputy});
 
   factory PlanReleaseRequest.fromJson(Object? document, [String place = '']) {
     final members = Members.of(document, place);
@@ -10753,6 +10986,7 @@ final class PlanReleaseRequest {
       seen: members.required('seen', PlanSeen.fromJson),
       end: members.required('end', Members.text),
       tokens: members.required('tokens', Members.whole),
+      deputy: members.required('deputy', Members.flag),
     );
   }
 
@@ -10766,10 +11000,14 @@ final class PlanReleaseRequest {
   /// used it starts nothing more, and tasks at work go on.
   final int tokens;
 
-  Map<String, Object?> toJson() => {'seen': seen.toJson(), 'end': end, 'tokens': tokens};
+  /// Whether the plan starts with its deputy switched on, false where the person did not ask for one; true is refused
+  /// as InvalidSettings where the work rules name no role of a deputy.
+  final bool deputy;
+
+  Map<String, Object?> toJson() => {'seen': seen.toJson(), 'end': end, 'tokens': tokens, 'deputy': deputy};
 
   @override
-  String toString() => 'PlanReleaseRequest(seen, end, tokens)';
+  String toString() => 'PlanReleaseRequest(seen, end, tokens, deputy)';
 }
 
 /// A released plan as it started, with what became of the order of each of its stories and issues of no story.
@@ -11245,8 +11483,8 @@ abstract final class PlanState {
 
 /// The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every
 /// issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the
-/// plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the
-/// stock has left.
+/// plan. Without a key left for the deputy or the assistant the plan goes on without it. Issues a split makes take only
+/// keys the stock has left.
 final class PlanStock {
   const PlanStock({
     required this.plan,
@@ -11277,8 +11515,8 @@ final class PlanStock {
   final bool needsYou;
 
   /// How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's
-  /// deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker
-  /// counts from the release on.
+  /// deputy, also while it is switched off, and its assistant may still draw until the plan ends; the first task of an
+  /// issue that waits for a blocker counts from the release on.
   final int keysWanted;
 
   /// The certified keys left in the stock; absent where Porelo did not say, which is never none.

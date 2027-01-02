@@ -18,17 +18,17 @@ import org.jspecify.annotations.Nullable;
  * @param code STARTS_HELD: the account's unattended starts are held, `holds` names each, or none
  *     where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is
  *     locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage
- *     limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records
- *     are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's
- *     words, which keeps that plan's tasks that start in its chat and passes by itself.
- *     FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs,
- *     `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the
- *     person's memory on the host is free; `text` says in Porelo's words what the person may use,
- *     what is in use and what is free. It keeps only the starts Porelo refused for it, stops no
- *     other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent
- *     `agent` names has no sign-in on this machine for the provider of its model; it keeps only
- *     that agent's starts, which start by themselves once the person signed it in. Each such agent
- *     is a reason of its own.
+ *     limit is reached. RECORDS_UNREAD: Porelo's task records are not read yet.
+ *     CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps
+ *     that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this
+ *     machine's Porelo does not offer a function the plans' work needs, `text` names each; it
+ *     passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on
+ *     the host is free; `text` says in Porelo's words what the person may use, what is in use and
+ *     what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes
+ *     by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no
+ *     sign-in on this machine for the provider of its model; it keeps only that agent's starts,
+ *     which start by themselves once the person signed it in. Each such agent is a reason of its
+ *     own.
  * @param text The reason in words.
  * @param holds For STARTS_HELD, each hold of the account's starts, Porelo's after a restart
  *     included; empty otherwise.
@@ -117,9 +117,6 @@ public record PlanHeldReason(
 
         /** USAGE_REACHED. */
         public static final String USAGE_REACHED = "USAGE_REACHED";
-
-        /** NO_DEPUTY. */
-        public static final String NO_DEPUTY = "NO_DEPUTY";
 
         /** RECORDS_UNREAD. */
         public static final String RECORDS_UNREAD = "RECORDS_UNREAD";

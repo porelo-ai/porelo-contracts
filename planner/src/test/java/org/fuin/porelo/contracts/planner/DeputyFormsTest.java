@@ -2,6 +2,7 @@ package org.fuin.porelo.contracts.planner;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import org.fuin.porelo.contracts.base.Fault;
 import org.fuin.porelo.contracts.base.Json;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,8 +38,11 @@ class DeputyFormsTest {
     @ValueSource(
             strings = {
                 "",
-                ",\"deputy\":{\"ran\":[],\"acts\":[]}",
-                ",\"deputy\":{\"ran\":[{\"since\":\"2026-05-04T09:00:00Z\",\"until\":\"2026-05-04T10:00:00Z\"},"
+                ",\"deputy\":{\"state\":\"OFF\",\"switches\":[],\"ran\":[],\"acts\":[]}",
+                ",\"deputy\":{\"state\":\"NOT_RUNNING\",\"why\":\"w\","
+                        + "\"switches\":[{\"at\":\"2026-05-04T08:59:00Z\",\"on\":true}],\"ran\":[],\"acts\":[]}",
+                ",\"deputy\":{\"state\":\"OFF\",\"switches\":[{\"at\":\"2026-05-04T08:59:00Z\",\"on\":true},"
+                        + "{\"at\":\"2026-05-04T10:31:00Z\",\"on\":false}],\"ran\":[{\"since\":\"2026-05-04T09:00:00Z\",\"until\":\"2026-05-04T10:00:00Z\"},"
                         + "{\"since\":\"2026-05-04T10:10:00Z\"}],\"acts\":[{\"at\":\"2026-05-04T09:30:00Z\","
                         + "\"issue\":\"web#1\",\"answer\":\"RETRY_START\"},{\"at\":\"2026-05-04T10:30:00Z\","
                         + "\"issue\":\"web#2\",\"finding\":\"STALLED\",\"outcome\":\"STOPPED\"}]}"
@@ -57,6 +61,43 @@ class DeputyFormsTest {
                 .as("its deputy as sent")
                 .endsWith(more + "}")
                 .matches(text -> text.contains("\"deputy\"") == !more.isEmpty(), "none told");
+    }
+
+    @Test
+    void aDraftCountsTheStartsOfItsDeputyAndAssistantByThemselves() {
+        final String json =
+                "{\"firstTasks\":2,\"heldBack\":1,\"laterTasks\":4,\"deputyStarts\":2,"
+                        + "\"assistantStarts\":1,\"byPerson\":[]}";
+        final PlanDraftRelease release = PlanDraftRelease.read(Json.parseExact(json)).orThrow();
+        assertThat(release.deputyStarts()).as("the deputy's").isEqualTo(2);
+        assertThat(release.assistantStarts()).as("the assistant's").isEqualTo(1);
+        assertThat(Json.write(release.toDocument())).as("the counts as sent").isEqualTo(json);
+    }
+
+    @Test
+    void aReleaseThatDoesNotSayWhetherTheDeputyIsOnIsRefused() {
+        final String release =
+                "{\"seen\":{\"revision\":3},\"end\":\"2026-05-04T20:00:00Z\",\"tokens\":5000000";
+        assertThat(PlanReleaseRequest.readDraft(Json.parseExact(release + "}")).faults())
+                .as("a caller that does not know the switch")
+                .containsExactly(new Fault("deputy", Fault.Kind.MISSING));
+        final String on = release + ",\"deputy\":true}";
+        final PlanReleaseRequest read = PlanReleaseRequest.read(Json.parseExact(on)).orThrow();
+        assertThat(read.deputy()).as("switched on").isTrue();
+        assertThat(Json.write(read.toDocument())).as("the release as sent").isEqualTo(on);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"DEPUTY_SWITCHED_ON", "DEPUTY_SWITCHED_OFF"})
+    void aPlansEventSaysThatItsDeputyWasSwitched(final String kind) {
+        final String json =
+                "{\"revision\":4,\"at\":\"2026-05-04T08:59:00Z\",\"kind\":\""
+                        + kind
+                        + "\",\"maker\":{\"kind\":\"PERSON\"},\"reason\":{\"code\":\""
+                        + kind
+                        + "\",\"text\":\"t\"},\"subject\":\"p1\",\"change\":{}}";
+        final PlanEvent event = PlanEvent.read(Json.parseExact(json)).orThrow();
+        assertThat(Json.write(event.toDocument())).as("the event as sent").isEqualTo(json);
     }
 
     @Test

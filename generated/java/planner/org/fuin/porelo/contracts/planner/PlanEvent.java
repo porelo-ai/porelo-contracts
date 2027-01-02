@@ -148,6 +148,12 @@ public record PlanEvent(
         /** PLAN_RENAMED. */
         public static final String PLAN_RENAMED = "PLAN_RENAMED";
 
+        /** DEPUTY_SWITCHED_ON. */
+        public static final String DEPUTY_SWITCHED_ON = "DEPUTY_SWITCHED_ON";
+
+        /** DEPUTY_SWITCHED_OFF. */
+        public static final String DEPUTY_SWITCHED_OFF = "DEPUTY_SWITCHED_OFF";
+
         /** DRAFT_CHANGED. */
         public static final String DRAFT_CHANGED = "DRAFT_CHANGED";
 

@@ -43,6 +43,7 @@ is answered with
   on, for the person without one since they last marked it as read.
 - **A plan's deputy**: `/plans/{plan}/work` and `/plans/{plan}/watch` show a task what waits and what runs in its plan;
   `/plans/{plan}/issues/{issue}/needs-you` takes its answer, and `/plans/{plan}/tasks/{task}/report` its finding.
+  It runs only while the person has it switched on: at the release, or by `PUT /plans/{plan}/deputy`.
 - **A plan's assistant**: `POST /plans/{plan}/inputs` changes one input of its running plan, and
   `/plans/{plan}/stories/{story}/split` makes new issues of a story. Both need the right `plan`.
 - **The person's assistant**: `POST /assistant` starts a task that talks with the person and changes the board for them.
@@ -79,6 +80,9 @@ While it is `HELD`, `ending` says what to do:
 - **`weaker`, `runtime` and `lacks` of a task are the words of Porelo's record.** An absent `weaker` reads as true, and an
   absent `runtime` or `lacks` as not known, never as protected. An agent of an analysis without a `task` has not started,
   and its absent members say nothing.
+- **A plan never waits for its deputy.** `deputy.state` says whether it is switched on and runs, and `why` what it waits
+  for. After a switch-off its task may stand for a while: the last of `ran` then has no `until`, and every write of it is
+  refused, on the board too.
 - **A change says what the person saw.** `seen` carries the version of each item it touches. If one has changed since,
   the answer is `ItemChanged`; read again and ask the person.
 - **An id has the form its tracker gives it**, such as `web#12` or `NOMBA-123456`. Compare it as a whole and take

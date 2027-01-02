@@ -6,9 +6,9 @@ import "@typespec/json-schema";
 using Http;
 using OpenAPI;
 
-/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right. GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
+/** Serves a project's planning board - its workflow, stories and issues kept in a tracker or in a local directory - to the person's programs on the same computer. The planner listens on no port, only on two Unix sockets in porelo-planner of the account's runtime directory (XDG_RUNTIME_DIR, else /run/user/<uid>), the folder of mode 0700 and each socket of mode 0600, so only the account reaches them; the caller is fixed by the socket a call came through, never by a header. planner.sock is the person's: every operation is served there, with no token and no signature, and every call over it is the person's. tasks.sock is the tasks': it serves GET /run without a signature and, with a task's signature, the operations marked `x-mcp: true` whose path names a project, but those marked `x-porelo-task` too, and GET /openapi; a call there without a valid signature answers 401, one of any other operation 403 NotForAgents, as said below, and a call over either socket answers 401 with an empty body when its body is larger than 1056672 bytes, the longest title and text a request takes with their JSON; a call may take fewer, as it says, and attachFile alone takes more, a file of at most 25000000 bytes, a larger one answered 413 AttachmentTooLarge. Every call sends `Host: localhost`, the one value taken. A Porelo task calls in the task form: `Porelo-Task-Signature: porelo-service-planner-task-request-1;t=<time>;n=<nonce>;s=<sshsig>`: the UTC time in seconds in decimal, no leading zero, at most 60 s off the planner's clock; 16 random bytes as nonce, each taken once; and an OpenSSH signature (SSHSIG) in the namespace porelo-service-planner, made with the task's key and carrying its certificate. Nonce and signature are base64url without padding, in their one canonical form. It signs the ASCII label porelo-service-planner-task-request-1 and one zero byte, then each of these fields as its length in four bytes, big endian, and its bytes - the method, the raw request target as sent (the path and, when there is one, `?` and the raw query), the Host header (localhost), the Content-Type header (empty when absent), the SHA-256 of the body as sent (of no bytes when absent), the time as in the header and the nonce - and last the run field: the SHA-256 of the 32 bytes GET /run answers on tasks.sock, new at each start of the planner, which binds the signature to this run, so a signature made for an earlier run answers 401 NotCertified and its signer asks GET /run again. A request with two such headers, with an Authorization header, with a Host other than localhost, or with a malformed or late signature answers 401 with an empty body. The signature's key is an OpenSSH user certificate whose one principal is `task:<project>:<task>`; that project must be the one in the path, and for GET /openapi, which names none, it is the project judged for. A signature without such a certificate, with not exactly one such principal, or of another project than the path's answers 401 NotCertified before Porelo is asked. porelod then judges the signature for that project over its socket (VerifySignature, service planner): the certificate issued by a key that certifies the project's tasks, the organization's for its project or in a project of no organization that of the person's own identity card, and valid now. A signature Porelo refuses answers 401 NotCertified with Porelo's reason, and so does one Porelo cannot judge, because porelod does not answer, saying so; the window's calls go on either way. A task may call only the operations marked `x-mcp: true` whose path names a project, and GET /openapi; any other operation answers 403 NotForAgents before its body is read, GET /plans among them, which names no project to hold a task's certificate to and would read every project's plans. An operation marked `x-porelo-task` with `false` and the reason is not for a task either, though its `x-mcp` is true for an agent that calls for the person over planner.sock: a task's call of it answers 403 NotForAgents before its body is read, and porelo-mcp offers it to no task. Of the operations a task may call, it is served those its grant and the project's file allow: each says in `x-mcp-access` whether it is `read`, which writes nothing to the tracker or to a plan, though it may have the planner read the tracker anew, or `write`; the planner names the operation and its access to Porelo with each call, and one Porelo does not allow answers 403 OperationNotGranted. The planner itself answers so to a task whose role holds the right `plan`, for every `write` that does not need that right, and to a deputy the person switched off, for every `write` but answerNeedsYou and reportTask, which answer it NotThisPlan (404). GET /openapi is no operation in this sense and open to every certified task. While Porelo verifies four task calls, a further one answers 503 VerifierBusy at once, with `Retry-After: 1`, and asks no porelod. A task never puts an issue or a story into a closed state of the workflow, nor into a state behind a reading state: one later in the workflow's order than the first reading state, the state of a work rule whose role reads, such as Reading. Judged is each state the call names, the destination and those passed on the way, wherever the item stands, for a new issue as for one that stands; while the project's work rules are not read, every state a task names is refused. Such an item answers 403 PersonOnly before it is judged - in moveIssues and applyBoardChange as that item's refusal alone, the batch's other items going on, in createIssue as the call's answer. One task may do more, the person's assistant, which startAssistant starts: it puts an issue or a story that stands into a closed state other than the workflow's first, which rejects it, and one that stands or a new issue into an open state behind a reading state, while the work rules are read. Never into the first closed state, which completes the work, so in a workflow of one closed state it closes nothing; and it makes no new issue in a closed state. The planner knows it by the exact key it started it under in that project, while Porelo's list of tasks names it: an assistant that ended or was replaced, a task of a like name or key, a plan's assistant and a task the list does not name are bound as every other, and while the list cannot be read such a call answers TasksUnreadable. That is judged when the call is taken: a save queued then is written also after the task ended. Its move has the effects of the person's own, so work of a released plan that waited for the item may start; it answers no reading and approves no push. What a task's call writes names its caller `task:<project>:<task>`: the save's line in the planner's log, and in a tracker's store one comment per write on each issue or story it changed, made as soon as that write stands, opening with `<!-- porelo:caller -->` and naming the caller and what changed, a move from the state the item stood in right before it (a move into that same state is named nowhere); a comment the task writes itself opens with its task's name and holds no `<!--`. A call that fails on a fault the planner answers by no other name answers 500 with the problem `urn:porelo-planner:Unexpected` and fixed words, the same for every such fault; the planner's log names the cause. */
 @service(#{ title: "Porelo Planner" })
-@info(#{ version: "8.4" })
+@info(#{ version: "9.0" })
 @server(
   "http://localhost",
   "Over the Unix socket planner.sock (the person) or tasks.sock (a task), never a port."
@@ -48,6 +48,11 @@ scalar RunBytes extends string;
 /** The name of a project or a repository. */
 @pattern("^[a-z0-9][a-z0-9._-]{0,99}$")
 scalar Name extends string;
+
+/** The name of an agent the work rules make responsible for repositories, such as `Planner`, written as a placement's `lane` names it. */
+@minLength(1)
+@maxLength(255)
+scalar PlanAgentName extends string;
 
 /** A story's identifier, as the project's tracker or its local store names it, such as `web#502` or `NOMBA-123456`: a letter or digit first, then letters, digits, `.`, `_`, `#` and `-`, without `..`, at most 128 characters. Only the store knows its form, so a reader compares it as a whole and takes nothing out of it; the order is its `sortKey`, the short form to show its `shortName`. */
 @pattern("^(?!.*\\.\\.)[A-Za-z0-9][A-Za-z0-9._#-]{0,127}$")
@@ -2016,14 +2021,13 @@ model HeldGroup {
 model PlanHeldReason {
   ...Record<never>;
 
-  /** STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. NO_DEPUTY: the deputy is not live. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's starts, which start by themselves once the person signed it in. Each such agent is a reason of its own. */
+  /** STARTS_HELD: the account's unattended starts are held, `holds` names each, or none where Porelo did not say, which is never read as no hold. VAULT_LOCKED: the Porelo-Vault is locked; the placements rest on the last read (`placedAt`). USAGE_REACHED: the agents' usage limit is reached. RECORDS_UNREAD: Porelo's task records are not read yet. CONVERSATION_UNREACHABLE: a plan's chat cannot be reached now, in Porelo's words, which keeps that plan's tasks that start in its chat and passes by itself. FUNCTION_NOT_OFFERED: this machine's Porelo does not offer a function the plans' work needs, `text` names each; it passes by itself once they are offered. MEMORY_SHORT: too little of the person's memory on the host is free; `text` says in Porelo's words what the person may use, what is in use and what is free. It keeps only the starts Porelo refused for it, stops no other offer and passes by itself. SIGN_IN_NEEDED: Porelo refused a start because the agent `agent` names has no sign-in on this machine for the provider of its model; it keeps only that agent's starts, which start by themselves once the person signed it in. Each such agent is a reason of its own. */
   @extension(
     "x-porelo-words",
     #[
       "STARTS_HELD",
       "VAULT_LOCKED",
       "USAGE_REACHED",
-      "NO_DEPUTY",
       "RECORDS_UNREAD",
       "CONVERSATION_UNREACHABLE",
       "FUNCTION_NOT_OFFERED",
@@ -2618,7 +2622,7 @@ model PlanBoundReached {
   @minValue(0) used?: int64;
 }
 
-/** The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the assistant the plan goes on without it. Issues a split makes take only keys the stock has left. */
+/** The stock of certified keys of a running plan, whose purpose is `planner/<plan>`: the tasks of every story and every issue of no story of the plan draw from it, and so do the plan's deputy and its assistant, and it ends with the plan. Without a key left for the deputy or the assistant the plan goes on without it. Issues a split makes take only keys the stock has left. */
 model PlanStock {
   /** The plan's id, as getPlans names it. */
   @pattern("^[a-z0-9-]{1,64}$") plan: string;
@@ -2626,7 +2630,7 @@ model PlanStock {
   /** Whether an issue of the plan's runs waits for a key, as no released task is left or its repository is not released: one item that asks the person for the whole plan, in place of an item for each such issue. */
   needsYou: boolean;
 
-  /** How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy and its assistant still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on. */
+  /** How many certified keys the stock is to hold, the sum of `keysWanted` of the plan's runs and what the plan's deputy, also while it is switched off, and its assistant may still draw until the plan ends; the first task of an issue that waits for a blocker counts from the release on. */
   @minValue(0) @maxValue(2147483647) keysWanted: int64;
 
   /** The certified keys left in the stock; absent where Porelo did not say, which is never none. */
@@ -4293,6 +4297,41 @@ model PlanPlacement {
   tasks?: PlanPlacementTask[];
 }
 
+/** One issue's work that landed, over the one task of the plan that built or reworked it. An issue built and then reworked has one each. A reading has none, nor has an issue done without a task of this plan. */
+model PlanDone {
+  /** The group the issue has among the placements. */
+  group: string;
+
+  issue: IssueId;
+
+  /** The issue's short name; absent where the board does not hold it. */
+  shortName?: ShortName;
+
+  /** The issue's title as the tracker holds it; absent where the planner does not hold it. */
+  @maxLength(300) title?: string;
+
+  /** The issue's size; absent where it has none. */
+  @extension("x-porelo-words", #["XS", "S", "M", "L", "XL"]) size?: string;
+
+  /** The issue on the tracker; absent where the planner does not hold it. */
+  @format("uri") link?: string;
+
+  /** The lane its task worked on, named as a placement's. */
+  lane: string;
+
+  /** The sub-lane it stands on, named as a placement's; absent on the agent's own row. No two of the plan's done work stand on one sub-lane at once. */
+  @minLength(1) @maxLength(64) subLane?: string;
+
+  /** The repository whose task worked it, by its name; absent where the planner names none. */
+  @minLength(1) @maxLength(255) repository?: string;
+
+  /** When its task started. */
+  @format("date-time") start: string;
+
+  /** When its task ended; the work is done since it landed, which may be later. */
+  @format("date-time") end: string;
+}
+
 /** A project's plans, in the order they started, the oldest first. */
 model PlanList {
   plans: PlanListed[];
@@ -4413,11 +4452,17 @@ model Plan {
   /** Why the plan ended, for an ended plan alone: ENDED_BY_PERSON, the person ended it; ENDED_REVIEWED, every issue of it stands in review or is closed; ENDED_TIME, its end time passed. */
   ended?: PlanReason;
 
-  /** Each story of the plan's scope, then each issue of no story it holds, in the order they joined. */
+  /** Each story of the plan's scope and each issue of no story it holds, in the plan's order: as the person's last order has them, those it does not name last; while the person set none, the stories first, then the issues of no story, each in the order they joined. */
   stories: PlanStory[];
 
   /** The groups' placements in order, only when asked for with `placements=true`. */
   placements?: PlanPlacement[];
+
+  /** The work of a running plan that is done, each as it was built, ordered by start; only when asked for with `placements=true`, absent for a draft and an ended plan. */
+  done?: PlanDone[];
+
+  /** The agents the plan's work rules made responsible for repositories when it started, for a draft when it was drafted, each name once, in the order the rules name them. A placement's lane has one of these names, or that of a repository the rules name no agent for. The list does not change while the plan runs, whether or not an agent has work in it now, so the window gives each agent a color that stays. Only when asked for with `placements=true`, for a draft and an ended plan too; absent where the work rules name no agent. */
+  @minItems(1) agents?: PlanAgentName[];
 
   /** Each lane's agent's answer from the plan's last analysis: the most sub-agents that make sense for its work. Absent before a first analysis. */
   @maxItems(100) lanes?: PlanLane[];
@@ -4430,7 +4475,7 @@ model Plan {
   /** The name of the plan's chat within its project, `plan-<plan id>`, which the window opens in the person's own client; in every answer of a plan but a draft's, which has no chat, and that of a plan whose id is too long to name one. The plan's new tasks are in it, the readers of landed work among them; a reader of work nobody has reviewed is not, nor is a rework that goes on in an open pull request as a new task. */
   @pattern("^[a-z][a-z0-9-]{0,47}$") conversation?: string;
 
-  /** The plan's deputy: when it ran and what it did. Absent where the work rules name no role of a deputy, and where several plans are listed. */
+  /** The plan's deputy: whether the person has it switched on, whether it runs, when it ran and what it did. A plan never waits for it. Absent where the work rules name no role of a deputy, and where several plans are listed. */
   deputy?: PlanDeputy;
 
   /** What the plan is placed by now beside the board, whoever set it; absent for a draft and an ended plan, and where several plans are listed. */
@@ -4461,13 +4506,34 @@ model PlanRemaining {
   @format("date-time") at: string;
 }
 
-/** What a plan's deputy did; both lists are empty before its first start. */
+/** A plan's deputy, which runs only while the person has it switched on; a draft's says OFF with empty lists. */
 model PlanDeputy {
+  /** OFF: switched off, or the plan is a draft or ended, whatever was switched last, so none is started and no answer or report of one is taken. STARTING: switched on, and its task has not called yet. RUNNING: switched on, and its task is live. NOT_RUNNING: switched on, and none is live for the reason `why` names, one that fell silent included; one starts by itself once the reason is gone, and the plan goes on meanwhile. Whatever the state but RUNNING, the last of `ran` without `until` may be a task that is stopped and not gone yet, which takes no part any more. */
+  @extension(
+    "x-porelo-words",
+    #["OFF", "STARTING", "RUNNING", "NOT_RUNNING"]
+  )
+  state: string;
+
+  /** Why it does not run, in plain words for the person, never empty, Porelo's own words at its end where Porelo refused the start; the planner adds no name, no account and no path of its own. Present exactly with NOT_RUNNING. */
+  why?: string;
+
+  /** Each time the person switched it on or off, in their order; the plan's end is none of them. Of a long history the oldest entries may be dropped, as of `ran` and `acts`, so `state` alone says what holds now. */
+  switches: PlanDeputySwitch[];
+
   /** Each time it ran, in their order. */
   ran: PlanDeputyRun[];
 
   /** Each answer and each report, in their order; a report of a task with several issues is one act for each. */
   acts: PlanDeputyAct[];
+}
+
+/** One time the person switched a plan's deputy. */
+model PlanDeputySwitch {
+  @format("date-time") at: string;
+
+  /** True for on, false for off. */
+  on: boolean;
 }
 
 /** One time a plan's deputy ran. */
@@ -4535,6 +4601,15 @@ model PlanRenameRequest {
   @minLength(1) @maxLength(120) name: string;
 
   seen: PlanSeen;
+}
+
+/** Whether the plan's deputy is to be switched on. It carries no revision, since it sets one value whole and the plan's revision moves on by itself. */
+@extension("x-porelo-request", true)
+model PlanDeputyRequest {
+  ...Record<never>;
+
+  /** True switches it on, false off. */
+  on: boolean;
 }
 
 /** One issue of a draft, with its story or none. */
@@ -4701,18 +4776,24 @@ model PlanDraft {
   release: PlanDraftRelease;
 }
 
-/** What a release of the draft has to name, as its orders would make them on the board as last read, counted by the rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack` and `laterTasks` together. A story whose order would be refused counts nothing. */
+/** What a release of the draft has to name, as its orders would make them on the board as last read, counted by the rules the orders follow and written nowhere: the tasks proposed are `firstTasks`, `heldBack`, `laterTasks`, `deputyStarts` and `assistantStarts` together. A story whose order would be refused counts nothing. */
 model PlanDraftRelease {
   ...Record<never>;
 
-  /** The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once, and the first start of the plan's deputy and of its assistant, each where the work rules name one. */
+  /** The first tasks of its stories and issues of no story the planner starts from the plan's stock with no press, one task working an issue with its blockers counted once. */
   @minValue(0) @maxValue(2147483647) firstTasks: int64;
 
   /** The first tasks of its issues a blocker or a wait holds back until it is done. */
   @minValue(0) @maxValue(2147483647) heldBack: int64;
 
-  /** Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round; and the later starts of the plan's deputy and of its assistant, each where the work rules name one. */
+  /** Issues a split adds later are in none of the counts. The readings and reworks the planner's reading rounds allow each open issue an agent works, held back ones included: one reading, and a rework and a reading for each further round. */
   @minValue(0) @maxValue(2147483647) laterTasks: int64;
+
+  /** The starts of the plan's deputy over the time the plan is to run, also while it is switched off; 0 where the work rules name no deputy. They stand in no other count. */
+  @minValue(0) @maxValue(2147483647) deputyStarts: int64;
+
+  /** The starts of the plan's assistant over the time the plan is to run; 0 where the work rules name none. They stand in no other count. */
+  @minValue(0) @maxValue(2147483647) assistantStarts: int64;
 
   /** The repositories its tasks may start in, as PlanStock's `releaseRepositories` names them once the plan runs; absent where a task's repository cannot be told. */
   releaseRepositories?: ReleaseRepository[];
@@ -4724,7 +4805,7 @@ model PlanDraftRelease {
   byPerson: string[];
 }
 
-/** Releases the draft the person saw, with the end and the bound on tokens the person read. */
+/** Releases the draft the person saw, with the end and the bound on tokens the person read, and with the deputy switched on or off. */
 @extension("x-porelo-request", true)
 model PlanReleaseRequest {
   ...Record<never>;
@@ -4735,6 +4816,9 @@ model PlanReleaseRequest {
 
   /** The most tokens the plan's tasks may use, cache reads included, in place of the work rules' bound: once they are used it starts nothing more, and tasks at work go on. */
   @minValue(1000000) @maxValue(100000000000) tokens: int64;
+
+  /** Whether the plan starts with its deputy switched on, false where the person did not ask for one; true is refused as InvalidSettings where the work rules name no role of a deputy. */
+  deputy: boolean;
 }
 
 /** What became of the order of one story, or one issue of no story, of a released plan: the offers it made, or the refusal that left it without a run. */
@@ -5160,6 +5244,8 @@ model PlanEvent {
       "BOUND_CHANGED",
       "INPUT_CHANGED",
       "PLAN_RENAMED",
+      "DEPUTY_SWITCHED_ON",
+      "DEPUTY_SWITCHED_OFF",
       "DRAFT_CHANGED",
       "RUN_ORDERED",
       "PLACED",
@@ -7049,7 +7135,7 @@ op createDraft(...Parameters.Project, @body body: PlanDraftCreateRequest):
   | Responses.NoPlan
   | Responses.RecordUnavailable;
 
-/** Answers the plan the path names, running or ended, as getProjectPlans lists it. It names the plan's id, state and revision, its bounds (an end and a usage in tokens, from the work rules' `plan` or else the planner's defaults of 12 hours and 600,000,000 tokens, cache reads included), the reasons it is held, and for each story of its scope the baseline frozen when the story joined, the end its estimates give, the end with every issue at its 80th percentile where that is measured, and the milestones reached. Ends use throughput measured in earlier ordinary plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of no story also names its first planned end, first reached review time and offBy in minutes, positive when late, null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason, whether it starts now, and its forecast start and end where it has a time; a reader ignores a placement kind it does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
+/** Answers the plan the path names, running or ended, as getProjectPlans lists it. It names the plan's id, state and revision, its bounds (an end and a usage in tokens, from the work rules' `plan` or else the planner's defaults of 12 hours and 600,000,000 tokens, cache reads included), the reasons it is held, and for each story of its scope the baseline frozen when the story joined, the end its estimates give, the end with every issue at its 80th percentile where that is measured, and the milestones reached. Ends use throughput measured in earlier ordinary plans of the current duration model; calibration names the frozen factor and sample counts. Each story or issue of no story also names its first planned end, first reached review time and offBy in minutes, positive when late, null while unknown. With `placements=true` it also names each group's placement, its lane, kind, order and reason, whether it starts now, and its forecast start and end where it has a time, for a running plan the work that is done in `done`, and the agents responsible in the plan in `agents`; a reader ignores a placement kind it does not know. A plan starts from the release of its draft, and a Start on a story enters no plan and joins none. It ends when the person ends it (ENDED_BY_PERSON), once the board shows every issue of its scope in review or later or closed (ENDED_REVIEWED), or at its end time (ENDED_TIME); its running tasks go on, nothing more of it starts, and it never runs again. A read never waits for a recompute: it answers the plan as last computed. The plan names no person and no account: a maker is a kind, and a task is named by its role and its offer. A plan id of no form answers InvalidName (400), and one the project does not hold NoPlan (404). The mock mode answers a fixed plan of agent lanes, its times counted from the read, under the id `mock-plan`. Without the Matrix homeserver it answers PlansNeedHomeserver (403), a task's tool call as well, and while the installation cannot be read InstallationUnreadable (503), before its request is read; the mock mode answers as it always did. */
 @tag("plan")
 @extension("x-mcp", true)
 @extension("x-mcp-access", "read")
@@ -7356,6 +7442,25 @@ op renamePlan(
   | Responses.PlanConflict
   | Responses.RecordUnavailable;
 
+/** Switches the deputy of the plan the path names on or off, while the plan runs, also while it is held. The plan goes on either way and never waits for its deputy. Switched on, a deputy starts by itself once it can, and until then `deputy` of the plan says why it does not run. Switched off, its key names no task of the plan from that write on, so each later answer and report of it, and its read of the plan's work and watch, is refused as NotThisPlan (404), and each other write of it, on the board too, as OperationNotGranted (403); none of them changes anything. What was taken before stands, and its task is stopped; until it is gone, the other reads its grant allows go on. The switch keeps its value while the work rules name no role of a deputy, when none runs, and holds again once they name one. The change is one DEPUTY_SWITCHED_ON or DEPUTY_SWITCHED_OFF event of the person's in the plan's log, its subject the plan's id and its change empty. The value the plan has already changes nothing and writes no event, so a call whose answer was lost may be sent again. Answers the plan, without its placements. Answers NoPlan (404) for a plan the project does not hold, a draft or one that no longer runs, judged first, and InvalidSettings (400) for either value where the work rules name no role of a deputy. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
+@tag("plan")
+@extension("x-mcp", "false a plan's deputy is the person's to switch")
+@returnsDoc("The plan with its deputy as switched.")
+@route("/projects/{project}/plans/{plan}/deputy")
+@put
+@summary("Switch a running plan's deputy on or off")
+op switchDeputy(
+  ...Parameters.Project,
+  ...Parameters.Plan,
+  @body body: PlanDeputyRequest,
+):
+  | Plan
+  | Responses.WorkRefused
+  | Responses.Unauthorized
+  | Responses.PlansNeedHomeserver
+  | Responses.NoPlan
+  | Responses.RecordUnavailable;
+
 /** Answers the variants the person kept of the plan the path names, ordered by name, each with its inputs, the estimates and the calibration it was computed with and the ends it gave then. A variant is no plan: nothing of it runs, is placed or reaches the board. What a variant gives now is previewPlan with its `inputs`. A plan that ended has none, since they are dropped with it, and answers an empty list. Answers NoPlan (404) for a draft and for a plan the project does not hold. Without the Matrix homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), before its request is read. */
 @tag("plan")
 @extension("x-mcp", true)
@@ -7506,7 +7611,7 @@ op putDraft(
   | Responses.PlanConflict
   | Responses.RecordUnavailable;
 
-/** Releases the draft the path names, at the revision `seen` names, with the `end` and `tokens` the person read, which the plan keeps in place of the work rules' values, while none of its checks is open: one PLAN_STARTED event of the person's with the reason RELEASED starts it as a running plan of its own beside the project's other plans, under its own id, with exactly the draft's issues and its name; it never joins another plan, nor does a later run of its stories join one. Then each story of it is ordered into it by itself, toward the state its backlog leads to, in the mode the draft chose for it, else in the mode UNATTENDED where its work rule offers it, else in the rule's first mode, with the story's chosen issues alone; each order is one event RUN_ORDERED of the plan written with its run, and its offers start as every offer does, an attended one when the person presses it. An issue whose open blockers all go into one task of its own story and repository goes into that task too, whose `issues` are in the order of their blockers and whose `prompt` says which comes after which. Any other issue of the plan that only a blocker or a wait not done holds back refuses nothing: it waits in its story's run, which is made with no offer where all its issues wait, and the planner offers it there by itself once each blocker stands in review or closed. A story refused at its order is named in the answer with its refusal, written as one event RUN_ORDERED with the reason ORDER_REFUSED, and the others run. A story's issue a person works is left out of its order and stays in the plan, and the story's other issues start; a story a person works whole is refused. An issue of no story is ordered the same way, as a story of that one issue under the issue's own id, so its order's `run` is the issue; one whose id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its work rule no longer offers, as InvalidSettings (400) before anything is written, a wrong end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became, they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read in a way that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text, or naming the field Plan when the project's board has none, or the project is kept in a local directory, which keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A release refused after its marks were written still tells the project's windows of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and answers NoPlan (404). */
+/** Releases the draft the path names, at the revision `seen` names, with the `end` and `tokens` the person read, which the plan keeps in place of the work rules' values, while none of its checks is open: one PLAN_STARTED event of the person's with the reason RELEASED starts it as a running plan of its own beside the project's other plans, under its own id, with exactly the draft's issues and its name; with `deputy` true, one DEPUTY_SWITCHED_ON event of the person's right after it, in the same write, switches its deputy on, which starts by itself once it can, and the plan does not wait for it; it never joins another plan, nor does a later run of its stories join one. Then each story of it is ordered into it by itself, toward the state its backlog leads to, in the mode the draft chose for it, else in the mode UNATTENDED where its work rule offers it, else in the rule's first mode, with the story's chosen issues alone; each order is one event RUN_ORDERED of the plan written with its run, and its offers start as every offer does, an attended one when the person presses it. An issue whose open blockers all go into one task of its own story and repository goes into that task too, whose `issues` are in the order of their blockers and whose `prompt` says which comes after which. Any other issue of the plan that only a blocker or a wait not done holds back refuses nothing: it waits in its story's run, which is made with no offer where all its issues wait, and the planner offers it there by itself once each blocker stands in review or closed. A story refused at its order is named in the answer with its refusal, written as one event RUN_ORDERED with the reason ORDER_REFUSED, and the others run. A story's issue a person works is left out of its order and stays in the plan, and the story's other issues start; a story a person works whole is refused. An issue of no story is ordered the same way, as a story of that one issue under the issue's own id, so its order's `run` is the issue; one whose id cannot stand as a story's, as a local directory's issue id cannot, is held by the plan and named as IssueOfNoStory. After a stop of the planner between the release and an order, the planner's next opening of the project orders each story the release left, once. A revision other than `seen` is refused as PlanChanged (409); an end not later than now or more than 168 hours after now, or tokens outside 1,000,000 to 100,000,000,000, or a mode the draft chose that its work rule no longer offers, or `deputy` true where the work rules name no role of a deputy, as InvalidSettings (400) before anything is written, a wrong end also for a plan the project does not hold; a draft with an open check as DraftNotReady (409) naming each check in `parameters.checks`, and a draft of no issue as DraftEmpty (409); none of them changes anything, but that the release may have made the draft's missing analysis. A draft whose only open check is ANALYSIS_NOT_ACCEPTED is refused as DraftAnalysisNotAccepted (409) naming the analysis in `parameters.analysis`, and that one check in `parameters.checks` as DraftNotReady names its checks; with other checks open it is DraftNotReady naming that check among them. Where the work rules ask for an analysis, the draft holds a story and none stands, the release first tries once more to make it; the one made has then to be accepted, and where none could be made, the check is ANALYSIS_NOT_MADE with the reason, refused the same way as ANALYSIS_NOT_ACCEPTED, the detail saying why. The blockers the draft's analysis set between its issues are written to the board, each issue's blockers on the board and the draft's together, after the marks and before the plan starts; a refused write is refused as a mark is and releases nothing. A release refused at that write, also part-way, or after it takes the blockers it added off each issue again, beside clearing its marks: each issue's blockers stand as before, and one the person added meanwhile stays, unless the release added the same one, which is taken off. Where it is not known yet what a write became, they are taken off once that is settled, also after a restart of the planner. STORY_HELD is judged once more where the plan's start is recorded, so of two releases over one story only the first starts; the other is refused as DraftNotReady and any mark it wrote is cleared again. A story's order refused because another running plan holds it is named with PlanRunning, its `story` and that `plan`. Before the PLAN_STARTED event, the draft's mark `<host id>/<plan id>` is written in the text field Plan of each of its issues that lacks it, checked against the board the draft was judged on; the plan starts only once every one of its issues holds it, so no other planner drafts or starts them, and the plan starts only an issue whose field still names it. A mark that cannot be written leaves the draft a draft, and any mark it wrote is cleared again: DraftNotReady (409) naming each check when an issue changed on the tracker since that read in a way that opens a check, such as another planner's mark set first, which is HELD_BY_PLAN naming that plan; ItemChanged (409) when an issue changed on the tracker since that read and no check is open; MoveNotAllowed (422) naming the issue when its field names another plan or holds another text, or naming the field Plan when the project's board has none, or the project is kept in a local directory, which keeps no such field; PartlySaved (502) when a part of the marks stands and the rest may stand or is held for the owner account; Busy (503) when the project stayed busy; Unreachable (504) when the tracker did not answer. Read the draft again and release anew. A release refused after its marks were written still tells the project's windows of the board it changed. Answers NoPlan (404) for a plan the project does not hold, one that is no draft, and a deleted draft. While the Matrix homeserver is being removed from this computer, as Porelo answers it when asked for this release, it answers HomeserverBeingRemoved (409): the draft stays a draft, no issue is marked and no order is made. Without the homeserver it answers PlansNeedHomeserver (403) to the person, and while the installation cannot be read InstallationUnreadable (503), changing nothing. The mock mode keeps no draft and answers NoPlan (404). */
 @tag("plan")
 @extension("x-mcp", "false a plan is released by the person")
 @returnsDoc("The plan as it started, with what became of each order.")
@@ -7761,13 +7866,13 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: Problem;
   }
-  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
+  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
   model BoardOperationNotGranted {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
     @body body: TrackerProblem;
   }
-  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
+  /** OperationNotGranted(operation): Porelo says the calling task's grant, or what the project's file releases of the planner, does not allow the operation, named as this description names it; or the task's role holds the right `plan`, and the operation writes and does not need it; or the task is a plan's deputy the person switched off, and the operation writes. Judged for a task's call alone, after its signature and before any store is reached; the person's calls never answer it. */
   model OperationNotGranted {
     @statusCode statusCode: 403;
     @header("Content-Type") contentType: "application/problem+json";
@@ -8162,7 +8267,7 @@ namespace Responses {
     @header("Content-Type") contentType: "application/problem+json";
     @body body: PlanProblem;
   }
-  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
+  /** The project is not known (NoSuchProject), or it holds no plan of the id the path names (NoPlan): getPlan and getPlanEvents for a plan it does not hold, endPlan, setPlanInputs, previewPlan, renamePlan, switchDeputy, putVariant, removeVariant and takeVariant also for one that no longer runs, getVariants, getPlanReport and markPlanRead also for a draft, getDraft, putDraft, deleteDraft and releasePlan also for one that is no draft. A deleted draft is held by no path. The mock mode answers NoPlan to createDraft, as it keeps no draft. */
   model NoPlan {
     @statusCode statusCode: 404;
     @header("Content-Type") contentType: "application/problem+json";

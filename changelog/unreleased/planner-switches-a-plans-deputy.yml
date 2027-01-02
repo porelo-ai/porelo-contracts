@@ -1,0 +1,2 @@
+title: The planner's contract lets the person switch a plan's deputy on and off, at the release and while the plan runs, and says whether it runs and why not. A draft counts the starts of its deputy and its assistant by themselves. A plan names the agents responsible in it, and a running one the work that is done. A release has to name `deputy`, and `NO_DEPUTY` no longer holds a plan.
+type: changed
